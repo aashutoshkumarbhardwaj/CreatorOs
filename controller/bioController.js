@@ -14,7 +14,7 @@ const RESERVED_HANDLES = new Set([
  * Clean & normalize handle format
  */
 function sanitizeHandle(rawHandle) {
-    if (!rawHandle) return '';
+    if (!rawHandle || typeof rawHandle !== 'string') return '';
     return rawHandle.trim().toLowerCase().replace(/^@/, '');
 }
 
@@ -22,7 +22,7 @@ function sanitizeHandle(rawHandle) {
  * Validate handle constraints
  */
 function validateHandle(handle) {
-    if (!handle) return { valid: false, message: 'Handle is required' };
+    if (!handle || typeof handle !== 'string') return { valid: false, message: 'Handle is required' };
     const clean = sanitizeHandle(handle);
     if (clean.length < 3) return { valid: false, message: 'Handle must be at least 3 characters long' };
     if (clean.length > 30) return { valid: false, message: 'Handle must be at most 30 characters long' };

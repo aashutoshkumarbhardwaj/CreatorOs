@@ -88,7 +88,10 @@ const settingsRoutes = require("./routes/settings");
 const contentRoutes = require("./routes/content");
 const suggestionRoutes = require("./routes/suggestionRoutes");
 const bioRoutes = require("./routes/bioRoutes");
-const { renderPublicBioProfile } = require("./controller/bioController");
+const {
+  renderPublicBioProfile,
+  validateHandle: validateBioHandle,
+} = require("./controller/bioController");
 const qrCodeRoutes = require("./routes/qrCode");
 const smartNotificationRoutes = require("./routes/smartNotificationRoutes");
 const contentOsRoutes = require("./routes/contentOsRoutes");
@@ -555,20 +558,24 @@ app.get(
   "/bio/preview",
   protect,
   asyncHandler(async (req, res) => {
-    const userDoc = await User.findById(req.user.id)
-      .select("name email alias")
-      .lean();
-
-    const handle = userDoc?.alias;
-    if (!handle) {
-      return res.redirect("/bio");
+    if (
+      req.user?.role === "contributor" ||
+      req.user?.role === "guest_contributor"
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Contributor accounts do not have permission to access creator bio previews.",
+        error: "Contributor accounts do not have permission to access creator bio previews.",
+      });
     }
 
-    const bioProfile = await BioProfile.findOne({ handle }).lean();
+    const bioProfile = await BioProfile.findOne({ userId: req.user.id }).lean();
 
     if (!bioProfile) {
       return res.redirect("/bio");
     }
+
+    const handle = bioProfile.handle || "";
 
     const profile = {
       name: bioProfile.name || handle,
@@ -576,7 +583,8 @@ app.get(
       bio: bioProfile.bio || "",
       tags: bioProfile.tags || [],
       avatarUrl: bioProfile.avatarUrl || null,
-      initials: bioProfile.initials || handle.substring(0, 2).toUpperCase(),
+      initials:
+        bioProfile.initials || (handle || "U").substring(0, 2).toUpperCase(),
       stats: bioProfile.stats || {
         links: bioProfile.links?.length || 0,
         views: 0,
@@ -604,6 +612,7 @@ app.get(
 app.post(
   "/bio/save",
   protect,
+  preventContributorWrites,
   asyncHandler(async (req, res) => {
     const BioProfile = require("./model/bioProfile");
     const { validateBioProfileInput } = require("./utils/bioProfileValidation");
@@ -614,7 +623,22 @@ app.post(
         .json({ success: false, message: "User not found" });
     }
 
-    const validation = validateBioProfileInput(req.body);
+    const rawHandle =
+      req.body && req.body.handle !== undefined ? req.body.handle : userDoc.alias;
+    const handleValidation = validateBioHandle(rawHandle);
+    if (!handleValidation.valid) {
+      return res
+        .status(400)
+        .json({ success: false, message: handleValidation.message });
+    }
+
+    const normalizedHandle = handleValidation.clean;
+    const validationInput =
+      req.body && typeof req.body === "object"
+        ? { ...req.body, handle: normalizedHandle }
+        : { handle: normalizedHandle };
+
+    const validation = validateBioProfileInput(validationInput);
     if (!validation.success) {
       return res
         .status(400)
@@ -622,7 +646,6 @@ app.post(
     }
 
     const {
-      handle,
       name,
       bio,
       tags,
@@ -636,22 +659,42 @@ app.post(
       seoTitle,
       seoDescription,
     } = validation.data;
-    const userHandle = handle || userDoc.alias;
 
-    if (!userHandle) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Handle is required" });
+    const [existingProfile, existingAliasUser] = await Promise.all([
+      BioProfile.findOne({
+        handle: normalizedHandle,
+        userId: { $ne: userDoc._id },
+      })
+        .select("_id")
+        .lean(),
+      User.findOne(
+        process.env.USE_MOCK_DB === "true"
+          ? { alias: normalizedHandle }
+          : { alias: normalizedHandle, _id: { $ne: userDoc._id } },
+      )
+        .select("_id")
+        .lean(),
+    ]);
+
+    if (
+      existingProfile ||
+      (existingAliasUser &&
+        String(existingAliasUser._id) !== String(userDoc._id))
+    ) {
+      return res.status(409).json({
+        success: false,
+        message: "Handle is already taken by another user",
+      });
     }
 
-    if (handle && handle !== userDoc.alias) {
-      userDoc.alias = handle;
+    if (userDoc.alias !== normalizedHandle) {
+      userDoc.alias = normalizedHandle;
       await userDoc.save();
     }
 
     const updateData = {
       userId: userDoc._id,
-      handle: userHandle,
+      handle: normalizedHandle,
       name: name !== undefined ? name : userDoc.name,
       bio: bio !== undefined ? bio : (userDoc.bio || ''),
       tags: tags || [],
@@ -673,7 +716,7 @@ app.post(
       { new: true, upsert: true, runValidators: true },
     );
 
-    await invalidateProfileCache(userHandle);
+    await invalidateProfileCache(normalizedHandle);
 
     return res.json({ success: true, data: bioProfile });
   }),
@@ -683,6 +726,7 @@ app.post(
 app.post(
   "/bio/preferences",
   protect,
+  preventContributorWrites,
   asyncHandler(async (req, res) => {
     const { theme, layout } = req.body;
     const validThemes = ["light", "dark", "neon", "gradient"];
@@ -712,13 +756,6 @@ app.post(
         .json({ success: false, message: "No valid fields provided" });
     }
 
-    const userDoc = await User.findById(req.user.id).select("alias").lean();
-    if (!userDoc || !userDoc.alias) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Profile not found" });
-    }
-
     const bioProfile = await BioProfile.findOneAndUpdate(
       { userId: req.user.id },
       { $set: updates },
@@ -731,7 +768,9 @@ app.post(
         .json({ success: false, message: "Profile not found" });
     }
 
-    await invalidateProfileCache(userDoc.alias);
+    if (bioProfile.handle) {
+      await invalidateProfileCache(bioProfile.handle);
+    }
 
     return res.json({
       success: true,

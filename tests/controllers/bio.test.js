@@ -1,16 +1,21 @@
-process.env.USE_MOCK_DB = "true";
 const request = require('supertest');
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const app = require('../../index');
 const User = require('../../model/user');
 const BioProfile = require('../../model/bioProfile');
+const ContributorSession = require('../../model/contributorSession');
 const { validateHandle, RESERVED_HANDLES } = require('../../controller/bioController');
 
 describe('Bio Controller & Dynamic Routing', () => {
     const csrfCookie = '_csrf=testtoken';
     const csrfHeader = { 'x-csrf-token': 'testtoken' };
     let authCookie;
+    let contributorCookie;
+    let guestContributorCookie;
     let testUser;
+    let otherUser;
+    let contributorUser;
 
     beforeAll(async () => {
         await User.deleteMany({});
@@ -21,8 +26,26 @@ describe('Bio Controller & Dynamic Routing', () => {
             name: 'Creator Tester',
             email: 'creator@test.com',
             password,
+            role: 'creator',
             isVerified: true,
             alias: 'creator-tester'
+        });
+
+        otherUser = await User.create({
+            name: 'Other Creator',
+            email: 'other@test.com',
+            password,
+            role: 'creator',
+            isVerified: true,
+            alias: 'other-creator-alias'
+        });
+
+        contributorUser = await User.create({
+            name: 'Team Contributor',
+            email: 'contributor@test.com',
+            password,
+            role: 'contributor',
+            isVerified: true
         });
 
         const res = await request(app)
@@ -35,6 +58,31 @@ describe('Bio Controller & Dynamic Routing', () => {
         if (setCookie) {
             authCookie = setCookie.find(c => c.startsWith('token='));
         }
+
+        const contributorRes = await request(app)
+            .post('/login')
+            .set('Cookie', [csrfCookie])
+            .set(csrfHeader)
+            .send({ email: 'contributor@test.com', password: 'Password123!' });
+
+        const contributorSetCookie = contributorRes.headers['set-cookie'];
+        if (contributorSetCookie) {
+            contributorCookie = contributorSetCookie.find(c => c.startsWith('token='));
+        }
+
+        const guestId = 'guest-contrib-bio-test';
+        await ContributorSession.deleteOne({ contributorId: guestId });
+        await ContributorSession.create({
+            contributorId: guestId,
+            role: 'guest_contributor',
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000)
+        });
+        const guestToken = jwt.sign(
+            { id: guestId, name: 'Contributor', role: 'guest_contributor' },
+            process.env.JWT_SECRET,
+            { expiresIn: '1h' }
+        );
+        guestContributorCookie = `token=${guestToken}`;
     });
 
     describe('validateHandle Unit Logic', () => {
@@ -79,19 +127,62 @@ describe('Bio Controller & Dynamic Routing', () => {
                     theme: 'neon',
                     layout: 'grid',
                     links: [
-                        { label: 'My Youtube', url: 'https://youtube.com/mychannel', icon: '🎥', category: 'social' },
-                        { label: 'My Website', url: 'https://creator.com', icon: '🌐', category: 'work' }
+                        { type: 'youtube', label: 'My Youtube', url: 'https://youtube.com/mychannel', icon: '🎥', category: 'social' },
+                        { type: 'portfolio', label: 'My Website', url: 'https://creator.com', icon: '🌐', category: 'work' }
                     ]
                 });
 
-            expect([200, 302]).toContain(res.statusCode);
-            if (res.statusCode === 200) {
-                expect(res.body.success).toBe(true);
-                expect(res.body.data.handle).toBe('mybiolink');
-                expect(res.body.data.theme).toBe('neon');
-                expect(res.body.data.layout).toBe('grid');
-                expect(res.body.data.links.length).toBe(2);
-            }
+            expect(res.statusCode).toBe(200);
+            expect(res.body.success).toBe(true);
+            expect(res.body.data.handle).toBe('mybiolink');
+            expect(res.body.data.theme).toBe('neon');
+            expect(res.body.data.layout).toBe('grid');
+            expect(res.body.data.links.length).toBe(2);
+
+            const savedUser = await User.findById(testUser._id);
+            expect(savedUser.alias).toBe('mybiolink');
+        });
+
+        it('should normalize @-prefixed and mixed-case handles on POST /bio/save', async () => {
+            const cookies = authCookie ? [csrfCookie, authCookie] : [csrfCookie];
+
+            const res = await request(app)
+                .post('/bio/save')
+                .set('Cookie', cookies)
+                .set(csrfHeader)
+                .send({
+                    handle: ' @Normalized_Handle ',
+                    name: 'Awesome Creator',
+                    bio: 'Normalized handle test'
+                });
+
+            expect(res.statusCode).toBe(200);
+            expect(res.body.success).toBe(true);
+            expect(res.body.data.handle).toBe('normalized_handle');
+
+            const savedUser = await User.findById(testUser._id);
+            expect(savedUser.alias).toBe('normalized_handle');
+        });
+
+        it('should reject invalid handles on POST /bio/save without mutating userDoc.alias', async () => {
+            const cookies = authCookie ? [csrfCookie, authCookie] : [csrfCookie];
+            const beforeUser = await User.findById(testUser._id);
+            const previousAlias = beforeUser.alias;
+
+            const res = await request(app)
+                .post('/bio/save')
+                .set('Cookie', cookies)
+                .set(csrfHeader)
+                .send({
+                    handle: 'ab',
+                    name: 'Awesome Creator'
+                });
+
+            expect(res.statusCode).toBe(400);
+            expect(res.body.success).toBe(false);
+
+            const afterUser = await User.findById(testUser._id);
+            expect(afterUser.alias).toBe(previousAlias);
         });
 
         it('should check handle availability via GET /bio/check-handle/:handle', async () => {
@@ -110,6 +201,166 @@ describe('Bio Controller & Dynamic Routing', () => {
 
             expect(resReserved.statusCode).toBe(200);
             expect(resReserved.body.available).toBe(false);
+        });
+
+        it('should reject reserved handle without mutating userDoc.alias', async () => {
+            const cookies = authCookie ? [csrfCookie, authCookie] : [csrfCookie];
+            const beforeUser = await User.findById(testUser._id);
+            const previousAlias = beforeUser.alias;
+
+            const res = await request(app)
+                .post('/bio/save')
+                .set('Cookie', cookies)
+                .set(csrfHeader)
+                .send({
+                    handle: 'admin',
+                    name: 'Awesome Creator',
+                    bio: 'Attempted reserved handle'
+                });
+
+            expect(res.statusCode).toBe(400);
+            expect(res.body.success).toBe(false);
+            expect(res.body.message).toMatch(/reserved/i);
+
+            const afterUser = await User.findById(testUser._id);
+            expect(afterUser.alias).toBe(previousAlias);
+        });
+
+        it('should reject handle owned by another BioProfile without mutating userDoc.alias', async () => {
+            await BioProfile.findOneAndUpdate(
+                { userId: otherUser._id },
+                {
+                    userId: otherUser._id,
+                    handle: 'claimedhandle',
+                    name: 'Other Creator',
+                    bio: 'Owned by another user'
+                },
+                { upsert: true, new: true }
+            );
+
+            const cookies = authCookie ? [csrfCookie, authCookie] : [csrfCookie];
+            const beforeUser = await User.findById(testUser._id);
+            const previousAlias = beforeUser.alias;
+
+            const res = await request(app)
+                .post('/bio/save')
+                .set('Cookie', cookies)
+                .set(csrfHeader)
+                .send({
+                    handle: 'claimedhandle',
+                    name: 'Awesome Creator'
+                });
+
+            expect([400, 409]).toContain(res.statusCode);
+            expect(res.body.success).toBe(false);
+            expect(res.body.message).toMatch(/taken/i);
+
+            const afterUser = await User.findById(testUser._id);
+            expect(afterUser.alias).toBe(previousAlias);
+        });
+
+        it('should reject handle matching another User.alias without mutating userDoc.alias', async () => {
+            const cookies = authCookie ? [csrfCookie, authCookie] : [csrfCookie];
+            const beforeUser = await User.findById(testUser._id);
+            const previousAlias = beforeUser.alias;
+
+            const res = await request(app)
+                .post('/bio/save')
+                .set('Cookie', cookies)
+                .set(csrfHeader)
+                .send({
+                    handle: 'other-creator-alias',
+                    name: 'Awesome Creator'
+                });
+
+            expect([400, 409]).toContain(res.statusCode);
+            expect(res.body.success).toBe(false);
+            expect(res.body.message).toMatch(/taken/i);
+
+            const afterUser = await User.findById(testUser._id);
+            expect(afterUser.alias).toBe(previousAlias);
+        });
+    });
+
+    describe('Contributor Access Restrictions & Creator Ownership', () => {
+        it('should reject contributor and guest_contributor writes on POST /bio/save with 403', async () => {
+            for (const tokenCookie of [contributorCookie, guestContributorCookie]) {
+                const res = await request(app)
+                    .post('/bio/save')
+                    .set('Cookie', [csrfCookie, tokenCookie])
+                    .set(csrfHeader)
+                    .send({
+                        handle: 'contribattempt',
+                        name: 'Contributor Attempt'
+                    });
+
+                expect(res.statusCode).toBe(403);
+                expect(res.body.success).toBe(false);
+                expect(res.body.message).toMatch(/contributor/i);
+            }
+        });
+
+        it('should reject contributor and guest_contributor writes on POST /bio/preferences with 403', async () => {
+            for (const tokenCookie of [contributorCookie, guestContributorCookie]) {
+                const res = await request(app)
+                    .post('/bio/preferences')
+                    .set('Cookie', [csrfCookie, tokenCookie])
+                    .set(csrfHeader)
+                    .send({ theme: 'dark', layout: 'grid' });
+
+                expect(res.statusCode).toBe(403);
+                expect(res.body.success).toBe(false);
+                expect(res.body.message).toMatch(/contributor/i);
+            }
+        });
+
+        it('should block contributor and guest_contributor access on GET /bio/preview with 403', async () => {
+            for (const tokenCookie of [contributorCookie, guestContributorCookie]) {
+                const res = await request(app)
+                    .get('/bio/preview')
+                    .set('Cookie', [csrfCookie, tokenCookie]);
+
+                expect(res.statusCode).toBe(403);
+                expect(res.body.success).toBe(false);
+            }
+        });
+
+        it('should resolve GET /bio/preview and POST /bio/preferences by userId even when userDoc.alias is unset or stale', async () => {
+            await User.findByIdAndUpdate(testUser._id, { alias: '' }, { new: true });
+            await BioProfile.findOneAndUpdate(
+                { userId: testUser._id },
+                {
+                    userId: testUser._id,
+                    handle: 'ownerresolvedbio',
+                    name: 'Owner Bio Preview',
+                    bio: 'Resolved directly by userId',
+                    theme: 'light',
+                    layout: 'list',
+                    links: [
+                        { label: 'Owner Link', url: 'https://example.com', icon: '🔗', isEnabled: true }
+                    ]
+                },
+                { upsert: true, new: true }
+            );
+
+            const previewRes = await request(app)
+                .get('/bio/preview')
+                .set('Cookie', [csrfCookie, authCookie]);
+
+            expect(previewRes.statusCode).toBe(200);
+            expect(previewRes.text).toContain('Owner Bio Preview');
+            expect(previewRes.text).toContain('@ownerresolvedbio');
+            expect(previewRes.text).not.toContain("fetch('/bio/preferences'");
+
+            const prefRes = await request(app)
+                .post('/bio/preferences')
+                .set('Cookie', [csrfCookie, authCookie])
+                .set(csrfHeader)
+                .send({ theme: 'dark', layout: 'cards' });
+
+            expect(prefRes.statusCode).toBe(200);
+            expect(prefRes.body.success).toBe(true);
+            expect(prefRes.body.data).toEqual({ theme: 'dark', layout: 'cards' });
         });
     });
 

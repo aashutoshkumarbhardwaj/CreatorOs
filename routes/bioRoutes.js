@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const rateLimit = require('express-rate-limit');
-const { protect } = require('../middleware/auth');
+const { protect, preventContributorWrites } = require('../middleware/auth');
 const {
     renderBioEditor,
     saveBioProfile,
@@ -21,7 +21,7 @@ const clickTrackerLimiter = rateLimit({
 
 // Protected Creator Editor & Management Routes
 router.get('/bio', protect, renderBioEditor);
-router.post('/bio/save', protect, saveBioProfile);
+router.post('/bio/save', protect, preventContributorWrites, saveBioProfile);
 router.get('/bio/check-handle/:handle', protect, checkHandleAvailability);
 
 // Click tracking
