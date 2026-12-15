@@ -6,11 +6,47 @@
   const $ = id => document.getElementById(id);
   let page = config.page, draft = structuredClone(config.draft);
   let saved = JSON.stringify(draft), saving = null, timer, toastTimer, conflict = false, publishing = false;
-  let device = 390, section, templatePreview = null, previewSample = false, gallerySample = null, leadCursor = null, uploadCallback = null;
+  let device = 390, section, templatePreview = null, previewSample = false, leadCursor = null, uploadCallback = null;
   const undo = [], redo = [];
   const dirty = () => JSON.stringify(draft) !== saved;
   function notify(message) { $('bio-toast').textContent = message; $('bio-toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('bio-toast').hidden = true; }, 4500); }
   function alert(message = '') { $('bio-alert').textContent = message; $('bio-alert').hidden = !message; }
+  const panelWidths = { sidebar: 224, preview: 360 };
+  try {
+    const savedWidths = JSON.parse(localStorage.getItem('creatoros:bio:panel-widths') || '{}');
+    for (const key of Object.keys(panelWidths)) if (Number.isFinite(savedWidths[key])) panelWidths[key] = savedWidths[key];
+  } catch { /* Workspace sizing stays available when browser storage is disabled. */ }
+  function resizePanel(kind, value, handle) {
+    const bounds = kind === 'sidebar' ? { min: 168, max: 320 } : { min: 280, max: Math.max(280, Math.min(540, $('bio-editor-grid').clientWidth - 360)) };
+    const width = Math.round(Math.max(bounds.min, Math.min(bounds.max, value)));
+    panelWidths[kind] = width;
+    if (kind === 'sidebar') document.querySelector('.bio-studio').style.setProperty('--bio-sidebar-width', `${width}px`);
+    else { $('bio-editor-grid').style.setProperty('--bio-preview-width', `${width}px`); resizePreview(); }
+    handle.setAttribute('aria-valuemin', bounds.min); handle.setAttribute('aria-valuemax', bounds.max); handle.setAttribute('aria-valuenow', width); handle.setAttribute('aria-valuetext', `${width} pixels`);
+    try { localStorage.setItem('creatoros:bio:panel-widths', JSON.stringify(panelWidths)); } catch { /* Resizing still works for this visit. */ }
+  }
+  document.querySelectorAll('[data-resize-target]').forEach(handle => {
+    const kind = handle.dataset.resizeTarget, initial = panelWidths[kind];
+    resizePanel(kind, initial, handle);
+    const measure = event => kind === 'sidebar' ? event.clientX - document.querySelector('.bio-studio').getBoundingClientRect().left : $('bio-editor-grid').getBoundingClientRect().right - event.clientX;
+    handle.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || window.matchMedia('(max-width: 680px)').matches || kind === 'preview' && window.matchMedia('(max-width: 960px)').matches) return;
+      event.preventDefault(); handle.setPointerCapture(event.pointerId); handle.classList.add('is-dragging'); document.body.classList.add('is-resizing-panels'); resizePanel(kind, measure(event), handle);
+    });
+    handle.addEventListener('pointermove', event => { if (handle.hasPointerCapture(event.pointerId)) resizePanel(kind, measure(event), handle); });
+    const stop = event => { if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId); handle.classList.remove('is-dragging'); document.body.classList.remove('is-resizing-panels'); };
+    handle.addEventListener('pointerup', stop); handle.addEventListener('pointercancel', stop); handle.addEventListener('lostpointercapture', stop);
+    handle.addEventListener('keydown', event => {
+      const bounds = kind === 'sidebar' ? { min: 168, max: 320 } : { min: 280, max: Math.max(280, Math.min(540, $('bio-editor-grid').clientWidth - 360)) };
+      const direction = kind === 'sidebar' ? 1 : -1;
+      if (event.key === 'Home') resizePanel(kind, bounds.min, handle);
+      else if (event.key === 'End') resizePanel(kind, bounds.max, handle);
+      else if (event.key === 'ArrowLeft') resizePanel(kind, panelWidths[kind] - 16 * direction, handle);
+      else if (event.key === 'ArrowRight') resizePanel(kind, panelWidths[kind] + 16 * direction, handle);
+      else return;
+      event.preventDefault();
+    });
+  });
   function fieldLabel(path) {
     const profile = { name: 'Display name', bio: 'Bio', avatarUrl: 'Profile picture', coverImageUrl: 'Cover image', contactEmail: 'Contact email' };
     const parts = path.split('.');
@@ -125,7 +161,7 @@
   function preview() {
     const ctx = { pageId: page?.id || '', username: page?.username || '', csrfToken: config.csrfToken };
     $('live-preview').srcdoc = renderer.previewDocument(draft, ctx);
-    if ($('preview-dialog').open) $('large-preview').srcdoc = renderer.previewDocument(templatePreview ? { ...(previewSample ? gallerySample : draft), templateId: templatePreview, appearance: {} } : draft, ctx);
+    if ($('preview-dialog').open) $('large-preview').srcdoc = renderer.previewDocument(templatePreview ? { ...(previewSample ? sampleForTemplate(registry.templates.find(t => t.id === templatePreview)) : draft), templateId: templatePreview, appearance: {} } : draft, ctx);
     resizePreview();
   }
   function resizePreview() {
@@ -225,16 +261,35 @@
   }
   $('reset-appearance').addEventListener('click', () => { change(d => { d.appearance = {}; }); renderAppearance(); notify('Appearance reset to your template defaults.'); });
   function applyTemplate(id) { change(d => { d.templateId = id; d.appearance = {}; }); renderAppearance(); notify(`${registry.templates.find(t => t.id === id).name} applied. Your content is unchanged.`); }
+  function sampleForTemplate(template) {
+    const samples = {
+      developer: { name: 'Samir Patel', profession: 'Software engineer · open-source maintainer', bio: 'I build small tools that make thoughtful work easier.', first: 'Selected projects', second: 'Notes on building', featureText: 'Open-source tools, experiments, and useful documentation.', linkText: 'Ideas on software, systems, and craft.', about: 'Based in Mumbai. Open to interesting collaborations.' },
+      musician: { name: 'Nia Vale', profession: 'Independent musician · songwriter', bio: 'New songs, live sessions, and stories from the road.', first: 'Listen to the latest release', second: 'Upcoming live sessions', featureText: 'A new collection of songs and live recordings.', linkText: 'Release notes, show dates, and studio updates.', about: 'Based between Mumbai and wherever the next show is.' },
+      portfolio: { name: 'Ari Sol', profession: 'Photographer · visual storyteller', bio: 'Quiet portraits and places with a sense of light.', first: 'Selected photographs', second: 'Prints and commissions', featureText: 'A collection of considered projects and experiments.', linkText: 'Ideas on craft, creativity, and showing up.', about: 'Based in Mumbai. Available for selected commissions.' },
+      business: { name: 'Studio North', profession: 'Independent creative studio', bio: 'Brand identity and digital experiences for considered businesses.', first: 'Selected studio work', second: 'Start a project', featureText: 'A selection of recent work and the thinking behind it.', linkText: 'Tell us a little about what you are making.', about: 'Independent by design. Working with a small number of teams.' },
+      creator: { name: 'Alex Morgan', profession: 'Independent designer & creator', bio: 'Designing useful things. Sharing what I learn.', first: 'Selected work', second: 'Read my field notes', featureText: 'A collection of considered projects and experiments.', linkText: 'Ideas on craft, creativity, and showing up.', about: 'Based in Mumbai. Open to interesting collaborations.' },
+    };
+    let kind = 'creator';
+    if (/developer/.test(template.id)) kind = 'developer';
+    else if (template.id === 'musician-studio') kind = 'musician';
+    else if (['Portfolio', 'Aesthetic'].includes(template.category) && /portfolio|fashion|magazine/.test(`${template.id} ${template.name.toLowerCase()}`)) kind = 'portfolio';
+    else if (template.category === 'Business') kind = 'business';
+    const sample = samples[kind];
+    return { ...structuredClone(draft), profile: { ...draft.profile, name: sample.name, bio: sample.bio, profession: sample.profession, avatarUrl: '', coverImageUrl: '', socials: [] }, appearance: {}, blocks: [
+      { id: 'sample-featured', type: 'featured', enabled: true, content: { title: sample.first, text: sample.featureText, url: 'https://example.org' }, appearance: {} },
+      { id: 'sample-link-123', type: 'link', enabled: true, content: { title: sample.second, url: 'https://example.org/notes', text: sample.linkText }, appearance: {} },
+      { id: 'sample-card-123', type: 'text', enabled: true, content: { title: 'A little about me', text: sample.about }, appearance: {} },
+    ] };
+  }
   function openPreview(template = null, sample = false) { templatePreview = template; previewSample = sample; $('apply-preview-template').hidden = !template; $('preview-title').textContent = template ? `${registry.templates.find(t => t.id === template).name} preview` : 'Your draft preview'; $('preview-dialog').showModal(); preview(); }
   $('apply-preview-template').addEventListener('click', () => { if (templatePreview) applyTemplate(templatePreview); templatePreview = null; previewSample = false; $('preview-dialog').close(); });
   function templateGallery() {
-    if (!gallerySample) gallerySample = { ...structuredClone(draft), profile: { ...draft.profile, name: 'Alex Morgan', bio: 'Designing useful things. Sharing what I learn.', profession: 'Independent designer & creator', avatarUrl: '', coverImageUrl: '', socials: [] }, appearance: {}, blocks: [{ id: 'sample-featured', type: 'featured', enabled: true, content: { title: 'Selected work', text: 'A collection of considered projects and experiments.', url: 'https://example.org' }, appearance: {} }, { id: 'sample-link-123', type: 'link', enabled: true, content: { title: 'Read my field notes', url: 'https://example.org', text: 'Ideas on craft, creativity, and showing up.' }, appearance: {} }, { id: 'sample-card-123', type: 'text', enabled: true, content: { title: 'A little about me', text: 'Based in Mumbai. Open to interesting collaborations.' }, appearance: {} }] };
     const search = $('template-search').value.trim().toLowerCase(), category = $('template-category').value;
     const templates = registry.templates.filter(t => (category === 'all' || t.category === category) && `${t.name} ${t.description}`.toLowerCase().includes(search));
     $('template-gallery').replaceChildren();
     templates.forEach(t => {
       const current = t.id === draft.templateId, card = el('article', undefined, `bio-template-card${current ? ' is-current' : ''}`); card.dataset.templateId = t.id;
-      const sample = el('div', undefined, 'bio-template-sample'), frame = el('iframe'); frame.title = `${t.name} template preview`; frame.setAttribute('sandbox', 'allow-same-origin'); frame.loading = 'lazy'; frame.tabIndex = -1; frame.srcdoc = renderer.previewDocument({ ...gallerySample, templateId: t.id, appearance: {} }); sample.append(frame);
+      const sample = el('div', undefined, 'bio-template-sample'), frame = el('iframe'); frame.title = `${t.name} template preview`; frame.setAttribute('sandbox', 'allow-same-origin'); frame.loading = 'lazy'; frame.tabIndex = -1; frame.srcdoc = renderer.previewDocument({ ...sampleForTemplate(t), templateId: t.id, appearance: {} }); sample.append(frame);
       const info = el('div', undefined, 'bio-template-info'), title = el('div', undefined, 'bio-template-title'); title.append(el('h2', t.name)); if (current) title.append(el('span', 'Current', 'bio-template-current'));
       info.append(title, el('p', t.description)); const actions = el('div', undefined, 'bio-actions'); actions.append(button('Preview template', () => openPreview(t.id, true)), button('Preview with my content', () => openPreview(t.id))); info.append(actions); card.append(sample, info);
       if (!current) { const apply = button('Apply template', () => openPreview(t.id)); apply.classList.add('bio-template-apply'); info.append(apply); }

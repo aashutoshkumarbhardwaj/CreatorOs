@@ -95,10 +95,11 @@ function checkPublish(content) {
     const c = b.content;
     if (needsUrl.has(b.type) && !c.url) errors.push({ path: b.id, message: `${b.type}: add a destination URL or hide the block.` });
     if (b.type === 'image' && (!c.imageUrl || !c.alt)) errors.push({ path: b.id, message: 'Image blocks need an image and an image description.' });
-    if (['social', 'gallery', 'testimonials', 'faq', 'bento', 'columns'].includes(b.type) && !c.items.length) errors.push({ path: b.id, message: `${b.type}: add at least one item.` });
+    if (['social', 'gallery', 'testimonials', 'faq', 'bento', 'columns', 'updates'].includes(b.type) && !c.items.length) errors.push({ path: b.id, message: `${b.type}: add at least one item.` });
     if (b.type === 'social' && c.items.some(i => !i.url)) errors.push({ path: b.id, message: 'Every social account needs a URL.' });
     if (b.type === 'gallery' && c.items.some(i => !i.imageUrl || !i.alt)) errors.push({ path: b.id, message: 'Every gallery image needs an image URL and description.' });
     if (['faq', 'testimonials'].includes(b.type) && c.items.some(i => !i.title || !i.text)) errors.push({ path: b.id, message: 'Each FAQ or testimonial needs a title and text.' });
+    if (b.type === 'updates' && c.items.some(i => !i.title || !i.text)) errors.push({ path: b.id, message: 'Each creator update needs a title and short description.' });
     if (b.type === 'email' && !c.email) errors.push({ path: b.id, message: 'Add an email address.' });
     if (['phone', 'whatsapp'].includes(b.type) && !c.phone) errors.push({ path: b.id, message: 'Add a phone number.' });
     if (b.type === 'whatsapp' && c.phone && !c.phone.startsWith('+')) errors.push({ path: b.id, message: 'Use an international WhatsApp number starting with + and the country code.' });

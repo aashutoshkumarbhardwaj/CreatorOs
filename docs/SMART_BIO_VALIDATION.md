@@ -37,7 +37,7 @@ The syntax-check test intentionally invokes invalid fixture JavaScript and can p
 
 ## Browser coverage and screenshots
 
-The first journey logs in, claims a username with optional profile fields empty, saves and publishes, checks field-level invalid-email feedback, uploads a real PNG converted to WebP, uses the social platform picker for Email, Instagram, YouTube, X, Facebook, and GitHub, reorders accounts, creates two links, exercises drag-and-drop plus keyboard buttons and undo/redo, checks all 17 styled template previews and applies one, customizes appearance, verifies persistence after refresh, opens the published page unauthenticated, verifies tracked social/link redirects and actual click analytics, checks draft/public isolation, republishes, checks responsive widths/mobile preview, and unpublishes.
+The first journey logs in, claims a username with optional profile fields empty, verifies pointer and keyboard resizing for the navigation and live-preview panels, saves and publishes, checks field-level invalid-email feedback, uploads a real PNG converted to WebP, uses the social platform picker for Email, Instagram, YouTube, X, Facebook, and GitHub, reorders accounts, creates two links, exercises drag-and-drop plus keyboard buttons and undo/redo, checks all 38 gallery previews (32 featured themes plus six retained themes) and applies one, customizes appearance, verifies persistence after refresh, opens the published page unauthenticated, verifies tracked social/link redirects and actual click analytics, checks draft/public isolation, republishes, checks responsive widths/mobile preview, and unpublishes.
 
 The second simulates a failed draft network request, verifies local edits remain, retries successfully, opens a second tab at the same revision, and confirms a stale save cannot overwrite the first tab. Preview fonts and automatic-save completion are explicitly asserted. Browser runtime errors are checked in the main journey.
 
@@ -46,6 +46,7 @@ Generated local artifacts (ignored by Git; regenerate with `npm run test:bio:e2e
 - `test-results/smart-bio-a-real-creator-b-15061-ates-and-unpublishes-a-page/editor-desktop.png`
 - `test-results/smart-bio-a-real-creator-b-15061-ates-and-unpublishes-a-page/editor-mobile.png`
 - `test-results/smart-bio-a-real-creator-b-15061-ates-and-unpublishes-a-page/templates-gallery.png`
+- `test-results/smart-bio-a-real-creator-b-15061-ates-and-unpublishes-a-page/templates-contact-sheet.png` (all 38 gallery previews)
 - `test-results/smart-bio-a-real-creator-b-15061-ates-and-unpublishes-a-page/template-*.png` (one image per template)
 - `test-results/smart-bio-a-real-creator-b-15061-ates-and-unpublishes-a-page/public-mobile.png`
 - `test-results/smart-bio-a-real-creator-b-15061-ates-and-unpublishes-a-page/performance.json`
