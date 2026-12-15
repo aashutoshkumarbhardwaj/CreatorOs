@@ -46,9 +46,19 @@ const bioProfileSchema = new mongoose.Schema(
     },
     socials: [socialSchema],
     links: [linkSchema],
+    // Legacy fields remain intact. New writes use revisioned snapshots.
+    schemaVersion: { type: Number, default: 1 },
+    revision: { type: Number, default: 0, min: 0 },
+    publishingStatus: { type: String, enum: ['draft', 'published', 'unpublished'] },
+    draftContent: { type: mongoose.Schema.Types.Mixed },
+    publishedContent: { type: mongoose.Schema.Types.Mixed },
+    publishedRevision: { type: Number },
+    publishedAt: { type: Date },
   },
-  { timestamps: true },
+  { timestamps: true, minimize: false },
 );
+
+bioProfileSchema.index({ handle: 1 }, { unique: true, collation: { locale: 'en', strength: 2 }, name: 'bio_handle_case_insensitive' });
 
 module.exports =
   mongoose.models.BioProfile || mongoose.model("BioProfile", bioProfileSchema);

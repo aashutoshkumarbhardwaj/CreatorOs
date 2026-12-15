@@ -1,7 +1,10 @@
 const dotenv = require("dotenv");
-dotenv.config();
-if (process.env.NODE_ENV !== "production") {
+if (process.env.NODE_ENV !== 'test') dotenv.config();
+if (process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== 'test') {
   dotenv.config({ path: ".env.local", override: true });
+}
+if (process.env.NODE_ENV === 'production' && process.env.USE_MOCK_DB === 'true') {
+  throw new Error('Production cannot run with USE_MOCK_DB=true. Configure persistent MongoDB.');
 }
 if (!process.env.JWT_SECRET) {
   if (process.env.NODE_ENV === "production") {
@@ -48,7 +51,7 @@ if (missingVars.length > 0) {
   missingVars.forEach((v) => {
     console.warn(`   - ${v.name} (${v.description})`);
   });
-  console.warn("\n📋 The app will start in local mock mode.");
+  console.warn("\n📋 Missing integrations may be unavailable. Database mode is determined by connect.js.");
   console.warn(
     "   To use a real database, copy .env.example to .env.local and fill in the values.\n",
   );
@@ -88,7 +91,7 @@ const settingsRoutes = require("./routes/settings");
 const contentRoutes = require("./routes/content");
 const suggestionRoutes = require("./routes/suggestionRoutes");
 const bioRoutes = require("./routes/bioRoutes");
-const { renderPublicBioProfile } = require("./controller/bioController");
+const { publicPage: renderPublicBioProfile } = require("./controller/smartBioController");
 const qrCodeRoutes = require("./routes/qrCode");
 const smartNotificationRoutes = require("./routes/smartNotificationRoutes");
 const contentOsRoutes = require("./routes/contentOsRoutes");
@@ -141,6 +144,7 @@ app.post(
 app.use(express.urlencoded({ extended: true }));
 app.use(
   express.json({
+    limit: "256kb",
     verify: (req, res, buf) => {
       req.rawBody = buf;
     },
@@ -389,7 +393,7 @@ app.get("/confirm-deletion", (req, res) => {
   res.render("confirm-deletion");
 });
 app.get("/services/bio-builder", (req, res) => {
-  res.render("bio-builder");
+  res.redirect("/bio");
 });
 
 app.get("/changelog", (req, res) => {
@@ -530,249 +534,7 @@ app.get(
   }),
 );
 
-// ── BIO LINK ROUTES ──
-// Editor — creator configures their bio page
-app.get(
-  "/bio",
-  protect,
-  asyncHandler(async (req, res) => {
-    const userDoc = await User.findById(req.user.id)
-      .select("name email alias bio")
-      .lean();
-
-    const bioProfile = await BioProfile.findOne({ userId: req.user.id }).lean();
-
-    return res.render("bio-editor", {
-      services,
-      user: buildAccountViewModel(userDoc, req.user),
-      bioProfile: bioProfile || null,
-    });
-  }),
-);
-
-// Preview — creator's own bio page, rendered the same as the public view
-app.get(
-  "/bio/preview",
-  protect,
-  asyncHandler(async (req, res) => {
-    const userDoc = await User.findById(req.user.id)
-      .select("name email alias")
-      .lean();
-
-    const handle = userDoc?.alias;
-    if (!handle) {
-      return res.redirect("/bio");
-    }
-
-    const bioProfile = await BioProfile.findOne({ handle }).lean();
-
-    if (!bioProfile) {
-      return res.redirect("/bio");
-    }
-
-    const profile = {
-      name: bioProfile.name || handle,
-      handle,
-      bio: bioProfile.bio || "",
-      tags: bioProfile.tags || [],
-      avatarUrl: bioProfile.avatarUrl || null,
-      initials: bioProfile.initials || handle.substring(0, 2).toUpperCase(),
-      stats: bioProfile.stats || {
-        links: bioProfile.links?.length || 0,
-        views: 0,
-        clicks: 0,
-      },
-      theme: bioProfile.theme || "light",
-      layout: bioProfile.layout || "list",
-      background: bioProfile.background || null,
-      contactButton: bioProfile.contactButton?.url
-        ? bioProfile.contactButton
-        : null,
-      seo: {
-        title: bioProfile.seo?.title || bioProfile.name || handle,
-        description: bioProfile.seo?.description || bioProfile.bio || "",
-      },
-    };
-
-    const links = bioProfile.links || [];
-
-    return res.render("bio-profile", { profile, links });
-  }),
-);
-
-// Save bio data
-app.post(
-  "/bio/save",
-  protect,
-  asyncHandler(async (req, res) => {
-    const BioProfile = require("./model/bioProfile");
-    const { validateBioProfileInput } = require("./utils/bioProfileValidation");
-    const userDoc = await User.findById(req.user.id);
-    if (!userDoc) {
-      return res
-        .status(404)
-        .json({ success: false, message: "User not found" });
-    }
-
-    const validation = validateBioProfileInput(req.body);
-    if (!validation.success) {
-      return res
-        .status(400)
-        .json({ success: false, message: validation.message });
-    }
-
-    const {
-      handle,
-      name,
-      bio,
-      tags,
-      avatarUrl,
-      links,
-      theme,
-      layout,
-      background,
-      contactButton,
-      customDomain,
-      seoTitle,
-      seoDescription,
-    } = validation.data;
-    const userHandle = handle || userDoc.alias;
-
-    if (!userHandle) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Handle is required" });
-    }
-
-    if (handle && handle !== userDoc.alias) {
-      userDoc.alias = handle;
-      await userDoc.save();
-    }
-
-    const updateData = {
-      userId: userDoc._id,
-      handle: userHandle,
-      name: name !== undefined ? name : userDoc.name,
-      bio: bio !== undefined ? bio : (userDoc.bio || ''),
-      tags: tags || [],
-      avatarUrl: avatarUrl !== undefined ? avatarUrl : (userDoc.avatar || null),
-      links: links || [],
-      ...(theme !== undefined && { theme }),
-      ...(layout !== undefined && { layout }),
-      ...(background !== undefined && { background }),
-      ...(contactButton !== undefined && { contactButton }),
-      ...(customDomain !== undefined && { customDomain }),
-      ...(seoTitle !== undefined || seoDescription !== undefined
-        ? { seo: { title: seoTitle, description: seoDescription } }
-        : {}),
-    };
-
-    const bioProfile = await BioProfile.findOneAndUpdate(
-      { userId: userDoc._id },
-      { $set: updateData },
-      { new: true, upsert: true, runValidators: true },
-    );
-
-    await invalidateProfileCache(userHandle);
-
-    return res.json({ success: true, data: bioProfile });
-  }),
-);
-
-// Save theme/layout preference only (lightweight, used by the theme/layout switcher buttons)
-app.post(
-  "/bio/preferences",
-  protect,
-  asyncHandler(async (req, res) => {
-    const { theme, layout } = req.body;
-    const validThemes = ["light", "dark", "neon", "gradient"];
-    const validLayouts = ["list", "grid", "cards"];
-
-    const updates = {};
-    if (theme !== undefined) {
-      if (!validThemes.includes(theme)) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Invalid theme" });
-      }
-      updates.theme = theme;
-    }
-    if (layout !== undefined) {
-      if (!validLayouts.includes(layout)) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Invalid layout" });
-      }
-      updates.layout = layout;
-    }
-
-    if (Object.keys(updates).length === 0) {
-      return res
-        .status(400)
-        .json({ success: false, message: "No valid fields provided" });
-    }
-
-    const userDoc = await User.findById(req.user.id).select("alias").lean();
-    if (!userDoc || !userDoc.alias) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Profile not found" });
-    }
-
-    const bioProfile = await BioProfile.findOneAndUpdate(
-      { userId: req.user.id },
-      { $set: updates },
-      { new: true },
-    );
-
-    if (!bioProfile) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Profile not found" });
-    }
-
-    await invalidateProfileCache(userDoc.alias);
-
-    return res.json({
-      success: true,
-      data: { theme: bioProfile.theme, layout: bioProfile.layout },
-    });
-  }),
-);
-
-// Track link click
-const clickTrackerLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 50, // 50 requests per window per IP
-  message: { success: false, message: "Too many requests" },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
-// IP-based deduplication map: linkId -> Map<ip, timestamp>
-const clickCooldowns = new Map();
-const CLICK_COOLDOWN_MS = 60 * 1000; // 1 minute cooldown per IP per link
-const CLEANUP_INTERVAL_MS = 5 * 60 * 1000; // sweep every 5 minutes
-
-// Periodic sweep: removes stale IP entries per link, and removes the
-// outer linkId key entirely once its inner map is empty. This prevents
-// unbounded growth from deleted links (orphaned linkId keys) and from
-// low-traffic links that never hit a per-request cleanup threshold.
-const clickCooldownsSweepInterval = setInterval(() => {
-  const now = Date.now();
-  for (const [linkId, linkCooldowns] of clickCooldowns) {
-    for (const [ip, timestamp] of linkCooldowns) {
-      if (now - timestamp > CLICK_COOLDOWN_MS) {
-        linkCooldowns.delete(ip);
-      }
-    }
-    if (linkCooldowns.size === 0) {
-      clickCooldowns.delete(linkId);
-    }
-  }
-}, CLEANUP_INTERVAL_MS);
-clickCooldownsSweepInterval.unref();
-
+// Smart Bio routes are owned by one router to keep validation and publishing consistent.
 app.use('/', bioRoutes);
 
 // ── SERVICE PAGES ──
@@ -840,22 +602,7 @@ app.get(
       });
     }
 
-    if (service.key === "smart-bio") {
-      const userDoc = await User.findById(req.user.id)
-        .select("name email alias bio")
-        .lean();
-
-      const bioProfile = userDoc?.alias
-        ? await BioProfile.findOne({ userId: req.user.id }).lean()
-        : null;
-
-      return res.render("bio-editor", {
-        service,
-        services,
-        user: buildAccountViewModel(userDoc, req.user),
-        bioProfile: bioProfile || null,
-      });
-    }
+    if (service.key === "smart-bio") return res.redirect("/bio");
 
     if (service.key === "file-upload") {
       return res.render("file-upload");
@@ -1061,14 +808,14 @@ app.use(errorHandler);
 
 async function startServer() {
   try {
-    // Start the HTTP server immediately
+    // Validate persistence before accepting traffic. Production cannot serve a demo database.
+    await connectDB();
+    if (process.env.USE_MOCK_DB !== 'true') await BioProfile.init();
     const server = app.listen(port, () => {
       const url = process.env.APP_URL || `http://localhost:${port}`;
       console.log(`🚀 Server is running on ${url}`);
     });
 
-    // Connect to the database
-    await connectDB();
     console.log("✅ Database connected successfully.");
 
     // Initialize background workers after the database is ready
