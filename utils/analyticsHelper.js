@@ -14,19 +14,18 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   const shortLinkId = options.shortLinkId || null;
   const creatorIdFilter = options.creatorId || null;
 
-  const daysCount = range === "7" ? 7 : range === "90" ? 90 : range === "all" ? 365 : 30;
+  const daysCount = range === "7" ? 7 : range === "90" ? 90 : range === "365" || range === "all" ? 365 : 30;
   const now = new Date();
-  const cutoffDate = range === "all" ? new Date(0) : new Date(now.getTime() - daysCount * 24 * 60 * 60 * 1000);
-  const prevCutoffDate = range === "all" ? new Date(0) : new Date(now.getTime() - daysCount * 2 * 24 * 60 * 60 * 1000);
+  const cutoffDate = new Date(now.getTime() - daysCount * 24 * 60 * 60 * 1000);
+  const prevCutoffDate = new Date(now.getTime() - daysCount * 2 * 24 * 60 * 60 * 1000);
 
   // Lazy require models safely
-  let Url, BioProfile, VaultFile, Upload, CrmDeal, CrmInvoice, DmTrigger, ContentOs, Post, Creator, AnalyticsSnapshot;
+  let Url, BioProfile, VaultFile, Upload, CrmDeal, DmTrigger, ContentOs, Post, Creator, AnalyticsSnapshot;
   try { Url = require("../model/url"); } catch (e) {}
   try { BioProfile = require("../model/bioProfile"); } catch (e) {}
   try { VaultFile = require("../model/vaultFile"); } catch (e) {}
   try { Upload = require("../model/upload"); } catch (e) {}
   try { CrmDeal = require("../model/crmDeal"); } catch (e) {}
-  try { CrmInvoice = require("../model/crmInvoice"); } catch (e) {}
   try { DmTrigger = require("../model/dmTrigger"); } catch (e) {}
   try { ContentOs = require("../model/contentOs"); } catch (e) {}
   try { Post = require("../model/post"); } catch (e) {}
@@ -49,6 +48,7 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   }
 
   let totalShortClicks = 0;
+  let periodShortClicks = 0;
   let prevShortClicks = 0;
   const breakdown = { device: {}, browser: {}, referrer: {}, country: {} };
   const timestampsList = [];
@@ -56,14 +56,16 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   (userUrls || []).forEach((url) => {
     totalShortClicks += (url.totalClicks || 0);
     (url.visitHistory || []).forEach((v) => {
-      const vDate = new Date(v.timestamp || v.date || Date.now());
-      if (vDate >= cutoffDate) {
+      const vDate = new Date(v.timestamp || v.date);
+      if (!Number.isFinite(vDate.getTime())) return;
+      if (vDate >= cutoffDate && vDate <= now) {
+        periodShortClicks++;
         timestampsList.push(vDate);
         if (v.device) breakdown.device[v.device] = (breakdown.device[v.device] || 0) + 1;
         if (v.browser) breakdown.browser[v.browser] = (breakdown.browser[v.browser] || 0) + 1;
         if (v.referrer) breakdown.referrer[v.referrer] = (breakdown.referrer[v.referrer] || 0) + 1;
         if (v.country) breakdown.country[v.country] = (breakdown.country[v.country] || 0) + 1;
-      } else if (vDate >= prevCutoffDate) {
+      } else if (vDate >= prevCutoffDate && vDate < cutoffDate && vDate <= now) {
         prevShortClicks++;
       }
     });
@@ -92,7 +94,7 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   const totalVaultFiles = (vaultFiles?.length || 0) + (uploads?.length || 0);
   const totalStorageBytes = [...vaultFiles, ...uploads].reduce((sum, f) => sum + (f.size || 0), 0);
   const totalStorageMB = (totalStorageBytes / (1024 * 1024)).toFixed(1);
-  const totalDownloads = 0;
+  const totalDownloads = null;
 
   [...vaultFiles, ...uploads].forEach((f) => {
     if (f.createdAt) timestampsList.push(new Date(f.createdAt));
@@ -100,7 +102,6 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
 
   // 4. CREATOR CRM DATA
   let crmDeals = [];
-  let crmInvoices = [];
   if (CrmDeal) {
     try {
       crmDeals = await CrmDeal.find({
@@ -108,24 +109,12 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
       }).lean();
     } catch (e) {}
   }
-  if (CrmInvoice) {
-    try {
-      crmInvoices = await CrmInvoice.find({
-        $or: [{ creatorId: userId }, { userId }]
-      }).lean();
-    } catch (e) {}
-  }
-
   const totalDeals = crmDeals.length;
   const closedWonDeals = crmDeals.filter((d) => d.stage === "closed_won").length;
-  const conversionRate = totalDeals > 0 ? Number(((closedWonDeals / totalDeals) * 100).toFixed(1)) : 0;
-  const dealRevenue = crmDeals
-    .filter((d) => d.stage === "closed_won")
-    .reduce((sum, d) => sum + (d.amount || 0), 0);
-  const invoiceRevenue = crmInvoices
-    .filter((i) => i.status === "paid")
-    .reduce((sum, i) => sum + (i.amount || 0), 0);
-  const totalRevenue = dealRevenue + invoiceRevenue;
+  const conversionRate = totalDeals > 0 ? Number(((closedWonDeals / totalDeals) * 100).toFixed(1)) : null;
+  // CRM deals and invoices do not yet share a normalized currency or a
+  // reconciliation rule, so they cannot safely be combined into one revenue figure.
+  const totalRevenue = null;
 
   crmDeals.forEach((d) => { if (d.createdAt) timestampsList.push(new Date(d.createdAt)); });
 
@@ -150,7 +139,7 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   }
   const activeDmTriggers = dmTriggers.filter((t) => t.isActive).length;
   const totalDmTriggers = dmTriggers.length;
-  const dmExecutionsCount = 0;
+  const dmExecutionsCount = null;
 
   dmTriggers.forEach((t) => { if (t.createdAt) timestampsList.push(new Date(t.createdAt)); });
 
@@ -178,7 +167,7 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
 
   const avgEngagementRate = totalPostViews > 0
     ? Number((((totalPostLikes + totalPostComments) / totalPostViews) * 100).toFixed(2))
-    : 0;
+    : null;
 
   contentOsItems.forEach((c) => { if (c.createdAt) timestampsList.push(new Date(c.createdAt)); });
   posts.forEach((p) => { if (p.postedAt || p.createdAt) timestampsList.push(new Date(p.postedAt || p.createdAt)); });
@@ -189,7 +178,7 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   if (Creator) {
     try {
       creatorDoc = creatorIdFilter
-        ? await Creator.findById(creatorIdFilter).lean()
+        ? await Creator.findOne({ _id: creatorIdFilter, userId }).lean()
         : await Creator.findOne({ userId }).lean();
     } catch (e) {}
   }
@@ -198,15 +187,11 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
       snapshot = await AnalyticsSnapshot.findOne({ creatorId: creatorDoc._id }, {}, { sort: { createdAt: -1 } }).lean();
     } catch (e) {}
   }
-  const followersCount = snapshot?.followers || creatorDoc?.followersCount || 0;
+  const followersCount = snapshot?.followers ?? creatorDoc?.followersCount ?? null;
 
   // 8. DAILY TIMELINE DATA GENERATION (for charts)
   const labels = [];
   const dailyClicks = [];
-  const dailyViews = [];
-  const dailyDownloads = [];
-  const dailyRevenue = [];
-  const dailyEngagement = [];
 
   for (let i = daysCount - 1; i >= 0; i--) {
     const d = new Date(now);
@@ -214,21 +199,17 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
     const dateStr = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
     labels.push(dateStr);
     dailyClicks.push(0);
-    dailyViews.push(0);
-    dailyDownloads.push(0);
-    dailyRevenue.push(0);
-    dailyEngagement.push(0);
   }
 
   // Populate daily values from visit history
   (userUrls || []).forEach((url) => {
     (url.visitHistory || []).forEach((visit) => {
-      const vDate = new Date(visit.timestamp || visit.date || Date.now());
+      const vDate = new Date(visit.timestamp || visit.date);
+      if (!Number.isFinite(vDate.getTime())) return;
       const diffDays = Math.floor((now - vDate) / (1000 * 60 * 60 * 24));
       if (diffDays >= 0 && diffDays < daysCount) {
         const idx = (daysCount - 1) - diffDays;
         dailyClicks[idx]++;
-        dailyViews[idx]++;
       }
     });
   });
@@ -269,58 +250,17 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
     });
   });
 
-  (contentOsItems || []).forEach((c) => {
-    topContentItems.push({
-      title: c.title,
-      source: `Content OS (${c.platform || 'general'})`,
-      sourceType: "content",
-      metrics: `${c.type.toUpperCase()} • ${c.status}`,
-      score: c.status === "published" ? 50 : 20,
-      date: c.createdAt ? new Date(c.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Recent",
-      url: "/services/content-os",
-    });
-  });
-
-  (crmDeals || []).forEach((d) => {
-    topContentItems.push({
-      title: `${d.dealName} (${d.companyName})`,
-      source: "Creator CRM",
-      sourceType: "crm",
-      metrics: `$${(d.amount || 0).toLocaleString()} • ${d.stage}`,
-      score: d.stage === "closed_won" ? 100 : 30,
-      date: d.createdAt ? new Date(d.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Recent",
-      url: "/services/creator-crm",
-    });
-  });
-
-  if (bioProfile) {
-    topContentItems.push({
-      title: `@${bioProfile.handle || 'smartbio'} Profile Page`,
-      source: "Smart Bio",
-      sourceType: "bio",
-      metrics: `${bioViews} views • ${bioClicks} clicks`,
-      score: bioViews,
-      date: "Active",
-      url: `/b/${bioProfile.handle}`,
-    });
-  }
-
   topContentItems.sort((a, b) => b.score - a.score);
 
   // 11. TOTAL UNIFIED METRICS & GROWTH CALCULATIONS
-  const totalTraffic = totalShortClicks + bioViews + totalPostViews;
   const totalClicks = totalShortClicks + bioClicks;
-  const totalViews = bioViews + totalPostViews;
+  const totalViews = bioProfile || posts.length ? bioViews + totalPostViews : null;
 
-  const prevTraffic = prevShortClicks;
-  const trafficGrowthRate = prevTraffic > 0
-    ? Number((((totalTraffic - prevTraffic) / prevTraffic) * 100).toFixed(1))
-    : 0;
-  const revenueGrowthRate = 0;
-  const conversionsGrowthRate = 0;
-
+  const trafficGrowthRate = prevShortClicks > 0
+    ? Number((((periodShortClicks - prevShortClicks) / prevShortClicks) * 100).toFixed(1))
+    : null;
   return {
-    selectedRange: range,
+    selectedRange: range === "all" ? "365" : range,
     rangeDays: daysCount,
     lastUpdated: new Date().toLocaleString("en-US", {
       day: "2-digit",
@@ -330,15 +270,15 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
       minute: "2-digit",
     }),
     summaryCards: {
-      traffic: { value: totalTraffic, growth: trafficGrowthRate, label: "Total Traffic" },
-      clicks: { value: totalClicks, growth: 0, label: "Total Clicks" },
-      views: { value: totalViews, growth: 0, label: "Total Views" },
-      downloads: { value: totalDownloads, growth: 0, label: "Vault Downloads" },
+      traffic: { value: periodShortClicks, growth: trafficGrowthRate, label: "Recorded Short-link Clicks" },
+      clicks: { value: totalClicks, growth: null, label: "Total Clicks" },
+      views: { value: totalViews, growth: null, label: "Total Views" },
+      downloads: { value: totalDownloads, growth: null, label: "Vault Downloads" },
       uploads: { value: totalVaultFiles, storageMB: totalStorageMB, label: "Files Uploaded" },
-      followers: { value: followersCount, growth: 0, label: "Total Followers" },
-      conversions: { value: closedWonDeals, rate: conversionRate, growth: conversionsGrowthRate, label: "CRM Conversions" },
-      revenue: { value: totalRevenue, growth: revenueGrowthRate, label: "Total Revenue ($)" },
-      engagementRate: { value: avgEngagementRate, growth: 0, label: "Avg Engagement %" },
+      followers: { value: followersCount, growth: null, label: "Total Followers" },
+      conversions: { value: closedWonDeals, rate: conversionRate, growth: null, label: "CRM Closed-won Deals" },
+      revenue: { value: totalRevenue, growth: null, label: "Revenue (not normalized)" },
+      engagementRate: { value: avgEngagementRate, growth: null, label: "Avg Engagement %" },
     },
     moduleMetrics: {
       smartBio: { views: bioViews, clicks: bioClicks, links: bioLinksCount, handle: bioProfile?.handle || null },
@@ -348,25 +288,9 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
       dmAutomation: { activeTriggers: activeDmTriggers, totalTriggers: totalDmTriggers, executions: dmExecutionsCount },
       contentOs: { ideas: ideasCount, scheduled: scheduledCount, published: publishedCount, engagementRate: avgEngagementRate },
     },
-    moduleSplit: {
-      labels: ["Smart Bio", "URL Shortener", "File Upload", "Creator CRM", "DM Automation", "Content OS"],
-      data: [
-        bioViews,
-        totalShortClicks,
-        totalDownloads,
-        closedWonDeals * 10,
-        dmExecutionsCount,
-        publishedCount * 8,
-      ],
-    },
     charts: {
       labels,
       clicks: dailyClicks,
-      views: dailyViews,
-      downloads: dailyDownloads,
-      revenue: dailyRevenue,
-      engagement: dailyEngagement,
-      followers: dailyClicks.map(() => 0),
     },
     heatmap: {
       matrix: normalizedHeatmap,
