@@ -7,13 +7,13 @@
     let dragging = null;
     const root = document.getElementById('block-list');
     const find = id => api.getDraft().blocks.find(b => b.id === id);
-    function field(def, value, onChange, onUpload) {
+    function field(def, value, onChange, onUpload, path) {
       const label = el('label', def.label);
       const input = el(def.kind === 'textarea' ? 'textarea' : 'input');
       if (input.tagName === 'INPUT') input.type = { url: 'url', image: 'url', email: 'email', tel: 'tel', number: 'number' }[def.kind] || 'text';
       if (def.kind === 'number') { input.min = 8; input.max = 160; }
       input.maxLength = def.kind === 'textarea' ? 4000 : def.kind === 'url' || def.kind === 'image' ? 2048 : 120;
-      input.value = value ?? ''; if (def.kind === 'datetime') input.placeholder = '2027-01-01T12:00:00+05:30';
+      input.value = value ?? ''; if (path) input.dataset.bioPath = path; if (def.kind === 'datetime') input.placeholder = '2027-01-01T12:00:00+05:30';
       input.addEventListener('input', () => onChange(def.kind === 'number' ? Number(input.value) : input.value));
       label.append(input);
       if (def.kind === 'image' && onUpload) label.append(button('Upload image', onUpload));
@@ -25,12 +25,12 @@
       api.change(d => { const [b] = d.blocks.splice(from, 1); d.blocks.splice(target, 0, b); }); render();
       root.querySelector(`[data-block-id="${id}"] h2`)?.focus();
     }
-    function renderItems(block, container) {
+    function renderItems(block, container, blockIndex) {
       const kind = block.type;
       const defs = kind === 'faq' ? [{ key: 'title', label: 'Question' }, { key: 'text', label: 'Answer', kind: 'textarea' }] : kind === 'testimonials' ? [{ key: 'title', label: 'Name and role' }, { key: 'text', label: 'Testimonial', kind: 'textarea' }] : kind === 'social' ? [{ key: 'url', label: 'Social URL', kind: 'url' }] : [{ key: 'title', label: 'Title' }, { key: 'text', label: 'Description', kind: 'textarea' }, { key: 'imageUrl', label: 'Image URL', kind: 'image' }, { key: 'alt', label: 'Image description' }, { key: 'url', label: 'Destination (optional)', kind: 'url' }];
       (block.content.items || []).forEach((item, index) => {
         const row = el('div', undefined, 'bio-item-editor'); row.append(el('h3', `Item ${index + 1}`));
-        for (const def of defs) row.append(field(def, item[def.key], value => api.change(d => { d.blocks.find(b => b.id === block.id).content.items.find(i => i.id === item.id)[def.key] = value; }), def.kind === 'image' ? () => api.upload(url => { api.change(d => { d.blocks.find(b => b.id === block.id).content.items.find(i => i.id === item.id).imageUrl = url; }); render(); }) : null));
+        for (const def of defs) row.append(field(def, item[def.key], value => api.change(d => { d.blocks.find(b => b.id === block.id).content.items.find(i => i.id === item.id)[def.key] = value; }), def.kind === 'image' ? () => api.upload(url => { api.change(d => { d.blocks.find(b => b.id === block.id).content.items.find(i => i.id === item.id).imageUrl = url; }); render(); }) : null, `blocks.${blockIndex}.content.items.${index}.${def.key}`));
         const tools = el('div', undefined, 'bio-actions');
         const up = button('Move item up', () => { api.change(d => { const arr = d.blocks.find(b => b.id === block.id).content.items; [arr[index - 1], arr[index]] = [arr[index], arr[index - 1]]; }); render(); }); up.disabled = index === 0;
         tools.append(up, button('Remove item', () => { api.change(d => { d.blocks.find(b => b.id === block.id).content.items.splice(index, 1); }); render(); })); row.append(tools); container.append(row);
@@ -57,8 +57,8 @@
         toggle.append(checkbox, el('span', 'Visible')); header.append(drag, heading, toggle); row.append(header);
         const fields = el('div', undefined, 'bio-block-fields');
         for (const f of def.fields) {
-          if (f.kind === 'items') { renderItems(block, fields); continue; }
-          fields.append(field(f, block.content[f.key], value => api.change(d => { d.blocks.find(b => b.id === block.id).content[f.key] = value; }), f.kind === 'image' ? () => api.upload(url => { api.change(d => { d.blocks.find(b => b.id === block.id).content.imageUrl = url; }); render(); }) : null));
+          if (f.kind === 'items') { renderItems(block, fields, index); continue; }
+          fields.append(field(f, block.content[f.key], value => api.change(d => { d.blocks.find(b => b.id === block.id).content[f.key] = value; }), f.kind === 'image' ? () => api.upload(url => { api.change(d => { d.blocks.find(b => b.id === block.id).content.imageUrl = url; }); render(); }) : null, `blocks.${index}.content.${f.key}`));
         }
         const spanLabel = el('label', undefined, 'bio-checkbox'); const span = el('input'); span.type = 'checkbox'; span.checked = block.appearance?.span === 'wide'; span.addEventListener('change', () => api.change(d => { d.blocks.find(b => b.id === block.id).appearance = { span: span.checked ? 'wide' : 'normal' }; })); spanLabel.append(span, el('span', 'Full width in grid layouts')); fields.append(spanLabel);
         if (!def.fields.length) fields.append(el('p', block.type === 'divider' ? 'A simple line to separate sections.' : 'Adjust the space between sections.'));

@@ -53,6 +53,31 @@ describe('Smart Bio persistent publishing journey', () => {
     expect(stillPublished.text).not.toContain('Private next draft');
   });
 
+  it('normalizes empty optional values and website-style URLs at the draft API boundary', async () => {
+    const previousDraft = structuredClone(page.draft);
+    const draft = structuredClone(page.draft);
+    draft.profile.avatarUrl = null;
+    draft.profile.coverImageUrl = '  ';
+    draft.profile.contactEmail = null;
+    draft.profile.location = null;
+    draft.appearance.backgroundImage = null;
+    draft.seo.imageUrl = ' ';
+    draft.blocks = [{ id: 'optional-link-123', type: 'link', enabled: true, appearance: {}, content: { title: 'My work', url: 'example.org/work' } }];
+
+    const result = await call('put', '/bio/api/draft').send({ revision: page.revision, content: draft });
+
+    expect(result.status).toBe(200);
+    expect(result.body.data.draft.profile.avatarUrl).toBe('');
+    expect(result.body.data.draft.profile.coverImageUrl).toBe('');
+    expect(result.body.data.draft.profile.contactEmail).toBe('');
+    expect(result.body.data.draft.appearance.backgroundImage).toBe('');
+    expect(result.body.data.draft.blocks[0].content.url).toBe('https://example.org/work');
+    page = result.body.data;
+
+    const restored = await call('put', '/bio/api/draft').send({ revision: page.revision, content: previousDraft });
+    expect(restored.status).toBe(200); page = restored.body.data;
+  });
+
   it('renders every editor URL without conflicting with a public username', async () => {
     for (const path of ['/bio', '/bio/editor', '/bio/appearance', '/bio/templates', '/bio/analytics', '/bio/settings']) {
       const result = await call('get', path);
