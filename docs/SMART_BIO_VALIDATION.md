@@ -10,6 +10,8 @@ Implementation verified locally on 2026-12-15. **Production release is blocked**
 | Focused Jest set | **106 passed, 12 suites passed**; includes Smart Bio, old bio URLs/save adapter, migrations, account deletion, authentication, CSRF, health, template security, URL ownership, and syntax-check behavior |
 | Isolated infrastructure-flake reruns | **30 passed, 2 suites passed**: `test/routes-load.test.js` and `tests/controllers/instagramController.test.js` |
 | Playwright | **2 complete browser journeys passed** using an existing Chromium installation; no browser download |
+| Latest focused regression after studio changes | **25 Jest tests passed** across Smart Bio routes and profile validation; **2 browser journeys passed** after optional-field, social picker, template and editor updates |
+| Template rendering | All 17 gallery previews loaded the shared public stylesheet; computed theme layouts/backgrounds checked; PNG screenshots generated for every card |
 | Real persistence | Isolated MongoDB 8.2.0 process through mongodb-memory-server; no mock substitute for bio integration coverage |
 | Migration | Dry-run leaves legacy version untouched; apply preserves legacy fields; second apply migrates zero profiles |
 | Production guard | Child-process check confirms production refuses `USE_MOCK_DB=true` |
@@ -35,7 +37,7 @@ The syntax-check test intentionally invokes invalid fixture JavaScript and can p
 
 ## Browser coverage and screenshots
 
-The first journey logs in, claims a username, uploads a real PNG that is converted to WebP, edits the profile, creates two links, exercises drag-and-drop plus keyboard buttons and undo/redo, previews/applies a template, customizes appearance, verifies save completion/persistence after refresh, publishes, opens an unauthenticated context, follows a validated tracking redirect, checks actual click analytics, verifies draft/public isolation, republishes, checks responsive widths/mobile preview, and unpublishes.
+The first journey logs in, claims a username with optional profile fields empty, saves and publishes, checks field-level invalid-email feedback, uploads a real PNG converted to WebP, uses the social platform picker for Email, Instagram, YouTube, X, Facebook, and GitHub, reorders accounts, creates two links, exercises drag-and-drop plus keyboard buttons and undo/redo, checks all 17 styled template previews and applies one, customizes appearance, verifies persistence after refresh, opens the published page unauthenticated, verifies tracked social/link redirects and actual click analytics, checks draft/public isolation, republishes, checks responsive widths/mobile preview, and unpublishes.
 
 The second simulates a failed draft network request, verifies local edits remain, retries successfully, opens a second tab at the same revision, and confirms a stale save cannot overwrite the first tab. Preview fonts and automatic-save completion are explicitly asserted. Browser runtime errors are checked in the main journey.
 
@@ -43,6 +45,8 @@ Generated local artifacts (ignored by Git; regenerate with `npm run test:bio:e2e
 
 - `test-results/smart-bio-a-real-creator-b-15061-ates-and-unpublishes-a-page/editor-desktop.png`
 - `test-results/smart-bio-a-real-creator-b-15061-ates-and-unpublishes-a-page/editor-mobile.png`
+- `test-results/smart-bio-a-real-creator-b-15061-ates-and-unpublishes-a-page/templates-gallery.png`
+- `test-results/smart-bio-a-real-creator-b-15061-ates-and-unpublishes-a-page/template-*.png` (one image per template)
 - `test-results/smart-bio-a-real-creator-b-15061-ates-and-unpublishes-a-page/public-mobile.png`
 - `test-results/smart-bio-a-real-creator-b-15061-ates-and-unpublishes-a-page/performance.json`
 
@@ -52,12 +56,12 @@ One measured fixture: local loopback, cached Chromium, viewport 390×844, no CPU
 
 | Measurement | Observed |
 | --- | ---: |
-| Largest contentful paint | 184 ms |
-| Cumulative layout shift | 0.00056 |
-| Time to first byte | 4.7 ms |
-| DOM content loaded | 138.3 ms |
-| Server-rendered HTML | 3,447 bytes |
-| Public stylesheet | 9,102 bytes before transfer compression |
+| Largest contentful paint | 216 ms |
+| Cumulative layout shift | 0.00115 |
+| Time to first byte | 4.9 ms |
+| DOM content loaded | 171 ms |
+| Server-rendered HTML | 5,795 bytes |
+| Public stylesheet | 9,707 bytes before transfer compression |
 | Public enhancement JavaScript | 1,593 bytes |
 | SVG favicon | 234 bytes (replaced the former 702,831-byte PNG request) |
 
