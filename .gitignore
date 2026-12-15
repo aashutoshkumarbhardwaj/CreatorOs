@@ -58,3 +58,5 @@ uploads/
 scratch.*
 prs.json
 *.debug.js
+test-results/
+playwright-report/

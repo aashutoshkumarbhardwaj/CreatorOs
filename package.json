@@ -13,7 +13,10 @@
     "watch:css": "tailwindcss -i ./public/css/input.css -o ./public/css/style.css --watch",
     "docker:dev": "docker compose -f docker-compose.dev.yml up --build",
     "docker:dev:down": "docker compose -f docker-compose.dev.yml down",
-    "test": "jest"
+    "test": "jest",
+    "test:bio": "jest --runInBand --runTestsByPath tests/routes/smartBio2.test.js",
+    "test:bio:e2e": "playwright test",
+    "migrate:bio": "node scripts/migrateSmartBio.js"
   },
   "keywords": [],
   "author": "",
@@ -58,6 +61,7 @@
     "zod": "^3.25.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/cli": "^4.3.0",
     "jest": "^30.4.2",
     "mongodb-memory-server": "^11.2.0",
@@ -68,6 +72,10 @@
   "jest": {
     "setupFilesAfterEnv": [
       "<rootDir>/jest.setup.js"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/tests/e2e/"
     ]
   }
 }
