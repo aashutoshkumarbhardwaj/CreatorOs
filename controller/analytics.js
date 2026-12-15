@@ -4,6 +4,7 @@ const AnalyticsSnapshot = require("../model/analyticsSnapshot");
 const EngagementHistory = require("../model/engagementHistory");
 const asyncHandler = require("../utils/asyncHandler");
 const { fetchInstagramAnalytics } = require("../utils/instagramApi");
+const { analyzeContentUrl } = require("../utils/contentUrlAnalyzer");
 
 const verifyCreatorOwnership = async (creatorId, userId) => {
     if (!mongoose.Types.ObjectId.isValid(creatorId)) return false;
@@ -179,6 +180,21 @@ const getCreatorsByUser = asyncHandler(async (req, res) => {
     res.json({ success: true, data: creators });
 });
 
+// POST /api/analytics/analyze-url — only provider APIs on fixed hosts are fetched.
+const analyzeUrl = asyncHandler(async (req, res) => {
+    try {
+        const data = await analyzeContentUrl(req.body.url);
+        return res.json({ success: true, data });
+    } catch (error) {
+        const clientError = /^(Enter |Only |Private or local)/.test(error.message);
+        const unavailable = /could not|unavailable|quota|configured/i.test(error.message);
+        return res.status(clientError ? 400 : (unavailable ? 502 : 500)).json({
+            success: false,
+            message: error.message || "The link could not be analyzed.",
+        });
+    }
+});
+
 module.exports = {
     getSnapshots,
     getLatestSnapshot,
@@ -188,4 +204,5 @@ module.exports = {
     getAnalyticsSummary,
     getLiveCount,
     exportAnalyticsCsv,
+    analyzeUrl,
 };

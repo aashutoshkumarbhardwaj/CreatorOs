@@ -27,6 +27,33 @@ and JSON endpoints share `buildUnifiedAnalyticsData`. Instagram snapshots are
 stored separately from native CreatorOS event counts. The refresh worker is
 disabled on Vercel; its six-hour schedule needs a persistent worker deployment.
 
+## Link analyzer vertical slice
+
+The dashboard now has an authenticated `POST /api/analytics/analyze-url`
+workflow. It classifies supported YouTube, Instagram, Facebook, X, TikTok,
+Google Ads, Bio link and general website URLs. It does not fetch submitted
+websites. When `YOUTUBE_API_KEY` is configured, video links use the fixed
+YouTube Data API v3 `videos.list` endpoint for public snippet, duration and
+public counters. Returned metrics are tagged `publicly_observed` with source
+and collection time. An absent metric remains absent; it is not converted to
+zero.
+
+YouTube channel analytics (such as watch time or retention) require creator
+OAuth; public video URLs do not reveal those private analytics. Instagram,
+Meta, TikTok and X are currently classified with explicit authorization/live
+adapter limits and return no invented counters. Creative analysis still needs
+an authorized upload or transcript. The endpoint is session-authenticated,
+CSRF-protected by the application middleware, input-limited and rate-limited.
+It rejects unsafe protocols and local/private IP URLs and only contacts the
+fixed Google API host for the YouTube public data path.
+
+Environment setup for live public YouTube metadata:
+
+- `YOUTUBE_API_KEY`: key for a Google Cloud project with YouTube Data API v3
+  enabled. Restrict the key to this API and the production server where Google
+  supports that restriction. No key is required to classify links, and no
+  metrics are shown if the key is absent.
+
 ## Audited findings
 
 - Helmet's CSP permits nonce-bearing inline scripts, but the analytics page's
@@ -87,7 +114,10 @@ disabled on Vercel; its six-hour schedule needs a persistent worker deployment.
   dated, deduplicated analytics view.
 - [ ] Add secure CSV/Excel/JSON imports with schema detection, validation and
   duplicate-import protection.
-- [ ] Implement the public URL analyzer with strict SSRF and redirect checks.
+- [x] Implement the first public URL analyzer slice: platform detection,
+  explicit source capabilities and YouTube public counters when configured.
+- [ ] Add reviewed provider adapters for other platforms, public metadata and
+  analytics imports; maintain platform permission and data-provenance rules.
 - [ ] Add YouTube and Meta OAuth adapters after app credentials, scopes and
   platform review eligibility are confirmed.
 - [ ] Encrypt provider credentials, support refresh/revocation, and add scoped
@@ -110,7 +140,7 @@ disabled on Vercel; its six-hour schedule needs a persistent worker deployment.
 | CreatorOS short links | Lifetime click counter and visit timestamps | Available; first slice uses recorded visits |
 | CreatorOS Smart Bio | Lifetime profile totals; separate BioAnalyticsEvent service | Partial; not yet unified in this dashboard |
 | Instagram | Creator record, token field, snapshot model, API adapter and worker | Partial; permissions and production account behavior need verification |
-| YouTube | Creator schema can name the platform | No verified OAuth/Analytics API integration |
+| YouTube | Creator schema can name the platform | Public video Data API lookup is available when `YOUTUBE_API_KEY` is configured; no verified YouTube Analytics OAuth integration |
 | Meta/Facebook/Ads | No verified adapter or authorized campaign data model found in this slice | Not connected |
 | Google Analytics/Ads | No verified adapter found in this slice | Not connected |
 | CSV imports | No verified analytics import workflow found in this slice | Not implemented |
@@ -126,7 +156,8 @@ or production behavior.
   test/analyticsHelper.test.js --silent`: passed, 3 tests.
 - Playwright authenticated dashboard flow with an isolated MongoDB 8.2.0 and
   local Chromium: passed, 1 test. Verified CSP, empty-state rendering, 7-day API
-  response and no Chart.js CDN request. Screenshot:
+  response, no Chart.js CDN request, and the Instagram reel analyzer response
+  with authorization limits and no fabricated counters. Screenshot:
   `test-results/analytics-dashboard-analyt-882d5-ed-click-history-as-a-trend/analytics-overview.png`.
 - `npm run build`: passed; Tailwind build and runtime syntax validation (161
   files).
@@ -137,3 +168,10 @@ or production behavior.
   CSV regression coverage as unverified; it was not reported as passing.
 - No production deployment, OAuth provider, Vercel worker, live database or
   external platform integration was tested.
+- `MONGOMS_SYSTEM_BINARY=/opt/homebrew/bin/mongod npm test -- --runInBand
+  --runTestsByPath test/contentUrlAnalyzer.test.js --silent`: passed, 10 tests.
+- `npm run build`: passed; Tailwind build and runtime syntax validation (162
+  files).
+- The local `.env` file is absent, so live YouTube API data was not verified.
+  Unit tests verify the fixed API host and public metric mapping with a mocked
+  provider response; they do not prove Google credentials or quota are ready.

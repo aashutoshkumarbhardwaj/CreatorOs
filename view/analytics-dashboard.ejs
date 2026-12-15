@@ -57,6 +57,22 @@
         </div>
     </div>
 
+    <section class="content-analyzer" aria-labelledby="content-analyzer-title">
+        <div class="analyzer-intro">
+            <span class="analyzer-kicker">CREATOR INTELLIGENCE · LINK ANALYZER</span>
+            <h2 id="content-analyzer-title">Understand why content performed</h2>
+            <p>Paste a public video, reel, ad or product link. CreatorOS identifies its platform, retrieves supported public data and shows what account access or source material is needed for a deeper breakdown.</p>
+        </div>
+        <form id="contentAnalyzerForm" class="analyzer-form">
+            <label class="sr-only" for="contentAnalyzerUrl">Public content URL</label>
+            <input id="contentAnalyzerUrl" name="url" type="text" inputmode="url" placeholder="Paste a YouTube, Instagram, TikTok, ad or product URL" maxlength="2048" autocomplete="url" required>
+            <button id="contentAnalyzerSubmit" type="submit">Analyze link <span aria-hidden="true">→</span></button>
+            <input id="contentAnalyzerCsrf" type="hidden" value="<%= typeof csrfToken === 'string' ? csrfToken : '' %>">
+        </form>
+        <p class="analyzer-privacy">Public links do not reveal private reach, retention, ad spend or conversions. We show missing data instead of guessing.</p>
+        <div id="contentAnalyzerResult" class="analyzer-result" role="status" aria-live="polite" hidden></div>
+    </section>
+
     <!-- 1. OVERVIEW STAT CARDS (STITCH DASHBOARD STYLE) -->
     <div style="margin-top: 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem;">
         <!-- Total Traffic Card -->
@@ -449,6 +465,90 @@
     }
 
     renderClickTrend(<%- JSON.stringify(analytics.charts.labels || []) %>, <%- JSON.stringify(analytics.charts.clicks || []) %>);
+
+    const analyzerForm = document.getElementById('contentAnalyzerForm');
+    if (analyzerForm) analyzerForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = document.getElementById('contentAnalyzerSubmit');
+        const result = document.getElementById('contentAnalyzerResult');
+        const url = document.getElementById('contentAnalyzerUrl').value.trim();
+        button.disabled = true;
+        button.textContent = 'Checking link…';
+        result.hidden = false;
+        result.replaceChildren();
+        result.textContent = 'Identifying the platform and checking available data sources…';
+        try {
+            const response = await fetch('/api/analytics/analyze-url', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': document.getElementById('contentAnalyzerCsrf').value },
+                body: JSON.stringify({ url }),
+            });
+            const payload = await response.json();
+            if (!response.ok || !payload.success) throw new Error(payload.message || 'This link could not be analyzed.');
+            const data = payload.data;
+            result.replaceChildren();
+            const heading = document.createElement('h3');
+            heading.textContent = `${data.content.platform} · ${data.content.resourceType}`;
+            result.appendChild(heading);
+            if (data.content.title) {
+                const title = document.createElement('p');
+                title.className = 'analyzer-content-title';
+                title.textContent = data.content.title;
+                result.appendChild(title);
+            }
+            if (data.content.channelTitle) {
+                const creator = document.createElement('p');
+                creator.className = 'analyzer-muted';
+                creator.textContent = `By ${data.content.channelTitle}`;
+                result.appendChild(creator);
+            }
+            if (data.metrics.length) {
+                const metrics = document.createElement('div');
+                metrics.className = 'analyzer-metrics';
+                data.metrics.forEach(metric => {
+                    const card = document.createElement('div');
+                    card.className = 'analyzer-metric';
+                    const label = document.createElement('span');
+                    label.textContent = metric.name;
+                    const value = document.createElement('strong');
+                    value.textContent = new Intl.NumberFormat().format(metric.value);
+                    card.append(label, value);
+                    metrics.appendChild(card);
+                });
+                result.appendChild(metrics);
+            }
+            (data.findings || []).forEach(message => {
+                const p = document.createElement('p');
+                p.className = 'analyzer-note';
+                p.textContent = message;
+                result.appendChild(p);
+            });
+            if (data.content.canonicalUrl) {
+                const link = document.createElement('a');
+                link.href = data.content.canonicalUrl;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.textContent = 'Open original content';
+                result.appendChild(link);
+            }
+            const steps = document.createElement('ul');
+            (data.nextSteps || []).forEach(message => {
+                const li = document.createElement('li');
+                li.textContent = message;
+                steps.appendChild(li);
+            });
+            if (steps.childElementCount) result.appendChild(steps);
+        } catch (error) {
+            result.replaceChildren();
+            const message = document.createElement('p');
+            message.className = 'analyzer-error';
+            message.textContent = error.message;
+            result.appendChild(message);
+        } finally {
+            button.disabled = false;
+            button.innerHTML = 'Analyze link <span aria-hidden="true">→</span>';
+        }
+    });
 
     // Dynamic Date Range Filter Listener
     const dateRangeSelect = document.getElementById('globalDateRangeSelect');
