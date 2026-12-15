@@ -74,21 +74,21 @@ describe("buildUnifiedAnalyticsData", () => {
     const analytics = await buildUnifiedAnalyticsData("user-1");
 
     expect(analytics.summaryCards).toMatchObject({
-      traffic: { value: 0, growth: 0 },
-      clicks: { value: 0, growth: 0 },
-      views: { value: 0, growth: 0 },
-      downloads: { value: 0, growth: 0 },
-      followers: { value: 0, growth: 0 },
-      conversions: { value: 0, growth: 0 },
-      revenue: { value: 0, growth: 0 },
-      engagementRate: { value: 0, growth: 0 },
+      traffic: { value: 0, growth: null },
+      clicks: { value: 0, growth: null },
+      views: { value: null, growth: null },
+      downloads: { value: null, growth: null },
+      followers: { value: null, growth: null },
+      conversions: { value: 0, growth: null },
+      revenue: { value: null, growth: null },
+      engagementRate: { value: null, growth: null },
     });
 
-    expect(analytics.moduleSplit.data).toEqual([0, 0, 0, 0, 0, 0]);
-    expect(analytics.charts.followers).toEqual(Array(30).fill(0));
-    expect(analytics.charts.downloads).toEqual(Array(30).fill(0));
-    expect(analytics.charts.revenue).toEqual(Array(30).fill(0));
-    expect(analytics.charts.engagement).toEqual(Array(30).fill(0));
+    expect(analytics.moduleSplit).toBeUndefined();
+    expect(analytics.charts).not.toHaveProperty("followers");
+    expect(analytics.charts).not.toHaveProperty("downloads");
+    expect(analytics.charts).not.toHaveProperty("revenue");
+    expect(analytics.charts).not.toHaveProperty("engagement");
     expect(analytics.heatmap.matrix.flat().every((value) => value === 0)).toBe(true);
   });
 
@@ -98,12 +98,15 @@ describe("buildUnifiedAnalyticsData", () => {
     Url.find.mockImplementation(() => queryResult([
       {
         totalClicks: 5,
-        visitHistory: [{
-          timestamp: visitDate,
-          device: "desktop",
-          browser: "Chrome",
-          country: "India",
-        }],
+        visitHistory: [
+          {
+            timestamp: visitDate,
+            device: "desktop",
+            browser: "Chrome",
+            country: "India",
+          },
+          { source: "unknown" },
+        ],
       },
     ]));
     BioProfile.findOne.mockImplementation(() => queryResult({
@@ -128,14 +131,26 @@ describe("buildUnifiedAnalyticsData", () => {
 
     const analytics = await buildUnifiedAnalyticsData("user-1");
 
-    expect(analytics.summaryCards.traffic.value).toBe(117);
+    expect(analytics.summaryCards.traffic.value).toBe(1);
     expect(analytics.summaryCards.clicks.value).toBe(8);
     expect(analytics.summaryCards.views.value).toBe(112);
     expect(analytics.summaryCards.followers.value).toBe(600);
     expect(analytics.summaryCards.engagementRate.value).toBe(15);
     expect(analytics.summaryCards.uploads.value).toBe(1);
     expect(analytics.charts.clicks.reduce((sum, value) => sum + value, 0)).toBe(1);
-    expect(analytics.charts.views.reduce((sum, value) => sum + value, 0)).toBe(1);
+    // A short-link redirect is a click, not a page view.
+    expect(analytics.charts).not.toHaveProperty("views");
     expect(analytics.heatmap.matrix.flat().reduce((sum, value) => sum + value, 0)).toBeGreaterThan(0);
+  });
+
+  test("scopes a requested creator account to the authenticated owner", async () => {
+    const creatorId = "creator-from-another-user";
+    Creator.findOne.mockClear();
+    Creator.findById.mockClear();
+
+    await buildUnifiedAnalyticsData("user-1", { creatorId });
+
+    expect(Creator.findOne).toHaveBeenCalledWith({ _id: creatorId, userId: "user-1" });
+    expect(Creator.findById).not.toHaveBeenCalled();
   });
 });

@@ -1356,7 +1356,7 @@
 
         @keyframes spin { to { transform: rotate(360deg); } }
 
-        
+
         .theme-btn {
             width: 42px; height: 42px;
             border-radius: 50%; border: none; cursor: pointer; font-size: 18px;
@@ -1397,4 +1397,47 @@
             .profile-name { display:none; }
             .qr-actions { grid-template-columns: 1fr; }
         }
-    
+
+.analytics-module-card {
+  transition: transform 0.15s ease;
+}
+
+.analytics-chart-empty {
+  min-height: 260px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.analytics-click-trend {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.analytics-click-trend text {
+  font: 11px 'Space Grotesk', sans-serif;
+}
+
+.analytics-module-card:hover {
+  transform: translateY(-2px);
+}
+
+.analytics-heatmap-cell {
+  position: relative;
+  transition: transform 0.1s ease;
+}
+
+.analytics-heatmap-cell:hover {
+  z-index: 10;
+  transform: scale(1.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .analytics-module-card,
+  .analytics-heatmap-cell {
+    transition: none;
+  }
+}
