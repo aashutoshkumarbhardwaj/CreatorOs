@@ -75,13 +75,20 @@ describe("Auth Middleware", () => {
     });
     
     it("should reject unverified users", async () => {
+      const originalNodeEnv = process.env.NODE_ENV, originalMockDb = process.env.USE_MOCK_DB;
+      process.env.NODE_ENV = 'production'; process.env.USE_MOCK_DB = 'false';
       req.cookies.token = "valid_token";
       jwt.verify.mockReturnValue({ email: "unverified@example.com", role: "user" });
       User.findOne.mockResolvedValue({ email: "unverified@example.com", isVerified: false });
       
-      await protect(req, res, next);
-      expect(res.status).toHaveBeenCalledWith(403);
-      expect(res.redirect).toHaveBeenCalledWith(expect.stringContaining("/resend-verification"));
+      try {
+        await protect(req, res, next);
+        expect(res.status).toHaveBeenCalledWith(403);
+        expect(res.redirect).toHaveBeenCalledWith(expect.stringContaining("/resend-verification"));
+      } finally {
+        process.env.NODE_ENV = originalNodeEnv;
+        if (originalMockDb === undefined) delete process.env.USE_MOCK_DB; else process.env.USE_MOCK_DB = originalMockDb;
+      }
     });
 
     it("should handle guest_contributor role", async () => {
@@ -104,6 +111,7 @@ describe("Auth Middleware", () => {
     });
 
     it("should redirect if User not found", async () => {
+      wantsHtml.mockReturnValueOnce(true);
       req.cookies.token = "valid_token";
       jwt.verify.mockReturnValue({ email: "test@example.com", role: "user" });
       User.findOne.mockResolvedValue(null);

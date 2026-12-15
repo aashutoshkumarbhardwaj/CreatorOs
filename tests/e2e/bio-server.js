@@ -1,0 +1,26 @@
+// Isolated real MongoDB + the real Express app. Never uses a developer database.
+const { MongoMemoryServer } = require('mongodb-memory-server');
+const mongoose = require('mongoose');
+const fs = require('fs');
+const bcrypt = require('bcryptjs');
+async function main() {
+  process.env.NODE_ENV = 'test';
+  process.env.USE_MOCK_DB = 'false';
+  process.env.JWT_SECRET = 'isolated-smart-bio-browser-test-secret';
+  process.env.BIO_PUBLIC_ORIGIN = 'http://127.0.0.1:3087';
+  process.env.BIO_MEDIA_DRIVER = 'local';
+  delete process.env.HF_TOKEN; delete process.env.HF_DATASET_REPO;
+  for (const key of ['REDIS_URI', 'REDIS_URL', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'OPENAI_API_KEY']) delete process.env[key];
+  const systemBinary = process.env.MONGOMS_SYSTEM_BINARY || (fs.existsSync('/opt/homebrew/bin/mongod') ? '/opt/homebrew/bin/mongod' : undefined);
+  if (!systemBinary) throw new Error('Set MONGOMS_SYSTEM_BINARY to an installed mongod binary. This test server does not download MongoDB.');
+  const mongo = await MongoMemoryServer.create({ binary: { systemBinary }, instance: { dbName: 'creatoros_bio_test' } });
+  process.env.MONGODB_URI = mongo.getUri();
+  await mongoose.connect(process.env.MONGODB_URI);
+  const User = require('../../model/user');
+  await User.create({ name: 'Taylor Reed', email: 'creator@bio.test', password: await bcrypt.hash('BioBrowserTest123!', 10), isVerified: true });
+  const app = require('../../index');
+  const server = app.listen(3087, '127.0.0.1', () => console.log('Smart Bio test app: http://127.0.0.1:3087'));
+  const shutdown = async () => { server.close(); await mongoose.disconnect(); await mongo.stop(); process.exit(0); };
+  process.once('SIGTERM', shutdown); process.once('SIGINT', shutdown);
+}
+main().catch(error => { console.error(error.message); process.exit(1); });

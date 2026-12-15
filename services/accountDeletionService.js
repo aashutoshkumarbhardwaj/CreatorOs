@@ -31,6 +31,10 @@ const PasswordResetToken = require("../model/passwordResetToken");
 const Upload = require("../model/upload");
 const VaultFile = require("../model/vaultFile");
 const ContributorSession = require("../model/contributorSession");
+const BioProfile = require('../model/bioProfile');
+const BioAnalyticsEvent = require('../model/bioAnalyticsEvent');
+const BioLead = require('../model/bioLead');
+const BioAbuseReport = require('../model/bioAbuseReport');
 
 const isMockDb = () => process.env.USE_MOCK_DB === "true";
 
@@ -39,6 +43,12 @@ function applySession(query, session) {
 }
 
 async function deleteDirectUserData(session, userId) {
+    const bioPages = await applySession(BioProfile.find({ userId }).select('_id').lean(), session);
+    const bioIds = bioPages.map(page => page._id);
+    for (const Model of [BioAnalyticsEvent, BioLead, BioAbuseReport]) {
+        await applySession(Model.deleteMany({ pageId: { $in: bioIds } }), session);
+    }
+    await applySession(BioProfile.deleteMany({ userId }), session);
     const userIdModels = [
         [Url, { userId }],
         [Invite, { inviter: userId }],
@@ -115,6 +125,13 @@ async function deleteHuggingFaceUploads(uploads) {
         return;
     }
 
+    const local = uploads.filter(upload => /^local-bio\/[a-f0-9-]+\.webp$/.test(upload.hfPath || ''));
+    for (const upload of local) {
+        const filename = upload.hfPath.slice('local-bio/'.length);
+        await fs.unlink(path.join(__dirname, '../uploads/bio', filename)).catch(error => { if (error.code !== 'ENOENT') throw error; });
+    }
+    uploads = uploads.filter(upload => !local.includes(upload));
+    if (!uploads.length) return;
     const accessToken = process.env.HF_TOKEN;
     const repository = process.env.HF_DATASET_REPO;
     if (!accessToken || !repository) {

@@ -29,6 +29,10 @@ const PasswordResetToken = require("../../model/passwordResetToken");
 const Upload = require("../../model/upload");
 const VaultFile = require("../../model/vaultFile");
 const ContributorSession = require("../../model/contributorSession");
+const BioProfile = require('../../model/bioProfile');
+const BioAnalyticsEvent = require('../../model/bioAnalyticsEvent');
+const BioLead = require('../../model/bioLead');
+const BioAbuseReport = require('../../model/bioAbuseReport');
 const { deleteAccount } = require("../../services/accountDeletionService");
 
 jest.mock("@huggingface/hub", () => ({
@@ -41,6 +45,7 @@ describe("accountDeletionService", () => {
   const originalHfRepo = process.env.HF_DATASET_REPO;
   const originalVaultPath = process.env.VAULT_STORAGE_PATH;
   const allModels = [
+    BioProfile, BioAnalyticsEvent, BioLead, BioAbuseReport,
     Url,
     Invite,
     Task,
@@ -125,6 +130,7 @@ describe("accountDeletionService", () => {
     });
 
     jest.spyOn(Creator, "find").mockReturnValue(creatorQuery);
+    jest.spyOn(BioProfile, 'find').mockReturnValue(creatorQuery);
     jest.spyOn(mongoose.models.Creator, "deleteOne").mockImplementation(creatorDeleteOne);
     jest.spyOn(ContributorSession, "deleteOne").mockImplementation(deletionQuery);
     jest.spyOn(mongoose.models.User, "updateMany").mockImplementation(userUpdateMany);
@@ -150,6 +156,8 @@ describe("accountDeletionService", () => {
     expect(ContentOs.deleteMany).toHaveBeenCalledWith({ userId });
     expect(CrmDeal.deleteMany).toHaveBeenCalledWith({ creatorId: userId });
     expect(Upload.deleteMany).toHaveBeenCalledWith({ userId });
+    expect(BioProfile.deleteMany).toHaveBeenCalledWith({ userId });
+    expect(BioLead.deleteMany).toHaveBeenCalledWith({ pageId: { $in: [creatorId] } });
     expect(VaultFile.deleteMany).toHaveBeenCalledWith({ userId });
 
     expect(AnalyticsSnapshot.deleteMany).toHaveBeenCalledWith({
