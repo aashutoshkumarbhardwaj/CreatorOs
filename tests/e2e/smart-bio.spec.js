@@ -1,7 +1,10 @@
 const { test, expect } = require('@playwright/test');
 const sharp = require('sharp');
 test('a real creator builds, publishes, shares, measures, updates, and unpublishes a page', async ({ page, browser }, info) => {
-  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  test.setTimeout(180_000);
+  const errors = [], bioAssetFailures = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('requestfailed', request => { if (/\/css\/smart-bio-public\.css/.test(request.url())) bioAssetFailures.push(`${request.url()}: ${request.failure()?.errorText}`); });
   await page.goto('/login');
   await page.locator('input[name="email"]').fill('creator@bio.test');
   await page.locator('input[name="password"]').fill('BioBrowserTest123!');
@@ -12,8 +15,31 @@ test('a real creator builds, publishes, shares, measures, updates, and unpublish
   await page.getByRole('button', { name: 'Create my page' }).click();
   await expect(page.getByRole('heading', { name: 'Your page, your way.' })).toBeVisible();
   await page.getByLabel('Display name', { exact: true }).fill('Taylor Reed');
-  await page.getByLabel('Bio', { exact: true }).fill('Independent creator. Practical ideas, considered design.');
+  await page.getByLabel('Bio', { exact: true }).fill('');
   await expect(page.locator('#save-status')).toHaveText('All changes saved');
+  await page.getByRole('button', { name: 'Publish page', exact: true }).click();
+  await expect(page.locator('#publishing-status')).toHaveText('Published');
+  await page.reload();
+  await expect(page.getByLabel('Display name', { exact: true })).toHaveValue('Taylor Reed');
+  const email = page.locator('[data-path="profile.contactEmail"]');
+  await email.fill('not-an-email');
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
+  await expect(email.locator('xpath=..').locator('.bio-inline-error')).toContainText('valid email');
+  await expect(page.locator('#bio-alert')).toBeHidden();
+  await email.fill('');
+  await expect(page.locator('#save-status')).toHaveText('All changes saved');
+  await page.getByRole('button', { name: 'Add social account' }).click();
+  await page.locator('#social-platforms').getByRole('button', { name: 'Email', exact: true }).click();
+  await page.getByLabel('Email address').fill('hello@taylor.example');
+  await page.getByRole('button', { name: 'Add account' }).click();
+  await expect(email).toHaveValue('hello@taylor.example');
+  for (const [platform, inputName, value] of [['Instagram', 'Instagram username', 'taylor.creates'], ['YouTube', 'YouTube username', '@taylorcreates'], ['X', 'X username', 'taylorcreates'], ['Facebook', 'Facebook username', 'taylor.creates'], ['GitHub', 'GitHub username', 'taylorcreates']]) {
+    await page.getByRole('button', { name: 'Add social account' }).click();
+    await page.locator('#social-platforms').getByRole('button', { name: platform, exact: true }).click();
+    await page.getByLabel(inputName).fill(value);
+    await page.getByRole('button', { name: 'Add account' }).click();
+  }
+  await page.locator('#social-accounts .bio-social-row').filter({ hasText: 'Instagram' }).locator('button').nth(1).click();
   await expect(page.frameLocator('#live-preview').locator('link[href*="fonts.googleapis.com"]')).toHaveCount(1);
   const image = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#e9bd66' } }).png().toBuffer();
   const chooser = page.waitForEvent('filechooser'); await page.getByRole('button', { name: 'Upload profile picture' }).click();
@@ -39,18 +65,39 @@ test('a real creator builds, publishes, shares, measures, updates, and unpublish
   await expect(page.locator('.bio-block-editor').first().getByLabel('Title', { exact: true })).toHaveValue('My portfolio');
   await page.getByRole('button', { name: 'Redo', exact: true }).click();
   await page.getByRole('link', { name: 'Templates', exact: true }).click();
-  await expect(page.locator('.bio-template-card')).toHaveCount(12);
+  await expect(page.locator('.bio-template-card')).toHaveCount(17);
+  const templateNames = [];
+  for (let i = 0; i < await page.locator('.bio-template-card').count(); i += 1) {
+    const card = page.locator('.bio-template-card').nth(i);
+    await card.scrollIntoViewIfNeeded();
+    const name = await card.locator('h2').textContent();
+    templateNames.push(name.trim());
+    const frame = card.locator('iframe');
+    await frame.contentFrame().locator('.bio-page').waitFor();
+    const styleState = await frame.evaluate(element => {
+      const doc = element.contentDocument;
+      const link = [...doc.querySelectorAll('link[rel="stylesheet"]')].find(item => item.href.endsWith('/css/smart-bio-public.css'));
+      const page = doc.querySelector('.bio-page'), cardSurface = doc.querySelector('.bio-block');
+      return { stylesheetLoaded: Boolean(link?.sheet), maxWidth: getComputedStyle(page).maxWidth, background: getComputedStyle(doc.querySelector('.bio-surface')).backgroundColor, radius: getComputedStyle(cardSurface).borderRadius };
+    });
+    expect(styleState.stylesheetLoaded, `${name} public stylesheet`).toBe(true);
+    expect(styleState.maxWidth).not.toBe('none');
+    await card.screenshot({ path: info.outputPath(`template-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`) });
+  }
+  expect(templateNames).toEqual(expect.arrayContaining(['Studio Minimal', 'Editorial', 'Monochrome', 'Soft Paper', 'Creator Bento', 'Influencer Studio', 'Visual Portfolio', 'Video Creator', 'Aurora', 'Glass Studio', 'Soft Bloom', 'Midnight', 'Developer', 'Personal Brand', 'Agency Studio', 'Digital Storefront']));
+  expect(new Set(await Promise.all(Array.from({ length: 17 }, (_, i) => page.locator('.bio-template-card iframe').nth(i).evaluate(element => getComputedStyle(element.contentDocument.querySelector('.bio-surface')).backgroundColor)))).size).toBeGreaterThan(10);
+  await page.screenshot({ path: info.outputPath('templates-gallery.png'), fullPage: true });
   const template = page.locator('.bio-template-card').filter({ has: page.getByRole('heading', { name: 'Midnight', exact: true }) });
-  await template.getByRole('button', { name: 'Preview mine' }).click();
+  await template.getByRole('button', { name: 'Preview with my content' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await page.getByRole('button', { name: 'Apply template', exact: true }).click();
+  await page.locator('#preview-dialog').getByRole('button', { name: 'Apply template', exact: true }).click();
   await page.getByRole('link', { name: 'Appearance', exact: true }).click();
   await page.getByLabel('Header alignment & layout').selectOption('left');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('#save-status')).toHaveText('All changes saved');
   await page.reload();
   await expect(page.getByLabel('Header alignment & layout')).toHaveValue('left');
-  await page.getByRole('button', { name: 'Publish page', exact: true }).click();
+  await page.getByRole('button', { name: 'Update published page', exact: true }).click();
   await expect(page.locator('#publishing-status')).toHaveText('Published');
   await expect(page.locator('#public-url')).toHaveText('http://127.0.0.1:3087/b/taylor-studio');
   await page.getByRole('link', { name: 'My Page', exact: true }).click();
@@ -64,6 +111,11 @@ test('a real creator builds, publishes, shares, measures, updates, and unpublish
   });
   await visitor.goto('/b/taylor-studio');
   await expect(visitor.getByRole('heading', { name: 'Taylor Reed', exact: true })).toBeVisible();
+  await expect(visitor.getByRole('navigation', { name: 'Social accounts' }).getByRole('link')).toHaveCount(5);
+  const instagramLink = visitor.getByRole('navigation', { name: 'Social accounts' }).getByRole('link', { name: 'Instagram' });
+  await expect(instagramLink).toHaveAttribute('href', /\/r\//);
+  const instagramRedirect = await anonymous.request.get(await instagramLink.getAttribute('href'), { maxRedirects: 0 });
+  expect(instagramRedirect.headers().location).toBe('https://www.instagram.com/taylor.creates');
   await expect(visitor.getByRole('link', { name: /My portfolio/ })).toHaveAttribute('href', /\/r\//);
   await visitor.screenshot({ path: info.outputPath('public-mobile.png'), fullPage: true });
   const metrics = await visitor.evaluate(() => { const n = performance.getEntriesByType('navigation')[0]; return { ...window.bioMetrics, ttfbMs: n.responseStart - n.requestStart, domContentLoadedMs: n.domContentLoadedEventEnd, htmlBytes: n.encodedBodySize, resources: performance.getEntriesByType('resource').map(r => ({ url: new URL(r.name).pathname, bytes: r.encodedBodySize })), conditions: 'Local loopback, cached Chromium, 390×844 viewport, no CPU/network throttling, two-link page with an 8-bit fixture avatar. Not a Lighthouse run.' }; });
@@ -78,9 +130,11 @@ test('a real creator builds, publishes, shares, measures, updates, and unpublish
   await page.getByRole('button', { name: 'Update published page' }).click();
   await expect(page.locator('#save-status')).toHaveText('All changes saved');
   await visitor.reload(); await expect(visitor.getByText('A new draft that is not live yet.')).toBeVisible();
+  expect(bioAssetFailures).toEqual([]);
+  expect(errors).toEqual([]);
   await page.getByRole('link', { name: 'Analytics', exact: true }).click();
   await expect(page.getByText('Total link clicks', { exact: true })).toHaveCount(0);
-  await expect(page.locator('.bio-metric').filter({ hasText: 'Link clicks' }).locator('strong')).toHaveText('1');
+  await expect(page.locator('.bio-metric').filter({ hasText: 'Link clicks' }).locator('strong')).toHaveText('2');
   for (const width of [320, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

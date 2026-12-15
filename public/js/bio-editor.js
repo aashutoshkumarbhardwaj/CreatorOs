@@ -6,7 +6,7 @@
   const $ = id => document.getElementById(id);
   let page = config.page, draft = structuredClone(config.draft);
   let saved = JSON.stringify(draft), saving = null, timer, toastTimer, conflict = false, publishing = false;
-  let device = 390, section, templatePreview = null, galleryReady = false, leadCursor = null, uploadCallback = null;
+  let device = 390, section, templatePreview = null, previewSample = false, gallerySample = null, leadCursor = null, uploadCallback = null;
   const undo = [], redo = [];
   const dirty = () => JSON.stringify(draft) !== saved;
   function notify(message) { $('bio-toast').textContent = message; $('bio-toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('bio-toast').hidden = true; }, 4500); }
@@ -28,11 +28,51 @@
     if (!response.ok || !result.success) {
       const details = result.error?.fields?.map(f => `${fieldLabel(f.path)}: ${f.message}`).join('\n');
       const error = new Error([result.error?.message || result.message || `Request failed (${response.status}).`, details].filter(Boolean).join('\n'));
-      error.status = response.status; error.code = result.error?.code; throw error;
+      error.status = response.status; error.code = result.error?.code; error.fields = result.error?.fields || []; throw error;
     }
     return result.data;
   }
+  function clearValidationErrors() {
+    document.querySelectorAll('.bio-inline-error').forEach(node => node.remove());
+    document.querySelectorAll('[data-bio-validation-error-id]').forEach(node => {
+      const errorId = node.dataset.bioValidationErrorId;
+      const describedBy = (node.getAttribute('aria-describedby') || '').split(/\s+/).filter(id => id && id !== errorId);
+      if (describedBy.length) node.setAttribute('aria-describedby', describedBy.join(' ')); else node.removeAttribute('aria-describedby');
+      node.removeAttribute('aria-invalid'); delete node.dataset.bioValidationErrorId;
+    });
+    alert();
+  }
+  function showError(error) {
+    clearValidationErrors();
+    const fields = error.fields || [];
+    if (fields.length) {
+      let first = null, unresolved = 0;
+      fields.forEach((field, index) => {
+        const path = String(field.path || ''), normalizedPath = path.replace(/^(?:content|snapshot)\./, '');
+        const target = [...document.querySelectorAll('[data-path],[data-bio-path]')].find(node => {
+          const localPath = node.dataset.path || node.dataset.bioPath;
+          return localPath === normalizedPath || normalizedPath.endsWith(`.${localPath}`);
+        });
+        const blockIndex = path.match(/^blocks\.(\d+)(?:\.|$)/);
+        const block = blockIndex ? $('block-list').children[Number(blockIndex[1])] : [...document.querySelectorAll('.bio-block-editor')].find(node => node.dataset.blockId === path);
+        const host = target?.closest('label') || block;
+        if (!host) { unresolved += 1; return; }
+        const message = el('span', field.message, 'bio-inline-error');
+        message.id = `bio-field-error-${index}`;
+        host.append(message);
+        if (target) { target.setAttribute('aria-invalid', 'true'); target.dataset.bioValidationErrorId = message.id; target.setAttribute('aria-describedby', [...new Set([...(target.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean), message.id])].join(' ')); }
+        first ||= target || block;
+      });
+      if (unresolved) alert(`${unresolved} field${unresolved === 1 ? '' : 's'} need attention. Review the highlighted inputs.`);
+      if (first) { first.scrollIntoView({ block: 'center', behavior: 'smooth' }); first.focus?.({ preventScroll: true }); }
+      $('save-status').textContent = conflict ? 'Edit conflict · backup and reload' : 'Not saved · retry Save';
+      return;
+    }
+    alert(error.message);
+    $('save-status').textContent = conflict ? 'Edit conflict · backup and reload' : 'Not saved · retry Save';
+  }
   function change(mutate) {
+    clearValidationErrors();
     undo.push(structuredClone(draft)); if (undo.length > 50) undo.shift();
     redo.length = 0; mutate(draft);
     changed();
@@ -41,7 +81,6 @@
     updateMeta(); preview(); clearTimeout(timer);
     if (page && !conflict) timer = setTimeout(() => save().catch(showError), 1000);
   }
-  function showError(error) { alert(error.message); $('save-status').textContent = conflict ? 'Edit conflict · backup and reload' : 'Not saved · retry Save'; }
   async function save() {
     if (!page) throw new Error('Claim your username first.');
     if (conflict) throw new Error('Another tab changed this page. Download your draft in Settings before reloading.');
@@ -61,7 +100,7 @@
   function updateMeta() {
     const status = page?.status || 'draft';
     $('claim-panel').hidden = !!page; $('page-panels').hidden = !page;
-    $('save-status').textContent = conflict ? 'Edit conflict · backup and reload' : saving ? 'Saving draft…' : dirty() ? 'Unsaved changes' : page ? 'All changes saved' : 'Ready to create';
+    $('save-status').textContent = conflict ? 'Edit conflict · backup and reload' : !navigator.onLine && dirty() ? 'Offline · edits not saved' : publishing ? 'Publishing…' : saving ? 'Saving draft…' : dirty() ? 'Unsaved changes' : page ? 'All changes saved' : 'Ready to create';
     $('publishing-status').textContent = status === 'published' ? 'Published' : status === 'unpublished' ? 'Unpublished' : 'Draft';
     $('publishing-status').classList.toggle('published', status === 'published');
     $('public-url').textContent = page ? page.publicUrl || 'Sharing needs a public domain configured by the site operator.' : 'Claim a username to get your permanent URL';
@@ -86,7 +125,7 @@
   function preview() {
     const ctx = { pageId: page?.id || '', username: page?.username || '', csrfToken: config.csrfToken };
     $('live-preview').srcdoc = renderer.previewDocument(draft, ctx);
-    if ($('preview-dialog').open) $('large-preview').srcdoc = renderer.previewDocument(templatePreview ? { ...draft, templateId: templatePreview, appearance: {} } : draft, ctx);
+    if ($('preview-dialog').open) $('large-preview').srcdoc = renderer.previewDocument(templatePreview ? { ...(previewSample ? gallerySample : draft), templateId: templatePreview, appearance: {} } : draft, ctx);
     resizePreview();
   }
   function resizePreview() {
@@ -118,17 +157,55 @@
   document.querySelectorAll('[data-upload-target]').forEach(b => { b.disabled = !config.mediaAvailable; b.title = config.mediaAvailable ? 'Upload a persistent image' : 'Persistent image storage is not configured'; b.addEventListener('click', () => upload(url => change(d => setPath(d, b.dataset.uploadTarget, url)))); });
   $('media-help').textContent = config.mediaAvailable ? 'Images are resized and optimized before they’re added to your page.' : 'Image uploads are unavailable on this deployment. You can paste an existing public image URL instead.';
   const blockEditor = window.BioBlockEditor.create({ getDraft: () => draft, change, upload, notify });
+  const socialPlatforms = [
+    ['Instagram', 'username', '@yourname'], ['YouTube', 'handle', '@yourchannel or channel URL'], ['X', 'username', '@yourname'], ['Facebook', 'username', 'Page or profile name'], ['LinkedIn', 'username', 'Your public profile URL or slug'], ['TikTok', 'username', '@yourname'], ['GitHub', 'username', 'Your username'], ['Threads', 'username', '@yourname'], ['WhatsApp', 'phone', '+ country code and number'], ['Telegram', 'username', '@yourname'], ['Discord', 'url', 'Invite URL'], ['Snapchat', 'username', 'Your username'], ['Spotify', 'url', 'Artist or profile URL'], ['Pinterest', 'username', '@yourname'], ['Twitch', 'username', 'Your username'], ['Reddit', 'username', 'Username or community'], ['Medium', 'username', '@yourname'], ['Substack', 'url', 'Your publication URL'], ['Email', 'email', 'name@example.com'], ['Personal website', 'url', 'example.com'], ['Custom platform', 'url', 'Public HTTPS URL']
+  ];
+  let selectedSocial = null;
+  const socialDomains = { Instagram: 'https://www.instagram.com/', YouTube: 'https://www.youtube.com/@', X: 'https://x.com/', Facebook: 'https://www.facebook.com/', LinkedIn: 'https://www.linkedin.com/in/', TikTok: 'https://www.tiktok.com/@', GitHub: 'https://github.com/', Threads: 'https://www.threads.net/@', Telegram: 'https://t.me/', Snapchat: 'https://www.snapchat.com/add/', Pinterest: 'https://www.pinterest.com/', Twitch: 'https://www.twitch.tv/', Reddit: 'https://www.reddit.com/user/', Medium: 'https://medium.com/@' };
+  function socialDestination(platform, raw) {
+    const value = raw.trim();
+    if (/^https?:\/\//i.test(value)) return value;
+    if (platform === 'WhatsApp') { const digits = value.replace(/[^\d]/g, ''); return digits.length >= 8 && digits.length <= 15 ? `https://wa.me/${digits}` : ''; }
+    if (['Discord', 'Spotify', 'Substack', 'Personal website', 'Custom platform'].includes(platform)) return value.includes('.') ? `https://${value}` : '';
+    const base = socialDomains[platform]; return base && value ? base + encodeURIComponent(value.replace(/^@/, '')) : '';
+  }
+  function renderSocialPicker() {
+    const search = $('social-search').value.trim().toLowerCase(); $('social-platforms').replaceChildren();
+    socialPlatforms.filter(([name]) => name.toLowerCase().includes(search)).forEach(([name, kind, placeholder]) => {
+      const choice = button(name, () => {
+        selectedSocial = { name, kind, placeholder }; $('social-platforms').hidden = true; $('social-search').closest('label').hidden = true;
+        const label = $('social-handle-label'); label.hidden = false; label.textContent = `${name} ${kind === 'phone' ? 'phone number' : kind === 'url' ? 'URL' : kind === 'email' ? 'address' : 'username'}`;
+        const input = el('input'); input.id = 'social-handle'; input.type = kind === 'url' ? 'url' : kind; input.placeholder = placeholder; input.autocomplete = 'off'; label.append(input);
+        $('social-picker-add').hidden = false; $('social-picker-back').hidden = false; input.focus();
+      });
+      choice.classList.add('bio-social-platform-choice'); $('social-platforms').append(choice);
+    });
+  }
+  $('social-search').addEventListener('input', renderSocialPicker);
+  $('social-picker-back').addEventListener('click', () => { selectedSocial = null; $('social-handle-label').replaceChildren(); $('social-handle-label').hidden = true; $('social-picker-add').hidden = true; $('social-picker-back').hidden = true; $('social-platforms').hidden = false; $('social-search').closest('label').hidden = false; renderSocialPicker(); });
+  $('social-picker-add').addEventListener('click', () => {
+    if (selectedSocial?.name === 'Email') {
+      const address = $('social-handle').value.trim(); if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(address)) { $('social-handle').setCustomValidity('Enter a valid email address.'); $('social-handle').reportValidity(); return; }
+      change(d => { d.profile.contactEmail = address; }); fillFields(); $('social-picker').close(); renderSocials(); return;
+    }
+    const url = socialDestination(selectedSocial?.name, $('social-handle')?.value || '');
+    if (!url) { $('social-handle').setCustomValidity(selectedSocial?.kind === 'phone' ? 'Enter a phone number with country code.' : 'Enter a valid profile URL or handle.'); $('social-handle').reportValidity(); return; }
+    if (draft.profile.socials.length >= 15) return notify('A page can contain up to 15 social accounts.');
+    change(d => d.profile.socials.push({ id: crypto.randomUUID(), url })); renderSocials(); $('social-picker').close();
+  });
+  $('add-social').addEventListener('click', () => { selectedSocial = null; $('social-search').value = ''; $('social-picker-back').click(); $('social-picker').showModal(); renderSocialPicker(); });
   function renderSocials() {
     $('social-accounts').replaceChildren();
     draft.profile.socials.forEach((social, index) => {
-      const row = el('div', undefined, 'bio-social-row'), label = el('label', `Social URL ${index + 1}`), input = el('input'); input.type = 'url'; input.value = social.url; input.placeholder = 'https://instagram.com/yourname';
-      const platform = el('span', registry.recognizeSocial(social.url), 'bio-social-platform');
-      input.addEventListener('input', () => { change(d => { d.profile.socials.find(s => s.id === social.id).url = input.value; }); platform.textContent = registry.recognizeSocial(input.value); });
-      label.append(input); row.append(label, platform, button('Remove', () => { change(d => { d.profile.socials.splice(index, 1); }); renderSocials(); }, `Remove social account ${index + 1}`)); $('social-accounts').append(row);
+      const platformName = registry.recognizeSocial(social.url), row = el('div', undefined, 'bio-social-row'), label = el('label', `${platformName} profile URL`), input = el('input'); input.type = 'url'; input.value = social.url; input.placeholder = 'https://…';
+      input.dataset.path = `profile.socials.${index}.url`;
+      const platform = el('span', platformName, 'bio-social-platform');
+      input.addEventListener('input', () => change(d => { d.profile.socials.find(s => s.id === social.id).url = input.value; }));
+      label.append(input); const reorder = el('div', undefined, 'bio-actions'); const up = button('Move up', () => { change(d => { [d.profile.socials[index - 1], d.profile.socials[index]] = [d.profile.socials[index], d.profile.socials[index - 1]]; }); renderSocials(); }); up.disabled = index === 0; const down = button('Move down', () => { change(d => { [d.profile.socials[index + 1], d.profile.socials[index]] = [d.profile.socials[index], d.profile.socials[index + 1]]; }); renderSocials(); }); down.disabled = index === draft.profile.socials.length - 1;
+      reorder.append(up, down, button('Remove', () => { change(d => { d.profile.socials.splice(index, 1); }); renderSocials(); }, `Remove ${platformName} account`)); row.append(label, platform, reorder); $('social-accounts').append(row);
     });
     $('add-social').disabled = draft.profile.socials.length >= 15;
   }
-  $('add-social').addEventListener('click', () => { change(d => d.profile.socials.push({ id: crypto.randomUUID(), url: '' })); renderSocials(); $('social-accounts').lastElementChild?.querySelector('input')?.focus(); });
   function renderAppearance() {
     const defs = [
       ['backgroundType', 'Background style', ['solid', 'gradient', 'image', 'animated']], ['background', 'Background color', 'color'], ['gradientEnd', 'Gradient end color', 'color'], ['backgroundImage', 'Background image URL', 'url'], ['overlay', 'Image overlay opacity', 'number', 0, .85, .05],
@@ -139,6 +216,7 @@
     for (const [key, title, kind, min, max, step] of defs) {
       const label = el('label', title), input = el(Array.isArray(kind) ? 'select' : 'input');
       if (Array.isArray(kind)) kind.forEach(v => { const option = el('option', v[0].toUpperCase() + v.slice(1)); option.value = v; input.append(option); }); else input.type = kind;
+      input.dataset.path = `appearance.${key}`;
       if (kind === 'checkbox') { label.className = 'bio-checkbox'; input.checked = Boolean(defaults[key]); } else input.value = defaults[key] ?? (kind === 'color' ? '#ffffff' : key === 'overlay' ? 0 : '');
       if (kind === 'number') { input.min = min; input.max = max; input.step = step || 1; }
       input.addEventListener('input', () => change(d => { d.appearance[key] = kind === 'checkbox' ? input.checked : kind === 'number' ? Number(input.value) : input.value; }));
@@ -147,16 +225,24 @@
   }
   $('reset-appearance').addEventListener('click', () => { change(d => { d.appearance = {}; }); renderAppearance(); notify('Appearance reset to your template defaults.'); });
   function applyTemplate(id) { change(d => { d.templateId = id; d.appearance = {}; }); renderAppearance(); notify(`${registry.templates.find(t => t.id === id).name} applied. Your content is unchanged.`); }
-  function openPreview(template = null) { templatePreview = template; $('apply-preview-template').hidden = !template; $('preview-title').textContent = template ? registry.templates.find(t => t.id === template).name : 'Your draft preview'; $('preview-dialog').showModal(); preview(); }
-  $('apply-preview-template').addEventListener('click', () => { if (templatePreview) applyTemplate(templatePreview); templatePreview = null; $('preview-dialog').close(); });
+  function openPreview(template = null, sample = false) { templatePreview = template; previewSample = sample; $('apply-preview-template').hidden = !template; $('preview-title').textContent = template ? `${registry.templates.find(t => t.id === template).name} preview` : 'Your draft preview'; $('preview-dialog').showModal(); preview(); }
+  $('apply-preview-template').addEventListener('click', () => { if (templatePreview) applyTemplate(templatePreview); templatePreview = null; previewSample = false; $('preview-dialog').close(); });
   function templateGallery() {
-    if (galleryReady) return; galleryReady = true;
-    const sample = { ...structuredClone(draft), profile: { ...draft.profile, name: 'Alex Morgan', bio: 'Designing useful things. Sharing what I learn.', profession: 'Independent designer & creator', avatarUrl: '', coverImageUrl: '', socials: [] }, appearance: {}, blocks: [{ id: 'sample-featured', type: 'featured', enabled: true, content: { title: 'The work I’m proud of', text: 'A collection of thoughtful projects and experiments.', url: 'https://example.org' }, appearance: {} }, { id: 'sample-link-123', type: 'link', enabled: true, content: { title: 'Read my field notes', url: 'https://example.org', text: 'Ideas on craft, creativity, and showing up.' }, appearance: {} }, { id: 'sample-card-123', type: 'text', enabled: true, content: { title: 'A little about me', text: 'Based in Mumbai. Open to interesting collaborations.' }, appearance: {} }] };
-    registry.templates.forEach(t => {
-      const card = el('article', undefined, 'bio-template-card'), preview = el('div', undefined, 'bio-template-sample'), frame = el('iframe'); frame.title = `Sample ${t.name} template`; frame.setAttribute('sandbox', ''); frame.loading = 'lazy'; frame.tabIndex = -1; frame.srcdoc = renderer.previewDocument({ ...sample, templateId: t.id }); preview.append(frame);
-      const info = el('div', undefined, 'bio-template-info'); info.append(el('h2', t.name), el('p', t.description)); const actions = el('div', undefined, 'bio-actions'); actions.append(button('Preview mine', () => openPreview(t.id)), button('Apply', () => applyTemplate(t.id))); info.append(actions); card.append(preview, info); $('template-gallery').append(card);
+    if (!gallerySample) gallerySample = { ...structuredClone(draft), profile: { ...draft.profile, name: 'Alex Morgan', bio: 'Designing useful things. Sharing what I learn.', profession: 'Independent designer & creator', avatarUrl: '', coverImageUrl: '', socials: [] }, appearance: {}, blocks: [{ id: 'sample-featured', type: 'featured', enabled: true, content: { title: 'Selected work', text: 'A collection of considered projects and experiments.', url: 'https://example.org' }, appearance: {} }, { id: 'sample-link-123', type: 'link', enabled: true, content: { title: 'Read my field notes', url: 'https://example.org', text: 'Ideas on craft, creativity, and showing up.' }, appearance: {} }, { id: 'sample-card-123', type: 'text', enabled: true, content: { title: 'A little about me', text: 'Based in Mumbai. Open to interesting collaborations.' }, appearance: {} }] };
+    const search = $('template-search').value.trim().toLowerCase(), category = $('template-category').value;
+    const templates = registry.templates.filter(t => (category === 'all' || t.category === category) && `${t.name} ${t.description}`.toLowerCase().includes(search));
+    $('template-gallery').replaceChildren();
+    templates.forEach(t => {
+      const current = t.id === draft.templateId, card = el('article', undefined, `bio-template-card${current ? ' is-current' : ''}`); card.dataset.templateId = t.id;
+      const sample = el('div', undefined, 'bio-template-sample'), frame = el('iframe'); frame.title = `${t.name} template preview`; frame.setAttribute('sandbox', 'allow-same-origin'); frame.loading = 'lazy'; frame.tabIndex = -1; frame.srcdoc = renderer.previewDocument({ ...gallerySample, templateId: t.id, appearance: {} }); sample.append(frame);
+      const info = el('div', undefined, 'bio-template-info'), title = el('div', undefined, 'bio-template-title'); title.append(el('h2', t.name)); if (current) title.append(el('span', 'Current', 'bio-template-current'));
+      info.append(title, el('p', t.description)); const actions = el('div', undefined, 'bio-actions'); actions.append(button('Preview template', () => openPreview(t.id, true)), button('Preview with my content', () => openPreview(t.id))); info.append(actions); card.append(sample, info);
+      if (!current) { const apply = button('Apply template', () => openPreview(t.id)); apply.classList.add('bio-template-apply'); info.append(apply); }
+      $('template-gallery').append(card);
     });
+    if (!templates.length) $('template-gallery').append(el('p', 'No templates match those filters.', 'bio-empty-state'));
   }
+  $('template-search').addEventListener('input', templateGallery); $('template-category').addEventListener('change', templateGallery);
   function showSection(next, push = false) {
     section = ['editor', 'blocks', 'appearance', 'templates', 'analytics', 'settings'].includes(next) ? next : 'editor';
     document.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== section; });
@@ -222,5 +308,6 @@
   $('load-leads').addEventListener('click', () => loadLeads()); $('more-leads').addEventListener('click', () => loadLeads(true));
   window.addEventListener('beforeunload', event => { if (dirty() || !$('upload-progress').hidden) { event.preventDefault(); event.returnValue = ''; } });
   window.addEventListener('online', () => { if (dirty() && !conflict) save().catch(showError); });
+  window.addEventListener('offline', updateMeta);
   fillFields(); renderSocials(); renderAppearance(); blockEditor.render(); updateMeta(); preview(); showSection(new URLSearchParams(location.search).get('tab') === 'blocks' ? 'blocks' : document.body.dataset.section);
 })();

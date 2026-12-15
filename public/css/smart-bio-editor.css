@@ -987,3 +987,123 @@
     scroll-behavior:auto!important
   }
 }
+
+/* Smart Bio Studio uses a calm workspace system; public templates keep their own visual language. */
+.bio-admin {
+  --ui-bg:#f4f7f6;
+  --ui-surface:#fff;
+  --ui-ink:#172522;
+  --ui-muted:#5b6a66;
+  --ui-line:#dfe7e4;
+  --ui-accent:#176b5b;
+  --ui-accent-hover:#105549;
+  --ui-accent-soft:#e8f3f0;
+  --ui-danger:#a43c35;
+  background:var(--ui-bg);
+  color:var(--ui-ink);
+  font-family:'Source Sans 3',system-ui,sans-serif;
+}
+.bio-admin h1,.bio-admin h2,.bio-admin h3 { font-family:'Source Sans 3',system-ui,sans-serif; letter-spacing:-.025em; }
+.bio-admin h1 { font-size:1.85rem; line-height:1.2; font-weight:700; }
+.bio-admin h2 { font-size:1.1rem; font-weight:650; }
+.bio-admin p,.bio-admin .bio-hint { color:var(--ui-muted); }
+.bio-admin button,.bio-admin input,.bio-admin textarea,.bio-admin select { border-radius:8px; }
+.bio-admin input:not([type=checkbox],[type=color]),.bio-admin textarea,.bio-admin select {
+  border:1px solid var(--ui-line); background:#fff; color:var(--ui-ink); box-shadow:0 1px 2px rgb(18 42 35 / 4%);
+}
+.bio-admin input:not([type=checkbox],[type=color]):focus,.bio-admin textarea:focus,.bio-admin select:focus {
+  border-color:var(--ui-accent); box-shadow:0 0 0 3px rgb(23 107 91 / 14%); outline:0;
+}
+.bio-admin input::placeholder,.bio-admin textarea::placeholder { color:#73817c; }
+.bio-admin :focus-visible { outline:3px solid #176b5b; outline-offset:3px; }
+.bio-admin ::selection { background:#bfe5d9; }
+.bio-studio { grid-template-columns:224px minmax(0,1fr); background:var(--ui-bg); }
+.bio-sidebar { background:#fff; border-right:1px solid var(--ui-line); padding:24px 16px; }
+.bio-wordmark { font-size:1.25rem; letter-spacing:-.045em; }
+.bio-wordmark span { background:var(--ui-accent); border:0; border-radius:5px; }
+.bio-admin .bio-product-name { margin:5px 0 32px; color:var(--ui-muted); }
+.bio-sidebar nav { gap:4px; }
+.bio-sidebar nav a { border:0; border-radius:8px; padding:10px 12px; color:#43534e; }
+.bio-sidebar nav a:hover { background:#f4f7f6; }
+.bio-sidebar nav a[aria-current=page] { border:0; box-shadow:none; background:var(--ui-accent-soft); color:var(--ui-accent); font-weight:700; }
+.bio-back { color:var(--ui-muted); }
+.bio-toolbar { border-bottom:1px solid var(--ui-line); background:rgb(255 255 255 / 94%); backdrop-filter:blur(12px); }
+.bio-badge { border:1px solid var(--ui-line); border-radius:999px; padding:4px 10px; background:#f3f6f5; color:#465651; }
+.bio-badge.published { background:#e6f3ee; border-color:#c9e4d8; color:#176b5b; }
+.bio-button { border:1px solid var(--ui-line); border-radius:8px; background:#fff; color:var(--ui-ink); box-shadow:none; transition:background .16s,color .16s,border-color .16s,transform .16s; }
+.bio-button:hover:not(:disabled) { transform:translateY(-1px); box-shadow:0 3px 9px rgb(18 42 35 / 8%); background:#f7faf9; }
+.bio-button:active:not(:disabled) { transform:translateY(0); box-shadow:none; }
+.bio-button.primary { background:var(--ui-accent); color:white; border-color:var(--ui-accent); box-shadow:none; }
+.bio-button.primary:hover:not(:disabled) { background:var(--ui-accent-hover); border-color:var(--ui-accent-hover); }
+.bio-button.danger { color:var(--ui-danger); border-color:#e9cfcc; }
+.bio-urlbar { border-bottom:1px solid var(--ui-line); background:#fff; padding-top:14px; padding-bottom:14px; }
+.bio-editor-grid { grid-template-columns:minmax(0,1fr) minmax(320px,380px); }
+.bio-workspace { padding:32px clamp(20px,3vw,44px) 64px; }
+.bio-section-heading { margin-bottom:24px; }
+.bio-stamp { display:none; }
+.bio-panel,.bio-block-editor,.bio-template-card,.bio-metric-grid { border:1px solid var(--ui-line); border-radius:12px; background:#fff; box-shadow:0 2px 8px rgb(18 42 35 / 4%); }
+.bio-panel { padding:24px; margin-bottom:16px; }
+.bio-panel-heading { margin-bottom:16px; }
+.bio-completion { border-color:var(--ui-line); }
+.bio-completion progress { accent-color:var(--ui-accent); }
+.bio-live-preview { background:#f0f4f2; border-left:1px solid var(--ui-line); padding:24px 20px; }
+.bio-preview-devices { border:1px solid var(--ui-line); border-radius:8px; overflow:hidden; background:#e9efec; }
+.bio-preview-devices button { min-height:40px; color:var(--ui-muted); }
+.bio-preview-devices button[aria-pressed=true] { background:#fff; color:var(--ui-accent); box-shadow:inset 0 -2px var(--ui-accent); }
+.bio-preview-viewport { border:1px solid #d7e0dc; border-radius:12px; background:white; box-shadow:0 12px 32px rgb(25 48 40 / 12%); }
+.bio-preview-viewport iframe { border-radius:11px; }
+.bio-alert { margin:0 28px; padding:12px 16px; border:1px solid #edceca; border-radius:8px; background:#fff7f6; color:#822f29; }
+.bio-inline-error { display:block; color:#a43c35; font-size:.82rem; font-weight:600; line-height:1.35; }
+.bio-admin [aria-invalid=true] { border-color:#b33f37!important; }
+.bio-empty-state { border:1px dashed #bdcbc6; border-radius:12px; background:#fbfdfc; }
+.bio-block-editor { overflow:hidden; margin-bottom:14px; }
+.bio-block-top { border-bottom:1px solid var(--ui-line); }
+.bio-block-tools { background:#f7f9f8; border-color:var(--ui-line); }
+.bio-block-editor.drag-over { outline-color:var(--ui-accent); }
+.bio-social-row { padding:12px; border:1px solid var(--ui-line); border-radius:10px; background:#fbfdfc; }
+.bio-social-platform { color:var(--ui-accent); font-weight:650; }
+.bio-template-gallery { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.bio-template-card { overflow:hidden; }
+.bio-template-sample { border-bottom:1px solid var(--ui-line); background:#edf2ef; }
+.bio-template-info { padding:18px; }
+.bio-template-filters { display:grid; grid-template-columns:minmax(0,2fr) minmax(170px,1fr); gap:14px; margin:0 0 20px; }
+.bio-template-filters label { display:grid; gap:6px; color:var(--ui-muted); font-size:.88rem; font-weight:600; }
+.bio-template-card.is-current { border-color:#8bb8a7; box-shadow:0 0 0 2px rgb(23 107 91 / 10%); }
+.bio-template-title { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.bio-template-title h2 { margin:0; }
+.bio-template-current { border-radius:999px; background:var(--ui-accent-soft); color:var(--ui-accent); padding:4px 9px; font-size:.75rem; font-weight:700; }
+.bio-template-info>.bio-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.bio-template-info .bio-button { font-size:.82rem; padding:8px 10px; }
+.bio-template-apply { margin-top:12px; }
+.bio-social-platform-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:16px 0; max-height:min(44vh,360px); overflow:auto; }
+.bio-social-platform-choice { min-height:44px; text-align:left; }
+#social-handle-label { margin:16px 0; }
+.bio-social-row>.bio-actions { gap:6px; flex-wrap:nowrap; }
+.bio-social-row>.bio-actions .bio-button { padding:8px 10px; }
+.bio-template-info h2 { margin-bottom:6px; }
+.bio-metric-grid { border-radius:12px; overflow:hidden; }
+.bio-metric { border-color:var(--ui-line); }
+.bio-chart { border-radius:10px; }
+.bio-admin dialog { border:1px solid var(--ui-line); border-radius:14px; box-shadow:0 24px 70px rgb(17 37 30 / 24%); }
+.bio-admin dialog::backdrop { background:rgb(18 32 28 / 48%); backdrop-filter:blur(3px); }
+.bio-skip:focus { border-radius:6px; }
+@media(min-width:1500px) { .bio-template-gallery { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:1180px) { .bio-studio { grid-template-columns:200px minmax(0,1fr); } }
+@media(max-width:960px) {
+  .bio-editor-grid { display:block; }
+  .bio-live-preview { display:none; }
+  .bio-template-gallery { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:680px) {
+  .bio-sidebar { border-bottom:1px solid var(--ui-line); padding:14px 16px 10px; }
+  .bio-sidebar nav a { min-height:44px; }
+  .bio-toolbar { padding:12px 16px; }
+  .bio-urlbar { align-items:stretch; }
+  .bio-workspace { padding:24px 16px 48px; }
+  .bio-panel { padding:18px 16px; }
+  .bio-template-gallery { grid-template-columns:1fr; }
+  .bio-template-filters { grid-template-columns:1fr; }
+  .bio-social-platform-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .bio-social-row { grid-template-columns:1fr; }
+}
+@media(prefers-reduced-motion:reduce) { .bio-button,.bio-admin * { scroll-behavior:auto; } }

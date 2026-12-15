@@ -236,6 +236,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   width:14px;
   height:14px
 }
+.bio-social .bio-brand-icon { width:18px; height:18px; flex:none; }
+.bio-social span { min-width:0; }
+.bio-social-instagram .bio-brand-icon { color:#c13584; }
+.bio-social-youtube .bio-brand-icon { color:#e62117; }
+.bio-social-x .bio-brand-icon { color:var(--bio-foreground); }
+.bio-social-facebook .bio-brand-icon { color:#1877f2; }
+.bio-social-linkedin .bio-brand-icon { color:#0a66c2; }
+.bio-social-tiktok .bio-brand-icon { color:#111; }
+.bio-social-github .bio-brand-icon { color:#24292f; }
+.bio-social-whatsapp .bio-brand-icon { color:#25d366; }
+.bio-social-spotify .bio-brand-icon { color:#1ed760; }
 .bio-items {
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
