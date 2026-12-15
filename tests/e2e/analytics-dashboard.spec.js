@@ -64,4 +64,18 @@ test('analytics dashboard runs under CSP and presents only recorded click histor
   expect(await page.evaluate(() => window.__cspViolations)).toEqual([]);
   expect(blockedScripts).toEqual([]);
   expect(pageErrors).toEqual([]);
+
+  await page.locator('#contentAnalyzerUrl').fill('https://www.instagram.com/reel/ABC123/');
+  const analyzerResponse = page.waitForResponse(response =>
+    response.url().includes('/api/analytics/analyze-url') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: /Analyze link/ }).click();
+  const analyzed = await analyzerResponse;
+  expect(analyzed.ok()).toBe(true);
+  const analysis = await analyzed.json();
+  expect(analysis.data.content).toMatchObject({ platform: 'Instagram', resourceType: 'reel', resourceId: 'ABC123' });
+  expect(analysis.data.metrics).toEqual([]);
+  expect(analysis.data.capabilities.privateAnalytics).toBe('needs_owner_authorization');
+  await expect(page.locator('#contentAnalyzerResult')).toContainText('does not yet have a verified live data adapter');
+  await page.screenshot({ path: info.outputPath('analytics-link-analysis.png'), fullPage: true });
+  expect(pageErrors).toEqual([]);
 });
