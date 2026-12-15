@@ -33,6 +33,7 @@ describe('Smart Bio persistent publishing journey', () => {
     const draft = page.draft;
     draft.profile.name = 'Published identity';
     draft.blocks.push({ id: 'first-block-123', type: 'link', enabled: true, appearance: {}, content: { title: 'My portfolio', url: 'https://example.org/portfolio' } });
+    draft.blocks.push({ id: 'updates-block-123', type: 'updates', enabled: true, appearance: {}, content: { title: 'From the studio', items: [{ id: 'release-item-123', title: 'New work is live', text: 'A short note about the latest release.', url: 'https://example.org/release' }] } });
     const saved = await call('put', '/bio/api/draft').send({ revision: page.revision, content: draft });
     expect(saved.status).toBe(200);
     page = saved.body.data;
@@ -44,6 +45,7 @@ describe('Smart Bio persistent publishing journey', () => {
     expect(publicPage.status).toBe(200);
     expect(publicPage.text).toContain('Published identity');
     expect(publicPage.text).toContain('My portfolio');
+    expect(publicPage.text).toContain('New work is live');
     page.draft.profile.name = 'Private next draft';
     const updated = await call('put', '/bio/api/draft').send({ revision: page.revision, content: page.draft });
     expect(updated.status).toBe(200);
@@ -184,7 +186,7 @@ describe('Smart Bio persistent publishing journey', () => {
     expect((await request(app).get('/u/real-creator')).status).toBe(404);
     expect((await request(app).get(`/r/${page.id}.${page.draft.blocks[0].id}`)).status).toBe(404);
     expect((await call('get', '/bio/api/qr')).status).toBe(409);
-    expect((await call('get', '/bio/api/page')).body.data.draft.blocks.length).toBe(30);
+    expect((await call('get', '/bio/api/page')).body.data.draft.blocks.length).toBe(Object.keys(require('../../public/js/bio-registry').blocks).length);
   });
 
   it('enforces case-insensitive uniqueness in MongoDB itself', async () => {
