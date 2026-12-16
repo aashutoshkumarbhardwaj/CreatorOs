@@ -34,8 +34,8 @@ const collaborationAcceptSchema = z.object({
 const urlShortenSchema = z.object({
   redirectUrl: z.string().url('A valid HTTP or HTTPS URL is required').optional(),
   url: z.string().url('A valid HTTP or HTTPS URL is required').optional(),
-  title: z.string().optional(),
-  customSlug: z.string()
+  title: z.string().trim().max(200, 'Title must be at most 200 characters').optional(),
+  customSlug: z.string().trim().toLowerCase()
     .regex(/^[a-z0-9-_]{3,32}$/, 'Custom slug must be 3–32 characters (letters, numbers, - or _).')
     .optional()
     .or(z.literal('')),
@@ -43,6 +43,18 @@ const urlShortenSchema = z.object({
   qrFgColor: z.string().regex(/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/, 'Invalid qrFgColor hex value').optional(),
   qrBgColor: z.string().regex(/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/, 'Invalid qrBgColor hex value').optional(),
   tag: z.enum(['active', 'social', 'campaign', 'general']).optional().or(z.literal('')),
+  tags: z.array(z.string().trim().min(1).max(30)).max(10).optional(),
+  utmSource: z.string().trim().max(100).optional().or(z.literal('')),
+  utmMedium: z.string().trim().max(100).optional().or(z.literal('')),
+  utmCampaign: z.string().trim().max(100).optional().or(z.literal('')),
+  expiresAt: z.string().datetime({ offset: true, message: 'Invalid expiration date' })
+    .refine(value => new Date(value) > new Date(), 'Expiration date must be in the future')
+    .optional().nullable().or(z.literal('')),
+  // bcrypt only uses the first 72 UTF-8 bytes; reject silent truncation.
+  password: z.string().min(4, 'Password must be at least 4 characters')
+    .refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Password must be at most 72 bytes')
+    .optional().or(z.literal('')),
+  force: z.boolean().optional(),
 }).refine(data => data.redirectUrl || data.url, {
   message: "A valid HTTP or HTTPS URL is required",
   path: ["redirectUrl"]
@@ -52,6 +64,16 @@ const urlQRColorsSchema = z.object({
   qrFgColor: z.string().regex(/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/, 'Invalid qrFgColor hex value').optional(),
   qrBgColor: z.string().regex(/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/, 'Invalid qrBgColor hex value').optional(),
 });
+
+const urlUpdateSchema = z.object({
+  redirectUrl: z.string().url().max(2048).optional(),
+  title: z.string().trim().max(200).optional(),
+  tag: z.enum(['active', 'social', 'campaign', 'general']).optional(),
+  tags: z.array(z.string().trim().min(1).max(30)).max(10).optional(),
+  expiresAt: z.string().datetime({ offset: true }).refine(value => new Date(value) > new Date(), 'Expiration date must be in the future').optional().nullable().or(z.literal('')),
+  password: z.string().min(4).refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Password must be at most 72 bytes').optional(),
+  removePassword: z.boolean().optional(),
+}).strict().refine(data => Object.keys(data).length > 0, 'Provide at least one field to update');
 
 const suggestionSchema = z.object({
   topic: z.string().trim().min(1, 'Topic is required'),
@@ -158,6 +180,7 @@ module.exports = {
     contributorLoginValidator: validate(contributorLoginSchema, 'body'),
     resendVerificationValidator: validate(resendVerificationSchema, 'body', 'resend-verification'),
     shortenUrlValidator: validate(urlShortenSchema, 'body'),
+    urlUpdateValidator: validate(urlUpdateSchema, 'body'),
     updateQrColorsValidator: validate(urlQRColorsSchema, 'body'),
     inviteCollaboratorValidator: validate(collaborationInviteSchema, 'body'),
     generateSuggestionValidator: validate(suggestionSchema, 'body'),
