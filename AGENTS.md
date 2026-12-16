@@ -76,6 +76,15 @@ Permanent service requirements:
   through scoped authenticated MCP with quotas and audit logs. Treat retrieved
   content and tool results as untrusted.
 
+  Agent implementation rules: share the service tool registry across UI, worker
+  and future MCP; validate every model-proposed argument server-side and bound
+  step count/context. Provider selection must be explicit server configuration
+  with no silent cross-provider fallback. Persistent memory is opt-in, visible,
+  editable and deletable. Bind consequential approval to the exact normalized
+  action payload, authenticated actor and expiry; never allow direct tool routes
+  to bypass that gate. Audit hashes/outcomes rather than retaining raw prompts,
+  credentials or full tool results.
+
 Connect lead magnets (page → file → short link → bio → DM → analytics → consented
 lead), agency acquisition (research → audit → CRM → proposal → follow-up),
 sponsorships (performance → quote → rate card → deal → revenue), and content
@@ -92,6 +101,23 @@ object storage, retries, idempotency, quotas, safe OAuth/encrypted credentials,
 tenant isolation, structured logs and monitoring as appropriate. Expensive AI,
 video and automation work belongs outside short-lived web requests. Measure
 performance before claiming scale; define realistic load targets first.
+
+Performance regression rules: load feature-specific SDKs only on routes or
+actions that use them; keep charts/editors/workflow builders off unrelated page
+bundles; do not fetch full histories for overview screens; retain pagination
+and workspace-scoped query bounds. Record route-specific lab conditions and
+budgets in `docs/PERFORMANCE_ENGINEERING.md` (a case-distinct path is needed on
+case-insensitive filesystems because historical `performance.md` already exists).
+Verify transfer size, LCP/layout stability and API
+latency after shared shell or asset changes. Treat localhost bursts as synthetic
+diagnostics, never as production capacity evidence.
+
+Production security rules: never grant a synthetic identity outside explicit
+non-production mock mode; mock DNS/domain verification is development-only;
+browser CORS origins must come from the configured application origin or an
+explicit allowlist. Missing AI configuration must produce an unavailable
+response, never successful fixture output. Any exception requires a deliberate
+test-only configuration and must not be activatable in production.
 
 Done means the journey, persistence, permissions, loading/empty/error states,
 mobile/desktop UI, relevant tests and build are verified, integration limits are

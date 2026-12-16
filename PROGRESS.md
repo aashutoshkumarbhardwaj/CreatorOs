@@ -1,5 +1,52 @@
 # CreatorOS progress
 
+## Performance cycle — 2026-12-17
+
+Goal: measure local route behavior, trim verified startup and route payload
+work, and document limits. No production access, deploy, push, provisioning or
+paid provider use.
+
+- Read `docs/PERFORMANCE_ENGINEERING.md` for methodology, environment, per-route numbers and
+  cautions. Production DNS resolution failed, so production TTFB/Core Web Vitals,
+  Lighthouse, DB/Redis/worker timings, CDN waterfalls and production bundle
+  sizes were unavailable. Existing lower-case `performance.md` was preserved as
+  a pre-existing historical document.
+- Deferred Swagger generation/UI, QR, media/document processors, AI provider
+  SDKs, remote storage SDKs, rate-limit Mongo adapter and queue/Redis SDK loading
+  until the relevant feature is used. Added subprocess assertions for ordinary
+  mock-mode app import.
+- Dashboard chart JS is conditional on actual chart data. Global assistant JS
+  and its status request now load only when opened. Shared font CSS no longer
+  blocks text paint and requests only the shell font.
+- Added dynamic response `Server-Timing` and local Playwright performance
+  profiles. Latest 390px, 4x CPU / 150ms / 1.6Mbps profile: dashboard LCP
+  2,056ms, My Links 2,412ms, CRM 2,576ms, assistant 2,056ms; all reported TBT
+  0ms and CLS <= 0.019. CRM is 76ms above the 2.5s target. This is synthetic
+  local Chromium, not Lighthouse/INP or field data. Font-family reduction cut
+  total measured transfer about 9–11% versus the preceding local profile.
+- Fresh-process `require(index.js)` median dropped from 462.3ms (7 runs) to
+  272.5ms (11 runs), about 41%. This is mock-mode module initialization, not a
+  Vercel cold-start measurement.
+- Controlled local burst: 100 synthetic public HTML/CSS requests passed at
+  p50 395.7ms / p95 437.9ms / p99 440.7ms. Requested 500/1,000 bursts yielded
+  only 128 HTTP responses and remaining client network errors; the host/harness
+  connection limit makes these runs inconclusive. No concurrency capacity is
+  claimed. No provider messages or external paid APIs were called.
+- Focused Playwright: 4/4 passed (assistant lazy loading, My Links journey,
+  route profiles, services landing). Focused Jest: 7 suites / 32 tests passed,
+  including cold-import, docs lazy-init, QR, AI gateway, queue-connection and
+  file deletion coverage. `npm run build` passed, including CSS, Creator Pages
+  bundle and syntax validation of 197 runtime files. `git diff --check` passed.
+- No database indexes/caches were added without explain/traffic evidence. Next:
+  obtain staging telemetry, inspect CRM LCP trace, run realistic authenticated
+  API/DB/worker load tests, then optimize the measured bottleneck. See
+  `docs/PERFORMANCE_ENGINEERING.md`.
+- Filesystem note: macOS treats `PERFORMANCE.md` and tracked `performance.md` as
+  the same path. The report therefore lives at `docs/PERFORMANCE_ENGINEERING.md`.
+  The historical file was restored from the tracked repository version after
+  detecting the collision; any prior working-tree-only edits to that filename
+  could not be recovered from Git and should be reviewed with the owner.
+
 ## Current cycle — 2026-12-16
 
 Goal: establish the product memory and service audit, then repair and verify
@@ -17,7 +64,7 @@ Read `AGENTS.md` and `ROADMAP.md` before the next implementation session.
 | DM Automation | Instagram triggers/webhooks, delivery reservation, queue/worker and inbox records; signature and IDOR tests | Live permissions/account delivery unverified; other messaging platforms and visual builder absent. Review activation, messaging-window/opt-out semantics before expansion. |
 | Creator CRM | Brands/deals/invoices/media-kit models and `/api/crm`; validators, ownership and mass-assignment tests | `/services/creator-crm` mounts collaboration management. Verify actual rendered CRM entry before expanding. Agency workspace isolation and shared typed agent tools not established. |
 | Captions | Suggestions controller/API with OpenAI/template modes and platform/tone/language inputs; Content OS planning | Account/style/analytics awareness not established. Keep routes/data; assess consolidation after foundational repairs. |
-| Sponsorship | `/api/sponsorship/calculate`, rate-card controller/engine, deliverables and rights adjustments | Source inspection shows hard-coded CPM/multipliers without research provenance. Not evidence-backed Indian market intelligence. Separate heuristic estimates and collect sources before new benchmark claims. |
+| Sponsorship | `/api/sponsorship/calculate`, versioned `SponsorshipBenchmark` records, provenance-backed India Instagram Reel asking-rate cohorts, transparent scenario calculation, rate-card quoting and CRM handoff | Only four Instagram Reel follower cohorts currently have a usable published range. Other formats/markets stay unavailable until documented rates exist or the creator enters their own scenario. Authorized account metrics, contract analysis, brand discovery and creator deal history remain open. |
 | AI Assistant | `/services/ai-assistant`, persisted chats, OpenAI client/local templates, SEO/predict/hashtag helpers and Content OS export | No cross-service tool registry/executor or permissioned approval workflow. Hard-coded impression bands and viral claims need removal/transparent labeling (task 4). Not a verified action agent. |
 | Other services | Content OS/calendar, tasks/reminders, meetings, QR, notifications, billing/settings, digital-store routes/models/tests exist | Source presence only; not comprehensively runtime-audited in this cycle. Preserve routes and test shared changes before expansion. |
 
@@ -936,3 +983,330 @@ This cycle continued with Content OS and Caption & Hashtag Studio only.
 - Next: add analytics-backed content performance linkage and provenance, then
   authorized content/media analysis and reusable planning; require supported
   account credentials before claiming platform personalization.
+
+## Sponsorship engineering cycle — 2026-12-17
+
+### Evidence and product decisions
+
+- Audited the previous calculator and rate-card engine. The old headline estimate
+  was based on hard-coded niche CPM and follower/engagement/rights multipliers
+  without cited pricing evidence. Removed that baseline formula and its public
+  compatibility endpoint now delegates to the same sourced estimator instead.
+- Reviewed public research. Digital Berries' *Influencer Pricing Report India
+  2026* publishes creator-listed rate cards from an October 2026 snapshot and
+  grants CC BY 4.0 reuse. It reports medians and typical middle-50% asking-rate
+  ranges for Instagram Reels. The report's counts/ranges are network asking
+  prices, exclude GST/production/rights/paid amplification and are not completed
+  deal values. Nano data is not shown as a supported cohort due small sample.
+- EY's India report and WPP Media/Kantar's 2025 report provide market-size and
+  campaign-selection context, not per-creator deliverable prices; neither was
+  used to create a price benchmark. ASCI's current influencer-advertising
+  guidance was reviewed as a disclosure requirement, not a rate input.
+- Benchmark cohorts: Micro 10K–100K (n=237; ₹25K/₹40K/₹55K low/median/high),
+  Mid-tier 100K–500K (n=378; ₹50K/₹70K/₹91K), Macro 500K–1M (n=82;
+  ₹69K/₹100K/₹180K), Mega 1M+ (n=94; ₹100K/₹200K/₹300K). Rounded figures are
+  reported by the source. Benchmark record contains source URL, license, report
+  snapshot month, market, currency, platform, format, cohort sample, methodology,
+  limitations and immutable version key.
+
+### Implemented
+
+- Added an indexed Mongoose benchmark model and idempotent upsert of four sourced
+  cohorts. Existing API requests get the seeded evidence records without an
+  external service. Versions are retained by key; a later source update should
+  add a new version rather than rewrite historical estimates.
+- Replaced the unsourced follower/engagement/rights multiplier calculation with
+  a deterministic evidence lookup. Published cohort ranges are never adjusted
+  using views or engagement because the source does not provide that relation.
+  Unsupported platform/format/market/cohort combinations return an explicit
+  unavailable state. Creator-entered quotes yield a separately labeled scenario.
+- Added transparent arithmetic for deliverable quantity, creator-entered rights
+  and exclusivity fees, production expense and agency commission. No currency
+  conversion or hidden premium is applied. Creator-entered minimum rate is a
+  preference only. Legacy rate-card quote composition remains based on prices
+  supplied by the creator; its baseline CPM guess was removed.
+- Reworked calculator copy and output to show evidence, sample, cohort, observed
+  month, method, limitations, quote range, expenses and estimated net. Added
+  responsive desktop/mobile inputs, manual scenario mode, text export, and
+  authenticated CRM sponsorship draft creation with source context. Rate cards
+  now default to INR for India-first use.
+- Added private, owner-scoped saved estimate snapshots with the submitted
+  pricing inputs, full returned source/methodology snapshot and pricing version;
+  listing is capped at 50 and the UI shows the last 20 for comparison. New
+  benchmark versions do not rewrite these saved snapshots. Account deletion
+  removes saved sponsorship estimates and rate cards by owner.
+- Added `calculate_sponsorship_rate` to the typed assistant tool registry; it
+  invokes the same pricing service and cannot create/send a deal.
+- Browser review found the old UI's required but unused rights selects blocked
+  submission and its POST omitted CSRF. Removed those fixed multipliers and sent
+  the application's CSRF token. CSP-blocked inline actions were converted to
+  delegated listeners. A measured 390px overflow was fixed with scoped layout
+  and control sizing.
+
+### Verification and remaining work
+
+- `USE_MOCK_DB=true npm test -- --runInBand --runTestsByPath
+  tests/services/sponsorshipPricingService.test.js tests/rateCardEngine.test.js`:
+  2 suites, 35 tests passed. Tests cover sourced range multiplication, cost/fee
+  arithmetic, unsupported evidence, manual scenario, invalid inputs and existing
+  user-entered package quote logic.
+- `npx playwright test tests/e2e/sponsorship-intelligence.spec.js` with isolated
+  MongoDB 8.2.0 and Chromium: 1/1 passed. Verified login, database-seeded
+  benchmark, source presentation, saving/listing a versioned estimate, CRM deal
+  create/read persistence, unsupported YouTube unavailable state, user-entered
+  scenario and 390px no-overflow.
+  Desktop/mobile screenshots are in `test-results/sponsorship-intelligence-*`.
+- `npm run build` passed (CSS, Creator Pages bundle, syntax checks); the targeted
+  test run passed. `git diff --check` showed no whitespace errors; Git emitted a
+  local fsmonitor IPC warning during that check, unrelated to the diff.
+- Live platform account metrics, creator Analytics import, verified final deal
+  outcomes, AI negotiation/document analysis, proposal/rate-card PDF/public
+  workflows, sourced benchmarks outside India Instagram Reels, packages UI,
+  brand discovery, revenue integration, privacy-preserving cohort aggregation,
+  permissions for agency workspaces and a user-facing benchmark browser remain
+  incomplete. AI provider was not configured or called. No external send or
+  production environment was tested.
+- Next: add source-reviewed YouTube/Story and other format records only if their
+  measurement dispersion is adequately documented; then connect authorized
+  account metrics and CRM deal outcomes without changing historical estimates.
+
+## Global AI assistant engineering cycle — 2026-12-17
+
+### Scope and decisions
+
+- Read `AGENTS.md`, `ROADMAP.md`, `PROGRESS.md`, `DESIGN.md`, the skill guide,
+  async error handling guidance and installed context engineering, API design,
+  security, test, frontend and observability skills. Preserved the pre-existing
+  sponsorship calculator edits in this workspace; they are separate changes and
+  are not attributed to this assistant cycle.
+- Kept Express/EJS, Mongoose, Zod, the current OpenAI SDK and existing BullMQ/
+  Redis. Did not install an overlapping orchestration framework.
+- Selected a compact server-side JSON action loop, maximum four tool steps and
+  bounded history. Every model-proposed tool name and input goes through the
+  existing registry's Zod schema and owner checks. Provider selection is explicit
+  server configuration; no automatic provider handoff occurs.
+
+### Implemented
+
+- Central provider gateway adapters for OpenAI, compatible OpenRouter/Ollama,
+  Anthropic Messages and Gemini JSON generation, with request timeout handling,
+  structured JSON parsing, provider/model status and no local-template fallback
+  on the agent path. Refactored Content Intelligence and resource-page drafting
+  to use the gateway. Token calls are reserved against an atomic per-user daily
+  Mongo counter (default 100; configure `AI_AGENT_DAILY_CALL_LIMIT`); reported
+  token counts are visible while costs remain explicitly unknown.
+- Added global floating assistant panel to authenticated shared layouts plus the
+  full assistant workspace. Alt+A opens it; Escape closes it. Opening the panel
+  leaves the current page and its unsaved browser state in place. Added a
+  background-task entry and task history view.
+- Added Mongoose records for execution audit, exact-action approvals, personal
+  opt-in memory, durable tasks, usage counts and short-lived idempotency results.
+  Audit records retain input hashes/outcomes/duration/error codes, not raw
+  prompts. Account deletion now removes these records.
+- Added authenticated agent/tool/status/usage/memory/task/approval endpoints.
+  Memory is owner-scoped and inspectable/editable/deletable. Tool retries use an
+  owner+key, normalized-input hash and 24-hour retention. Resource-page and
+  Smart Bio publishing and Instagram keyword activation require an exact
+  normalized input, owner-bound, expiring, one-use approval; direct tool calls
+  cannot skip that gate.
+- Added a separate `creatoros-ai-agent` BullMQ queue and
+  `workers/assistantAgentWorker.js` with task records, retry checkpointing,
+  graceful shutdown and cancellation checks between agent steps. Added
+  `npm run worker:assistant` and `docs/AI_AGENT_SETUP.md`.
+- Removed false local virality/reach/post-time/SEO scores and generic quantified
+  impact from the legacy assistant utilities. Text checks and hashtag suggestions
+  now explicitly disclose unavailable ranking/performance and popularity data.
+
+### Verification and limitations
+
+- `npm run build`: passed; CSS and Creator Pages bundle built; runtime syntax
+  check passed (195 files at the time of run). Assistant browser scripts parsed
+  with `node --check`; assistant/footer EJS compiled; `git diff --check` passed.
+- Focused MongoDB run: 5 suites / 27 tests passed for assistant tool execution,
+  exact approval and replay denial, same-workspace isolation, memory ownership,
+  idempotent CRM create, provider-offline behavior, content generation and
+  account-deletion cleanup. The first sandboxed invocation could not bind the
+  ephemeral MongoDB port; rerunning the local isolated test command with local
+  bind permission passed. One mocked-provider test was updated to set the now
+  required explicit model. Uses isolated MongoDB, not production data.
+- Playwright global assistant journey: 1/1 passed in cached Chromium. Verified
+  the panel on `/my-links`, route preservation/unsaved page state, honest
+  no-provider failure, desktop/mobile panel display, no added mobile document
+  overflow on the already-responsive host route, Escape close and no browser
+  page errors. Screenshots: `test-results/global-assistant-*/`.
+- No live model provider key, Redis, social account or MCP client was configured.
+  No live model action, Redis worker recovery, load capacity, streaming response,
+  external message or public production operation was verified. Background
+  cancellation cannot abort a model or application call already in progress.
+- Agency workspace roles, document RAG, streaming, file attachments, scheduled
+  agents, external MCP, skills/custom workflows, artifact version management,
+  advanced analytics/DM tools and specialized agents remain incomplete. Current
+  service tools are owner-scoped; they do not establish agency tenant isolation.
+  The previous full Jest baseline was already red (111/121 suites, 15 failures)
+  and had open handles; this session ran relevant focused suites, not the full
+  suite or any load test.
+- MCP research: official TypeScript SDK documentation identifies its current v2
+  line as ESM-only and Streamable HTTP as the recommended remote transport. No
+  dependency was added; resolve the CJS/Express adapter, protocol auth, token
+  lifecycle, license and compatibility test before exposing a network endpoint.
+
+### Next action
+
+Configure one provider and isolated Redis/MongoDB, then verify a real
+owner-authorized `shorten_url` agent run and a publish approval in a local test
+environment. Next, host the assistant worker separately and exercise restart,
+duplicate job and cancellation recovery before building MCP or RAG. Use the
+current official MCP v2 package only after its license and Express integration
+have been reviewed.
+
+## Ecosystem integration and readiness audit — 2026-12-17
+
+### Current service classification
+
+This is a source and existing test-evidence audit, not a claim that every route
+or production integration was exercised in this cycle.
+
+| Area | Classification | Evidence / remaining gap |
+| --- | --- | --- |
+| Titi URL Shortener | Implemented and locally verified | Persisted create/edit/password/expiry/redirect/QR/analytics and browser journeys are recorded in the Titi cycle. Production redirect load and monitoring are unmeasured. |
+| Creator Pages & Files | Partial; local persistence tested | Draft/publish snapshots, editor and local file/download flows have focused route tests. Durable production object storage, scanning, signed private delivery, lead capture and unified events remain open. |
+| Smart Bio | Implemented core journey; locally browser/regression verified | Publishing/templates/analytics have prior Chromium/Jest evidence. Workspace/team roles and broad cross-service resources/events remain open. |
+| Analytics & Creator Intelligence | Partial | Native URL/Bio/CRM sources and selected snapshots exist. Authorized social/ad ingestion, normalized provenance across services and operational ingestion capacity are incomplete. |
+| DM Automation | Partial; provider path tested, not live-verified | Instagram account/OAuth/worker code exists and provider limits are labeled. No live authorized delivery or external worker recovery in this environment; Facebook, agency workspace and unified inbox are incomplete. |
+| Creator CRM | Partial; local record journeys tested | Contacts, deals, payments, tasks and owner filters exist. Agency tenancy/roles, campaigns, proposal lifecycle, automations and broad analytics linking are incomplete. |
+| Content Studio | Partial; provider path requires configuration | Brand profiles and structured generation exist. Performance-learning loop, complete calendar/publishing and competitor/trend evidence are incomplete. |
+| Monetization Studio | Partial; deterministic calculation and focused tests recorded | Current benchmark data covers a narrow Indian Instagram Reel asking-rate cohort. Not a broad market rate card or live deal history; pricing/contract/opportunity breadth remains incomplete. |
+| Global AI Assistant | Partial; tools and UI tests pass | Shared provider gateway, owner-scoped tools, exact approvals, opt-in memory and a BullMQ worker exist. No live model/Redis; streaming, RAG, MCP, agency roles and broad verified cross-service plans remain incomplete. |
+| MCP | Missing | No server, external client, scoped token protocol or compatibility test. |
+| Authentication/settings | Core auth locally tested; hardening added | JWT, password reset/verification, CSRF and rate limits exist. MFA and full session/device management remain unverified. Production startup rejects missing JWT secret; middleware mock identity is now explicitly non-production only. |
+| Workspaces / agencies | Incomplete | Most data remains owner-scoped; do not market this as agency tenant isolation. No shared membership/role model or migration exists. |
+| Workers/operations | Partial; hosting blocked | BullMQ worker processes and health code exist. No configured production Redis/worker supervisor, restart/fault drill, backup restore drill, or measured throughput. |
+| Unified home, events, campaigns, search and notifications | Incomplete/inconsistent | Existing dashboard/search/activity components are not a single workspace-aware product contract. No versioned cross-service event/outbox or shared campaign entity has been verified. |
+
+### Remediations completed in this audit
+
+- Closed the authentication middleware's synthetic-user path unless explicit
+  mock DB mode is enabled outside production; regression covers missing
+  `JWT_SECRET` in production. The application entry point already fails startup
+  without that secret; the middleware now independently fails closed too.
+- Restricted `MOCK_DOMAIN_VERIFICATION` to non-production, with a production
+  regression proving DNS failure cannot mark an arbitrary domain verified.
+- Replaced the legacy `/api/ai/generate` local fixture-success response with the
+  shared AI gateway, bounded prompt/context input, structured output validation,
+  and explicit provider/model unavailable responses. No provider response is
+  presented as real when configuration is absent.
+- Replaced permissive default CORS with an allowlist from `CORS_ALLOWED_ORIGINS`,
+  `APP_URL` and `BASE_URL`; localhost origins are accepted only outside
+  production. Same-origin behavior is unchanged.
+- Reworked the standalone Compose stack to require non-default JWT, MongoDB,
+  Redis and application-origin configuration; MongoDB/Redis ports are no longer
+  published to the host. It runs dedicated DM and assistant workers with
+  restart policies and health dependencies, and no longer launches legacy
+  `worker.js`, whose email/AI handlers only simulated completion. Added
+  deployment boundary and operator instructions in
+  `docs/DEPLOYMENT_READINESS.md`. Ruby parsed the Compose YAML and
+  `git diff --check` passed. Full Compose interpolation validation could not
+  run because the installed Docker CLI has no Compose subcommand/plugin.
+- Removed the last false-success generic worker handler: `worker.js` now exits
+  with an explicit migration error instead of marking mock email/AI jobs
+  complete. Development Compose now runs the real assistant worker alongside
+  the separate DM worker. A subprocess regression verifies the legacy command
+  fails loudly; its focused Jest test passed. Docker builds now use `npm ci`
+  against the lockfile, and `.env.example` has usable local Mongo/Redis
+  defaults with a note for Compose service credentials.
+- Removed fabricated home-dashboard counters, month-over-month percentages,
+  and sample links. The current dashboard uses persisted owner-scoped URL stats,
+  bounded five-link listing, and a Mongo aggregation grouped by retained visit
+  day/source. Empty chart and link states are explicit. Added a supporting
+  compound query index. Mock and real-Mongo dashboard tests cover archived
+  links, owner isolation, totals, event windows and empty accounts.
+- Fixed the shared mobile navigation conflict: the global layout and per-page
+  dashboard scripts had competing click handlers, while the dashboard CSS hid
+  the drawer. One shared handler now switches between desktop collapse and a
+  mobile drawer, with outside/Escape close, focus return, and ARIA state. The
+  mobile CTA becomes an accessible icon button; dashboard table empty copy fits
+  narrow screens.
+- Replaced fake dashboard defaults (32 links, 1,256 clicks, +12%/+18%, and a
+  sample “abc123” row) with persisted user-scoped URL stats, the actual join
+  date, a five-item recent-link query, and recorded 30-day visit aggregates.
+  Empty accounts now show empty states; the chart explicitly describes retained
+  events while the lifetime click card uses URL counters. Added a compound
+  user/archive/recent index and mock-backed tests for isolation, archived links,
+  event dates, and empty accounts.
+- Fixed stale test contracts (billing parser source formatting, sponsor Mongoose
+  chains/ObjectId/$set, Google login `.select`, suggestion defaults, CRM stage,
+  assistant provider wording, scoped CSP exception, and DM worker connection
+  names) without removing behavioral assertions. Restored Mongoose connection
+  property descriptors in health/task tests; this fixed the combined-suite
+  `readyState` mutation failure.
+- Applied `npm audit fix --ignore-scripts` without force. Semver-compatible
+  updates include Mongoose 8.24.14→8.24.15, BullMQ 5.78.1→5.81.6 and
+  transitive semver/msgpackr patches; no major upgrades or dependency scripts.
+
+### Verification and launch blockers
+
+- Full Jest after test-isolation repairs: **135 suites passed, 818 tests passed,
+  1 skipped**; no heap exhaustion. Jest still warns that the process does not
+  exit promptly. `--detectOpenHandles` completed the tests but produced no
+  actionable trace before the runner remained alive and was interrupted; the
+  residual open handle is therefore unresolved, not fixed.
+- Focused security/CORS/domain/AI/gateway suites: **5 suites / 35 tests passed**.
+  Repaired previously failing suites and connection-isolation checks: **13
+  suites / 45 tests passed**.
+- `npm run build` passed after runtime and dependency changes (196 JavaScript
+  files); assistant browser scripts passed `node --check`; Creator Pages build
+  completed; `git diff --check` passed.
+- After the production CORS policy change, Playwright passed **3/3** across the
+  global assistant and both Smart Bio journeys at desktop/mobile states. It
+  confirmed the assistant's no-provider error is honest and Smart Bio still
+  publishes, updates, measures and unpublishes without a regression.
+- The final CORS middleware integration case separately passed in its focused
+  suite after the full 135-suite run; it asserts that configured origins receive
+  CORS response headers and an unlisted origin does not.
+- Focused post-change checks passed: **3 suites / 5 tests** for Mongo-backed and
+  mock dashboard aggregation plus the worker guard; Playwright passed **4/4**
+  dashboard, assistant and Smart Bio journeys, including 390px no-overflow and
+  responsive navigation checks. Desktop/mobile dashboard screenshots were
+  captured under `test-results/dashboard-truth-*/` (ignored local artifacts).
+- The final combined Jest rerun passed: **137 suites passed, 823 tests passed,
+  1 skipped**. The notification uniqueness test now verifies the actual partial
+  unique index before checking duplicate rejection. Jest still emitted its
+  post-run open-handle warning; the test assertions completed, but the process
+  required interruption and the handle source remains unresolved.
+- Production URL inspection was unavailable through the web inspection tool.
+  No production configuration, data, live account, provider, worker or
+  deployment was inspected or modified.
+- Current `npm audit --omit=dev` still exits nonzero with **14 findings: 3
+  critical, 4 high, 7 moderate**. Critical MongoDB driver exposure is reachable
+  through Mongoose 8's driver and the `rate-limit-mongo` v2 dependency; npm's
+  suggested full fix includes major migrations. High findings include
+  Nodemailer (major upgrade), Zod (v4 migration) and Underscore through
+  `rate-limit-mongo`; moderate advisories include `swagger-jsdoc`'s `glob`
+  chain. These were not force-upgraded because compatibility and runtime paths
+  remain unverified. Dependency audit is a production launch blocker.
+- No load tests, Core Web Vitals baseline, production performance sample, cost
+  estimate, backup restore drill, object-storage deployment, or worker recovery
+  test was conducted. There is no verified capacity claim.
+- The Compose deployment configuration is not production-verified: TLS
+  termination, secret-manager integration, resource limits, operational
+  monitoring and backup/restore remain operator work. `docker compose config`
+  could not be executed in this environment (Docker CLI reports unknown `-f`).
+- The development assistant worker has not been exercised with a configured
+  AI provider in this cycle; task execution remains unverified without provider
+  credentials and Redis.
+- The existing homepage dashboard now reports only short-link metrics. It does
+  not yet aggregate other service data; the unified creator/agency dashboard
+  remains incomplete.
+- Cross-workspace isolation, shared event delivery/campaign attribution,
+  notification/email integration, global search across all services, unified
+  onboarding/dashboard, broad account capability matrices and deployment
+  pipelines remain incomplete.
+
+### Next highest-value action
+
+Resolve the critical MongoDB/rate-limit store dependency path with a reviewed
+compatibility plan (Mongoose major migration or safely replacing the vulnerable
+Mongo store), then update Nodemailer/Zod/OpenAI and tooling advisories in
+bounded migrations. Keep production blocked until the full suite exits
+cleanly, authorization boundaries are consistently workspace-scoped, and live
+worker/storage/backup verification is available.

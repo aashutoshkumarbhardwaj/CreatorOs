@@ -224,12 +224,19 @@ Existing analytics detail remains in `docs/CREATOR_ANALYTICS_2.md`.
 
 ## Phase 6 — India pricing and account-aware content
 
-- [ ] **21. Pricing evidence:** research legitimate Indian reports/surveys and
-  disclosures; record URL/date/sample/geography/rights/limitations. Separate
-  anecdotes. Do not expose benchmark ranges without sufficient evidence.
-- [ ] **22. Sponsorship journey:** INR conservative/negotiation/premium ranges,
+- [~] **21. Pricing evidence:** India Instagram Reel asking-rate cohorts have
+  source/date/sample/geography/license/methodology/limitations in a versioned
+  benchmark model. Keep market-size reports and creator asking rates distinct;
+  add no cohort without an adequate sample. Extend platform, niche and regional
+  coverage only from sourced data. See the 2026-12-17 Sponsorship cycle in
+  `PROGRESS.md`.
+- [~] **22. Sponsorship journey:** the first verified slice compares INR
+  conservative/median/high asking rates by audience cohort, labels uncertainty,
+  separates user-entered costs and agency fee, supports explicit scenario quotes,
+  and creates a CRM sponsorship deal draft with evidence. The broader
+  conservative/negotiation/premium ranges,
   uncertainty, rights/exclusivity/effort adjustments, packages → rate card → CRM
-  opportunity; voluntary anonymized deal outcome feedback. Platform/niche/
+  opportunity; voluntary anonymized deal outcome feedback remain. Platform/niche/
   regional coverage only when evidence supports it. Depends on 14, 18, 21.
 - [ ] **23. Content tools:** preserve captions routes/data while integrating
   useful English/Hindi/Hinglish platform hooks/style/CTAs into Content OS and
@@ -252,8 +259,12 @@ Existing analytics detail remains in `docs/CREATOR_ANALYTICS_2.md`.
 - [ ] **25. Scoped MCP:** expose selected registry tools using reviewed MCP SDK,
   scoped tokens, rate limits and audit; test hostile content and tenant isolation.
   Depends on 11–13, 15. Never expose credentials or database primitives.
-- [ ] **26. Reliability/performance:** profile first, then indexes/retention,
-  caching, retry/idempotency, quotas and worker separation. Initial local test
+- [~] **26. Reliability/performance:** startup/browser profiling and safe lazy
+  loading completed locally in the 2026-12-17 cycle; production and DB profiling
+  remain blocked by production DNS/access. See
+  `docs/PERFORMANCE_ENGINEERING.md`. Next: inspect
+  indexes/retention against representative staging data and run a staging load
+  profile. Historical initial local test
   targets (NOT capacity claims): 50 concurrent dashboard users; redirects at
   100 requests/s; 5 concurrent bounded uploads; 100 queued DM jobs/minute;
   10 agent sessions with 2 concurrent provider requests. Measure p50/p95/errors,
@@ -273,3 +284,87 @@ Existing analytics detail remains in `docs/CREATOR_ANALYTICS_2.md`.
   tests. Keep public publishing behind explicit user actions/agent approvals.
 - Preserve pre-existing workspace edits, particularly `index.js`, My Links,
   navigation and performance tests. Never claim their changes as this cycle's.
+
+## Phase 9 — Ecosystem integration and production readiness
+
+- [~] **33. Cross-service audit:** verify each service against its actual route,
+  model, worker and test evidence. The latest audit slice fixed production mock
+  authentication/domain-verification paths, removed the legacy AI endpoint's
+  development fixture success, and restricted browser CORS origins. A complete
+  journey-by-journey inventory and all remaining remediation are still open.
+- [ ] **34. Workspace boundary:** define a shared workspace membership and
+  authorization contract before introducing agency access. Owner-scoped records
+  are not equivalent to agency tenant isolation. Migrate incrementally with
+  explicit owner/workspace references and cross-tenant regression tests; do not
+  bulk rewrite existing user records without a reviewed migration.
+- [ ] **35. Integration events and campaigns:** define versioned domain events,
+  idempotency and durable retry rules; map currently measured resource, short
+  link, bio, CRM, sponsorship and DM events. Choose a transactional outbox only
+  after its consistency requirement is proven for an actual journey. No shared
+  campaign model or causal attribution claim exists yet.
+- [ ] **36. Operations readiness:** establish configured staging dependencies,
+  worker supervision, backups/restore drill, observability, dependency audit,
+  and API/browser/load targets. Local tests are not capacity evidence. Do not
+  describe the production deployment as ready until these checks pass. The
+  standalone Compose file now requires secrets, keeps database/Redis ports
+  private, and configures dedicated DM/assistant worker processes; YAML parses,
+  but Docker Compose validation and runtime/recovery checks remain blocked by
+  the missing Compose plugin and hosting dependencies. The generic `worker.js`
+  mock-completion handlers were disabled and development Compose now uses the
+  actual assistant worker; its fail-loud migration guard is subprocess-tested.
+- [ ] **37. Product shell:** audit current navigation and dashboard before
+  replacing it. Build permission-aware search/dashboard composition only after
+  services expose stable workspace-scoped contracts; preserve existing entry
+  routes and actual empty states. The current URL-focused homepage no longer
+  contains sample counts or sample links and uses bounded persisted metrics;
+  a 30-day persisted-event chart and responsive navigation drawer now have
+  Mongo/mock/browser regression coverage. Cross-service dashboard composition
+  remains open.
+
+## Phase 8 — Global assistant and tool harness
+
+- [~] **27. Shared provider gateway:** configured OpenAI, OpenAI-compatible
+  (OpenRouter/Ollama), Anthropic Messages and Gemini JSON adapters; server-side
+  keys only, bounded requests, explicit provider selection, no silent fallback.
+  Token call quotas and reported tokens exist. Model streaming, provider price
+  accounting, fallback routing, model selection and live credentials remain.
+- [~] **28. Typed tool execution:** uses the existing owner-scoped registry for
+  verified Titi, Creator Pages, Smart Bio, DM draft/validation, CRM, Content
+  Intelligence, sponsorship math and worker checks. High-impact resource/Bio
+  publishing and Instagram keyword activation are exact-input, expiring,
+  one-use approval gated. Execution audit excludes raw inputs/results; write
+  retries use a 24-hour actor-scoped idempotency record. Missing tool schemas,
+  agency role/workspace boundaries, file upload tools and broad analytics tools
+  remain.
+- [~] **29. Global UI, context and memory:** shared floating panel and full-page
+  controls preserve current page state; route hints, persistent approved memory,
+  conversation history, tools, execution history and provider status are
+  available. Full-screen task workspace, streaming, attachments, account-aware
+  context, editable memory UI in the global panel, artifact lifecycle and richer
+  approvals remain.
+- [~] **30. Durable assistant tasks:** separate BullMQ queue/worker, task
+  persistence, checkpoints, cancellation between model/tool steps and restart
+  recovery support are implemented. Requires `MONGODB_URI`, `REDIS_URI` or
+  `REDIS_URL`, a configured provider and separate worker hosting. This session
+  had no Redis/provider and did not run worker-failure/load tests. Cancellation
+  cannot interrupt an in-flight provider/service call; task progress is coarse.
+- [ ] **31. MCP server/client:** not implemented. Official MCP SDK v2 documentation
+  now describes an ESM-only SDK line; resolve its CommonJS/Express integration,
+  license and auth/token design before adding a scoped transport. No SDK or
+  remote-client compatibility test is present.
+- [ ] **32. RAG, scheduled agents, custom skills, artifacts, specialized agents
+  and evaluation dataset:** defer until agency workspace contracts and the
+  queue/provider integrations are verified. Do not represent ordinary memory
+  as document retrieval or custom skills as executable agent workflows.
+
+## Performance engineering follow-up
+
+- [x] Lazy-load route-specific heavy SDKs and defer assistant/chart assets.
+- [x] Add local route profiling, dynamic-response Server-Timing, and a
+  loopback-only synthetic burst harness.
+- [x] Record throttled browser measurements and local startup import samples in
+  `docs/PERFORMANCE_ENGINEERING.md`; preserve historical `performance.md`.
+- [ ] Obtain reachable staging/production telemetry for real Lighthouse, API,
+  database explain, Redis/worker, and sustained load measurements.
+- [ ] Profile CRM/dashboard render blocking with a browser trace and make the
+  next change only from the measured trace.
