@@ -1,7 +1,6 @@
 const fs = require("fs/promises");
 const path = require("path");
 const mongoose = require("mongoose");
-const { deleteFiles: hfDeleteFiles } = require("@huggingface/hub");
 
 const User = require("../model/user");
 const Url = require("../model/url");
@@ -13,6 +12,8 @@ const Post = require("../model/post");
 const Task = require("../model/task");
 const DmTrigger = require("../model/dmTrigger");
 const Sponsor = require("../model/sponsor");
+const SponsorshipEstimate = require("../model/sponsorshipEstimate");
+const CreatorRateCard = require("../model/creatorRateCard");
 const CrmBrand = require("../model/crmBrand");
 const CrmDeal = require("../model/crmDeal");
 const CrmInvoice = require("../model/crmInvoice");
@@ -23,6 +24,11 @@ const Notification = require("../model/notification");
 const NotificationPreference = require("../model/notificationPreference");
 const AiInsight = require("../model/aiInsight");
 const AssistantChat = require("../model/assistantChat");
+const AssistantMemory = require("../model/assistantMemory");
+const AssistantTask = require("../model/assistantTask");
+const { AssistantApproval, AssistantExecution } = require("../model/assistantExecution");
+const AssistantUsageCounter = require("../model/assistantUsageCounter");
+const AssistantIdempotency = require("../model/assistantIdempotency");
 const ContentOs = require("../model/contentOs");
 const ContentFolder = require("../model/contentFolder");
 const QrCode = require("../model/qrCode");
@@ -55,6 +61,8 @@ async function deleteDirectUserData(session, userId) {
         [Task, { creatorId: userId }],
         [DmTrigger, { creatorId: userId }],
         [Sponsor, { creatorId: userId }],
+        [SponsorshipEstimate, { creatorId: userId }],
+        [CreatorRateCard, { creatorId: userId }],
         [CrmBrand, { creatorId: userId }],
         [CrmDeal, { creatorId: userId }],
         [CrmInvoice, { creatorId: userId }],
@@ -65,6 +73,12 @@ async function deleteDirectUserData(session, userId) {
         [NotificationPreference, { userId }],
         [AiInsight, { userId }],
         [AssistantChat, { userId }],
+        [AssistantMemory, { actorId: userId }],
+        [AssistantTask, { actorId: userId }],
+        [AssistantApproval, { actorId: userId }],
+        [AssistantExecution, { actorId: userId }],
+        [AssistantUsageCounter, { actorId: userId }],
+        [AssistantIdempotency, { actorId: userId }],
         [ContentOs, { userId }],
         [ContentFolder, { userId }],
         [QrCode, { userId }],
@@ -142,6 +156,7 @@ async function deleteHuggingFaceUploads(uploads) {
         error.status = 500;
         throw error;
     }
+    const { deleteFiles: hfDeleteFiles } = require("@huggingface/hub");
 
     const paths = uploads.map((upload) => upload.hfPath).filter(Boolean);
     if (!paths.length) {
@@ -176,6 +191,12 @@ async function deleteMockAccountData(user) {
     await Invite.deleteMany({ inviter: userId });
     await ContentOs.deleteMany({ userId });
     await ContentFolder.deleteMany({ userId });
+    await AssistantMemory.deleteMany({ actorId: userId });
+    await AssistantTask.deleteMany({ actorId: userId });
+    await AssistantApproval.deleteMany({ actorId: userId });
+    await AssistantExecution.deleteMany({ actorId: userId });
+    await AssistantUsageCounter.deleteMany({ actorId: userId });
+    await AssistantIdempotency.deleteMany({ actorId: userId });
     await ContributorSession.deleteOne({ contributorId: userId.toString() });
 
     const creators = await Creator.find({ userId }).lean();
