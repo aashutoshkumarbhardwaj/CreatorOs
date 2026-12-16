@@ -4,6 +4,8 @@ const ScheduledContentModel = require("../model/scheduledContent");
 const User = require("../model/user");
 const services = require("../services.config");
 const { syncScheduledContent } = require("../services/contentOsScheduler");
+const ContentBrandProfile = require("../model/contentBrandProfile");
+const { generateContent, ContentAiError } = require("../services/contentIntelligenceAi");
 
 function buildAccountViewModel(userDoc, fallbackUser) {
     const name = userDoc?.name || fallbackUser?.name || "Creator";
@@ -376,51 +378,20 @@ async function convertItem(req, res) {
  */
 async function generateAiSuggestions(req, res) {
     try {
-        const { prompt, mode = "idea", niche = "general", platform = "general" } = req.body;
-
-        let result = {};
-
-        if (mode === "idea") {
-            result = {
-                title: `Viral Strategy: ${prompt}`,
-                description: `High-conversion content piece focused on ${prompt} for ${platform} (${niche}).`,
-                tags: [niche, platform, "Viral", "Strategy"],
-                ideas: [
-                    `Top 5 Mistakes Creators Make When ${prompt}`,
-                    `How I Saved 10 Hours a Week Using ${prompt}`,
-                    `The Secret Hack Nobody Tells You About ${prompt}`,
-                    `Why 90% of Creators Fail at ${prompt} (And How to Win)`,
-                ],
-            };
-        } else if (mode === "hook") {
-            result = {
-                hooks: [
-                    `Stop doing ${prompt} the wrong way! Here is what actually works in 2026.`,
-                    `Want to master ${prompt}? Do these 3 simple things today.`,
-                    `If you're struggling with ${prompt}, you need to watch this right now.`,
-                    `The exact step-by-step formula for ${prompt} revealed.`,
-                ],
-            };
-        } else if (mode === "script") {
-            result = {
-                scriptDetails: {
-                    hook: `Attention creators! Are you trying to scale your content with ${prompt}?`,
-                    body: `Here is the 3-step breakdown:\n\nStep 1: Set up your core workflow around ${prompt}.\nStep 2: Automate repetitive tasks using CreatorOS.\nStep 3: Analyze performance data weekly and double down.`,
-                    cta: `Save this post and drop a 🔥 in the comments for the full checklist!`,
-                    teleprompterNotes: `Keep high energy, smile at the camera, point to text overlays.`,
-                },
-            };
-        } else {
-            result = {
-                caption: `Ready to level up your ${prompt}? 🚀 Here is everything you need to know to get started today! #CreatorOS #${platform} #${niche}`,
-                hashtags: [`#${niche}`, `#${platform}`, "#creator economy", "#content strategy", "#productivity"],
-            };
+        const { prompt, mode = "idea", platform = "general", profileId } = req.body;
+        let profile = null;
+        if (profileId) {
+            profile = await ContentBrandProfile.findOne({ _id: profileId, userId: req.user.id })
+                .select('niche targetAudience categories businessObjective preferredLanguages voice brandedHashtags')
+                .lean();
+            if (!profile) return res.status(404).json({ success: false, code: 'PROFILE_NOT_FOUND', message: 'Brand profile not found.' });
         }
-
-        return res.json({ success: true, mode, result, message: "AI suggestions generated successfully." });
+        const generated = await generateContent(mode, { ...req.body, prompt, platform, profile });
+        return res.json({ success: true, ...generated, message: "AI-generated draft is ready for review." });
     } catch (err) {
-        console.error("Error generating AI suggestions:", err);
-        return res.status(500).json({ success: false, message: "Server error generating AI suggestions." });
+        if (err instanceof ContentAiError) return res.status(err.status).json({ success: false, code: err.code, message: err.message, retryable: err.status >= 500 });
+        console.error("Error generating content intelligence draft:", err);
+        return res.status(502).json({ success: false, code: 'AI_PROVIDER_ERROR', message: "Content generation is temporarily unavailable.", retryable: true });
     }
 }
 

@@ -12,6 +12,29 @@ const bioRegistry = require('../public/js/bio-registry');
 const DmConnectedAccount = require('../model/dmConnectedAccount');
 const DmTrigger = require('../model/dmTrigger');
 const dmQueueService = require('./dmQueueService');
+const CrmContact = require('../model/crmContact');
+const CrmBrand = require('../model/crmBrand');
+const CrmDeal = require('../model/crmDeal');
+const CrmInvoice = require('../model/crmInvoice');
+const Task = require('../model/task');
+const { buildCrmSummary } = require('../controller/creatorCrmController');
+const ContentBrandProfile = require('../model/contentBrandProfile');
+const ContentOs = require('../model/contentOs');
+
+async function ownedContentProfile(profileId, actorId) {
+  if (!profileId || !mongoose.isValidObjectId(profileId)) {
+    const error = new Error('A valid content brand profile is required.'); error.status = 400; throw error;
+  }
+  const profile = await ContentBrandProfile.findOne({ _id: profileId, userId: actorId });
+  if (!profile) { const error = new Error('Content brand profile not found.'); error.status = 404; throw error; }
+  return profile;
+}
+
+async function runContentGeneration(mode, input, context) {
+  const profile = input.profileId ? await ownedContentProfile(input.profileId, context.actorId) : null;
+  const { generateContent } = require('./contentIntelligenceAi');
+  return generateContent(mode, { ...input, profile: profile?.toObject?.() || profile });
+}
 
 async function updateBioDraft(actorId, revision, update) {
   const current = await bioService.owned(actorId);
@@ -222,6 +245,193 @@ const tools = {
       const workflow = await DmTrigger.findOneAndUpdate({ _id: workflowId, creatorId: context.actorId }, { $set: { isActive: false } }, { new: true });
       if (!workflow) { const error = new Error('Workflow not found.'); error.status = 404; throw error; }
       return { workflowId: String(workflow._id), status: 'paused' };
+    },
+  },
+  search_contacts: {
+    description: 'Search only the signed-in creator’s CRM contacts. Returns contact details relevant to business follow-up, never other accounts.',
+    risk: 'read',
+    input: z.object({ q: z.string().trim().max(100).optional(), tag: z.string().trim().max(40).optional(), limit: z.number().int().min(1).max(50).default(20) }).strict(),
+    execute: async ({ q, tag, limit }, context) => {
+      const query = { creatorId: context.actorId };
+      if (tag) query.tags = tag.toLowerCase();
+      if (q) {
+        const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+        query.$or = [{ name: regex }, { email: regex }, { phone: regex }, { jobTitle: regex }, { industry: regex }, { niche: regex }, { tags: regex }];
+      }
+      return CrmContact.find(query).select('name email phone jobTitle companyId tags leadSource consent.status updatedAt').populate('companyId', 'companyName').sort({ updatedAt: -1 }).limit(limit).lean();
+    },
+  },
+  create_contact: {
+    description: 'Create an owner-scoped CRM contact draft. AI-created contacts always start with unknown consent; consent must never be inferred.',
+    risk: 'low',
+    input: z.object({ name: z.string().trim().min(1).max(150), email: z.string().trim().email().max(254).optional(), phone: z.string().trim().max(40).optional(), jobTitle: z.string().trim().max(120).optional(), companyId: z.string().refine(mongoose.isValidObjectId).optional(), leadSource: z.string().trim().max(120).optional(), tags: z.array(z.string().trim().min(1).max(40)).max(20).optional() }).strict(),
+    execute: async (input, context) => {
+      const email = input.email?.toLowerCase();
+      if (input.companyId && !(await CrmBrand.exists({ _id: input.companyId, creatorId: context.actorId }))) { const error = new Error('Company not found.'); error.status = 404; throw error; }
+      if (email && await CrmContact.exists({ creatorId: context.actorId, email })) { const error = new Error('A CRM contact with this email already exists.'); error.status = 409; throw error; }
+      const contact = await CrmContact.create({ ...input, email, consent: { status: 'unknown', source: '', capturedAt: null }, creatorId: context.actorId });
+      return { id: String(contact._id), name: contact.name, email: contact.email || null, consent: contact.consent.status };
+    },
+  },
+  create_company: {
+    description: 'Create a company or brand in the signed-in creator’s CRM.',
+    risk: 'low',
+    input: z.object({ companyName: z.string().trim().min(1).max(150), category: z.string().trim().max(80).optional(), website: z.string().url().max(500).optional() }).strict(),
+    execute: async (input, context) => {
+      const existing = await CrmBrand.findOne({ creatorId: context.actorId, companyName: new RegExp(`^${input.companyName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }).select('_id companyName').lean();
+      if (existing) { const error = new Error('This company already exists in the CRM.'); error.status = 409; throw error; }
+      const company = await CrmBrand.create({ creatorId: context.actorId, companyName: input.companyName, category: input.category || 'Other', website: input.website || '', status: 'lead' });
+      return { id: String(company._id), companyName: company.companyName, status: company.status };
+    },
+  },
+  create_deal: {
+    description: 'Create an owner-scoped deal draft with an initial stage record. Amount is expected value, not received revenue.',
+    risk: 'low',
+    input: z.object({ dealName: z.string().trim().min(1).max(200), companyName: z.string().trim().min(1).max(150), amount: z.number().min(0).max(100000000000).default(0), currency: z.enum(['INR', 'USD', 'EUR', 'GBP', 'AUD', 'CAD']).default('INR'), stage: z.enum(['lead', 'qualified', 'contacted', 'meeting_scheduled', 'proposal_sent', 'negotiation', 'closed_won', 'closed_lost']).default('lead'), pipelineType: z.enum(['agency', 'sponsorship', 'freelance', 'collaboration', 'general']).default('general'), contactId: z.string().refine(mongoose.isValidObjectId).optional(), expectedCloseDate: z.string().datetime().optional(), priority: z.enum(['low', 'medium', 'high', 'urgent']).default('medium') }).strict(),
+    execute: async (input, context) => {
+      if (input.contactId && !(await CrmContact.exists({ _id: input.contactId, creatorId: context.actorId }))) { const error = new Error('Contact not found.'); error.status = 404; throw error; }
+      const deal = await CrmDeal.create({ ...input, creatorId: context.actorId, expectedCloseDate: input.expectedCloseDate || null, stageHistory: [{ stage: input.stage, changedBy: context.actorId, reason: 'Deal created through Creator Assistant' }] });
+      return { id: String(deal._id), dealName: deal.dealName, companyName: deal.companyName, stage: deal.stage, expectedAmount: deal.amount, currency: deal.currency };
+    },
+  },
+  update_deal_stage: {
+    description: 'Move an owned CRM deal to a stage and append the actual stage transition to its timeline.',
+    risk: 'low',
+    input: z.object({ dealId: z.string().refine(mongoose.isValidObjectId), stage: z.enum(['lead', 'qualified', 'contacted', 'meeting_scheduled', 'proposal_sent', 'negotiation', 'closed_won', 'closed_lost']), reason: z.string().trim().max(500).optional() }).strict(),
+    execute: async ({ dealId, stage, reason }, context) => {
+      const current = await CrmDeal.findOne({ _id: dealId, creatorId: context.actorId }).select('stage stageHistory').lean();
+      if (!current) { const error = new Error('Deal not found.'); error.status = 404; throw error; }
+      if (current.stage === stage) return { dealId, stage, changed: false };
+      const changedAt = new Date();
+      const history = [];
+      if (!current.stageHistory?.length) history.push({ stage: current.stage, changedBy: context.actorId, changedAt, reason: 'First tracked stage; earlier transition history is unavailable.' });
+      history.push({ stage, changedBy: context.actorId, changedAt, reason: reason || '' });
+      const updated = await CrmDeal.findOneAndUpdate({ _id: dealId, creatorId: context.actorId, stage: current.stage }, { $set: { stage, ...(stage === 'closed_lost' && reason ? { lostReason: reason } : {}) }, $push: { stageHistory: { $each: history } } }, { new: true, runValidators: true });
+      if (!updated) { const error = new Error('Deal changed while this action was running. Reload and retry.'); error.status = 409; throw error; }
+      return { dealId, stage: updated.stage, changed: true, changedAt };
+    },
+  },
+  create_followup: {
+    description: 'Create a real owner-scoped reminder task, optionally linked to an owned CRM contact or deal.',
+    risk: 'low',
+    input: z.object({ title: z.string().trim().min(1).max(200), dueDate: z.string().datetime(), priority: z.enum(['low', 'medium', 'high', 'urgent']).default('medium'), description: z.string().trim().max(2000).optional(), contactId: z.string().refine(mongoose.isValidObjectId).optional(), dealId: z.string().refine(mongoose.isValidObjectId).optional() }).strict(),
+    execute: async ({ title, dueDate, priority, description, contactId, dealId }, context) => {
+      if (contactId && !(await CrmContact.exists({ _id: contactId, creatorId: context.actorId }))) { const error = new Error('Contact not found.'); error.status = 404; throw error; }
+      if (dealId && !(await CrmDeal.exists({ _id: dealId, creatorId: context.actorId }))) { const error = new Error('Deal not found.'); error.status = 404; throw error; }
+      const task = await Task.create({ creatorId: context.actorId, title, description: description || '', category: 'sponsorship', tags: ['crm-follow-up'], dueDate: new Date(dueDate), priority, crmContactId: contactId || null, crmDealId: dealId || null });
+      return { id: String(task._id), title: task.title, dueDate: task.dueDate, status: task.status };
+    },
+  },
+  list_pending_tasks: {
+    description: 'List the signed-in creator’s incomplete tasks ordered by due date.',
+    risk: 'read',
+    input: z.object({ limit: z.number().int().min(1).max(50).default(20) }).strict(),
+    execute: async ({ limit }, context) => Task.find({ creatorId: context.actorId, isArchived: false, status: { $nin: ['completed', 'cancelled'] } }).sort({ dueDate: 1, createdAt: -1 }).limit(limit).select('title description status priority dueDate crmContactId crmDealId').lean(),
+  },
+  get_revenue_summary: {
+    description: 'Summarize the signed-in creator’s persisted deal and invoice figures, keeping currencies separate and expected amounts distinct from receipts.',
+    risk: 'read',
+    input: z.object({}).strict(),
+    execute: async (_input, context) => {
+      const [deals, brands, invoices] = await Promise.all([CrmDeal.find({ creatorId: context.actorId }).lean(), CrmBrand.find({ creatorId: context.actorId }).lean(), CrmInvoice.find({ creatorId: context.actorId }).lean()]);
+      const summary = buildCrmSummary(deals, brands, invoices);
+      return { expectedRevenueByCurrency: summary.expectedRevenueByCurrency, receivedPaymentsByCurrency: summary.actualRevenueByCurrency, outstandingBalanceByCurrency: summary.outstandingByCurrency, dataSource: 'Persisted CRM deals and invoice payment records' };
+    },
+  },
+  get_pipeline_analytics: {
+    description: 'Return actual CRM stage counts, final closed-deal win rate and stale open deals without predicting outcomes.',
+    risk: 'read',
+    input: z.object({}).strict(),
+    execute: async (_input, context) => {
+      const deals = await CrmDeal.find({ creatorId: context.actorId }).select('dealName stage amount currency updatedAt pipelineType').lean();
+      const stageCounts = {};
+      const byCurrency = {};
+      for (const deal of deals) {
+        stageCounts[deal.stage] = (stageCounts[deal.stage] || 0) + 1;
+        if (!['closed_won', 'closed_lost', 'lost'].includes(deal.stage)) byCurrency[deal.currency || 'Unspecified'] = (byCurrency[deal.currency || 'Unspecified'] || 0) + (Number(deal.amount) || 0);
+      }
+      const closed = deals.filter(deal => ['closed_won', 'closed_lost', 'lost'].includes(deal.stage));
+      const staleBefore = Date.now() - 7 * 86400000;
+      const staleDeals = deals.filter(deal => !['closed_won', 'closed_lost', 'lost'].includes(deal.stage) && deal.updatedAt && new Date(deal.updatedAt).getTime() < staleBefore).map(({ _id, dealName, stage, updatedAt }) => ({ id: String(_id), dealName, stage, updatedAt }));
+      return { dealCount: deals.length, stageCounts, closedDealWinRate: closed.length ? deals.filter(deal => deal.stage === 'closed_won').length / closed.length : null, expectedOpenDealValueByCurrency: byCurrency, staleDeals, staleThresholdDays: 7, metricBasis: 'Current persisted deal stages and last-updated timestamps' };
+    },
+  },
+  create_proposal: {
+    description: 'Create an editable, private proposal document draft from actual CRM deal fields. This does not publish or send it.',
+    risk: 'low',
+    input: z.object({ dealId: z.string().refine(mongoose.isValidObjectId), title: z.string().trim().max(120).optional() }).strict(),
+    execute: async ({ dealId, title }, context) => {
+      const deal = await CrmDeal.findOne({ _id: dealId, creatorId: context.actorId }).lean();
+      if (!deal) { const error = new Error('Deal not found.'); error.status = 404; throw error; }
+      const page = await createPage(context.actorId, title || `Proposal for ${deal.companyName}`);
+      const money = deal.currency ? new Intl.NumberFormat('en-IN', { style: 'currency', currency: deal.currency, maximumFractionDigits: 2 }).format(Number(deal.amount) || 0) : `Currency not recorded · ${Number(deal.amount) || 0}`;
+      const lines = [
+        ['heading', 'Proposal overview'], ['paragraph', `Prepared for ${deal.companyName}.`],
+        ['heading', 'Scope'], ['paragraph', deal.deliverables || 'Scope and deliverables to be confirmed with the client.'],
+        ['heading', 'Commercial terms'], ['paragraph', `Current CRM expected deal value: ${money}. Confirm final terms before sharing.`],
+        ['heading', 'Timeline'], ['paragraph', deal.expectedCloseDate ? `Expected close date: ${new Date(deal.expectedCloseDate).toLocaleDateString('en-IN')}. Confirm campaign delivery dates with the client.` : 'Campaign dates to be agreed.'],
+        ['heading', 'Next steps'], ['paragraph', 'Confirm deliverables, usage rights, approvals, timeline and payment milestones before publishing or sending this proposal.'],
+      ];
+      const content = { type: 'doc', content: lines.map(([type, text]) => type === 'heading' ? { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text }] } : { type: 'paragraph', content: [{ type: 'text', text }] }) };
+      const draft = await saveDraft(context.actorId, page._id, { title: title || `Proposal for ${deal.companyName}`, description: `Private proposal draft based on CRM deal ${deal.dealName}.`, content });
+      return { pageId: String(draft._id), title: draft.title, status: draft.status, editPath: `/services/creator-pages/pages/${draft._id}/edit`, published: false, generatedFrom: { dealId: String(deal._id), amount: deal.amount, currency: deal.currency || null } };
+    },
+  },
+  get_creator_profile: {
+    description: 'Read the signed-in creator’s content intelligence profiles and brand voice context.',
+    risk: 'read',
+    input: z.object({ profileId: z.string().refine(mongoose.isValidObjectId).optional() }).strict(),
+    execute: async ({ profileId }, context) => {
+      const query = { userId: context.actorId };
+      if (profileId) query._id = profileId;
+      return ContentBrandProfile.find(query).select('-feedback').sort({ updatedAt: -1 }).limit(profileId ? 1 : 20).lean();
+    },
+  },
+  update_brand_voice: {
+    description: 'Update an owned content brand profile’s editable voice guidance; this does not publish anything.',
+    risk: 'low',
+    input: z.object({ profileId: z.string().refine(mongoose.isValidObjectId), voice: z.object({ tone: z.string().trim().max(120).optional(), description: z.string().trim().max(1000).optional(), sampleCaptions: z.array(z.string().trim().min(1).max(2000)).max(10).optional(), preferredTerms: z.array(z.string().trim().min(1).max(60)).max(30).optional(), prohibitedTerms: z.array(z.string().trim().min(1).max(60)).max(30).optional(), emojiUse: z.enum(['none', 'light', 'regular']).optional() }).strict().refine(value => Object.keys(value).length > 0) }).strict(),
+    execute: async ({ profileId, voice }, context) => {
+      const changes = Object.fromEntries(Object.entries(voice).map(([key, value]) => [`voice.${key}`, value]));
+      const profile = await ContentBrandProfile.findOneAndUpdate({ _id: profileId, userId: context.actorId }, { $set: changes }, { new: true, runValidators: true }).select('-feedback').lean();
+      if (!profile) { const error = new Error('Content brand profile not found.'); error.status = 404; throw error; }
+      return profile;
+    },
+  },
+  generate_caption: {
+    description: 'Generate editable, evidence-labeled caption drafts using an owned brand profile where selected.',
+    risk: 'low',
+    input: z.object({ prompt: z.string().trim().min(3).max(2000), platform: z.enum(['instagram', 'youtube', 'youtube_shorts', 'linkedin', 'x', 'twitter', 'facebook', 'reddit']).default('instagram'), profileId: z.string().refine(mongoose.isValidObjectId).optional(), language: z.string().trim().max(40).default('English'), tone: z.string().trim().max(120).default('natural'), objective: z.string().trim().max(100).default('engagement') }).strict(),
+    execute: async (input, context) => runContentGeneration('caption', input, context),
+  },
+  research_hashtags: {
+    description: 'Suggest topic-relevant tags and keywords using AI inference only; no search-volume or trend claims are returned.',
+    risk: 'low',
+    input: z.object({ prompt: z.string().trim().min(3).max(2000), platform: z.enum(['instagram', 'youtube', 'youtube_shorts', 'linkedin', 'x', 'twitter', 'facebook', 'reddit']).default('instagram'), profileId: z.string().refine(mongoose.isValidObjectId).optional() }).strict(),
+    execute: async (input, context) => {
+      const result = await runContentGeneration('caption', input, context);
+      return { hashtags: result.result.hashtags, keywords: result.result.keywords, evidence: result.result.hashtagEvidence, guidance: result.result.hashtagGuidance, generatedAt: result.generatedAt };
+    },
+  },
+  generate_hooks: {
+    description: 'Generate original, non-clickbait hooks with audience-fit explanations from the selected owned brand profile.',
+    risk: 'low',
+    input: z.object({ prompt: z.string().trim().min(3).max(2000), platform: z.string().trim().max(40).default('instagram'), profileId: z.string().refine(mongoose.isValidObjectId).optional(), language: z.string().trim().max(40).default('English'), objective: z.string().trim().max(100).default('engagement') }).strict(),
+    execute: async (input, context) => runContentGeneration('hook', input, context),
+  },
+  generate_video_script: {
+    description: 'Generate an editable short-form script draft from a prompt and owned brand guidance.',
+    risk: 'low',
+    input: z.object({ prompt: z.string().trim().min(3).max(2000), platform: z.string().trim().max(40).default('instagram'), profileId: z.string().refine(mongoose.isValidObjectId).optional(), language: z.string().trim().max(40).default('English'), tone: z.string().trim().max(120).default('natural'), objective: z.string().trim().max(100).default('education'), contentType: z.string().trim().max(60).default('short-form video') }).strict(),
+    execute: async (input, context) => runContentGeneration('script', input, context),
+  },
+  save_content_draft: {
+    description: 'Save creator-approved content as a private Content OS idea or draft. Never schedules or publishes.',
+    risk: 'low',
+    input: z.object({ title: z.string().trim().min(1).max(200), description: z.string().max(5000).default(''), platform: z.enum(['instagram', 'youtube', 'youtube_shorts', 'twitter', 'x', 'tiktok', 'linkedin', 'facebook', 'reddit', 'blog', 'general']).default('general'), type: z.enum(['idea', 'script', 'post', 'draft']).default('draft'), tags: z.array(z.string().trim().min(1).max(40)).max(20).default([]), scriptDetails: z.object({ hook: z.string().max(500).optional(), body: z.string().max(6000).optional(), cta: z.string().max(500).optional(), teleprompterNotes: z.string().max(1000).optional(), scenes: z.array(z.object({ seconds: z.number().min(0).max(600), visual: z.string().max(500), voiceover: z.string().max(1000), onScreen: z.string().max(300) }).strict()).max(20).optional() }).strict().optional() }).strict(),
+    execute: async (input, context) => {
+      const item = await ContentOs.create({ ...input, userId: context.actorId, status: 'idea', aiGenerated: false });
+      return { id: String(item._id), title: item.title, status: item.status, published: false };
     },
   },
   get_worker_health: {

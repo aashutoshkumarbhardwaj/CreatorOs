@@ -254,6 +254,24 @@
   cursor: pointer;
 }
 
+/* Creator context remains compact until a profile is selected. */
+.suggestions-page .content-context-fields {
+  display: grid;
+  gap: 0.65rem;
+}
+.suggestions-page .brand-profile-manage-link {
+  color: #3730a3;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.suggestions-page .brand-profile-manage-link:focus-visible,
+.suggestions-page .caption-text-editor:focus-visible {
+  outline: 3px solid #4338ca;
+  outline-offset: 2px;
+}
+
 /* Feature Toggles */
 .suggestions-page .toggles-list {
   display: flex;
@@ -410,6 +428,37 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+.suggestions-page .caption-text-editor {
+  display: block;
+  width: 100%;
+  min-height: 150px;
+  margin: 0 0 0.85rem;
+  padding: 0.65rem;
+  resize: vertical;
+  border: 1.5px solid #9ca3af;
+  border-radius: 0.35rem;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  line-height: 1.6;
+}
+.suggestions-page .hashtag-provenance {
+  margin: 0 0.75rem 0.75rem;
+  color: #4b5563;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+.suggestions-page .save-caption-btn {
+  margin: 0 0.85rem 0.85rem;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid #111827;
+  background: #eef2ff;
+  color: #111827;
+  font-weight: 700;
+  cursor: pointer;
+}
+.suggestions-page .save-caption-btn:hover { background: #e0e7ff; }
+.suggestions-page .save-caption-btn:focus-visible { outline: 3px solid #4338ca; outline-offset: 2px; }
 
 .suggestions-page .caption-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.85rem; }
 .suggestions-page .caption-tag {
@@ -804,7 +853,14 @@
   .suggestions-page .tool-grid { grid-template-columns: 280px 1fr 280px; }
 }
 @media (max-width: 900px) {
-  .suggestions-page .tool-grid { grid-template-columns: 1fr; }
+  .suggestion-tool-page .content,
+  .suggestions-page,
+  .suggestions-page .main-content,
+  .suggestions-page .tool-grid,
+  .suggestions-page .col-input,
+  .suggestions-page .col-output,
+  .suggestions-page .col-right { min-width: 0; width: 100%; }
+  .suggestions-page .tool-grid { grid-template-columns: minmax(0, 1fr); }
   .suggestions-page .col-input { border-right: none; border-bottom: 3px solid #000; }
   .suggestions-page .col-output { border-right: none; border-bottom: 3px solid #000; }
   .suggestions-page .mobile-nav { display: block; }
@@ -812,6 +868,11 @@
   .suggestions-page .page-title { font-size: 1.75rem; }
 }
 @media (max-width: 600px) {
+  .suggestion-tool-page .topbar { gap: 0.5rem; padding: 0.5rem 0.75rem; }
+  .suggestion-tool-page .search-container,
+  .suggestion-tool-page .primary-action-btn { display: none; }
+  .suggestion-tool-page .topbar-actions { gap: 0.4rem; }
+  .suggestion-tool-page .profile-name { display: none; }
   .suggestions-page .page-head { padding: 0.85rem 1rem 1rem; }
   .suggestions-page .page-title { font-size: 1.4rem; }
   .suggestions-page .input-section { padding: 0.75rem; }

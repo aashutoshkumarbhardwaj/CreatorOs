@@ -76,11 +76,14 @@ const urlUpdateSchema = z.object({
 }).strict().refine(data => Object.keys(data).length > 0, 'Provide at least one field to update');
 
 const suggestionSchema = z.object({
-  topic: z.string().trim().min(1, 'Topic is required'),
-  platform: z.enum(['instagram', 'linkedin', 'twitter', 'threads', 'facebook', 'youtube', 'tiktok']).optional().default('instagram'),
-  tone: z.string().trim().optional().default('energetic'),
+  topic: z.string().trim().min(1, 'Topic is required').max(2000),
+  platform: z.enum(['instagram', 'linkedin', 'twitter', 'x', 'threads', 'facebook', 'youtube', 'youtube_shorts', 'tiktok', 'reddit']).optional().default('instagram'),
+  tone: z.string().trim().max(80).optional().default('conversational'),
   length: z.enum(['short', 'medium', 'long']).optional().default('medium'),
-  language: z.string().trim().optional().default('english'),
+  language: z.string().trim().max(40).optional().default('english'),
+  objective: z.enum(['engagement', 'growth', 'leads', 'sales', 'education', 'personal_brand', 'storytelling', 'community', 'sponsorship']).optional().default('engagement'),
+  contentType: z.enum(['reel', 'carousel', 'post', 'video', 'short', 'thread', 'article', 'reddit_post']).optional().default('post'),
+  profileId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
   includeEmojis: z.boolean().optional().default(true),
   includeCta: z.boolean().optional().default(true),
 });
@@ -106,7 +109,7 @@ const contentOsItemSchema = z.object({
   description: z.string().max(2000).optional().or(z.literal('')),
   type: z.enum(['idea', 'script', 'post', 'template', 'draft']).optional(),
   status: z.enum(['idea', 'scripting', 'filming', 'editing', 'ready', 'scheduled', 'published']).optional(),
-  platform: z.enum(['instagram', 'youtube', 'twitter', 'tiktok', 'linkedin', 'blog', 'general']).optional(),
+  platform: z.enum(['instagram', 'youtube', 'youtube_shorts', 'twitter', 'x', 'tiktok', 'linkedin', 'facebook', 'reddit', 'blog', 'general']).optional(),
   priority: z.enum(['low', 'medium', 'high', 'urgent']).optional(),
   folderId: z.string().optional().nullable().or(z.literal('')),
   tags: z.union([z.array(z.string()), z.string()]).optional(),
@@ -115,6 +118,7 @@ const contentOsItemSchema = z.object({
     body: z.string().optional(),
     cta: z.string().optional(),
     teleprompterNotes: z.string().optional(),
+    scenes: z.array(z.object({ seconds: z.number().min(0).max(600), visual: z.string().max(500), voiceover: z.string().max(1000), onScreen: z.string().max(300) }).strict()).max(20).optional(),
   }).optional(),
   mediaAssets: z.array(z.object({
     url: z.string(),
@@ -132,11 +136,49 @@ const contentOsFolderSchema = z.object({
 });
 
 const contentOsAiSchema = z.object({
-  prompt: z.string().trim().min(1, 'Prompt is required'),
+  prompt: z.string().trim().min(1, 'Prompt is required').max(2000),
   mode: z.enum(['idea', 'hook', 'script', 'caption']).optional(),
-  niche: z.string().optional(),
-  platform: z.enum(['instagram', 'youtube', 'twitter', 'tiktok', 'linkedin', 'blog', 'general']).optional(),
-});
+  niche: z.string().trim().max(100).optional(),
+  platform: z.enum(['instagram', 'youtube', 'youtube_shorts', 'twitter', 'x', 'tiktok', 'linkedin', 'facebook', 'reddit', 'blog', 'general']).optional(),
+  profileId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+  language: z.string().trim().max(40).default('english'),
+  tone: z.string().trim().max(80).default('conversational'),
+  objective: z.enum(['engagement', 'growth', 'leads', 'sales', 'education', 'personal_brand', 'storytelling', 'community', 'sponsorship']).default('engagement'),
+  contentType: z.enum(['reel', 'carousel', 'post', 'video', 'short', 'thread', 'article', 'reddit_post']).default('post'),
+}).strict();
+
+const contentVoiceFields = {
+  niche: z.string().trim().max(100).optional(),
+  targetAudience: z.string().trim().max(500).optional(),
+  categories: z.array(z.string().trim().min(1).max(60)).max(20).optional(),
+  businessObjective: z.string().trim().max(120).optional(),
+  preferredLanguages: z.array(z.string().trim().min(1).max(30)).max(10).optional(),
+  voice: z.object({
+    tone: z.string().trim().max(120).optional(),
+    description: z.string().trim().max(1000).optional(),
+    sampleCaptions: z.array(z.string().trim().min(1).max(2000)).max(10).optional(),
+    preferredTerms: z.array(z.string().trim().min(1).max(60)).max(30).optional(),
+    prohibitedTerms: z.array(z.string().trim().min(1).max(60)).max(30).optional(),
+    emojiUse: z.enum(['none', 'light', 'regular']).optional(),
+  }).strict().optional(),
+  brandedHashtags: z.array(z.string().trim().regex(/^#[\p{L}\p{N}_]+$/u).max(60)).max(10).optional(),
+  competitorAccounts: z.array(z.object({ platform: z.string().trim().min(1).max(40), handle: z.string().trim().min(1).max(100) }).strict()).max(20).optional(),
+};
+const contentBrandProfileCreateSchema = z.object({ name: z.string().trim().min(1).max(80), ...contentVoiceFields }).strict();
+const contentBrandProfileUpdateSchema = z.object({ name: z.string().trim().min(1).max(80).optional(), ...contentVoiceFields }).strict().refine(value => Object.keys(value).length > 0, 'Provide at least one profile field to update');
+const contentBrandFeedbackSchema = z.object({ feedback: z.string().trim().min(1).max(500) }).strict();
+const contentGenerationSchema = z.object({
+  topic: z.string().trim().min(1).max(2000),
+  platform: z.enum(['instagram', 'youtube', 'youtube_shorts', 'linkedin', 'x', 'twitter', 'facebook', 'reddit', 'tiktok', 'blog', 'general']).default('instagram'),
+  tone: z.string().trim().max(80).default('conversational'),
+  length: z.enum(['short', 'medium', 'long']).default('medium'),
+  language: z.string().trim().max(40).default('english'),
+  objective: z.enum(['engagement', 'growth', 'leads', 'sales', 'education', 'personal_brand', 'storytelling', 'community', 'sponsorship']).default('engagement'),
+  contentType: z.enum(['reel', 'carousel', 'post', 'video', 'short', 'thread', 'article', 'reddit_post']).default('post'),
+  includeEmojis: z.boolean().default(false),
+  includeCta: z.boolean().default(true),
+  profileId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+}).strict();
 
 function validate(schema, source = 'body', viewName, buildLocals = () => ({})) {
   return (req, res, next) => {
@@ -172,6 +214,10 @@ module.exports = {
     contentOsItemSchema,
     contentOsFolderSchema,
     contentOsAiSchema,
+    contentBrandProfileCreateSchema,
+    contentBrandProfileUpdateSchema,
+    contentBrandFeedbackSchema,
+    contentGenerationSchema,
     validate,
     signupValidator: validate(signupSchema, 'body', 'signup'),
     loginValidator: validate(loginSchema, 'body', 'login', () => ({
@@ -187,4 +233,8 @@ module.exports = {
     contentOsItemValidator: validate(contentOsItemSchema, 'body'),
     contentOsFolderValidator: validate(contentOsFolderSchema, 'body'),
     contentOsAiValidator: validate(contentOsAiSchema, 'body'),
+    contentBrandProfileCreateValidator: validate(contentBrandProfileCreateSchema, 'body'),
+    contentBrandProfileUpdateValidator: validate(contentBrandProfileUpdateSchema, 'body'),
+    contentBrandFeedbackValidator: validate(contentBrandFeedbackSchema, 'body'),
+    contentGenerationValidator: validate(contentGenerationSchema, 'body'),
 };

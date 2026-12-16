@@ -9,6 +9,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let selectedTagFilter = '';
     let currentCalDate = new Date();
     let currentCalView = 'month'; // 'month' | 'week' | 'day'
+    let generatedContentDraft = null;
+    let brandProfiles = [];
 
     // DOM Elements
     const tabBtns = document.querySelectorAll('.os-tab-btn');
@@ -16,6 +18,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const searchInput = document.getElementById('os-search-input');
     const filterPlatform = document.getElementById('os-filter-platform');
     const filterFolder = document.getElementById('os-filter-folder');
+
+    async function csrfFetch(url, options = {}) {
+        const method = String(options.method || 'GET').toUpperCase();
+        const headers = new Headers(options.headers || {});
+        if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+            const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+            if (token) headers.set('X-CSRF-Token', token);
+        }
+        return fetch(url, { ...options, headers, credentials: 'same-origin' });
+    }
 
     // Modals
     const modalItemBackdrop = document.getElementById('modal-item-backdrop');
@@ -36,6 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         await loadWorkspaceData();
+        await loadBrandProfiles();
     }
 
     function setupTabListeners() {
@@ -82,6 +95,11 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('form-item-save')?.addEventListener('submit', handleSaveItem);
         document.getElementById('form-folder-save')?.addEventListener('submit', handleSaveFolder);
         document.getElementById('ai-generate-form')?.addEventListener('submit', handleGenerateAi);
+        document.getElementById('content-brand-profile-form')?.addEventListener('submit', saveBrandProfile);
+        document.getElementById('content-brand-profile-select')?.addEventListener('change', event => {
+            document.getElementById('edit-content-brand-profile').disabled = !event.target.value;
+        });
+        document.getElementById('edit-content-brand-profile')?.addEventListener('click', editSelectedBrandProfile);
 
         // Multi-Platform & Formatting advice listeners
         document.querySelectorAll('.platform-checkbox').forEach(chk => {
@@ -272,7 +290,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function quickConvertItem(id) {
         try {
-            const res = await fetch(`/services/content-os/api/items/${id}/convert`, {
+            const res = await csrfFetch(`/services/content-os/api/items/${id}/convert`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({})
@@ -521,7 +539,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 targetDate.setHours(12, 0, 0, 0);
 
                 try {
-                    const res = await fetch(`/services/content-os/api/items/${itemId}/reschedule`, {
+                    const res = await csrfFetch(`/services/content-os/api/items/${itemId}/reschedule`, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ scheduledAt: targetDate.toISOString() })
@@ -643,7 +661,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const teleprompterNotes = document.getElementById('script-teleprompter-input').value;
 
         try {
-            const res = await fetch(`/services/content-os/api/items/${activeScriptItem._id}`, {
+            const res = await csrfFetch(`/services/content-os/api/items/${activeScriptItem._id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -715,48 +733,126 @@ document.addEventListener('DOMContentLoaded', () => {
         const mode = document.getElementById('ai-mode-select').value;
         const platform = document.getElementById('ai-platform-select').value;
         const submitBtn = document.getElementById('btn-submit-ai');
+        const profileId = document.getElementById('content-brand-profile-select')?.value || '';
+        const error = document.getElementById('ai-generation-error');
 
         if (!prompt) return;
+        error.hidden = true;
+        generatedContentDraft = null;
 
         submitBtn.disabled = true;
         submitBtn.textContent = '⏳ GENERATING...';
 
         try {
-            const res = await fetch('/services/content-os/api/ai/generate', {
+            const res = await csrfFetch('/services/content-os/api/ai/generate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ prompt, mode, platform })
-            }).then(r => r.json());
+                body: JSON.stringify({ prompt, mode, platform, profileId: profileId || undefined })
+            }).then(async response => ({ status: response.status, body: await response.json() }));
 
-            if (res.success) {
+            if (res.body.success) {
+                const { result } = res.body;
+                generatedContentDraft = { mode, prompt, platform, result };
                 const outputBox = document.getElementById('ai-output-result');
                 const outputContent = document.getElementById('ai-output-content');
                 outputBox.style.display = 'block';
 
                 if (mode === 'idea') {
-                    outputContent.textContent = `${res.result.title}\n\n${res.result.description}\n\nSuggested Video Hooks:\n- ${res.result.ideas.join('\n- ')}`;
+                    outputContent.textContent = `${result.title || prompt}\n\n${result.description || ''}\n\nIdeas:\n- ${result.ideas.join('\n- ')}\n\nWhy these fit:\n${result.rationale || 'AI-generated editorial suggestions; no performance prediction.'}`;
                 } else if (mode === 'hook') {
-                    outputContent.textContent = `Generated Hooks:\n\n${res.result.hooks.join('\n\n')}`;
+                    outputContent.textContent = `Opening hooks:\n\n${result.hooks.map((hook, index) => `${index + 1}. ${hook.text}\n   Why: ${hook.rationale || 'Audience-fit rationale not supplied.'}`).join('\n\n')}`;
                 } else if (mode === 'script') {
-                    outputContent.textContent = `HOOK:\n${res.result.scriptDetails.hook}\n\nBODY:\n${res.result.scriptDetails.body}\n\nCTA:\n${res.result.scriptDetails.cta}`;
+                    const script = result.scriptDetails;
+                    outputContent.textContent = `HOOK:\n${script.hook}\n\n${script.scenes.map(scene => `[${scene.seconds}s] VISUAL: ${scene.visual}\nVOICEOVER: ${scene.voiceover}\nON-SCREEN: ${scene.onScreen}`).join('\n\n')}\n\nBODY:\n${script.body}\n\nCTA:\n${script.cta}\n\nTELEPROMPTER NOTES:\n${script.teleprompterNotes}`;
                 } else {
-                    outputContent.textContent = `CAPTION:\n${res.result.caption}\n\nHASHTAGS:\n${res.result.hashtags.join(' ')}`;
+                    outputContent.textContent = `Caption variations:\n\n${result.captions.map((caption, index) => `${index + 1}. ${caption}`).join('\n\n')}\n\nHashtags (AI topic-relevance suggestions; no popularity or reach data):\n${result.hashtags.join(' ') || 'Not recommended for this platform.'}\n\nKeywords:\n${result.keywords.join(', ')}\n\n${result.hashtagGuidance}`;
                 }
 
                 document.getElementById('btn-ai-create-item').onclick = () => {
+                    const details = mode === 'script' ? result.scriptDetails : mode === 'hook' ? { hook: result.hooks.map(item => item.text).join('\n'), body: '', cta: '' } : mode === 'caption' ? { hook: '', body: result.captions.join('\n\n'), cta: '' } : { hook: '', body: result.ideas.join('\n'), cta: '' };
                     openItemModal({
-                        title: prompt,
-                        description: outputContent.textContent.slice(0, 300),
+                        title: result.title || prompt,
+                        description: mode === 'caption' ? result.captions.join('\n\n') : mode === 'script' ? result.scriptDetails.body : outputContent.textContent,
                         platform: platform,
-                        aiGenerated: true
+                        aiGenerated: true,
+                        type: mode === 'script' ? 'script' : mode === 'caption' ? 'post' : 'idea',
+                        status: mode === 'script' ? 'scripting' : 'idea',
+                        tags: mode === 'caption' ? result.hashtags : [],
+                        scriptDetails: details
                     });
                 };
+            } else {
+                throw new Error(res.body.message || 'Content generation failed.');
             }
         } catch (err) {
-            console.error('Error generating AI:', err);
+            error.textContent = err.message || 'Content generation failed. Try again.';
+            error.hidden = false;
         } finally {
             submitBtn.disabled = false;
             submitBtn.textContent = '⚡ GENERATE WITH AI';
+        }
+    }
+
+    async function loadBrandProfiles() {
+        try {
+            const response = await fetch('/services/content-os/api/brand-profiles');
+            const result = await response.json();
+            if (!result.success) return;
+            brandProfiles = result.profiles || [];
+            const select = document.getElementById('content-brand-profile-select');
+            if (!select) return;
+            select.replaceChildren(new Option('No profile selected', ''));
+            brandProfiles.forEach(profile => select.add(new Option(`${profile.name}${profile.niche ? ` · ${profile.niche}` : ''}`, profile._id)));
+        } catch (err) {
+            document.getElementById('content-profile-status').textContent = 'Saved profiles could not be loaded.';
+        }
+    }
+
+    function editSelectedBrandProfile() {
+        const selectedId = document.getElementById('content-brand-profile-select').value;
+        const profile = brandProfiles.find(item => String(item._id) === String(selectedId));
+        if (!profile) return;
+        const form = document.getElementById('content-brand-profile-form');
+        form.elements.profileId.value = profile._id;
+        form.elements.name.value = profile.name || '';
+        form.elements.niche.value = profile.niche || '';
+        form.elements.targetAudience.value = profile.targetAudience || '';
+        form.elements.tone.value = profile.voice?.tone || '';
+        form.elements.voiceDescription.value = profile.voice?.description || '';
+        form.elements.sampleCaption.value = profile.voice?.sampleCaptions?.[0] || '';
+        form.querySelector('[type="submit"]').textContent = 'Update brand profile';
+        form.elements.name.focus();
+    }
+
+    async function saveBrandProfile(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const values = Object.fromEntries(new FormData(form).entries());
+        const profile = {
+            name: values.name,
+            niche: values.niche,
+            targetAudience: values.targetAudience,
+            voice: { tone: values.tone, description: values.voiceDescription, sampleCaptions: values.sampleCaption ? [values.sampleCaption] : [] }
+        };
+        const status = document.getElementById('content-profile-status');
+        const submit = form.querySelector('[type="submit"]');
+        const profileId = values.profileId;
+        submit.disabled = true;
+        status.textContent = 'Saving…';
+        try {
+            const response = await csrfFetch(`/services/content-os/api/brand-profiles${profileId ? `/${encodeURIComponent(profileId)}` : ''}`, { method: profileId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(profile) });
+            const result = await response.json();
+            if (!result.success) throw new Error(result.message || 'Could not save brand profile.');
+            await loadBrandProfiles();
+            document.getElementById('content-brand-profile-select').value = result.profile._id;
+            form.reset();
+            submit.textContent = 'Save brand profile';
+            document.getElementById('edit-content-brand-profile').disabled = false;
+            status.textContent = 'Brand profile saved and selected.';
+        } catch (err) {
+            status.textContent = err.message || 'Could not save brand profile.';
+        } finally {
+            submit.disabled = false;
         }
     }
 
@@ -820,11 +916,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         const tips = [];
-        if (checkedPlatforms.includes('twitter')) tips.push('🐦 Twitter/X: Limit posts to 280 chars. Use 1-2 trending hashtags max.');
-        if (checkedPlatforms.includes('instagram')) tips.push('📸 Instagram: Ideal caption 125-150 chars. Max 30 hashtags. 9:16 Reel aspect ratio.');
-        if (checkedPlatforms.includes('youtube')) tips.push('📺 YouTube: Keep title under 70 chars. First 3 lines of description are visible above fold.');
-        if (checkedPlatforms.includes('tiktok')) tips.push('🎵 TikTok: High energy first 3s hook required. Optimal duration 15-60 seconds.');
-        if (checkedPlatforms.includes('linkedin')) tips.push('💼 LinkedIn: Use line breaks for readability. 1000-1500 characters perform best.');
+        if (checkedPlatforms.includes('twitter')) tips.push('🐦 X recommends no more than 2 hashtags per post; CreatorOS does not check current trends.');
+        if (checkedPlatforms.includes('instagram')) tips.push('📸 Instagram currently limits posts and Reels to 5 hashtags. Choose relevant tags; no reach is guaranteed.');
+        if (checkedPlatforms.includes('youtube')) tips.push('📺 YouTube shows up to 3 hashtags by the title and ignores hashtags if a video has more than 60.');
+        if (checkedPlatforms.includes('tiktok')) tips.push('🎵 TikTok: use topic-relevant language. No verified hashtag volume data is connected.');
+        if (checkedPlatforms.includes('linkedin')) tips.push('💼 LinkedIn: use a few relevant hashtags and line breaks. No fixed universal post hashtag count is cited here.');
+        if (checkedPlatforms.includes('reddit')) tips.push('🗨️ Reddit discovery is organized around communities and search; CreatorOS omits hashtag suggestions.');
 
         hintText.innerHTML = tips.join('<br/>');
     }
@@ -873,7 +970,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!text) return;
 
         try {
-            const res = await fetch(`/services/content-os/api/items/${currentModalItem._id}/comments`, {
+            const res = await csrfFetch(`/services/content-os/api/items/${currentModalItem._id}/comments`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ text })
@@ -894,7 +991,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!currentModalItem || !currentModalItem._id || !commentId) return;
 
         try {
-            const res = await fetch(`/services/content-os/api/items/${currentModalItem._id}/comments/${commentId}`, {
+            const res = await csrfFetch(`/services/content-os/api/items/${currentModalItem._id}/comments/${commentId}`, {
                 method: 'DELETE'
             }).then(r => r.json());
 
@@ -942,14 +1039,16 @@ document.addEventListener('DOMContentLoaded', () => {
             tags,
             scheduledAt,
             deadlineAt,
-            performance
+            performance,
+            scriptDetails: currentModalItem?.scriptDetails || undefined,
+            aiGenerated: Boolean(currentModalItem?.aiGenerated)
         };
 
         const url = id ? `/services/content-os/api/items/${id}` : '/services/content-os/api/items';
         const method = id ? 'PUT' : 'POST';
 
         try {
-            const res = await fetch(url, {
+            const res = await csrfFetch(url, {
                 method,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
@@ -977,7 +1076,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const description = document.getElementById('folder-input-desc').value;
 
         try {
-            const res = await fetch('/services/content-os/api/folders', {
+            const res = await csrfFetch('/services/content-os/api/folders', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name, color, description })
@@ -1000,7 +1099,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const item = contentItems[0];
         try {
-            const res = await fetch('/services/content-os/api/integrations/export', {
+            const res = await csrfFetch('/services/content-os/api/integrations/export', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ itemId: item._id, integration })

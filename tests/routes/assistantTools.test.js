@@ -13,6 +13,14 @@ const BioProfile = require('../../model/bioProfile');
 const bioService = require('../../services/smartBioService');
 const DmConnectedAccount = require('../../model/dmConnectedAccount');
 const DmTrigger = require('../../model/dmTrigger');
+const CrmContact = require('../../model/crmContact');
+const CrmBrand = require('../../model/crmBrand');
+const CrmDeal = require('../../model/crmDeal');
+const CrmInvoice = require('../../model/crmInvoice');
+const Task = require('../../model/task');
+const ResourcePage = require('../../model/resourcePage');
+const ContentBrandProfile = require('../../model/contentBrandProfile');
+const ContentOs = require('../../model/contentOs');
 const app = require('../../index');
 const { executeTool } = require('../../services/assistantToolRegistry');
 
@@ -42,6 +50,7 @@ describe('authenticated assistant service tools', () => {
     await BioProfile.deleteMany({ userId: ownerId });
     await DmConnectedAccount.deleteMany({ ownerId });
     await DmTrigger.deleteMany({ creatorId: ownerId });
+    await Promise.all([CrmContact.deleteMany({ creatorId: ownerId }), CrmBrand.deleteMany({ creatorId: ownerId }), CrmDeal.deleteMany({ creatorId: ownerId }), CrmInvoice.deleteMany({ creatorId: ownerId }), Task.deleteMany({ creatorId: ownerId }), ResourcePage.deleteMany({ userId: ownerId }), ContentBrandProfile.deleteMany({ userId: ownerId }), ContentOs.deleteMany({ userId: ownerId })]);
   });
   afterAll(async () => {
     jest.restoreAllMocks();
@@ -49,6 +58,7 @@ describe('authenticated assistant service tools', () => {
     await BioProfile.deleteMany({ userId: ownerId });
     await DmConnectedAccount.deleteMany({ ownerId });
     await DmTrigger.deleteMany({ creatorId: ownerId });
+    await Promise.all([CrmContact.deleteMany({ creatorId: ownerId }), CrmBrand.deleteMany({ creatorId: ownerId }), CrmDeal.deleteMany({ creatorId: ownerId }), CrmInvoice.deleteMany({ creatorId: ownerId }), Task.deleteMany({ creatorId: ownerId }), ResourcePage.deleteMany({ userId: ownerId }), ContentBrandProfile.deleteMany({ userId: ownerId }), ContentOs.deleteMany({ userId: ownerId })]);
     await User.deleteMany({ email: { $in: ['tools-owner@test.example', 'tools-other@test.example'] } });
   });
 
@@ -140,5 +150,46 @@ describe('authenticated assistant service tools', () => {
     await expect(executeTool('create_dm_workflow', {
       accountId: new mongoose.Types.ObjectId().toString(), keywords: ['ROADMAP'], responseText: 'Here is the link',
     }, { id: ownerId, role: 'creator' })).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('exposes owner-scoped CRM tools, preserves unknown consent and records follow-ups', async () => {
+    const company = await executeTool('create_company', { companyName: 'Northstar Studio', category: 'Agency' }, { id: ownerId, role: 'creator' });
+    const contact = await executeTool('create_contact', { name: 'Asha Rao', email: 'ASHA@example.org', companyId: company.result.id, tags: ['prospect'] }, { id: ownerId, role: 'creator' });
+    expect(contact.result).toMatchObject({ name: 'Asha Rao', email: 'asha@example.org', consent: 'unknown' });
+    expect((await CrmContact.findById(contact.result.id)).companyId.toString()).toBe(company.result.id);
+
+    const deal = await executeTool('create_deal', { dealName: 'Q1 social campaign', companyName: 'Northstar Studio', amount: 25000, contactId: contact.result.id, pipelineType: 'agency' }, { id: ownerId, role: 'creator' });
+    await executeTool('update_deal_stage', { dealId: deal.result.id, stage: 'qualified', reason: 'Verified by owner' }, { id: ownerId, role: 'creator' });
+    const task = await executeTool('create_followup', { title: 'Send campaign outline', dueDate: new Date(Date.now() + 86400000).toISOString(), contactId: contact.result.id, dealId: deal.result.id }, { id: ownerId, role: 'creator' });
+    expect((await Task.findById(task.result.id)).crmContactId.toString()).toBe(contact.result.id);
+    expect((await CrmDeal.findById(deal.result.id)).stageHistory.at(-1).stage).toBe('qualified');
+
+    const revenue = await executeTool('get_revenue_summary', {}, { id: ownerId, role: 'creator' });
+    expect(revenue.result.expectedRevenueByCurrency.INR).toBe(25000);
+    expect(revenue.result.receivedPaymentsByCurrency.INR || 0).toBe(0);
+    expect(revenue.result.dataSource).toMatch(/Persisted/);
+    const other = await executeTool('search_contacts', { q: 'Asha' }, { id: String((await User.findOne({ email: 'tools-other@test.example' }))._id), role: 'creator' });
+    expect(other.result).toHaveLength(0);
+  });
+
+  it('creates a CRM proposal as a private editable Creator Page draft only', async () => {
+    const deal = await CrmDeal.create({ creatorId: ownerId, dealName: 'Campaign proposal', companyName: 'Northstar Studio', amount: 9000, currency: 'INR' });
+    const result = await executeTool('create_proposal', { dealId: String(deal._id) }, { id: ownerId, role: 'creator' });
+    expect(result.result).toMatchObject({ status: 'draft', published: false, generatedFrom: { amount: 9000, currency: 'INR' } });
+    const page = await ResourcePage.findById(result.result.pageId).lean();
+    expect(page.status).toBe('draft');
+    expect(page.content.content.map(block => block.content?.[0]?.text).join(' ')).toContain('Confirm final terms');
+  });
+
+  it('exposes owner-scoped content brand voice tools and persists private content drafts', async () => {
+    const profile = await ContentBrandProfile.create({ userId: ownerId, name: 'Educator voice', niche: 'Study skills', voice: { tone: 'Warm', emojiUse: 'light' } });
+    const changed = await executeTool('update_brand_voice', { profileId: String(profile._id), voice: { tone: 'Direct and warm' } }, { id: ownerId, role: 'creator' });
+    expect(changed.result.voice).toMatchObject({ tone: 'Direct and warm', emojiUse: 'light' });
+    await expect(executeTool('update_brand_voice', { profileId: String(profile._id), voice: { tone: 'No access' } }, { id: String((await User.findOne({ email: 'tools-other@test.example' }))._id), role: 'creator' })).rejects.toMatchObject({ status: 404 });
+    const draft = await executeTool('save_content_draft', { title: 'Weekly revision plan', platform: 'instagram', type: 'post', scriptDetails: { hook: 'Plan a short weekly review', body: 'Review one topic each day.' } }, { id: ownerId, role: 'creator' });
+    const saved = await ContentOs.findById(draft.result.id).lean();
+    expect(draft.result).toMatchObject({ status: 'idea', published: false });
+    expect(String(saved.userId)).toBe(ownerId);
+    expect(saved.scriptDetails.hook).toBe('Plan a short weekly review');
   });
 });
