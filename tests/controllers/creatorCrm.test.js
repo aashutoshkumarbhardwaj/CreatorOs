@@ -39,6 +39,7 @@ jest.mock("../../model/crmInvoice", () => {
     create: jest.fn(),
     findOneAndUpdate: jest.fn(),
     findOneAndDelete: jest.fn(),
+    updateOne: jest.fn(),
     insertMany: jest.fn(),
   };
 });
@@ -232,14 +233,21 @@ describe("Creator CRM Controller", () => {
       req.params = { id: "d1" };
       req.body = { stage: "negotiation" };
       CrmDeal.findOneAndUpdate.mockResolvedValue({ _id: "d1", stage: "negotiation" });
+      CrmDeal.findOne.mockReturnValue({
+        select: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue({ stage: "lead" }) }),
+      });
 
       await updateDeal(req, res);
 
-      expect(CrmDeal.findOneAndUpdate).toHaveBeenCalledWith(
-        { _id: "d1", creatorId: userId },
-        { $set: { stage: "negotiation" } },
-        { new: true, runValidators: true }
-      );
+      expect(CrmDeal.findOne).toHaveBeenCalledWith({ _id: "d1", creatorId: userId });
+      const [query, update, options] = CrmDeal.findOneAndUpdate.mock.calls[0];
+      expect(query).toEqual({ _id: "d1", creatorId: userId, stage: "lead" });
+      expect(update.$set).toEqual({ stage: "negotiation" });
+      expect(update.$push.stageHistory.$each).toEqual([
+        expect.objectContaining({ stage: "lead", changedBy: userId, reason: expect.stringContaining("earlier transition history is unavailable") }),
+        expect.objectContaining({ stage: "negotiation", changedBy: userId }),
+      ]);
+      expect(options).toEqual({ new: true, runValidators: true });
       expect(res.json).toHaveBeenCalledWith({ success: true, data: { _id: "d1", stage: "negotiation" } });
     });
 
@@ -405,16 +413,20 @@ describe("Creator CRM Controller", () => {
 
     it("marks invoice as paid", async () => {
       req.params = { id: "507f1f77bcf86cd799439011" };
-      CrmInvoice.findOneAndUpdate.mockResolvedValue({ _id: "507f1f77bcf86cd799439011", status: "paid" });
+      const existingInvoice = { _id: req.params.id, amount: 1200, amountPaid: 200, status: "partial" };
+      const updatedInvoice = { ...existingInvoice, amountPaid: 1200, status: "paid" };
+      CrmInvoice.findOne
+        .mockReturnValueOnce({ lean: jest.fn().mockResolvedValue(existingInvoice) })
+        .mockReturnValueOnce({ lean: jest.fn().mockResolvedValue(updatedInvoice) });
+      CrmInvoice.updateOne.mockResolvedValue({ matchedCount: 1 });
 
       await markInvoicePaid(req, res);
 
-      expect(CrmInvoice.findOneAndUpdate).toHaveBeenCalledWith(
-        { _id: "507f1f77bcf86cd799439011", creatorId: userId },
-        { $set: { status: "paid", paidAt: expect.any(Date) } },
-        { new: true }
+      expect(CrmInvoice.updateOne).toHaveBeenCalledWith(
+        expect.objectContaining({ _id: req.params.id, creatorId: userId, status: { $in: ["sent", "pending", "partial", "overdue"] } }),
+        expect.any(Array),
       );
-      expect(res.json).toHaveBeenCalledWith({ success: true, data: { _id: "507f1f77bcf86cd799439011", status: "paid" } });
+      expect(res.json).toHaveBeenCalledWith({ success: true, data: updatedInvoice });
     });
   });
 

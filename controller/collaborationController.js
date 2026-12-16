@@ -29,6 +29,7 @@ function buildAccountViewModel(userDoc, fallbackUser) {
 }
 
 const CrmBrand = require('../model/crmBrand');
+const CrmContact = require('../model/crmContact');
 const CrmDeal = require('../model/crmDeal');
 const CrmInvoice = require('../model/crmInvoice');
 const CrmMediaKit = require('../model/crmMediaKit');
@@ -43,7 +44,7 @@ const getCreatorCrmPage = asyncHandler(async (req, res, next) => {
     .lean();
 
   const sevenDaysFromNow = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-  const [deals, brands, invoices, mediaKit, upcomingTasks] = await Promise.all([
+  const [deals, brands, invoices, mediaKit, upcomingTasks, contacts] = await Promise.all([
     CrmDeal.find({ creatorId: req.user.id }).sort({ createdAt: -1 }).lean(),
     CrmBrand.find({ creatorId: req.user.id }).sort({ createdAt: -1 }).lean(),
     CrmInvoice.find({ creatorId: req.user.id }).sort({ createdAt: -1 }).lean(),
@@ -54,6 +55,7 @@ const getCreatorCrmPage = asyncHandler(async (req, res, next) => {
       status: { $nin: ['completed', 'cancelled'] },
       dueDate: { $lte: sevenDaysFromNow },
     }).sort({ dueDate: 1 }).limit(8).lean(),
+    CrmContact.find({ creatorId: req.user.id }).select('name email companyId').populate('companyId', 'companyName').sort({ name: 1 }).limit(200).lean(),
   ]);
 
   const crmData = {
@@ -70,6 +72,7 @@ const getCreatorCrmPage = asyncHandler(async (req, res, next) => {
     invites,
     crmData,
     upcomingTasks,
+    contacts,
     success: null,
     error: null,
   });

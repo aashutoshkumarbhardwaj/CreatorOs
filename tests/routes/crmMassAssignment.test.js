@@ -83,6 +83,8 @@ describe('CRM Mass Assignment Security Tests', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.data.stage).toBe('qualified');
-    expect((await CrmDeal.findById(deal._id)).stage).toBe('qualified');
+    const updated = await CrmDeal.findById(deal._id);
+    expect(updated.stage).toBe('qualified');
+    expect(updated.stageHistory.map(entry => entry.stage)).toEqual(['lead', 'qualified']);
   });
 });

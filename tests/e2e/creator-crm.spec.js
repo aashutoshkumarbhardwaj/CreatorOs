@@ -53,7 +53,12 @@ test('CRM keeps pipeline estimates separate from paid invoice revenue', async ({
   await page.locator('#form-add-deal [name="amount"]').fill('5000');
   await page.locator('#form-add-deal [name="currency"]').selectOption('INR');
   await page.locator('#form-add-deal button[type="submit"]').click();
-  await expect(page.locator('.deal-card').filter({ hasText: 'Creator launch campaign' })).toContainText('₹5,000');
+  const dealCard = page.locator('.deal-card').filter({ hasText: 'Creator launch campaign' });
+  await expect(dealCard).toContainText('₹5,000');
+  const stageSelect = dealCard.locator('[data-update-deal-stage]');
+  await stageSelect.selectOption('qualified');
+  await expect.poll(async () => stageSelect.inputValue()).toBe('qualified');
+  await expect(dealCard).toContainText('Qualified');
   await expect(page.locator('.stats-grid')).toContainText('Expected Value');
   await expect(page.locator('.stats-grid')).toContainText('₹5,000');
 
@@ -69,12 +74,66 @@ test('CRM keeps pipeline estimates separate from paid invoice revenue', async ({
   await page.locator('.crm-tab-btn[data-tab="invoices"]').click();
   const invoiceRow = page.locator('.invoice-item').filter({ hasText: 'Creator launch payment' });
   await expect(invoiceRow).toContainText('₹10,000');
+  await invoiceRow.getByRole('button', { name: 'Record payment' }).click();
+  await page.locator('#form-record-invoice-payment [name="amount"]').fill('2000');
+  await page.locator('#form-record-invoice-payment [name="method"]').selectOption('upi');
+  const partialPaymentReload = page.waitForNavigation();
+  await page.locator('#form-record-invoice-payment button[type="submit"]').click();
+  await partialPaymentReload;
+  await page.locator('.crm-tab-btn[data-tab="invoices"]').click();
+  await expect(invoiceRow).toContainText('PARTIAL');
+  await expect(invoiceRow).toContainText('1 payment');
+  await expect(page.locator('.stats-grid')).toContainText('₹2,000');
+  await expect(page.locator('#tab-invoices')).toContainText('₹8,000');
   const paidReload = page.waitForNavigation();
   await invoiceRow.getByRole('button', { name: 'Mark Paid' }).click();
   await paidReload;
+  await page.locator('.crm-tab-btn[data-tab="invoices"]').click();
   await expect(page.locator('.stats-grid')).toContainText('Paid Invoice Revenue');
   await expect(page.locator('.stats-grid')).toContainText('₹10,000');
+  await expect(page.locator('#tab-invoices')).toContainText('₹0');
   await page.screenshot({ path: info.outputPath('creator-crm-revenue.png'), fullPage: true });
+
+  await page.locator('.crm-tab-btn[data-tab="contacts"]').click();
+  await page.getByRole('button', { name: '+ Add person' }).click();
+  await page.locator('#form-add-contact [name="name"]').fill('Asha Rao');
+  await page.locator('#form-add-contact [name="email"]').fill('asha.rao@example.test');
+  await page.locator('#form-add-contact [name="companyId"]').selectOption({ label: 'Browser CRM Studio' });
+  await page.locator('#form-add-contact [name="jobTitle"]').fill('Marketing lead');
+  await page.locator('#form-add-contact [name="leadSource"]').fill('Instagram enquiry');
+  await page.locator('#form-add-contact [name="tags"]').fill('warm, sponsorship');
+  await page.locator('#form-add-contact [name="consentStatus"]').selectOption('consented');
+  await page.locator('#form-add-contact [name="consentSource"]').fill('Instagram DM');
+  await page.locator('#form-add-contact [name="customFields"]').fill('Language=Hindi');
+  await page.locator('#form-add-contact [name="notes"]').fill('Interested in a creator campaign.');
+  await page.locator('#form-add-contact button[type="submit"]').click();
+  const contactRow = page.locator('.crm-contact-row').filter({ hasText: 'asha.rao@example.test' });
+  await expect(contactRow).toContainText('Browser CRM Studio');
+  await expect(contactRow).toContainText('consented');
+  await contactRow.getByRole('button', { name: 'Log activity' }).click();
+  await page.locator('#form-crm-contact-activity [name="summary"]').fill('Discussed budget and delivery dates.');
+  await page.locator('#form-crm-contact-activity button[type="submit"]').click();
+  await expect(page.locator('#crm-contact-activity-modal')).not.toHaveClass(/active/);
+  await contactRow.getByRole('button', { name: 'Follow-up' }).click();
+  await page.locator('#form-crm-followup [name="title"]').fill('Follow up: Asha sponsorship brief');
+  const followupReload = page.waitForNavigation();
+  await page.locator('#form-crm-followup button[type="submit"]').click();
+  await followupReload;
+  await expect(page.locator('.crm-today-panel')).toContainText('Follow up: Asha sponsorship brief');
+
+  await page.locator('.crm-tab-btn[data-tab="contacts"]').click();
+  await page.getByRole('button', { name: 'Import CSV' }).click();
+  await page.locator('#crm-contact-csv').setInputFiles({
+    name: 'contacts.csv', mimeType: 'text/csv',
+    buffer: Buffer.from('name,email,phone,jobTitle,leadSource,tags\nImported Creator,imported@example.test,+919999999999,Creator,Referral,"creator,partner"'),
+  });
+  await page.getByRole('button', { name: 'Import contacts' }).click();
+  await expect(page.locator('#crm-import-result')).toContainText('Imported 1 contacts');
+  await expect(page.locator('#crm-contacts-body')).toContainText('Imported Creator');
+  await page.locator('#import-contacts-modal').getByRole('button', { name: 'Cancel' }).click();
+  const contactCsvDownload = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Export CSV' }).click();
+  expect((await contactCsvDownload).suggestedFilename()).toBe('creatoros-contacts.csv');
 
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileOverflow = await page.evaluate(() => ({

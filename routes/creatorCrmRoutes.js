@@ -20,6 +20,7 @@ const {
   updateInvoice,
   deleteInvoice,
   markInvoicePaid,
+  recordInvoicePayment,
   getMediaKit,
   updateMediaKit,
 } = require("../controller/creatorCrmController");
@@ -42,6 +43,7 @@ const {
   validateMediaKit,
   validateContact,
   validateContactActivity,
+  validateInvoicePayment,
 } = require("../middleware/validators/creatorCrmValidator");
 
 router.use(protect);
@@ -72,6 +74,7 @@ router.post("/deals/:id/contracts", addContractToDeal);
 router.route("/invoices").get(getInvoices).post(validateInvoice, createInvoice);
 router.route("/invoices/:id").put(validateInvoice, updateInvoice).delete(deleteInvoice);
 router.patch("/invoices/:id/paid", markInvoicePaid);
+router.post("/invoices/:id/payments", validateInvoicePayment, recordInvoicePayment);
 
 // Media Kit
 router.route("/media-kit").get(getMediaKit).put(validateMediaKit, updateMediaKit);

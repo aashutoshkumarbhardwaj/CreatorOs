@@ -104,7 +104,7 @@ const validateInvoice = validateRequest([
   body('status')
     .optional()
     .trim()
-    .isIn(['draft', 'sent', 'pending', 'paid', 'overdue', 'cancelled'])
+    .isIn(['draft', 'sent', 'pending', 'overdue', 'cancelled'])
     .withMessage('Invalid invoice status'),
   body('dueDate')
     .optional({ checkFalsy: true })
@@ -154,6 +154,13 @@ const validateContactActivity = validateRequest([
   body('summary').trim().notEmpty().withMessage('Activity summary is required').isLength({ max: 2000 }),
 ]);
 
+const validateInvoicePayment = validateRequest([
+  body('amount').isFloat({ min: 0.01, max: 100000000000 }).withMessage('Payment must be greater than zero and within the supported limit'),
+  body('recordedAt').optional().isISO8601().withMessage('Payment date must be a valid date'),
+  body('method').optional().isIn(['manual', 'upi', 'bank_transfer', 'cash', 'cheque', 'other']).withMessage('Unsupported payment method'),
+  body('note').optional().trim().isLength({ max: 500 }).withMessage('Payment note cannot exceed 500 characters'),
+]);
+
 const validateCrmQuery = sanitizeNoSqlQuery(['q', 'stage', 'category', 'status']);
 
 module.exports = {
@@ -163,5 +170,6 @@ module.exports = {
   validateMediaKit,
   validateContact,
   validateContactActivity,
+  validateInvoicePayment,
   validateCrmQuery,
 };

@@ -1,5 +1,13 @@
 const mongoose = require("mongoose");
 
+const paymentSchema = new mongoose.Schema({
+  amount: { type: Number, required: true, min: 0.01 },
+  recordedAt: { type: Date, required: true, default: Date.now },
+  method: { type: String, trim: true, maxlength: 40, default: "manual" },
+  note: { type: String, trim: true, maxlength: 500, default: "" },
+  recordedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+}, { _id: true });
+
 const crmInvoiceSchema = new mongoose.Schema(
   {
     creatorId: {
@@ -33,6 +41,8 @@ const crmInvoiceSchema = new mongoose.Schema(
       default: 0,
       min: [0, 'Invoice amount cannot be negative'],
     },
+    amountPaid: { type: Number, min: 0, default: 0 },
+    payments: { type: [paymentSchema], default: [] },
     currency: {
       type: String,
       enum: ["INR", "USD", "EUR", "GBP", "AUD", "CAD"],
@@ -40,7 +50,7 @@ const crmInvoiceSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["draft", "pending", "paid", "overdue", "cancelled"],
+      enum: ["draft", "sent", "pending", "partial", "paid", "overdue", "cancelled"],
       default: "pending",
     },
     dueDate: {
