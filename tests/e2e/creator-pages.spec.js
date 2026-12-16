@@ -1,0 +1,64 @@
+const { test, expect } = require('@playwright/test');
+
+test('creator drafts, previews, publishes, and shares a public resource with a file', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/login');
+  await page.locator('input[name="email"]').fill('creator@bio.test');
+  await page.locator('input[name="password"]').fill('BioBrowserTest123!');
+  await Promise.all([page.waitForURL(/dashboard/), page.locator('form[action="/login"] button[type="submit"]').click()]);
+  await page.goto('/file-upload');
+  await expect(page.getByRole('heading', { name: 'Pages & files' })).toBeVisible();
+  await expect(page.locator('#storage-summary')).toContainText('Your library');
+  await expect.poll(() => page.locator('#main-content').evaluate(element => getComputedStyle(element).opacity)).toBe('1');
+  await page.screenshot({ path: info.outputPath('creator-pages-dashboard-desktop.png'), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath('creator-pages-dashboard-mobile.png'), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+
+  await page.getByRole('button', { name: /Create a page/ }).click();
+  await expect(page).toHaveURL(/services\/creator-pages\/pages\/.+\/edit/);
+  await page.getByLabel('Page title').fill('A calm weekly content workflow');
+  await page.getByLabel('Short description').fill('A practical guide for a consistent publishing rhythm.');
+  await page.locator('#document-editor .tiptap-content').fill('Plan one useful idea, then turn it into a post your audience can use.');
+  await expect(page.getByRole('status')).toContainText('Unsaved changes');
+  await page.getByRole('button', { name: 'Heading 2' }).click();
+  await page.locator('#document-editor .tiptap-content').press('End');
+  await page.locator('#document-editor .tiptap-content').press('Enter');
+  await page.locator('#document-editor .tiptap-content').type('Start with one clear outcome.');
+  await expect(page.getByRole('status').filter({ hasText: 'Saved as draft' })).toBeVisible({ timeout: 5000 });
+  await page.getByRole('button', { name: 'Preview' }).click();
+  await expect(page.locator('#preview-body')).toContainText('A calm weekly content workflow');
+  await page.getByRole('button', { name: 'Close preview' }).click();
+
+  await page.locator('#editor-file').setInputFiles({ name: 'weekly-guide.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\ncreator resource\n%%EOF') });
+  await page.getByRole('button', { name: 'Share & add link' }).click();
+  await expect(page.getByRole('button', { name: 'Added to page' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('creator-pages-editor-desktop.png'), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath('creator-pages-editor-mobile.png'), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Published', { timeout: 10000 });
+  const publicHref = await page.locator('#published-link a').getAttribute('href');
+  expect(publicHref).toMatch(/^https?:\/\//);
+  await page.goto(publicHref);
+  await expect(page.getByRole('heading', { name: 'A calm weekly content workflow' })).toBeVisible();
+  await expect(page.locator('#published-content')).toContainText('Start with one clear outcome.');
+  const download = page.getByRole('link', { name: 'weekly-guide.pdf' });
+  await expect(download).toHaveAttribute('href', /\/resources\/files\//);
+  const response = await page.request.get(await download.getAttribute('href'));
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toContain('application/pdf');
+  await page.screenshot({ path: info.outputPath('creator-resource-public-desktop.png'), fullPage: true });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'A calm weekly content workflow' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath('creator-resource-public-mobile.png'), fullPage: true });
+  expect(errors).toEqual([]);
+});

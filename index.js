@@ -61,16 +61,6 @@ const app = express();
 const { BRAND } = require("./utils/brand");
 const connectDB = require("./connect");
 
-// Vercel Serverless specific: ensure DB connects on every request
-app.use(async (req, res, next) => {
-  try {
-    await connectDB();
-    next();
-  } catch (err) {
-    next(err);
-  }
-});
-
 // --- Route Imports ---
 const urlRoutes = require("./routes/url");
 const analyticsRoutes = require("./routes/analytics");
@@ -134,8 +124,39 @@ app.use(
   }),
 );
 app.use(cors());
+
+// Public assets need neither a database connection nor a session/CSRF cookie.
+// Mount them before request-time database and CSRF middleware so Vercel can
+// serve/cache CSS, JavaScript, fonts and images without invoking MongoDB.
+app.use(express.static(path.join(__dirname, "public"), {
+  etag: true,
+  lastModified: true,
+  maxAge: "1h",
+  setHeaders: (res) => {
+    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
+  },
+}));
+
 app.use(cacheHeadersMiddleware);
 app.use(cookieParser());
+
+// Dynamic application routes still require persistent MongoDB. Static files
+// above can be returned independently of this connection path.
+const databaseFreeMarketingPages = new Set(["/", "/services", "/terms", "/privacy", "/about", "/changelog"]);
+app.use(async (req, res, next) => {
+  // These public pages render from bundled templates and never read user data.
+  // If a visitor has a valid session cookie, redirectIfAuthenticated performs
+  // the database lookup it needs on its own.
+  if (["GET", "HEAD"].includes(req.method) && databaseFreeMarketingPages.has(req.path)) {
+    return next();
+  }
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 app.post(
   "/api/billing/webhook",
   express.raw({ type: "application/json" }),
@@ -203,7 +224,6 @@ const {
   redirectIfAuthenticated,
 } = require("./middleware/auth");
 
-app.use(express.static(path.join(__dirname, "public")));
 const shortid = require("shortid");
 const services = require("./services.config");
 const User = require("./model/user");
@@ -530,6 +550,8 @@ app.get(
     return res.render("file-upload", {
       services,
       user: buildAccountViewModel(userDoc, req.user),
+      title: "Creator Pages & Files",
+      csrfToken: res.locals.csrfToken,
     });
   }),
 );
@@ -608,6 +630,29 @@ app.get(
       return res.render("file-upload");
     }
 
+    if (service.key === "dm-automation") {
+      const userDoc = await User.findById(req.user.id)
+        .select("name email")
+        .lean();
+      const DmConnectedAccount = require("./model/dmConnectedAccount");
+      const dmAccounts = await DmConnectedAccount.find({
+        ownerId: req.user.id,
+        provider: "instagram",
+        status: { $ne: "disconnected" },
+      })
+        .select("username accountType profilePictureUrl permissions status tokenExpiresAt webhook healthErrorCode")
+        .sort({ createdAt: -1 })
+        .lean();
+      return res.render("dm-automation", {
+        service,
+        services,
+        user: buildAccountViewModel(userDoc, req.user),
+        csrfToken: res.locals.csrfToken,
+        dmAccounts,
+        query: { instagram: String(req.query.instagram || "") },
+      });
+    }
+
     if (service.key === "sponsorship-calculator") {
       return res.render("sponsorship-calculator", {
         service,
@@ -644,6 +689,9 @@ app.use(
   preventContributorWrites,
   fileUploadRoutes,
 );
+const creatorPageRoutes = require("./routes/creatorPages");
+app.use("/services/creator-pages", creatorPageRoutes.router);
+app.use("/resources", creatorPageRoutes.publicRouter);
 
 // ── SHORT URL REDIRECT ──
 
@@ -674,6 +722,18 @@ async function recordClickAndRedirect(req, res, entry) {
   return res.redirect(entry.redirectUrl);
 }
 
+function allowCsrfProtectedPasswordForm(res) {
+  const policy = res.getHeader("Content-Security-Policy");
+  if (typeof policy !== "string") return;
+  // The global CSRF synchronizer token protects this one public POST form.
+  // Chromium treats form-action 'self' as a mismatch for the opaque Origin on
+  // this public route, so remove only that directive from password-gate pages.
+  res.setHeader(
+    "Content-Security-Policy",
+    policy.replace(/;\s*form-action\s+[^;]+/i, ""),
+  );
+}
+
 app.get(
   "/u/:shortId",
   asyncHandler(async (req, res) => {
@@ -693,6 +753,7 @@ app.get(
       }
 
       if (entry.password) {
+        allowCsrfProtectedPasswordForm(res);
         return res.render("link-password", { shortId, error: null });
       }
       return await recordClickAndRedirect(req, res, entry);
@@ -738,6 +799,7 @@ app.post(
     const isMatch =
       password && (await bcrypt.compare(String(password), entry.password));
     if (!isMatch) {
+      allowCsrfProtectedPasswordForm(res);
       return res.status(401).render("link-password", {
         shortId,
         error: "Incorrect password. Please try again.",

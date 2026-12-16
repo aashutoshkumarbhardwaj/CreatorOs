@@ -1,0 +1,75 @@
+const crypto = require("crypto");
+const ResourcePage = require("../model/resourcePage");
+const User = require("../model/user");
+
+const MAX_CONTENT_CHARS = 200000;
+const BLOCK_TYPES = new Set(["doc", "paragraph", "text", "heading", "bulletList", "orderedList", "listItem", "blockquote", "horizontalRule", "hardBreak", "image", "youtube", "table", "tableRow", "tableCell", "tableHeader", "taskList", "taskItem"]);
+
+function normalizeDocument(value) {
+  if (!value || typeof value !== "object" || JSON.stringify(value).length > MAX_CONTENT_CHARS) {
+    const error = new Error("Page content is missing or too large."); error.status = 400; throw error;
+  }
+  function clean(node, depth = 0) {
+    if (depth > 20 || !node || typeof node !== "object" || !BLOCK_TYPES.has(node.type)) return null;
+    const out = { type: node.type };
+    if (node.type === "text") {
+      out.text = String(node.text || "").slice(0, 10000);
+      if (Array.isArray(node.marks)) out.marks = node.marks.filter(mark => ["bold", "italic", "strike", "code", "link"].includes(mark?.type)).slice(0, 8).map(mark => ({ type: mark.type, ...(mark.type === "link" && /^https?:\/\//i.test(mark.attrs?.href || "") ? { attrs: { href: String(mark.attrs.href).slice(0, 1000) } } : {}) }));
+    }
+    if (node.type === "heading") out.attrs = { level: [1, 2, 3].includes(Number(node.attrs?.level)) ? Number(node.attrs.level) : 2 };
+    if (node.type === "image") {
+      const src = safeUrl(node.attrs?.src);
+      if (!src) return null;
+      out.attrs = { src, alt: String(node.attrs?.alt || "").slice(0, 300), title: String(node.attrs?.title || "").slice(0, 200) };
+    }
+    if (node.type === "youtube") {
+      const src = String(node.attrs?.src || "");
+      const videoId = src.match(/(?:(?:www\.)?(?:youtube\.com|youtube-nocookie\.com)\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i)?.[1];
+      if (!videoId) return null;
+      out.attrs = { src: `https://www.youtube-nocookie.com/embed/${videoId}`, width: 640, height: 360 };
+    }
+    if (["tableCell", "tableHeader"].includes(node.type)) out.attrs = { colspan: Math.max(1, Math.min(10, Number(node.attrs?.colspan) || 1)), rowspan: Math.max(1, Math.min(20, Number(node.attrs?.rowspan) || 1)), colwidth: null };
+    if (node.type === "taskItem") out.attrs = { checked: Boolean(node.attrs?.checked) };
+    if (Array.isArray(node.content)) out.content = node.content.map(child => clean(child, depth + 1)).filter(Boolean).slice(0, 500);
+    return out;
+  }
+  const document = clean(value);
+  if (!document || document.type !== "doc") { const error = new Error("Page content format is invalid."); error.status = 400; throw error; }
+  return document;
+}
+
+function makeSlug(title) {
+  const base = String(title || "resource").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "resource";
+  return `${base}-${crypto.randomBytes(3).toString("hex")}`;
+}
+
+async function createPage(userId, title, profile = {}) {
+  const existing = await User.findById(userId).select("name alias avatar bio").lean();
+  const identity = { name: existing?.name, username: existing?.alias, avatarUrl: existing?.avatar, description: existing?.bio, ...profile };
+  return ResourcePage.create({ userId, slug: makeSlug(title), title: String(title || "Untitled resource").trim().slice(0, 120), creator: { name: String(identity.name || "").slice(0, 80), username: String(identity.username || "").replace(/^@/, "").slice(0, 40), description: String(identity.description || "").slice(0, 300), avatarUrl: safeUrl(identity.avatarUrl), website: safeUrl(identity.website) } });
+}
+
+async function saveDraft(userId, id, changes) {
+  const update = {};
+  if (typeof changes.title === "string") update.title = changes.title.trim().slice(0, 120) || "Untitled resource";
+  if (typeof changes.description === "string") update.description = changes.description.trim().slice(0, 300);
+  if (changes.content) update.content = normalizeDocument(changes.content);
+  if (changes.creator && typeof changes.creator === "object") {
+    update.creator = {
+      name: String(changes.creator.name || "").slice(0, 80),
+      username: String(changes.creator.username || "").replace(/^@/, "").slice(0, 40),
+      description: String(changes.creator.description || "").slice(0, 300),
+      avatarUrl: safeUrl(changes.creator.avatarUrl), website: safeUrl(changes.creator.website),
+    };
+  }
+  return ResourcePage.findOneAndUpdate({ _id: id, userId }, { $set: update }, { new: true, runValidators: true });
+}
+
+function safeUrl(input) {
+  const value = String(input || "").trim();
+  if (!value) return "";
+  if (/^\/resources\/files\/[A-Za-z0-9_-]{20,80}$/.test(value)) return value;
+  try { const parsed = new URL(value); return parsed.protocol === "https:" ? value.slice(0, 500) : ""; } catch { return ""; }
+}
+
+module.exports = { normalizeDocument, makeSlug, createPage, saveDraft };
