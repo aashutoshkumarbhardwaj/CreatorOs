@@ -1,0 +1,798 @@
+# CreatorOS progress
+
+## Current cycle — 2026-12-16
+
+Goal: establish the product memory and service audit, then repair and verify
+the existing short-link creation journey. No push/deploy/provisioning authorized.
+Read `AGENTS.md` and `ROADMAP.md` before the next implementation session.
+
+### Initial audit (source inspection; runtime evidence follows below)
+
+| Service | Existing implementation / evidence | Current limitations and next gate |
+| --- | --- | --- |
+| URL Shortener | `/my-links` EJS + browser script, `/api/urls`, `Url`, `/u/:shortId`; aliases, QR, edit/archive/favorite, passwords/expiry, UTM, owner-scoped search/cursor pagination and visit history verified below | Locally verified through isolated DB/API and real Chromium. Production traffic, production storage and large-scale redirect load were not tested. |
+| File Upload | `/file-upload`, `/services/file-upload`; `Upload` metadata + Hugging Face bytes; image compression and rename/delete | Image MIME/extensions only despite broader service copy. No resource-page model/editor, PDF journey, signed private downloads or download tracking. Storage credentials needed; do not call it Creator Pages yet. |
+| Smart Bio | `bioRoutes`, `smartBioService`, `BioProfile`, revisioned drafts/published snapshots, public pages/media/events; real DB and browser regressions | Preserve publishing; run baseline regressions. Resource attachments and central event unification remain future work. `/u/:handle` fallback shares namespace with short links; aliases need collision review. |
+| Analytics | `/api/analytics`, unified helper/EJS, native URL history, CRM/stored-post summaries, snapshots and refresh worker; public URL analyzer | Continue `docs/CREATOR_ANALYTICS_2.md`. Bio events not fully unified; no verified multi-provider OAuth/imports/creative pipeline. Redis worker disabled on Vercel. Older `docs/analytics.md` disagrees with current worker; source/newer plan takes precedence. |
+| DM Automation | Instagram triggers/webhooks, delivery reservation, queue/worker and inbox records; signature and IDOR tests | Live permissions/account delivery unverified; other messaging platforms and visual builder absent. Review activation, messaging-window/opt-out semantics before expansion. |
+| Creator CRM | Brands/deals/invoices/media-kit models and `/api/crm`; validators, ownership and mass-assignment tests | `/services/creator-crm` mounts collaboration management. Verify actual rendered CRM entry before expanding. Agency workspace isolation and shared typed agent tools not established. |
+| Captions | Suggestions controller/API with OpenAI/template modes and platform/tone/language inputs; Content OS planning | Account/style/analytics awareness not established. Keep routes/data; assess consolidation after foundational repairs. |
+| Sponsorship | `/api/sponsorship/calculate`, rate-card controller/engine, deliverables and rights adjustments | Source inspection shows hard-coded CPM/multipliers without research provenance. Not evidence-backed Indian market intelligence. Separate heuristic estimates and collect sources before new benchmark claims. |
+| AI Assistant | `/services/ai-assistant`, persisted chats, OpenAI client/local templates, SEO/predict/hashtag helpers and Content OS export | No cross-service tool registry/executor or permissioned approval workflow. Hard-coded impression bands and viral claims need removal/transparent labeling (task 4). Not a verified action agent. |
+| Other services | Content OS/calendar, tasks/reminders, meetings, QR, notifications, billing/settings, digital-store routes/models/tests exist | Source presence only; not comprehensively runtime-audited in this cycle. Preserve routes and test shared changes before expansion. |
+
+### Decisions and constraints
+
+- Keep current Express/EJS stack; use existing Zod/Mongoose/queues. No dependency
+  or framework additions for the first repair.
+- Primary product memory is these three files; preserve specialized docs and
+  extend the existing analytics plan instead of creating a competing system.
+- Installed workflows selected: using-agent-skills, planning-and-task-breakdown,
+  codebase-design, incremental-implementation, frontend-ui-engineering,
+  test-driven-development and code-review-and-quality. DevTools skill inspected;
+  its MCP server is unavailable, so use installed Playwright/isolated Chromium.
+- The production homepage could not be retrieved by the web tool. No production
+  health or integration claims follow from that failure; verify local behavior.
+- User's pre-existing edits: `index.js`, `performance.md`, global search,
+  My Links JS/EJS, services hub JS/EJS, site-3d, dashboard, layout header and two
+  untracked performance browser specs. Preserve these edits.
+
+### Verification
+
+Evidence describes the modified local workspace based on
+`5f28e042e2b5e4a79e13244d04b4c06c9512c5e4`, including the user's pre-existing
+edits, not a clean commit or deployment. Used isolated ephemeral MongoDB 8.2.0,
+test-only accounts, disabled external provider credentials and cached Chromium.
+No production database, social account, message delivery or AI provider tested.
+
+- **Reproduced before repair:** strict URL integration suite failed 11 of its
+  original 17 cases. A password-protected creation redirected publicly; expiry,
+  tags and force were stripped; destination HTML was fetched; alias normalization
+  was rejected. Then added a UTF-8 password boundary case (18 tests total).
+- **Smart Bio baseline:** `MONGOMS_SYSTEM_BINARY=/opt/homebrew/bin/mongod npm
+  test -- --runInBand --runTestsByPath tests/routes/smartBio2.test.js --silent`
+  passed 17/17 before shared validator edits.
+- **Focused final Jest coverage:** 8 suites / 54 tests passed for
+  `tests/routes/urlCreationJourney.test.js`, `tests/routes/urlSSRF.test.js`,
+  `tests/controllers/url.test.js`, `tests/models/url.test.js`,
+  `tests/model/mockUrlUserId.test.js`, `tests/routes/smartBio2.test.js`,
+  `tests/middleware/signupSchema.test.js` and
+  `tests/middleware/updateProfileSchema.test.js`.
+- **Pagination follow-up:** the existing controller already sends default
+  archive/favorite filters in HEAD. Updated its two pagination-only assertions
+  to match the relevant limit/cursor fields rather than reject additional
+  options. Reran this suite + URL journey: 2 suites / 20 tests passed. Across
+  these focused runs, 9 distinct suites / 56 distinct tests passed.
+- **Mutation check:** temporarily reversed the new future-expiry guard. The
+  security-settings persistence regression failed (400 instead of 201). Restored
+  the original file in `finally`; the subsequent 20-test run passed.
+- **Browser reproduction:** new desktop test first failed on missing accessible
+  options. Screenshot review then exposed horizontal overflow at 320px despite
+  the first section-only assertion passing. A document-wide assertion reproduced
+  it before the grid/flex sizing fix. This is why screenshots remain required.
+- **Shortener browser checks:** four real authenticated journeys at 320, 768,
+  1024 and 1440px plus the pre-existing My Links QR/performance regression passed
+  (5/5). Covers settings persistence, pending state, clipboard + feedback,
+  anonymous password gate, duplicate/force creation, conflict error with retained
+  values, no page JavaScript errors, and no document-wide horizontal overflow.
+  Final rerun also passed repeated-submit suppression and stale-success clearing
+  (5/5 browser tests in 12.3 seconds).
+- **Build:** `npm run build` passed (Tailwind + 162 runtime JavaScript files).
+  My Links EJS compilation, browser JS parsing and `git diff --check` passed.
+  Generated CSS remained unchanged; no dependency or lockfile changes.
+
+### Implemented and reviewed
+
+- URL-specific Zod schema now preserves and validates optional security settings,
+  tags and explicit boolean force. Normalizes aliases before validation; caps
+  titles and checks passwords against bcrypt's 72 UTF-8 byte boundary.
+- All existing URL creation paths derive a title locally instead of fetching
+  untrusted destination HTML. User-entered titles and exact destination query/
+  fragment (including UTM parameters) are preserved. Existing DNS/private-network
+  checks, authentication, CSRF and limits remain in place.
+- This fix protects new creations. Security options discarded before this fix
+  cannot be reconstructed from stored records; existing links must have intended
+  passwords/expiry reapplied through management. No bulk data rewrite was done.
+- Browser design contract: one destination field and primary shorten action;
+  advanced settings collapsed; explicit pending/duplicate/error/success states;
+  keyboard disclosure and visible focus; usable 320px through desktop layout.
+  Keep the current visual language and preserve the user's performance edits.
+- Added duplicate-submit locking, visible copy feedback, inline focused errors,
+  correct `/u/` domain hint, wrapping cards/controls, and removed the initial
+  main-panel hiding animation. Stale success feedback clears on the next attempt.
+- Verified real DB ownership, password hashing/enforcement, expiry, QR download,
+  redirects, click history and central Analytics summary. No new agent tool is
+  claimed; registry and shared business logic extraction remain tasks 11–13.
+- Review covered correctness, security, simplicity and performance. Kept business
+  logic in existing handlers; no framework, duplicate model or new dependency.
+
+### Open verification blockers (do not report the platform as green)
+
+- Full `MONGOMS_SYSTEM_BINARY=/opt/homebrew/bin/mongod npm test -- --runInBand
+  --silent` run failed and aborted with Node heap exhaustion near 4GB (exit 134).
+  Log: `/tmp/creatoros-full-suite.log`. Before abort, failures were reported in
+  smartNotificationController, smartNotificationService, creatorCrm, dmQueueExport,
+  billingWebhookMount, dmQueueService, bullmqSeparateConnections, sponsor,
+  googleOnlyLogin, instagramWebhook, urlList and instagramDmTriggerIdor suites.
+  Only urlList was addressed here. Other failures are outside this implementation
+  slice and have not been fully triaged. Do not imply a completed full run.
+- Smart Bio browser test was run both combined and alone. Its main journey
+  reached public publishing and draft updates, then failed the zero-failed-assets
+  assertion on aborted `smart-bio-public.css` preview requests at line 159.
+  The conflict/network-recovery test passed. Full responsive/analytics/unpublish
+  assertions after line 159 were not reached. Investigate frame replacement versus
+  genuine asset failure before modifying shared UI. Bio source was not edited.
+- Combined browser runs with repeated fixture logins eventually hit the login
+  limiter, leaving 1024/1440 tests waiting on `/login`. The new URL spec now logs
+  in once and reuses that isolated session across viewports; its fresh 5-test run
+  passed. No production rate limit was weakened. Broader test isolation remains
+  a follow-up; limiter/store behavior needs investigation.
+- Initial isolated URL run hit sandbox socket EPERM. Reran with approved local
+  test permissions successfully. Installed Playwright expected absent Chromium
+  1259; used the existing 1228 executable through the supported configuration
+  override instead of installing a dependency/browser. No real-account access.
+
+Screenshots inspected: initial 320px form and verified desktop/error/settings
+view under `test-results/url-shortener-cycle/`. Each viewport has initial and
+verified screenshots. Smart Bio trace/failure evidence is under
+`test-results/smart-bio-regression/`. These are local generated artifacts.
+
+### Next action
+
+Take ROADMAP task 3a: triage the remaining 9 Jest suites and rerun the full suite
+after the Mongo teardown change. The 4GB heap crash is fixed at its source, but
+the baseline is not green. Then implement the recorded Tiptap integration build
+slice and a real PDF storage contract before presenting File Upload as Creator
+Pages. Finish assistant audit history and model-driven execution after the shared
+service contracts stabilize.
+
+## Follow-up engineering cycle — 2026-12-16
+
+### Completed and evidence
+
+- Smart Bio stylesheet check: inspected the 38 template iframe journey. A
+  discarded `srcdoc` iframe can abort its in-flight stylesheet request when a
+  lazy preview is unloaded/replaced; Chromium reports `net::ERR_ABORTED` even
+  though this is not an HTTP/style failure. The test now excludes only that
+  cancellation and still asserts that the stylesheet is loaded (`link.sheet`)
+  in each inspected frame. Full creator journey passed in cached Chromium:
+  `npx playwright test tests/e2e/smart-bio.spec.js --grep "a real creator builds"`
+  (1/1, 15.8s; local isolated MongoDB, no provider credentials). It exercises
+  draft, publish/update/unpublish, template frames, mobile public page, analytics
+  and viewport overflow. No Smart Bio application/CSS was changed.
+- Jest triage: all 3 focused Smart Bio/URL suites passed 37/37 with isolated
+  MongoDB. The full serial run first reproduced real notification API/dedup
+  failures, CRM mock query chains, obsolete source assertions, and route/middleware
+  setup mismatches. A restricted run first produced MongoMemoryServer
+  `listen EPERM`; authorized local socket access allowed real integration tests.
+- Editor evaluation: compared Editor.js, Tiptap, Lexical and BlockNote against
+  EJS integration, block/rich text fit and published licenses. Chose Tiptap
+  core/StarterKit as the candidate; the official docs support plain JavaScript
+  and identify the open-source editor as MIT. This app has no browser JS bundler,
+  so implementation must first add a narrow build entry. Editor.js is Apache-2
+  and block-oriented, but less aligned with rich inline editing; BlockNote's
+  React dependency is a mismatch. No editor package installed and no page editor
+  is claimed.
+- AI action foundation: added `services/assistantToolRegistry.js` and an
+  authenticated `/services/ai-assistant/api/tools/execute` endpoint, rate-limited
+  with the existing AI limiter. `shorten_url` delegates to the current URL
+  controller business path; `list_links`, `list_files`, and `get_smart_bio`
+  enforce the authenticated actor's ownership. `update_smart_bio_draft` saves an
+  explicitly versioned draft through `smartBioService` and never publishes it.
+  Zod schemas, risk metadata, contributor denial and unverified-workspace denial
+  are present. Four isolated MongoDB integration tests verify real short-link
+  persistence, validation/role denial, cross-account isolation and an unpublished
+  Bio revision. Notification regressions also pass after adding the missing
+  unread count contract and ensuring duplicate-suppressed history does not reuse
+  the unique deduplication key (3 suites / 32 tests passed).
+- Full Jest evidence: after correcting the meeting test, the full serial run
+  completed without heap exhaustion: 111/121 suites passed; 723 tests passed,
+  15 failed, 1 skipped. Remaining failures are in CRM, DM queue/BullMQ, sponsor,
+  Google-only login, Instagram webhook/route setup and a billing mount assertion.
+  Jest still reported open handles. Teardown now calls `mongoose.disconnect(true)`
+  before stopping MongoMemoryServer; the schema + Smart Bio integration pair then
+  passed 21/21 without the prior Mongoose topology teardown exception. Rerun the
+  full suite after remaining failure triage to confirm teardown globally.
+- Heap root cause: the final `meetingController.test.js` case mocked
+  `EventType.findOne()` to always return the same existing event. The rename path
+  searches `Call`, `Call-1`, `Call-2`, … until it finds an unused slug, so that
+  constant test double caused an unbounded async allocation loop. The mock now
+  returns the owned record once and then `null` for the free replacement slug.
+  The complete meeting suite passes 19/19 with isolated MongoDB and no heap
+  exhaustion. Also fixed the production `getEventTypes` identity read to use
+  `req.user.id` (the `protect` JWT shape); updated its Mongoose chain stub and
+  OAuth tests to verify signed state rather than expecting raw user ID.
+- Build/syntax check passed (`npm run build`, 163 runtime JS files). Final focused
+  run after the setup and meeting fixes passed 6 suites / 87 tests. Jest still
+  printed its one-second open-handle warning after all tests passed; no Mongo
+  topology error occurred in this focused rerun. The Smart Bio real
+  browser journey passed 1/1 and desktop/mobile screenshots were inspected;
+  public mobile page showed the five connected social links and two tracked
+  resource links without horizontal overflow. `git diff --check` passed.
+
+### Limits and critique
+
+- The tools are callable through a protected API; the chat model does not yet
+  select/invoke tools, and persistent execution audit/progress/approval records
+  are not implemented. This is an architecture foundation, not an agent that
+  can autonomously execute natural-language requests.
+- `list_files` exposes current metadata only. Current upload route accepts
+  images, stores bytes through configured Hugging Face credentials, and has no
+  PDF/public resource delivery contract. `upload_file` would be misleading
+  without the storage work in tasks 7–8.
+- New endpoint tests use a test creator account and local DB; no production
+  credentials, external AI provider, or social account were exercised.
+- The five requested cycles were not all completed: the shortener creation
+  slice remains verified from the prior cycle; Smart Bio and assistant foundation
+  advanced here; full Jest baseline remains broken; Creator Pages implementation
+  is still gated on storage and editor bundling. Preserve these gates when
+  planning the next session.
+
+No push, deployment, data migration, paid service or production account action
+was performed.
+
+## Titi URL Shortener cycle — 2026-12-16
+
+### Delivered
+
+- Completed link management around the existing Express/EJS/Mongoose service.
+  Link listing now performs bounded, owner-scoped server search, tag/category
+  filtering and cursor pagination. Search matches titles, destinations, aliases
+  and custom tags. The UI loads additional pages without fetching every link.
+- Reworked creator stats from loading every URL document into the request to a
+  click-sum aggregation and one top-link query. Existing `shortId` unique index
+  remains the redirect lookup index; no model or infrastructure migration was
+  required.
+- Added a real UTM builder inside collapsed advanced options. It uses
+  `URL.searchParams.set`, preserving unrelated destination query values and
+  fragments. Added native Share where supported and a one-click clipboard
+  fallback with visible feedback.
+- Edit requests now have a strict Zod schema, safe destination validation,
+  bcrypt's 72-byte password boundary and future-only expiry. Older links with no
+  recorded settings get `securitySettingsReviewRequired`; the editor explains
+  values cannot be recovered and lets the owner reapply known values or confirm
+  no protection/expiry. No password/expiry values were inferred or backfilled.
+- Closed ownerless legacy-record management access. Analytics, edits, QR reads,
+  QR colors, archive/favorite and delete now require the authenticated owner;
+  mutation queries include the owner. QR responses are private/no-store rather
+  than publicly cacheable.
+- Added a shared `createShortLinkForUser` entry point and changed the assistant's
+  `shorten_url` tool to call it. It reuses the controller's URL safety checks,
+  duplicate logic, alias/security handling and persistence rather than
+  reimplementing link creation. The entry point validates actor identity and
+  role plus the same Zod request schema before calling the business path.
+- Actual browser verification exposed the password-page form's CSRF token was
+  missing. Added the hidden synchronizer token. Chromium also blocked the
+  same-origin form under the `/u` Bio namespace's `form-action 'self'` CSP; the
+  short-link handler now removes only that directive on password-gate responses.
+  Global CSRF verification remains required, and other Bio/public routes retain
+  their CSP. Wrong passwords return 401 without a click; correct passwords
+  redirect and record one click.
+- Evaluated Dub's current link-attribution repository and license. The project
+  documents AGPLv3 for its open-source core and a separately commercially
+  licensed enterprise area. No Dub code or dependency was copied. Applied only
+  the general product lessons: indexed direct redirect lookup, tenant-scoped
+  link management, and keeping analytics work separate from redirect lookup.
+  Source: https://github.com/dubinc/dub.link (LICENSE section).
+
+### Verification
+
+- Focused Jest: 7 URL, model, SSRF, controller/listing and assistant-tool suites;
+  43 tests passed against isolated MongoDB. Includes real create/security
+  persistence, custom alias, UTM/query/fragment redirect, password gate, expiry,
+  click/central analytics, cross-account denial, QR download, owner-scoped
+  search/tag filtering, actual DB cursor pagination and assistant tool reuse.
+- Playwright: 4 URL creation viewports (320, 768, 1024, 1440px) and the existing
+  on-demand QR performance journey passed together (5/5). Full management
+  journey passed separately (1/1) to avoid the existing test fixture login
+  limiter: UTM creation, copy/share fallback, custom-tag filtering, edit,
+  password wrong/correct, CSRF rejection, redirect, analytics count, QR SVG/PNG,
+  delete and 390px/1440px layouts. No page JavaScript errors or horizontal
+  overflow. Screenshots inspected in
+  `test-results/url-management-creator-sho-6d243-plete-on-mobile-and-desktop/`.
+- `npm run build` passed (Tailwind CSS and 163 runtime JavaScript files).
+  Titi EJS/browser scripts parsed; `git diff --check` passed.
+- A combined run of all three browser specs in one process reached 5/6 tests;
+  the final management spec hit the existing account login limiter. Each suite
+  then passed in a fresh run, and production rate limits were not weakened.
+- The prior full Jest baseline still has unrelated failing suites described
+  above; this Titi cycle ran focused coverage only. No deployment, push or
+  production account was used.
+
+### Follow-up
+
+- Titi's targeted management slice is complete locally. Later service work may
+  add rate-aware bulk operations and load targets after baseline traffic metrics
+  are available. Do not claim production scale from this local verification.
+
+## Creator Pages & Files engineering cycle — 2026-12-16
+
+### Implementation
+
+- Replaced the `/file-upload` surface with a Creator Pages & Files workspace:
+  create page, upload multiple files, create with AI, search and filter by
+  pages/files, draft/published state, recent updates and measured local storage
+  usage. Existing Hugging Face `Upload` records remain intact and non-Smart Bio
+  records appear in the library; old upload endpoints remain mounted.
+- Added `ResourcePage` with owner-scoped records, unique public slug, editable
+  creator identity, Tiptap JSON content, draft state and a separate immutable
+  published snapshot. `PATCH` only changes the draft; publish copies an explicit
+  snapshot. Public `/resources/:slug` renders without sign-in and increments a
+  persisted page-view counter.
+- Chose Tiptap 3 core + StarterKit for this CommonJS/EJS app. Added official
+  image, link, table, checklist and YouTube extensions. `esbuild` bundles the
+  editor through `npm run build:creator-pages`, included in `npm run build`.
+  Checked installed package metadata: Tiptap packages and esbuild are MIT.
+  Editor supports text/headings/lists/quotes/dividers, images, links, YouTube,
+  tables, checklists, slash commands, undo/redo, queued autosaves, preview,
+  creator header fields and publish controls.
+- Added owner-scoped `/services/creator-pages` APIs and `/resources` public
+  routes. Content is bounded and normalized through a node/mark allowlist;
+  external link/image protocols and YouTube embed hosts are constrained. File
+  uploads validate signatures for PDF, PNG, JPEG, WebP, ZIP and OOXML, cap files
+  at 25 MB, enforce 200 MB per-user local storage, write bytes to disk (not
+  Mongo), and store metadata in `VaultFile`. Uploads are sequential with actual
+  progress; private downloads require the owner session; public token links use
+  24 random bytes; public/private download counts, rename and delete are saved.
+- The only available storage adapter is local filesystem for non-production.
+  Production upload requests return 503 before parsing the body because no
+  durable object store or signed URL provider is configured. New uploads do not
+  use Hugging Face because the existing dataset path is public and cannot meet
+  private file semantics. Legacy upload data/routes remain preserved.
+- “Create with AI” uses existing `aiAssistantService` OpenAI client, asks for
+  structured Tiptap JSON, sanitizes the prompt and saves a private draft. With
+  no `OPENAI_API_KEY`, it returns a truthful 503; no fallback or fabricated
+  draft. This provider was unavailable in verification, so real generation is
+  not verified.
+- Extended the shared authenticated assistant tool registry with
+  `list_resource_pages`, `create_resource_page` (draft only), and
+  `edit_resource_page`; `list_files` now includes Vault metadata. All calls use
+  the authenticated owner ID and validate inputs. No publish or file-upload
+  tool was exposed because external publication/bytes need stronger approval
+  and storage contracts.
+- Updated service catalog/sidebar label. Smart Bio application code and records
+  were not changed.
+
+### Verification and critique
+
+- Focused isolated-MongoDB regression run: 5 suites / 50 tests passed across
+  Creator Pages, assistant tools, Smart Bio, URL creation and URL listing.
+  Re-ran the final Creator Pages suite after the last VaultFile schema change:
+  1 suite / 5 tests passed. Coverage includes draft/public snapshot isolation,
+  anonymous page read, owner-only file read, file bytes outside Mongo, private
+  versus public download, download counters, signature rejection, CSRF, cross-
+  account denial, assistant draft tools and unsafe JSON block filtering.
+- Playwright in the isolated local app with cached Chromium passed 1/1 complete
+  browser journey: dashboard, page creation, autosave, rich-text editing,
+  preview, PDF upload, public share, publishing, anonymous page access, file
+  download and public mobile rendering. At 390px, dashboard, editor and public
+  page have no document-wide horizontal overflow. The first screenshot review
+  exposed editor overflow from the shared dashboard topbar; Creator Pages now
+  uses its own compact editor header on these pages. Screenshots are under
+  `test-results/creator-pages-creator-draf-76159-public-resource-with-a-file/`
+  (dashboard/editor/public, desktop/mobile).
+- `npm run build` passed: Tailwind, Tiptap bundle and syntax check (166 runtime
+  JS files). Browser JS and E2E syntax plus `git diff --check` passed. The
+  browser uses an isolated ephemeral MongoDB and temporary upload root; no
+  production data/provider was used.
+- Package installation reported 31 audit findings in the full dependency tree
+  (24 moderate, 4 high, 3 critical); attribution was not separately audited in
+  this focused service cycle. No blanket audit fix was applied.
+
+### Verified limits and next actions
+
+- Production publishing of creator pages can work from Mongo data, but **file
+  uploads are intentionally unavailable in production** until a durable,
+  private object-storage adapter and signed access are configured. Local disk
+  must not be treated as persistent Vercel storage.
+- File password protection and expiry, inline file preview, storage migration,
+  orphan reconciliation, file content scanning, template/theme customization,
+  social identity links, drag reorder, CTA/button blocks, draft folders/grid
+  sorting/pagination, public lead capture/CRM, Smart Bio/Titi attachment, and
+  central Analytics event ingestion are not implemented. Page views/downloads
+  are native counters only, not claimed as central Analytics coverage.
+- The existing full Jest baseline has unrelated failures/OOM findings described
+  earlier in this file; this cycle ran focused suites only. No push or deploy.
+
+Next: define the no-cost production storage adapter interface and provider
+configuration; then finish public/private link password/expiry and preview
+semantics. In parallel, add explicit page/file model events to the existing
+Analytics 2.0 path and wire approved page-draft tools into the global assistant.
+
+## Smart Bio preservation and assistant actions — 2026-12-16
+
+### Implementation
+
+- Preserved the existing Smart Bio editor, renderer, templates, publishing
+  snapshots, public routes, media and analytics. No Smart Bio model migration,
+  template removal or public UI redesign was made.
+- Extended the existing authenticated Zod tool registry with `add_bio_link`,
+  `reorder_bio_links`, `change_bio_template`, and `update_bio_design`. Each
+  action loads the signed-in creator’s existing page, verifies the supplied
+  revision, validates the complete resulting snapshot with the Smart Bio
+  schema, and saves using the existing optimistic revision update. These tools
+  mutate drafts only. They do not publish or bypass approval.
+- Added coverage for content-preserving focused actions, template and design
+  changes, order changes, stale revisions, and ensuring no published snapshot
+  is created. Improved the assistant-tools test fixture to clear the owner’s
+  Smart Bio between tests.
+
+### Verification and critique
+
+- Isolated Chromium Smart Bio end-to-end journey passed 1/1. It verified
+  onboarding, saving, validation, profile-image upload, social links, block
+  editing/reordering/undo, all 38 template preview stylesheets, template
+  application, persistence, publish/update/unpublish, anonymous mobile public
+  page, redirect targets, analytics event count, and 320/390/768/1024/1440px
+  horizontal-overflow checks. The existing preview stylesheet regression
+  stayed clean. Screenshots and performance metadata are in
+  `test-results/smart-bio-a-real-creator-b-15061-ates-and-unpublishes-a-page/`.
+- Screenshot critique: published mobile layout is readable and fits the
+  viewport. The template contact sheet confirms actual palette/type/layout
+  variety, but some of 38 preview cards still feel like variations of a common
+  profile composition. Keep all existing themes; prioritize more distinct
+  composition/blocks in a separate visual slice.
+- Focused Jest run passed 4 suites / 43 tests (`assistantTools`, Smart Bio
+  routes, legacy Bio controller, and profile validation). The initial sandbox
+  attempt could not bind MongoDB and failed with `listen EPERM`; the rerun used
+  the installed system Mongo binary under approved local test access. This is
+  an environment constraint, not an application test failure.
+- `npm run build` passed (Tailwind, Creator Pages bundle, 166 runtime JS syntax
+  checks). Build output is shared with unrelated existing workspace edits; no
+  CSS source was changed for Smart Bio. No push or deploy.
+
+### Remaining limits and next action
+
+- The AI configuration generator, in-editor AI preview/undo, Creator Pages or
+  CRM attachment flow, and central Analytics event unification are not
+  implemented in this cycle. `OPENAI_API_KEY` was absent in the isolated
+  browser app, so generated AI content could not be verified and no local
+  fallback was presented as AI.
+- The authenticated assistant currently has draft actions, not a global
+  assistant planning/approval interface. Public publish remains a user action.
+- Next Smart Bio slice: implement a provider-backed, validated AI draft
+  configuration preview with an explicit apply/undo flow, and test it against
+  a configured or deterministic provider mock before claiming AI generation.
+
+## Analytics native event coverage and mobile review — 2026-12-16
+
+### Implementation
+
+- Extended the existing analytics summary rather than creating another
+  dashboard or event store. Daily short-link visits now appear alongside
+  profile-owned Smart Bio v2 views and link clicks as three separate series.
+- The API reports Bio event coverage status and retained-history baseline.
+  Events use the existing 180-day TTL collection. Dates before the first
+  observed event and unavailable sources are `null`; later event-free dates
+  are actual zeroes. These Bio actions do not claim social impressions.
+- Refined chart labels, provenance and empty state. Fixed mobile horizontal
+  overflow caused by fixed analytics grid columns and contained the hourly
+  heatmap in a keyboard-accessible scroll region. The shared header action is
+  hidden at the analytics mobile breakpoint.
+
+### Verification and critique
+
+- Focused Jest: 2 suites / 6 tests passed. This included mock aggregation tests
+  and isolated MongoDB persistence coverage for event counts, unknown history
+  before baseline, and actual zero days after baseline.
+- Playwright analytics dashboard: 1/1 passed in isolated local MongoDB and
+  cached Chromium. Verified chart/API data, no-data UX, CSP, URL analyzer limits,
+  and 390px viewport without page-level horizontal scrolling.
+- `npm run build` and `git diff --check` passed. Reviewed desktop, mobile and
+  analyzer screenshots under
+  `test-results/analytics-dashboard-analyt-9c907-d-link-and-Smart-Bio-events/`.
+  The mobile screenshot fits the viewport; detailed heatmap scrolling stays
+  local to its region.
+- No OAuth/provider credentials, YouTube API key or production service was used.
+  The browser ran with an isolated test account; it does not establish live
+  production event volume. Resource/download and DM events remain unintegrated.
+  No push or deploy.
+
+Next Analytics task: improve the existing authenticated URL analyzer into a
+verified public YouTube intelligence slice, first testing provider-key behavior
+with documented source provenance and clear unavailable states. Then add
+resource-page events to this same Analytics 2.0 path; do not duplicate the
+event pipeline.
+
+## DM Automation ingestion reliability — 2026-12-16
+
+### Findings and implementation
+
+- Audited the existing Instagram webhook, signature middleware, trigger model,
+  BullMQ service, worker, delivery reservation and trigger ownership tests.
+  This is currently an Instagram inbound-message keyword path; it is not yet a
+  verified comment-to-DM flow, connected-account OAuth experience, unified
+  inbox or visual workflow engine.
+- Fixed a message-loss path: when Redis was absent, the fallback queue only
+  logged a skipped job and returned success. It now rejects with
+  `DM_QUEUE_UNAVAILABLE`, allowing the webhook to return 503 for provider retry
+  instead of acknowledging work that was discarded.
+- Removed five-minute process-local event suppression. It could acknowledge a
+  retried event after an earlier job had failed permanently. Events keep their
+  deterministic SHA-256 IDs as BullMQ job IDs; worker-side `DmDelivery` already
+  has a unique `(creatorId, eventId)` reservation to avoid a second completed
+  send. Queue retries are still at-least-once; transport ambiguity and real
+  provider idempotency need further handling.
+- Exported `dmWorker` and a `queueConfigured` status alongside the existing
+  queue. Removed raw inbound message text from webhook/worker logs. Corrected
+  the source assertion that expected single-quoted queue connection names.
+- Official Meta docs reviewed: the standard response window is 24 hours;
+  comment private replies are a separate single-message capability with a
+  seven-day deadline. General webhook notifications may be retried for up to
+  36 hours, so process-local deduplication is insufficient. Graph API v21 is
+  listed as available until 2027-01-21 and needs a planned version upgrade.
+
+### Verification and critique
+
+- Focused mock-DB Jest run passed 8 suites / 25 tests: webhook event IDs and
+  retry behavior, signature mount/CSRF regression, no-Redis fail-closed queue,
+  queue/worker connection separation, outbound token requirements, API failure
+  handling and timeout. Initial default test startup hit sandbox `listen EPERM`
+  for MongoMemoryServer; these suites do not need a database, and passed in
+  `USE_MOCK_DB=true` mode instead.
+- `npm run build` passed (CSS, Creator Pages bundle, runtime syntax: 166 files);
+  `git diff --check` passed. No browser UI was changed in this backend slice.
+- Live Meta delivery, OAuth scopes/token lifecycle, app review and provider
+  permissions were unavailable, so no account or message delivery is claimed.
+  Redis was not configured in this environment. Vercel explicitly disables the
+  in-process worker; an external worker is not verified. Other providers,
+  message-window enforcement, opt-outs, comment private replies, CRM lead
+  consent and inbox are not implemented here. No push/deploy.
+
+Next: implement explicit Instagram account capability/health state and enforce
+the 24-hour inbound response window before worker sends. Then build a verified
+authorized account-to-keyword-reply journey, including delivery-state handling;
+keep comment private replies separate from inbound-DM replies and gate live
+tests on app review credentials.
+
+## DM Automation entry and local draft journey — 2026-12-16
+
+### Implemented and verified
+
+- The service catalog route previously fell through to the generic “coming
+  soon” response; `/services/dm-automation` now renders the existing DM EJS
+  page for the authenticated user.
+- Replaced fabricated seeded workflows, replies, lead counts, conversion rate
+  and trend chart with explicit unavailable states. Saved items are labeled as
+  browser-only drafts; launch was replaced with “Save browser draft”. The local
+  keyword simulator labels its output simulated and states that no platform
+  account or visitor is contacted.
+- Removed the DM page's inline event-handler attributes and bound its existing
+  interactions through delegated listeners, preserving the existing CSP.
+  Added the search element the page script expected but the view lacked.
+- Browser review found horizontal overflow on mobile and oversized desktop grid
+  tracks. Added minmax sizing, constrained grid children, wrapping controls and
+  an internally scrollable interaction table. Playwright verifies the 390px
+  page width and desktop main-column bounds.
+- Chromium journey passed: authenticated entry, honest empty state, create a
+  local draft, separately simulate incoming-DM keyword and post-comment flows,
+  assert simulation logs/no “SENT” and no Graph API calls. Captures are under
+  `test-results/dm-automation-DM-Automatio-3996d-d-keeps-draft-testing-local/`.
+  Screenshot review confirms responsive sizing; the dashboard remains a legacy
+  layout and is not the requested finished ManyChat-style product.
+- Focused queue/webhook regressions passed 4 suites / 15 tests in mock DB mode.
+  `npm run build` passed (Tailwind, Creator Pages bundle, syntax check: 166 JS
+  files). Browser verification passed 1/1 with isolated MongoDB and installed
+  Chromium; the first run reproduced mobile overflow, which was fixed and
+  rechecked. Final `git diff --check` passed.
+- Ordinary inbound DM webhook timestamps now travel into BullMQ. The worker
+  fails closed for missing, malformed, implausibly future or 24h-expired event
+  timestamps before looking up an account or attempting delivery. Comment
+  events are still not accepted by this path. Window helper tests cover recent,
+  expired, missing, malformed and future timestamps; webhook tests assert that
+  the provider timestamp is retained in the queued job.
+
+### Capability state and blockers
+
+- **Instagram:** webhook signature checks and queued inbound text events exist;
+  an old outbound Graph request exists. OAuth/account connection, professional
+  eligibility, encrypted account tokens, subscriptions, a verified trigger-to-
+  delivery journey, opt-outs, comment private
+  replies and live delivery are **not implemented/live-verified**. The worker
+  reads one legacy `Creator` record and token, so it is not multi-account or
+  agency safe. Do not activate it as production automation.
+- **Facebook Messenger:** not implemented or live-verified. **X:** not
+  implemented; messaging endpoints are metered and require authorized project
+  access. **LinkedIn:** not implemented; communications access is partner-gated.
+  No account connection or message sends were attempted on any provider.
+- Verified environment names are absent: `META_APP_ID`, `META_APP_SECRET`,
+  `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `META_OAUTH_REDIRECT_URI`,
+  `DM_TOKEN_ENCRYPTION_KEY`, Redis URL, and Instagram webhook verification
+  token. OpenAI is absent. The app does not yet define an OAuth callback route,
+  so credentials alone are not enough to test live delivery.
+- Official docs rechecked for this cycle: Meta describes a 24-hour standard
+  response window and a separate one-message private reply within seven days;
+  its Instagram Login API uses `graph.instagram.com` and
+  `instagram_business_manage_messages`, and says the Messenger API is no longer
+  used for that Instagram Login flow. Existing sender still targets
+  `graph.facebook.com/v21.0/me/messages`; do not treat that as migrated or
+  compatible with the newer login path. LinkedIn Communications APIs exist but
+  most permissions require explicit partner access. X exposes DM Event Read and
+  DM Interaction Create at usage-based prices; no X calls or credits were used.
+  Sources: [Meta messaging limits/private replies](https://developers.facebook.com/docs/messenger-platform/send-messages/#limits/),
+  [Instagram API changelog](https://developers.facebook.com/docs/instagram/platform/instagram-api/changelog/),
+  [LinkedIn API access](https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access),
+  [X developer platform pricing](https://developer.x.com/).
+- To enable the next live-integration cycle: configure a Meta developer app
+  with Instagram Messaging/API product and registered OAuth redirect/webhook
+  URLs; provide app ID/secret, approved permissions and an eligible professional
+  test account; establish a dedicated 32-byte token-encryption key; configure
+  Redis and approve a continuously running worker host. App review/Advanced
+  Access and account roles may be required before external users can authorize.
+  No deployment, paid worker hosting or paid X API usage is authorized.
+
+### Next DM-only action
+
+Build Instagram OAuth/account storage as a workspace-scoped provider adapter
+with encrypted credentials and explicit capability health. Then enforce inbound
+message-window and opt-out policy before enabling real keyword replies. Keep
+comment private replies distinct from ordinary DMs and require approved real
+accounts to claim live verification. Defer Messenger, X, LinkedIn, workflow
+builder expansion and load testing until Instagram has a verified account-backed
+vertical slice.
+
+## DM Automation provider and worker vertical slice — 2026-12-16
+
+This section supersedes earlier DM status statements above where implementation
+status has changed. It records local evidence only; the production app was not
+deployed and no live provider account was authorized.
+
+### Implemented in this workspace
+
+- Instagram Business Login OAuth callback with single-use hashed state,
+  one-time code exchange, long-lived token exchange, encrypted token storage,
+  eligible professional account checks, actual scope capture, owner-scoped
+  multiple-account persistence, refresh handling, account status/health and
+  per-account webhook subscription. Account tokens are excluded from normal
+  model reads and never sent to the page.
+- Account-scoped incoming DM workflow drafts with exact/contains keyword
+  matching, multiple keywords, account selection and gated activation. Signed
+  webhook events route through BullMQ to a standalone worker. The worker checks
+  event age, account and webhook health, opt-out state, messaging window,
+  keywords, per-account quota and delivery reservation before calling the
+  Instagram Login provider. Logs omit message bodies.
+- Persisted opt-outs: STOP, UNSUBSCRIBE, CANCEL, END and QUIT suppress future
+  automated sends; START and SUBSCRIBE remove suppression without sending an
+  unsolicited confirmation. This is account-scoped; consent capture into CRM,
+  manual takeover and human handoff are not yet implemented.
+- Comment private replies use a distinct trigger/model, event queue job and
+  provider call. They require an eligible owned post and separately enforce
+  one private reply within seven days. Reels are rejected by the current
+  capability guard. A comment itself is not treated as consent to follow-up.
+- Dedicated `workers/dmWorker.js`, `npm run worker:dm`, Compose worker service,
+  BullMQ retry jitter/concurrency, Redis-atomic per-account throttling,
+  dead-letter queue, heartbeat, health response and graceful shutdown. Unknown
+  provider delivery outcomes are recorded to avoid blind duplicate sends.
+- Authenticated assistant registry tools list connected accounts and workflows,
+  create paused drafts, validate real account/scope readiness, pause workflows
+  and return worker health. External message activation is not exposed as an
+  assistant action pending an approval/execution design.
+- The UI shows connected-account identities/scopes, supports owner connection/
+  disconnection and saves/manages paused DM and separate comment drafts. The
+  browser simulator remains explicitly local-only. The account indicator now
+  derives from connected-account data rather than a hard-coded status.
+
+### Verification and critique
+
+- Focused Jest run with isolated local MongoDB: **11 suites / 42 tests passed**
+  across OAuth provider, account persistence/state, token encryption, trigger
+  authorization, webhook normalization, queue delivery/ambiguity, opt-out and
+  comment reply behavior, validators and assistant tools.
+- `npm run build` passed: Tailwind CSS, Creator Pages bundle, runtime syntax
+  validation for 175 JavaScript files. `git diff --check` passed before this
+  final UI-status adjustment; rerun after the final edit.
+- Browser journey `tests/e2e/dm-automation.spec.js`: **1/1 passed** with isolated
+  MongoDB and Chromium. It verifies authenticated DM entry, honest unavailable
+  account state, local draft/simulation behavior and no provider send. Screenshot
+  review at desktop and mobile sizes showed no width overflow; critique also
+  found legacy dashboard sections still visually clutter the page. Guided forms
+  are functional, but this is not yet the requested ManyChat-like interface,
+  visual builder or unified inbox.
+- High-volume test was **not run**: k6 is unavailable and Redis/worker are not
+  configured in this environment. No throughput, queue latency, recovery or
+  capacity measurements are claimed. The controlled test script covers signed
+  synthetic webhook ingestion only and is not a full account-scale simulation.
+- Live OAuth, real incoming DM, comment private reply, token refresh, delivery
+  reconciliation and platform rate-limit behavior were **not verified**.
+  Browser-run startup confirms Instagram app secret, webhook verify token,
+  OpenAI and Redis are not configured for this run. Meta app review/Advanced
+  Access and authorized account roles are external requirements.
+- External worker hosting, Redis persistence/backups/monitoring, multi-worker
+  token-refresh locking, database/Redis fault drills, quota policy, agency
+  workspace/roles/audit, Facebook Messenger, X, LinkedIn, visual workflow
+  builder/versioning, template library, unified inbox, AI knowledge agent,
+  CRM consent capture, DM analytics and MCP server remain incomplete.
+
+### Capability status
+
+| Capability | Classification | Evidence / blocker |
+| --- | --- | --- |
+| Instagram OAuth and encrypted account model | Implemented and locally tested; awaiting credentials/app approval | 3 focused service suites; no live app |
+| Incoming DM keyword workflow | Simulation/provider-path tested only | Queue/worker/provider tests; no real user message or live send |
+| Comment private reply | Simulation/provider-path tested only | Separate eligibility/window tests; real account/post not verified; Reels blocked |
+| Durable worker | Implemented, local config only | Separate process/Compose and health code; no configured Redis or hosted supervisor |
+| Multi-account per user | Implemented and owner-scoped | Model/routes/UI support; no agency tenant/team boundary model |
+| Facebook Messenger | Incomplete | Separate provider adapter/account OAuth required; no implementation |
+| X | Incomplete / credentials and usage cost gated | Capability disclosure only; no adapter or API calls |
+| LinkedIn messaging | Restricted / external partner approval | No approved Communications access or adapter |
+| Visual builder, inbox, AI agent | Incomplete | Guided forms only; no workflow canvas/agent runtime/inbox |
+| High-volume reliability | Not load-tested | k6 and Redis unavailable; no measured results |
+| Production readiness | Not ready | No live delivery, production worker, failure drill, complete agency isolation or platform review |
+
+### Next DM-only action
+
+Configure the Meta developer app, webhook and eligible test account using
+`docs/DM_AUTOMATION_SETUP.md`; start isolated MongoDB/Redis plus the standalone
+worker; then execute a supervised live Instagram incoming-message test before
+expanding the editor or adding other providers. Do not advertise live automation
+until that journey and the separate comment-reply journey pass against an
+authorized account.
+
+## Creator CRM verified data and transaction slice — 2026-12-16
+
+This cycle was limited to Creator CRM. It improved truthfulness, safe writes,
+and the existing creator-facing journey without rebuilding the CRM or changing
+records already stored for users.
+
+### Implemented
+
+- Removed visit-time creation of sample brands, deals, invoices and media kits
+  from both CRM entry controllers. Media-kit reads now return `null` when no
+  user record exists, and model defaults no longer imply follower/engagement
+  statistics. Existing records were not deleted or rewritten.
+- CRM dashboard amounts now use persisted deals and invoices: expected value
+  includes open deals only; realized revenue uses invoices explicitly marked
+  paid; outstanding uses sent/pending/overdue invoices. Totals are grouped by
+  each record's currency. New deals/invoices default to INR; old records with
+  no currency remain labelled `Currency not recorded` rather than silently
+  converting or assuming INR.
+- Existing deal stage choices now include New Lead, Qualified, Contacted,
+  Meeting Scheduled, Proposal Sent, Negotiation, Won and Lost while retaining
+  legacy enum values for stored deals. Stage updates are owner-scoped and do
+  not require resending immutable deal fields.
+- CRM contact-history rendering uses text nodes for untrusted notes instead
+  of `innerHTML`. Inline event attributes were replaced by delegated handlers,
+  and outreach actions open user-controlled drafts/searches rather than
+  reporting a message as sent. The authenticated CRM page now passes the CSRF
+  token to its browser API client.
+- Due tasks from the existing Task model appear as a compact upcoming-actions
+  list. Mobile overflow from the shared topbar was corrected after the real
+  browser check found 413px scroll width at a 390px viewport.
+
+### Verification
+
+- Focused Jest/MongoDB suites: **3 suites / 24 tests passed** for CRM summary and
+  controllers, stage-only owner-scoped deal updates/mass assignment, and the
+  existing collaboration entry behavior. Tests exercise the actual owner query
+  and persisted update semantics; no suites were skipped or weakened.
+- Playwright/Chromium browser journey: **1/1 passed**. It logs in, creates a
+  brand/contact, persists a markup-like history note without executing markup,
+  creates a deal and invoice in INR, marks the invoice paid, confirms expected
+  value and paid revenue remain separate, checks for page errors, and asserts
+  no horizontal overflow at 390px. Desktop, transaction-state and mobile
+  screenshots were captured under `test-results/creator-crm-*`.
+- The browser test exposed and led to fixes for a missing CSRF token and
+  topbar overflow. A first attempt at the test also exposed tab reset after
+  reload; the final test explicitly navigates to each section as the UI
+  requires.
+- `npm run build` passed after the final CRM-scoped CSS/CSRF refinement and
+  roadmap update: Tailwind, Creator Pages bundle, and syntax validation of 175
+  JavaScript files. `git diff --check` and EJS compilation also passed.
+
+### Limits and next CRM action
+
+- No real agency workspace/tenant boundary, team roles, contact/company model
+  expansion, CSV import/export, duplicate merge, task scheduling jobs,
+  deliverables/campaign views, sponsorship lifecycle, proposal generation,
+  invoice partial payments/GST, CRM-specific AI, or CRM automations were
+  implemented in this slice. The app's current records are owner-scoped, not
+  agency-client isolated; do not describe them as workspace-isolated.
+- Conversion rates and stage history remain unavailable because historical
+  stage transitions are not recorded. Do not infer them from current stages.
+- Prior visits may already have created sample rows through the former seeder.
+  There is no reliable flag separating untouched samples from records a user
+  later edited, so this cycle left all existing data intact for owner review.
+- No production database, external sending, AI-provider, or agency permission
+  verification was performed. Continue CRM-only with a staged data model plan:
+  contact/company ownership first, then stage-history and task linkage, then
+  workspace and role enforcement before exposing cross-client data.

@@ -3,6 +3,104 @@
 CreatorOS is a creator dashboard built with CommonJS JavaScript, Express 5,
 Mongoose, server-rendered EJS, Tailwind CSS 4, and BullMQ/Redis jobs.
 
+## Product direction and session loop
+
+Before implementation, read `AGENTS.md`, `ROADMAP.md`, and `PROGRESS.md`.
+These are the three primary project knowledge files. Keep existing technical
+documentation where it is; do not create a parallel planning framework.
+Follow: Understand → Inspect → Prioritize → Implement → Test → Critique →
+Improve → Learn. Work in complete, small vertical slices. Record evidence,
+limitations, and the next action. Code presence alone is not verified behavior.
+
+CreatorOS is an AI-native operating system for creators, influencers,
+freelancers, social media managers, and agencies, initially focused on India.
+Prioritize useful, polished journeys and connected services over feature count.
+Improve the existing application; preserve routes, user data, working Smart Bio,
+and the existing Analytics 2.0 plan in `docs/CREATOR_ANALYTICS_2.md`.
+
+Permanent service requirements:
+
+- **Titi/Titli:** shorten within seconds; optional aliases, expiry, passwords,
+  UTM parameters; copy/share, QR download, editing, search and organization.
+  Reliable validated redirects, abuse controls, and central click analytics.
+  Keep the primary interface simple.
+- **Creator Pages / File Upload:** creator identity above customizable resource
+  blocks (text, headings, images, files, links, videos, buttons, CTAs, tables,
+  checklists). Choose one open-source editor after evaluating integration and
+  licenses. Support slash commands, reordering, formatting, autosave, undo/redo,
+  preview and separate drafts/public snapshots. AI edits must be previewable and
+  reversible. Share public resources without visitor accounts. Store bytes in
+  object storage, with validated uploads, signed private access, passwords,
+  expiry, previews, download tracking, and storage limits; never database blobs.
+- **Smart Bio:** preserve its working publishing journey. Incrementally improve
+  templates, social icons, mobile performance, customization and analytics.
+  Attach pages, files and short links; make supported operations available to
+  the assistant. Run regressions before shared changes.
+- **Analytics:** one central intelligence system for native services, authorized
+  social/ad accounts, imports, content, CRM and revenue. Support public URL and
+  creative analysis where sources permit. Label actual/calculated/estimated/
+  unavailable data; never invent counters, revenue, retention or competitor ad
+  performance. Include provenance, filters, comparisons and actionable insights
+  that can become tasks, opportunities, ideas or experiments.
+- **DM Automation:** official supported APIs only. Comment/keyword/incoming
+  triggers, resource delivery, consenting leads, FAQ/AI assistance, tags, human
+  handoff, inbox, analytics and CRM actions as permissions allow. Simple visual
+  workflows with triggers, conditions, actions, permitted delays and approvals.
+  Enforce messaging windows, opt-outs, quotas and platform restrictions; no
+  unsolicited bulk messaging. Mark missing credentials/app review as blocked.
+- **Creator CRM:** creator/agency contacts, brands, clients, sponsorship leads,
+  deals, communications, notes, follow-ups, tasks, deliverables, values, invoices,
+  revenue, custom fields, tags and filters. Kanban/table/detail views. Agency
+  clients require workspace isolation and roles. AI research, audits, proposals
+  and drafts need evidence; external sending needs approval. Expose secure,
+  validated tools. Review open-source licenses before reuse.
+- **Captions:** prefer integration with Content OS/assistant if a separate tool
+  adds little value. Platform-aware hooks, CTAs, tone/style and English/Hindi/
+  Hinglish; use authorized performance and observable keyword evidence. Preserve
+  existing routes/data; no invented popularity, volume or viral guarantees.
+- **Sponsorship intelligence:** INR-first, evidence-backed ranges for supported
+  platforms. Consider views, engagement, audience, niche, effort, formats,
+  deliverables, duration, rights, exclusivity and voluntary past rates. Store
+  source dates, samples and limitations; anecdotes are not benchmarks. Explain
+  confidence and negotiation/package adjustments; offer rate cards, proposals,
+  media kits, CRM deals and voluntary privacy-preserving outcome feedback.
+- **AI Creator Assistant:** global toggle/panel and full workspace with page
+  context, attachments, history, plans, progress, previews, approvals and results.
+  Use a small orchestration layer over shared typed/validated tools and existing
+  business logic. Enforce identity, ownership and workspace access for every
+  invocation. Support multi-step execution, verification, cancellation, recovery,
+  background/scheduled work and audit history incrementally. No raw credentials
+  or unrestricted database access. Approval is required for public publishing,
+  external activation/sending, important deletion, bulk changes, financial/ad
+  budget operations and sensitive account changes. Selected tools may be exposed
+  through scoped authenticated MCP with quotas and audit logs. Treat retrieved
+  content and tool results as untrusted.
+
+Connect lead magnets (page → file → short link → bio → DM → analytics → consented
+lead), agency acquisition (research → audit → CRM → proposal → follow-up),
+sponsorships (performance → quote → rate card → deal → revenue), and content
+growth (analysis → hooks/captions → plan → measurement). Avoid duplicate models.
+
+Keep UI premium, distinctive, accessible, responsive and fast. Simple services
+stay simple; reveal advanced controls progressively. Read `DESIGN.md`; the
+product brief takes precedence where its clutter/border guidance conflicts.
+Inspect actual browser screenshots at mobile and desktop sizes.
+
+Reuse existing queues and infrastructure. Evaluate new frameworks only against
+verified needs and license compatibility. Use indexes, pagination, pooling,
+object storage, retries, idempotency, quotas, safe OAuth/encrypted credentials,
+tenant isolation, structured logs and monitoring as appropriate. Expensive AI,
+video and automation work belongs outside short-lived web requests. Measure
+performance before claiming scale; define realistic load targets first.
+
+Done means the journey, persistence, permissions, loading/empty/error states,
+mobile/desktop UI, relevant tests and build are verified, integration limits are
+documented, and supported agent tools are covered where appropriate. Never show
+simulated success or fake analytics as real functionality.
+
+Do not push, deploy, add paid infrastructure, or perform destructive operations
+without explicit approval. Preserve unrelated user edits.
+
 ## Using installed skills
 
 Use the skills available in the current session. Read the selected skill's
