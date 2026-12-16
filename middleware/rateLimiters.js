@@ -2,7 +2,12 @@ const { ipKeyGenerator, rateLimit } = require('express-rate-limit');
 const { wantsHtml } = require('../utils/requestType');
 const { buildShortenerViewModel } = require('../utils/viewModels');
 const { getInstagramLookupCooldownSeconds } = require('../utils/instagramCooldown');
-const MongoStore = require('rate-limit-mongo');
+
+function createMongoStore(expireTimeMs) {
+    if (!shouldUseMongoStore()) return undefined;
+    const MongoStore = require('rate-limit-mongo');
+    return new MongoStore({ uri: process.env.MONGODB_URI, expireTimeMs });
+}
 
 function shouldUseMongoStore() {
     const uri = process.env.MONGODB_URI;
@@ -18,10 +23,7 @@ const authLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     keyGenerator: (req) => ipKeyGenerator(req.ip),
-    store: shouldUseMongoStore() ? new MongoStore({
-        uri: process.env.MONGODB_URI,
-        expireTimeMs: 15 * 60 * 1000,
-    }) : undefined,
+    store: createMongoStore(15 * 60 * 1000),
     handler: (req, res) => {
         const message = 'Too many login attempts. Please try again in 15 minutes.';
         if (wantsHtml(req)) {
@@ -69,10 +71,7 @@ const signupLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: true,
     keyGenerator: (req) => ipKeyGenerator(req.ip),
-    store: shouldUseMongoStore() ? new MongoStore({
-        uri: process.env.MONGODB_URI,
-        expireTimeMs: 60 * 60 * 1000,
-    }) : undefined,
+    store: createMongoStore(60 * 60 * 1000),
     handler: (req, res) => {
         const message = 'Too many accounts created from this IP, please try again later.';
         if (wantsHtml(req)) {
@@ -122,10 +121,7 @@ const aiGenerationLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 5, // 5 requests per 15 minutes
     keyGenerator: keyByUserOrIp,
-    store: shouldUseMongoStore() ? new MongoStore({
-        uri: process.env.MONGODB_URI,
-        expireTimeMs: 15 * 60 * 1000,
-    }) : undefined,
+    store: createMongoStore(15 * 60 * 1000),
     handler: (req, res) => {
         const message = 'Too many AI generation requests. Please wait 15 minutes before trying again.';
         if (wantsHtml(req)) {
@@ -140,10 +136,7 @@ const instagramProfileLimiter = rateLimit({
     windowMs: instagramLookupCooldownSeconds * 1000,
     max: 1,
     keyGenerator: keyByUserOrIp,
-    store: shouldUseMongoStore() ? new MongoStore({
-        uri: process.env.MONGODB_URI,
-        expireTimeMs: instagramLookupCooldownSeconds * 1000,
-    }) : undefined,
+    store: createMongoStore(instagramLookupCooldownSeconds * 1000),
     handler: (req, res) => {
         return res.status(429).json({
             success: false,
@@ -159,10 +152,7 @@ const billingCheckoutLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 5, // 5 checkout session creations per 15 minutes per user
     keyGenerator: keyByUserOrIp,
-    store: shouldUseMongoStore() ? new MongoStore({
-        uri: process.env.MONGODB_URI,
-        expireTimeMs: 15 * 60 * 1000,
-    }) : undefined,
+    store: createMongoStore(15 * 60 * 1000),
     handler: (req, res) => {
         const message = 'Too many checkout requests. Please try again later.';
         return res.status(429).json({ success: false, message, error: message });
@@ -175,10 +165,7 @@ const generalLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     keyGenerator: keyByUserOrIp,
-    store: shouldUseMongoStore() ? new MongoStore({
-        uri: process.env.MONGODB_URI,
-        expireTimeMs: 15 * 60 * 1000,
-    }) : undefined,
+    store: createMongoStore(15 * 60 * 1000),
     handler: (req, res) => {
         const message = 'Too many requests, please try again later.';
         return res.status(429).json({ success: false, message, error: message });
@@ -191,10 +178,7 @@ const instagramLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
     keyGenerator: keyByUserOrIp,
-    store: shouldUseMongoStore() ? new MongoStore({
-        uri: process.env.MONGODB_URI,
-        expireTimeMs: 60 * 1000,
-    }) : undefined,
+    store: createMongoStore(60 * 1000),
     handler: (req, res) => {
         const message = 'Instagram API rate limit reached. Please wait.';
         return res.status(429).json({ success: false, message, error: message });

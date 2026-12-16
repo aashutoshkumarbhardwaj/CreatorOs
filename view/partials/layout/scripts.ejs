@@ -89,25 +89,66 @@
 
         applyGlobalPreferences();
 
-        // ── Sidebar Mobile Toggle ──
+        // ── Responsive sidebar navigation ──
         const sidebarBtn = document.getElementById('sidebarToggle');
         const sidebar = document.getElementById('sidebar');
         const layout = document.getElementById('dashboardLayout') || document.querySelector('.dashboard-layout');
-        
+
         if (layout) {
-            // Hide by default on screens < 768px
-            if (window.innerWidth < 768 || localStorage.getItem('creatorosSidebarCollapsed') === 'true') {
-                layout.classList.add('sidebar-collapsed');
+            const mobileNavigation = () => window.matchMedia('(max-width: 768px)').matches;
+            const closeMobileNavigation = () => {
+                layout.classList.remove('mobile-nav-open');
+                document.body.classList.remove('mobile-nav-open');
                 if (sidebarBtn) sidebarBtn.setAttribute('aria-expanded', 'false');
-            }
+            };
+
+            const applyResponsiveSidebarState = () => {
+                closeMobileNavigation();
+                if (mobileNavigation()) {
+                    layout.classList.remove('sidebar-collapsed');
+                    return;
+                }
+                const isCollapsed = localStorage.getItem('creatorosSidebarCollapsed') === 'true';
+                layout.classList.toggle('sidebar-collapsed', isCollapsed);
+                if (sidebarBtn) sidebarBtn.setAttribute('aria-expanded', String(!isCollapsed));
+            };
+
+            applyResponsiveSidebarState();
 
             if (sidebarBtn) {
                 sidebarBtn.addEventListener('click', () => {
+                    if (mobileNavigation()) {
+                        const isOpen = layout.classList.toggle('mobile-nav-open');
+                        document.body.classList.toggle('mobile-nav-open', isOpen);
+                        sidebarBtn.setAttribute('aria-expanded', String(isOpen));
+                        return;
+                    }
                     const isCollapsed = layout.classList.toggle('sidebar-collapsed');
                     sidebarBtn.setAttribute('aria-expanded', String(!isCollapsed));
                     localStorage.setItem('creatorosSidebarCollapsed', String(isCollapsed));
                 });
             }
+
+            if (sidebar) sidebar.addEventListener('click', event => {
+                if (event.target.closest('a') && mobileNavigation()) closeMobileNavigation();
+            });
+
+            document.addEventListener('click', event => {
+                if (!layout.classList.contains('mobile-nav-open')) return;
+                if (event.target.closest('#sidebar') || event.target.closest('#sidebarToggle')) return;
+                closeMobileNavigation();
+            });
+
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && layout.classList.contains('mobile-nav-open')) {
+                    closeMobileNavigation();
+                    if (sidebarBtn) sidebarBtn.focus();
+                }
+            });
+
+            window.addEventListener('resize', () => {
+                applyResponsiveSidebarState();
+            });
         }
 
         // ── Analytics: do not display fabricated geographic metrics ──

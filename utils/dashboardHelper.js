@@ -1,135 +1,81 @@
 const Url = require('../model/url');
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const ACTIVITY_DAYS = 30;
+
+function dayKey(date) {
+    return date.toISOString().slice(0, 10);
+}
+
+function formatDay(date) {
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+}
+
 /**
- * Fetch and calculate dashboard statistics and chart data
- * using the Url model data.
- * @param {Object} userDoc - The current user's document
- * @returns {Object} dashboardData
- */
-/**
- * @function getDashboardData
- * @description Aggregates and formats data required for rendering the user dashboard.
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @param {Function} next - Express next middleware function
- * @returns {Promise<void>|void}
+ * Builds the dashboard from persisted URL counters and bounded aggregates.
+ * Visit-history charts describe retained visit events, while the total-click
+ * card uses the authoritative per-link counters.
  */
 async function getDashboardData(userDoc) {
-    const userId = userDoc ? userDoc._id : null;
-    let urlsQuery = userId ? Url.find({ userId }) : Url.find({ _id: null });
-    let allUrls = await urlsQuery;
+    const userId = userDoc?._id || null;
+    const [urlStats, recentUrlDocs] = await Promise.all([
+        userId ? Url.getStatsForUser(userId) : Promise.resolve({ totalLinks: 0, totalClicks: 0, topLink: null }),
+        userId ? Url.listForUser(userId, { limit: 5 }) : Promise.resolve([]),
+    ]);
 
-    // Handle Mongoose Query vs Mock implementation differences
-    if (allUrls && typeof allUrls.sort === 'function' && !Array.isArray(allUrls)) {
-        // It's the mock returning { sort: () => ... }
-        allUrls = allUrls.sort((a, b) => a - b);
-    } else if (Array.isArray(allUrls)) {
-        // Fallback for actual array
-        allUrls = allUrls.sort((a, b) => new Date(b.createdAt || b.linkedAt || Date.now()) - new Date(a.createdAt || a.linkedAt || Date.now()));
-    } else {
-        allUrls = [];
-    }
+    const today = new Date();
+    const utcToday = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+    const firstDay = new Date(utcToday - (ACTIVITY_DAYS - 1) * DAY_MS);
+    const activity = userId ? await Url.getVisitActivityForUser(userId, firstDay) : [];
+    const clickByDay = new Map();
+    const referrerCounts = new Map([['direct', 0], ['qr', 0], ['unknown', 0]]);
 
-    // Default stats
-    const stats = {
-        totalLinks: 0,
-        totalClicks: 0,
-        topPerforming: 0,
-        joinedOn: 'N/A'
-    };
-
-    if (userDoc && userDoc.createdAt) {
-        stats.joinedOn = new Date(userDoc.createdAt).toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric'
-        });
-    } else {
-        stats.joinedOn = new Date().toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric'
-        });
-    }
-
-    if (allUrls && allUrls.length > 0) {
-        stats.totalLinks = allUrls.length;
-        stats.totalClicks = allUrls.reduce((acc, curr) => acc + (curr.totalClicks || 0), 0);
-        
-        const topLink = allUrls.reduce((prev, curr) => ((curr.totalClicks || 0) > (prev.totalClicks || 0) ? curr : prev), allUrls[0]);
-        stats.topPerforming = topLink.totalClicks || 0;
-    }
-
-    // Calculate Charts Data
-    // We will aggregate visitHistory.
-    const last30Days = [...Array(30)].map((_, i) => {
-        const d = new Date();
-        d.setDate(d.getDate() - (29 - i));
-        d.setHours(0, 0, 0, 0);
-        return d;
+    activity.forEach((item) => {
+        if (clickByDay.has(item.day)) clickByDay.set(item.day, clickByDay.get(item.day) + item.count);
+        else clickByDay.set(item.day, item.count);
+        const source = referrerCounts.has(item.source) ? item.source : 'unknown';
+        referrerCounts.set(source, referrerCounts.get(source) + item.count);
     });
 
-    const clicksOverview = {
-        labels: last30Days.map(d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
-        data: new Array(30).fill(0)
-    };
+    const labels = [];
+    const clicks = [];
+    for (let index = 0; index < ACTIVITY_DAYS; index += 1) {
+        const day = new Date(utcToday - (ACTIVITY_DAYS - 1 - index) * DAY_MS);
+        labels.push(formatDay(day));
+        clicks.push(clickByDay.get(dayKey(day)) || 0);
+    }
 
-    let directClicks = 0;
-    let qrClicks = 0;
-    let unknownClicks = 0;
-
-    allUrls.forEach(url => {
-        if (url.visitHistory && url.visitHistory.length > 0) {
-            url.visitHistory.forEach(visit => {
-                const visitDate = new Date(visit.timestamp);
-                visitDate.setHours(0, 0, 0, 0);
-                
-                const diffTime = new Date().setHours(0,0,0,0) - visitDate.getTime();
-                const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-                
-                if (diffDays >= 0 && diffDays < 30) {
-                    const index = 29 - diffDays;
-                    clicksOverview.data[index] += 1;
-                }
-
-                if (visit.source === 'direct') directClicks++;
-                else if (visit.source === 'qr') qrClicks++;
-                else unknownClicks++;
-            });
-        }
-    });
-
-    const totalReferrers = directClicks + qrClicks + unknownClicks || 1; // avoid div by 0
-    const topReferrers = {
-        labels: ['Direct', 'QR Code', 'Unknown'],
-        data: [
-            Math.round((directClicks / totalReferrers) * 100),
-            Math.round((qrClicks / totalReferrers) * 100),
-            Math.round((unknownClicks / totalReferrers) * 100)
-        ]
-    };
-
-    // Prepare recent links (max 5)
-    const recentLinks = allUrls.slice(0, 5).map(u => {
-        const linkDate = u.createdAt || u.linkedAt || new Date();
-        return {
-            originalUrl: u.redirectUrl,
-            shortUrl: u.shortId,
-            clicks: u.totalClicks || 0,
-            date: new Date(linkDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-        };
-    });
+    const referrerTotal = [...referrerCounts.values()].reduce((sum, value) => sum + value, 0);
+    const referrerPercent = (source) => referrerTotal
+        ? Math.round((referrerCounts.get(source) / referrerTotal) * 100)
+        : 0;
+    const topLink = urlStats.topLink;
 
     return {
-        stats,
-        charts: {
-            clicksOverview,
-            topReferrers
+        stats: {
+            totalLinks: urlStats.totalLinks || 0,
+            totalClicks: urlStats.totalClicks || 0,
+            topPerforming: topLink?.totalClicks || 0,
+            joinedOn: userDoc?.createdAt
+                ? new Date(userDoc.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                : 'Unavailable',
         },
-        recentLinks
+        charts: {
+            clicksOverview: { labels, data: clicks, hasData: clicks.some((count) => count > 0) },
+            topReferrers: {
+                labels: ['Direct', 'QR Code', 'Unknown'],
+                data: [referrerPercent('direct'), referrerPercent('qr'), referrerPercent('unknown')],
+                hasData: referrerTotal > 0,
+            },
+        },
+        recentLinks: (recentUrlDocs || []).map((link) => ({
+            originalUrl: link.redirectUrl,
+            shortUrl: link.shortId,
+            clicks: link.totalClicks || 0,
+            date: new Date(link.createdAt || link.linkedAt || Date.now())
+                .toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        })),
     };
 }
 
-module.exports = {
-    getDashboardData
-};
+module.exports = { getDashboardData };

@@ -1,9 +1,7 @@
 const path = require('path');
 const fs = require('fs/promises');
 const crypto = require('crypto');
-const sharp = require('sharp');
 const Upload = require('../model/upload');
-const { uploadFile } = require('@huggingface/hub');
 const { fail } = require('./smartBioService');
 
 function available() {
@@ -17,6 +15,7 @@ async function storeImage(file, ownerId) {
   if (!isImage) fail(400, 'INVALID_IMAGE', 'The file contents are not a supported image.');
   let buffer;
   try {
+    const sharp = require('sharp');
     const instance = sharp(file.buffer, { limitInputPixels: 20000000, animated: false });
     const metadata = await instance.metadata();
     if (!['jpeg', 'png', 'webp', 'gif'].includes(metadata.format)) fail(400, 'INVALID_IMAGE', 'Only JPEG, PNG, WebP, or GIF images are supported.');
@@ -30,6 +29,7 @@ async function storeImage(file, ownerId) {
   let url;
   if (process.env.HF_TOKEN && process.env.HF_DATASET_REPO) {
     try {
+      const { uploadFile } = require('@huggingface/hub');
       await uploadFile({ repo: { type: 'dataset', name: process.env.HF_DATASET_REPO }, accessToken: process.env.HF_TOKEN, abortSignal: AbortSignal.timeout(25000), file: { path: remotePath, content: new Blob([buffer], { type: 'image/webp' }) } });
     } catch { fail(502, 'UPLOAD_FAILED', 'Image storage did not accept the upload. Please try again.'); }
     url = `https://huggingface.co/datasets/${process.env.HF_DATASET_REPO}/resolve/main/${remotePath}`;

@@ -106,6 +106,6 @@ describe("Creator Pages and Files", () => {
     expect((await ResourcePage.findById(pageId)).title).toBe("Assistant edited draft");
     const unavailable = await call("post", "/services/creator-pages/ai/draft").send({ prompt: "A study guide" });
     expect(unavailable.status).toBe(503);
-    expect(unavailable.body.error).toMatch(/API key is configured/);
+    expect(unavailable.body.error).toMatch(/No AI provider is configured/);
   });
 });

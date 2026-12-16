@@ -1,5 +1,3 @@
-const { Queue, Worker } = require("bullmq");
-const IORedis = require("ioredis");
 const crypto = require("crypto");
 const DmConnectedAccount = require("../model/dmConnectedAccount");
 const DmTrigger = require("../model/dmTrigger");
@@ -66,6 +64,7 @@ let dmWorker = null;
 let dmDeadLetterQueue = null;
 
 function createRedisConnection(label) {
+  const IORedis = require("ioredis");
   const connection = new IORedis(REDIS_URI, {
     maxRetriesPerRequest: null,
     connectTimeout: 5000,
@@ -80,6 +79,7 @@ function createRedisConnection(label) {
 }
 
 if (REDIS_URI) {
+  const { Queue } = require("bullmq");
   const queueConnection = createRedisConnection("dm-queue");
   dmQueue = new Queue("dm-automation-queue", { connection: queueConnection });
   dmDeadLetterQueue = new Queue("dm-automation-dead-letter", {
@@ -278,6 +278,7 @@ function startDmWorker(options = {}) {
     throw error;
   }
   if (dmWorker) return dmWorker;
+  const { Worker } = require("bullmq");
   const connection = createRedisConnection("dm-worker");
   dmWorker = new Worker("dm-automation-queue", processDmJob, {
     connection,

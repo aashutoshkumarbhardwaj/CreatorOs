@@ -55,7 +55,7 @@ router.post("/pages", protect, preventContributorWrites, run(async (req, res) =>
   return res.status(201).json({ success: true, page });
 }));
 router.post("/ai/draft", protect, preventContributorWrites, aiGenerationLimiter, run(async (req, res) => {
-  const draft = await generateResourcePageDraft({ prompt: req.body?.prompt, language: ["English", "Hindi", "Hinglish"].includes(req.body?.language) ? req.body.language : "English" });
+  const draft = await generateResourcePageDraft({ prompt: req.body?.prompt, language: ["English", "Hindi", "Hinglish"].includes(req.body?.language) ? req.body.language : "English", actorId: String(req.user.id) });
   const page = await createPage(req.user.id, draft.title);
   const saved = await saveDraft(req.user.id, page._id, draft);
   return res.status(201).json({ success: true, page: saved });

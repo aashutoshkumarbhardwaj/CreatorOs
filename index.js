@@ -21,9 +21,12 @@ const cors = require("cors");
 const passport = require("passport");
 const path = require("path");
 const crypto = require("crypto");
+const { performance } = require("node:perf_hooks");
 const rateLimit = require("express-rate-limit");
 const { generalLimiter } = require("./middleware/rateLimiters");
 const cacheHeadersMiddleware = require("./middleware/cacheHeaders");
+const serverTimingMiddleware = require("./middleware/serverTiming");
+const { originCallback } = require("./utils/corsPolicy");
 const {
   getProfileFromCache,
   setProfileInCache,
@@ -123,7 +126,7 @@ app.use(
     crossOriginEmbedderPolicy: false,
   }),
 );
-app.use(cors());
+app.use(cors({ origin: originCallback }));
 
 // Public assets need neither a database connection nor a session/CSRF cookie.
 // Mount them before request-time database and CSRF middleware so Vercel can
@@ -137,6 +140,9 @@ app.use(express.static(path.join(__dirname, "public"), {
   },
 }));
 
+// Dynamic response instrumentation stays off static assets so a per-request
+// timing header is never cached alongside immutable public files.
+app.use(serverTimingMiddleware);
 app.use(cacheHeadersMiddleware);
 app.use(cookieParser());
 
@@ -151,7 +157,9 @@ app.use(async (req, res, next) => {
     return next();
   }
   try {
+    const dbConnectStartedAt = performance.now();
     await connectDB();
+    res.locals.recordServerTiming?.("mongodb_connect", performance.now() - dbConnectStartedAt);
     next();
   } catch (err) {
     next(err);
@@ -275,18 +283,25 @@ app.use("/api/analytics", protect, analyticsRoutes);
 app.use("/api/instagram", instagramRoutes);
 app.use("/api/sponsorship", protect, sponsorshipCalculatorRoutes);
 
-// API Documentation
-const swaggerUi = require("swagger-ui-express");
-const swaggerSpec = require("./utils/swaggerOptions");
-
-app.use(
-  "/api-docs",
-  swaggerUi.serve,
-  swaggerUi.setup(swaggerSpec, {
-    customCssUrl:
-      "https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.0.0/swagger-ui.min.css",
-  }),
-);
+// API documentation is rarely requested and swagger-jsdoc scans route/model
+// source files. Build its router on first use so ordinary invocations skip the
+// scan and Swagger UI dependency initialization.
+let apiDocsRouter = null;
+app.use("/api-docs", (req, res, next) => {
+  if (!apiDocsRouter) {
+    const swaggerUi = require("swagger-ui-express");
+    const swaggerSpec = require("./utils/swaggerOptions");
+    apiDocsRouter = express.Router();
+    apiDocsRouter.use(swaggerUi.serve);
+    apiDocsRouter.use(
+      swaggerUi.setup(swaggerSpec, {
+        customCssUrl:
+          "https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.0.0/swagger-ui.min.css",
+      }),
+    );
+  }
+  return apiDocsRouter(req, res, next);
+});
 
 // ── HELPERS ──────────────────────────────────────────────────────────────────
 

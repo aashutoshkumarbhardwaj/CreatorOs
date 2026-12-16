@@ -20,25 +20,25 @@
                     <article class="stat-card-retro">
                         <span class="card-id">STAT_01</span>
                         <span class="label">Total Links</span>
-                        <span class="value"><%= dashboardData.stats.totalLinks || 32 %></span>
-                        <span class="subtext"><span class="trend">+12%</span> from last month</span>
+                        <span class="value"><%= dashboardData.stats.totalLinks ?? 0 %></span>
+                        <span class="subtext">Active links in your account</span>
                     </article>
                     <article class="stat-card-retro accent-blue">
                         <span class="card-id">STAT_02</span>
                         <span class="label">Total Clicks</span>
-                        <span class="value"><%= dashboardData.stats.totalClicks || 1256 %></span>
-                        <span class="subtext"><span class="trend">+18%</span> from last month</span>
+                        <span class="value"><%= dashboardData.stats.totalClicks ?? 0 %></span>
+                        <span class="subtext">All-time recorded link clicks</span>
                     </article>
                     <article class="stat-card-retro">
                         <span class="card-id">STAT_03</span>
-                        <span class="label">Top Performing</span>
-                        <span class="value"><%= dashboardData.stats.topPerforming || 423 %></span>
+                        <span class="label">Top link clicks</span>
+                        <span class="value"><%= dashboardData.stats.topPerforming ?? 0 %></span>
                         <span class="subtext">Clicks accumulated</span>
                     </article>
                     <article class="stat-card-retro">
                         <span class="card-id">STAT_04</span>
                         <span class="label">Joined On</span>
-                        <span class="value" style="font-size:2.5rem; margin-top:1rem;"><%= dashboardData.stats.joinedOn || '24 May' %></span>
+                        <span class="value" style="font-size:2.5rem; margin-top:1rem;"><%= dashboardData.stats.joinedOn || 'Unavailable' %></span>
                         <span class="subtext">Active Creator</span>
                     </article>
                 </div>
@@ -70,13 +70,14 @@
                     <section class="panel-retro">
                         <div class="panel-retro-title-row">
                             <h2>Clicks Overview</h2>
-                            <select class="badge-retro" style="cursor:pointer; border:2px solid var(--black); background:var(--white); padding:0.25rem; font-family:'Azeret Mono';">
-                                <option>Last 7 Days</option>
-                                <option>Last 30 Days</option>
-                            </select>
+                            <span class="badge-retro">Last 30 days · retained events</span>
                         </div>
-                        <div class="chart-wrap" style="height:280px; position:relative;">
-                            <canvas id="clicksChart"></canvas>
+                        <div class="chart-wrap <%= dashboardData.charts.clicksOverview.hasData ? '' : 'is-empty' %>">
+                            <% if (dashboardData.charts.clicksOverview.hasData) { %>
+                                <canvas id="clicksChart" aria-label="Recorded daily link visits over the last 30 days"></canvas>
+                            <% } else { %>
+                                <p class="dashboard-empty-state">No click events recorded in the last 30 days yet.</p>
+                            <% } %>
                         </div>
                     </section>
 
@@ -105,8 +106,12 @@
                             <div class="panel-retro-title-row">
                                 <h2>Top Referrers</h2>
                             </div>
-                            <div class="chart-wrap" style="height:200px; position:relative;">
-                                <canvas id="referrersChart"></canvas>
+                            <div class="chart-wrap <%= dashboardData.charts.topReferrers.hasData ? '' : 'is-empty' %>">
+                                <% if (dashboardData.charts.topReferrers.hasData) { %>
+                                    <canvas id="referrersChart" aria-label="Recorded link visit sources over the last 30 days"></canvas>
+                                <% } else { %>
+                                    <p class="dashboard-empty-state">Source breakdown appears after recorded visits.</p>
+                                <% } %>
                             </div>
                         </section>
                     </div>
@@ -148,19 +153,7 @@
                                         </tr>
                                     <% }) %>
                                 <% } else { %>
-                                    <tr>
-                                        <td>https://example.com/awesome-video</td>
-                                        <td style="font-weight:bold;">creatoros.link/abc123</td>
-                                        <td style="font-family:'Azeret Mono'; font-weight:bold;">342</td>
-                                        <td><span class="qr-badge">Ready</span></td>
-                                        <td>24 May 2025</td>
-                                        <td>
-                                            <div class="row-actions">
-                                                <a class="row-action" href="/services/url-shortener"><svg viewBox="0 0 24 24"><path d="M4 19V5M9 19v-6M14 19V9M19 19V3"></path></svg></a>
-                                                <a class="row-action" href="/services/url-shortener"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></a>
-                                            </div>
-                                        </td>
-                                    </tr>
+                                    <tr><td colspan="6">No links yet.</td></tr>
                                 <% } %>
                             </tbody>
                         </table>
@@ -236,16 +229,33 @@
     </div>
 
     <script src="/js/pages/dashboard.js" defer></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
     <script nonce="<%= nonce %>">
         document.addEventListener('DOMContentLoaded', () => {
-            // Charts initialization with neo-brutalist styling
             const ctxClicks = document.getElementById('clicksChart');
+            const ctxRef = document.getElementById('referrersChart');
+            if (!ctxClicks && !ctxRef) return;
+
+            const loadChartJs = () => {
+                if (window.Chart) return Promise.resolve(window.Chart);
+                if (window.creatorOsChartLoad) return window.creatorOsChartLoad;
+                window.creatorOsChartLoad = new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+                    script.async = true;
+                    script.onload = () => resolve(window.Chart);
+                    script.onerror = () => reject(new Error('Chart library unavailable'));
+                    document.head.appendChild(script);
+                });
+                return window.creatorOsChartLoad;
+            };
+
             const clicksLabels = JSON.parse('<%- JSON.stringify(dashboardData.charts.clicksOverview.labels) %>');
             const clicksData = JSON.parse('<%- JSON.stringify(dashboardData.charts.clicksOverview.data) %>');
-            
-            if (ctxClicks) {
-                new Chart(ctxClicks, {
+
+            const refLabels = JSON.parse('<%- JSON.stringify(dashboardData.charts.topReferrers.labels) %>');
+            const refData = JSON.parse('<%- JSON.stringify(dashboardData.charts.topReferrers.data) %>');
+            loadChartJs().then(Chart => {
+                if (ctxClicks) new Chart(ctxClicks, {
                     type: 'line',
                     data: {
                         labels: clicksLabels,
@@ -273,14 +283,7 @@
                         plugins: { legend: { display: false } }
                     }
                 });
-            }
-
-            const ctxRef = document.getElementById('referrersChart');
-            const refLabels = JSON.parse('<%- JSON.stringify(dashboardData.charts.topReferrers.labels) %>');
-            const refData = JSON.parse('<%- JSON.stringify(dashboardData.charts.topReferrers.data) %>');
-            
-            if (ctxRef) {
-                new Chart(ctxRef, {
+                if (ctxRef) new Chart(ctxRef, {
                     type: 'doughnut',
                     data: {
                         labels: refLabels,
@@ -303,7 +306,14 @@
                         }
                     }
                 });
-            }
+            }).catch(() => {
+                [ctxClicks, ctxRef].filter(Boolean).forEach(canvas => {
+                    const message = document.createElement('p');
+                    message.className = 'dashboard-empty-state';
+                    message.textContent = 'Chart temporarily unavailable. Your recorded data is unchanged.';
+                    canvas.replaceWith(message);
+                });
+            });
         });
     </script>
     

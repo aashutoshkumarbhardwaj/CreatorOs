@@ -1,6 +1,5 @@
 const { nanoid } = require("nanoid");
 const shortid = require("shortid");
-const QRCode = require("qrcode");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs"); // swap to 'bcrypt' if that's what model/user.js uses
 const net = require("net");
@@ -371,6 +370,7 @@ async function handleListUserLinks(req, res) {
  * @returns {Promise<void>|void}
  */
 const generateBase64QR = async (text, fg, bg) => {
+  const QRCode = require("qrcode");
   return await QRCode.toDataURL(text, {
     errorCorrectionLevel: "M",
     margin: 2,
@@ -495,6 +495,7 @@ const handleGenerateShortUrlRender = asyncHandler(async (req, res) => {
 
 // ── Server-Generated SVG QR Code Route ───────────────────────────────────────
 const handleGetQRCode = asyncHandler(async (req, res) => {
+  const QRCode = require("qrcode");
   const { shortId } = req.params;
   const entry = await Url.findOne({ shortId });
 
@@ -540,6 +541,7 @@ const handleGetQRCode = asyncHandler(async (req, res) => {
 
 // ── Server-Generated Download PNG Asset ──────────────────────────────────────
 const handleDownloadQRCode = asyncHandler(async (req, res) => {
+  const QRCode = require("qrcode");
   const { shortId } = req.params;
   const entry = await Url.findOne({ shortId });
 
