@@ -15,10 +15,12 @@ function createApp() {
 
 describe("Health and Metrics Routes", () => {
   const originalEnv = process.env.USE_MOCK_DB;
+  const originalReadyStateDescriptor = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
 
   afterEach(() => {
     process.env.USE_MOCK_DB = originalEnv;
-    delete mongoose.connection.readyState;
+    if (originalReadyStateDescriptor) Object.defineProperty(mongoose.connection, 'readyState', originalReadyStateDescriptor);
+    else delete mongoose.connection.readyState;
     jest.restoreAllMocks();
   });
 

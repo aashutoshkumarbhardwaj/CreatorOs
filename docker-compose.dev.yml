@@ -72,13 +72,14 @@ services:
     networks:
       - app-network
 
-  # Background worker process for processing BullMQ jobs
-  worker:
+  # Assistant task worker. Generic email/AI job handlers were simulations and
+  # are disabled; use the implemented domain-specific worker instead.
+  assistant-worker:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: creatoros_worker_dev
-    command: node worker.js
+    container_name: creatoros_assistant_worker_dev
+    command: npm run worker:assistant
     volumes:
       - .:/app
       - /app/node_modules
@@ -88,6 +89,7 @@ services:
       - REDIS_URI=redis://redis:6379
       - JWT_SECRET=dev_jwt_secret_key_change_in_production
       - SESSION_SECRET=dev_session_secret_key
+      - AI_AGENT_WORKER_CONCURRENCY=2
       - CHOKIDAR_USEPOLLING=true
     env_file:
       - path: .env

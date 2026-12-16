@@ -51,6 +51,27 @@ describe("Auth Middleware", () => {
       expect(res.redirect).toHaveBeenCalledWith("/login");
     });
 
+    it("fails closed when the signing secret is missing in production", async () => {
+      const previous = {
+        nodeEnv: process.env.NODE_ENV,
+        mockDb: process.env.USE_MOCK_DB,
+        jwtSecret: process.env.JWT_SECRET,
+      };
+      process.env.NODE_ENV = "production";
+      process.env.USE_MOCK_DB = "false";
+      delete process.env.JWT_SECRET;
+
+      try {
+        await protect(req, res, next);
+        expect(res.status).toHaveBeenCalledWith(401);
+        expect(next).not.toHaveBeenCalled();
+      } finally {
+        if (previous.nodeEnv === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previous.nodeEnv;
+        if (previous.mockDb === undefined) delete process.env.USE_MOCK_DB; else process.env.USE_MOCK_DB = previous.mockDb;
+        if (previous.jwtSecret === undefined) delete process.env.JWT_SECRET; else process.env.JWT_SECRET = previous.jwtSecret;
+      }
+    });
+
     it("should allow access with valid token", async () => {
       req.cookies.token = "valid_token";
       jwt.verify.mockReturnValue({ email: "test@example.com", role: "user" });
