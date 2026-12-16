@@ -10,8 +10,8 @@ module.exports = [
     },
     {
         key: 'file-upload',
-        name: '📁 File Upload',
-        description: 'Drag and drop or click to upload files. Supports all common formats.',
+        name: 'Creator Pages & Files',
+        description: 'Create public resource pages and manage creator files.',
         route: '/services/file-upload',
         status: 'available',
         // Upload cloud icon
