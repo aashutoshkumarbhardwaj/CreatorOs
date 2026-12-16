@@ -4,7 +4,15 @@ test('a real creator builds, publishes, shares, measures, updates, and unpublish
   test.setTimeout(180_000);
   const errors = [], bioAssetFailures = [];
   page.on('pageerror', e => errors.push(e.message));
-  page.on('requestfailed', request => { if (/\/css\/smart-bio-public\.css/.test(request.url())) bioAssetFailures.push(`${request.url()}: ${request.failure()?.errorText}`); });
+  // Template gallery previews use disposable srcdoc iframes. Chromium reports
+  // their in-flight stylesheet fetches as ERR_ABORTED when a lazy frame is
+  // unloaded/replaced. That is not a failed stylesheet; the gallery assertions
+  // below verify the stylesheet sheet is present in every preview we inspect.
+  page.on('requestfailed', request => {
+    if (!/\/css\/smart-bio-public\.css/.test(request.url())) return;
+    const error = request.failure()?.errorText || 'unknown request failure';
+    if (error !== 'net::ERR_ABORTED') bioAssetFailures.push(`${request.url()}: ${error}`);
+  });
   await page.goto('/login');
   await page.locator('input[name="email"]').fill('creator@bio.test');
   await page.locator('input[name="password"]').fill('BioBrowserTest123!');

@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-test('analytics dashboard runs under CSP and presents only recorded click history as a trend', async ({ page }, info) => {
+test('analytics dashboard runs under CSP and distinguishes recorded link and Smart Bio events', async ({ page }, info) => {
   const pageErrors = [];
   const blockedScripts = [];
   const chartLibraryRequests = [];
@@ -40,9 +40,9 @@ test('analytics dashboard runs under CSP and presents only recorded click histor
   chartLibraryRequests.length = 0;
   await page.goto('/services/analytics-dashboard');
   await expect(page.getByRole('heading', { name: /Unified CreatorOS Analytics/ })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Short-link clicks' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Link & bio activity' })).toBeVisible();
 
-  await expect(page.getByRole('status').filter({ hasText: 'No recorded redirect clicks' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'No activity recorded yet' })).toBeVisible();
   expect(await page.locator('#trafficChartHost svg').count()).toBe(0);
   await page.waitForTimeout(900);
   await page.screenshot({ path: info.outputPath('analytics-overview.png'), fullPage: true });
@@ -56,6 +56,9 @@ test('analytics dashboard runs under CSP and presents only recorded click histor
   expect(summary.data.rangeDays).toBe(7);
   expect(summary.data.charts.labels).toHaveLength(7);
   expect(summary.data.charts.clicks).toHaveLength(7);
+  expect(summary.data.charts.bioViews).toHaveLength(7);
+  expect(summary.data.charts.bioClicks).toHaveLength(7);
+  expect(summary.data.sources.smartBioEvents.status).toBe('not_configured');
   expect(summary.data.charts).not.toHaveProperty('views');
   expect(summary.data.charts).not.toHaveProperty('revenue');
   expect(summary.data.charts).not.toHaveProperty('downloads');
@@ -77,5 +80,9 @@ test('analytics dashboard runs under CSP and presents only recorded click histor
   expect(analysis.data.capabilities.privateAnalytics).toBe('needs_owner_authorization');
   await expect(page.locator('#contentAnalyzerResult')).toContainText('does not yet have a verified live data adapter');
   await page.screenshot({ path: info.outputPath('analytics-link-analysis.png'), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(page.locator('#analytics-toast')).toBeHidden();
+  await page.screenshot({ path: info.outputPath('analytics-mobile.png'), fullPage: true });
   expect(pageErrors).toEqual([]);
 });

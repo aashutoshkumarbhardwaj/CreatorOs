@@ -17,6 +17,7 @@ const {
   runHashtagTool,
   runInsightsTool,
   exportToContentOs,
+  executeAssistantTool,
 } = require("../controller/aiAssistantController");
 
 // Render Assistant Page
@@ -36,5 +37,6 @@ router.get("/api/tools/insights", protect, runInsightsTool);
 
 // Content OS Integration
 router.post("/api/export-content-os", protect, exportToContentOs);
+router.post("/api/tools/execute", protect, aiGenerationLimiter, executeAssistantTool);
 
 module.exports = router;

@@ -4,6 +4,9 @@ jest.mock("../model/url", () => ({
 jest.mock("../model/bioProfile", () => ({
   findOne: jest.fn(() => ({ lean: jest.fn().mockResolvedValue(null) })),
 }));
+jest.mock("../model/bioAnalyticsEvent", () => ({
+  aggregate: jest.fn(() => ({ option: jest.fn().mockResolvedValue([{ daily: [], firstEvent: [] }]) })),
+}));
 jest.mock("../model/vaultFile", () => ({
   find: jest.fn(() => ({ lean: jest.fn().mockResolvedValue([]) })),
 }));
@@ -36,6 +39,7 @@ jest.mock("../model/analyticsSnapshot", () => ({
 const { buildUnifiedAnalyticsData } = require("../utils/analyticsHelper");
 const Url = require("../model/url");
 const BioProfile = require("../model/bioProfile");
+const BioAnalyticsEvent = require("../model/bioAnalyticsEvent");
 const VaultFile = require("../model/vaultFile");
 const Upload = require("../model/upload");
 const CrmDeal = require("../model/crmDeal");
@@ -53,6 +57,7 @@ const queryResult = (value) => ({
 const resetMocksToEmpty = () => {
   Url.find.mockImplementation(() => queryResult([]));
   BioProfile.findOne.mockImplementation(() => queryResult(null));
+  BioAnalyticsEvent.aggregate.mockImplementation(() => ({ option: jest.fn().mockResolvedValue([{ daily: [], firstEvent: [] }]) }));
   VaultFile.find.mockImplementation(() => queryResult([]));
   Upload.find.mockImplementation(() => queryResult([]));
   CrmDeal.find.mockImplementation(() => queryResult([]));
@@ -141,6 +146,47 @@ describe("buildUnifiedAnalyticsData", () => {
     // A short-link redirect is a click, not a page view.
     expect(analytics.charts).not.toHaveProperty("views");
     expect(analytics.heatmap.matrix.flat().reduce((sum, value) => sum + value, 0)).toBeGreaterThan(0);
+  });
+
+  test("adds dated Smart Bio events to the trend and leaves dates before the first event unavailable", async () => {
+    const today = new Date();
+    const todayKey = today.toISOString().slice(0, 10);
+    const pageId = "64b7f1f1f1f1f1f1f1f1f1a1";
+    BioProfile.findOne.mockImplementation(() => queryResult({ _id: pageId, schemaVersion: 2, stats: { views: 9, clicks: 2 }, handle: "creator" }));
+    BioAnalyticsEvent.aggregate.mockImplementation(() => ({
+      option: jest.fn().mockResolvedValue([{
+        daily: [
+          { _id: { date: todayKey, type: "view" }, count: 4 },
+          { _id: { date: todayKey, type: "click" }, count: 2 },
+        ],
+        firstEvent: [{ first: new Date(`${todayKey}T00:15:00.000Z`) }],
+      }]),
+    }));
+
+    const analytics = await buildUnifiedAnalyticsData("user-1", { range: "7" });
+
+    expect(analytics.sources.smartBioEvents).toMatchObject({ status: "observed", retentionDays: 180 });
+    expect(analytics.charts.bioViews).toHaveLength(7);
+    expect(analytics.charts.bioClicks).toHaveLength(7);
+    expect(analytics.charts.bioViews.at(-1)).toBe(4);
+    expect(analytics.charts.bioClicks.at(-1)).toBe(2);
+    expect(analytics.charts.bioViews.slice(0, -1)).toEqual(Array(6).fill(null));
+    expect(BioAnalyticsEvent.aggregate).toHaveBeenCalledWith(expect.arrayContaining([
+      expect.objectContaining({ $match: expect.objectContaining({ pageId }) }),
+    ]));
+  });
+
+  test("does not convert a missing Smart Bio event baseline into zero activity", async () => {
+    BioProfile.findOne.mockImplementation(() => queryResult({ _id: "64b7f1f1f1f1f1f1f1f1f1a2", schemaVersion: 2, handle: "creator" }));
+    BioAnalyticsEvent.aggregate.mockImplementation(() => ({
+      option: jest.fn().mockResolvedValue([{ daily: [], firstEvent: [] }]),
+    }));
+
+    const analytics = await buildUnifiedAnalyticsData("user-1", { range: "7" });
+
+    expect(analytics.sources.smartBioEvents.status).toBe("no_observed_events");
+    expect(analytics.charts.bioViews).toEqual(Array(7).fill(null));
+    expect(analytics.charts.bioClicks).toEqual(Array(7).fill(null));
   });
 
   test("scopes a requested creator account to the authenticated owner", async () => {

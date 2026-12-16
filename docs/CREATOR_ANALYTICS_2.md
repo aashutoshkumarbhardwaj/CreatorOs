@@ -110,8 +110,12 @@ Environment setup for live public YouTube metadata:
   Automation, Content OS, Digital Store, Finance and Campaign Manager.
 - [ ] Add consistent metric provenance, definitions, time zones, currencies and
   missing-value semantics across APIs and views.
-- [ ] Make native Smart Bio events and short-link events the first unified,
-  dated, deduplicated analytics view.
+- [x] Make native Smart Bio events and short-link events the first unified,
+  dated dashboard view. The existing API aggregates profile-owned v2 Bio events
+  into separate daily view and link-click series alongside short-link visits.
+  It reports the first observed Bio event and its 180-day retention; time before
+  that baseline and unavailable sources are `null`, not zero. The streams stay
+  distinct and are not deduplicated across services.
 - [ ] Add secure CSV/Excel/JSON imports with schema detection, validation and
   duplicate-import protection.
 - [x] Implement the first public URL analyzer slice: platform detection,
@@ -138,7 +142,7 @@ Environment setup for live public YouTube metadata:
 | Provider/source | Current evidence in repository | Live integration status |
 | --- | --- | --- |
 | CreatorOS short links | Lifetime click counter and visit timestamps | Available; first slice uses recorded visits |
-| CreatorOS Smart Bio | Lifetime profile totals; separate BioAnalyticsEvent service | Partial; not yet unified in this dashboard |
+| CreatorOS Smart Bio | Profile-owned v2 BioAnalyticsEvent views/clicks, dated in the existing summary API; 180-day TTL | Available for v2 profile events; history before first retained event and non-v2 profiles are unavailable; legacy lifetime totals remain separate |
 | Instagram | Creator record, token field, snapshot model, API adapter and worker | Partial; permissions and production account behavior need verification |
 | YouTube | Creator schema can name the platform | Public video Data API lookup is available when `YOUTUBE_API_KEY` is configured; no verified YouTube Analytics OAuth integration |
 | Meta/Facebook/Ads | No verified adapter or authorized campaign data model found in this slice | Not connected |
@@ -158,6 +162,31 @@ or production behavior.
   local Chromium: passed, 1 test. Verified CSP, empty-state rendering, 7-day API
   response, no Chart.js CDN request, and the Instagram reel analyzer response
   with authorization limits and no fabricated counters. Screenshot:
+
+### Smart Bio event coverage and responsive dashboard — 2026-12-16
+
+- Extended the existing summary API and SVG chart with distinct daily URL click,
+  Smart Bio view and Smart Bio link-click series. Uses the existing v2 Bio event
+  collection and owner/profile lookup; no duplicate event store or model was
+  introduced. API provenance reports observed, no observed events,
+  not-configured or unavailable states. The retained-history boundary is shown;
+  days before it remain unknown (`null`), while days after the baseline with no
+  events are actual zeros. Bio view/click events are not social impressions.
+- Mongo-backed tests persisted Bio events and verified counts, baseline gaps,
+  and post-baseline zero days. Mock tests cover observed and no-event states.
+- Browser review found and fixed mobile page overflow from fixed analytics grid
+  tracks, the heatmap's minimum width, and a header action that overrode the
+  shared mobile rule. The heatmap remains internally scrollable and keyboard
+  accessible. The empty chart now gives an actionable setup prompt without
+  reserving a large blank panel.
+- Verification: focused Jest (2 suites / 6 tests), analytics Playwright
+  (1 test), production build and `git diff --check` passed. Desktop/mobile and
+  analyzer screenshots are under
+  `test-results/analytics-dashboard-analyt-9c907-d-link-and-Smart-Bio-events/`.
+- Limits: no live OAuth providers, imports, video pipeline or YouTube API key
+  were available. Browser analytics ran against an isolated test account; its
+  no-event state is not evidence about production traffic. Resource/download
+  and DM event coverage remains open.
   `test-results/analytics-dashboard-analyt-882d5-ed-click-history-as-a-trend/analytics-overview.png`.
 - `npm run build`: passed; Tailwind build and runtime syntax validation (161
   files).

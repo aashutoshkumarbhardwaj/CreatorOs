@@ -18,10 +18,6 @@
 <%- include('./partials/_brand_head') %>
 
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;0,9..144,900;1,9..144,300;1,9..144,700&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-
 <style>
 
 
@@ -32,7 +28,7 @@
 
   border-top: 2.5px solid #1a1a1a;
 
-  font-family: 'DM Sans', sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   color: #1a1a1a;
 
@@ -160,7 +156,7 @@
 
 .footer-headline {
 
-  font-family: 'Playfair Display', 'Georgia', serif;
+  font-family: Georgia, 'Times New Roman', serif;
 
   font-size: clamp(38px, 5.5vw, 64px);
 
@@ -384,7 +380,7 @@
 
 .footer-tagline {
 
-  font-family: 'Playfair Display', 'Georgia', serif;
+  font-family: Georgia, 'Times New Roman', serif;
 
   font-style: italic;
 
@@ -666,7 +662,7 @@ html{scroll-behavior:smooth;height:100%}
 
 body {
 
-  font-family: 'DM Sans', sans-serif;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
   background: linear-gradient(180deg, #fbf2e4 0%, #f7ecd8 55%, #f2e4cf 100%);
 
@@ -720,6 +716,8 @@ body::before {
 
   transform: translate(-50%,-50%);
 
+  opacity: 0;
+
   transition: width 0.2s, height 0.2s, background 0.2s;
 
   mix-blend-mode: normal;
@@ -736,6 +734,8 @@ body::before {
 
   transform: translate(-50%,-50%);
 
+  opacity: 0;
+
   transition: width 0.4s cubic-bezier(0.23,1,0.32,1),
 
               height 0.4s cubic-bezier(0.23,1,0.32,1),
@@ -744,7 +744,12 @@ body::before {
 
 }
 
-body:hover #cursor { opacity: 1; }
+body.custom-cursor-active #cursor,
+body.custom-cursor-active #cursor-ring { opacity: 1; }
+
+@media (hover: none), (pointer: coarse) {
+  #cursor, #cursor-ring { display: none; }
+}
 
 
 
@@ -940,7 +945,7 @@ nav.scrolled {
 
 .nav-brand-title {
 
-  font-family: 'Fraunces', serif;
+  font-family: Georgia, 'Times New Roman', serif;
 
   font-size: 1.08rem;
 
@@ -1176,7 +1181,7 @@ nav.scrolled {
 
   margin-bottom: 2.5rem;
 
-  font-family: 'JetBrains Mono', monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   font-size: 0.72rem; color: #000;
 
@@ -1202,7 +1207,7 @@ nav.scrolled {
 
 h1 {
 
-  font-family: 'Fraunces', serif;
+  font-family: Georgia, 'Times New Roman', serif;
 
   font-size: clamp(3rem, 5vw, 4.5rem);
 
@@ -1382,7 +1387,7 @@ h1 em {
 
 .dash-title {
 
-  font-family: 'JetBrains Mono', monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   font-size: 0.7rem; color: #42526b; margin-left: auto;
 
@@ -1408,7 +1413,7 @@ h1 em {
 
 .dash-stat-num {
 
-  font-family: 'Fraunces', serif;
+  font-family: Georgia, 'Times New Roman', serif;
 
   font-size: 1.5rem; font-weight: 900; color: #1e2b44;
 
@@ -1512,7 +1517,7 @@ h1 em {
 
 .marquee-inner span {
 
-  font-family: 'JetBrains Mono', monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   font-size: 0.75rem; color: #fff;
 
@@ -1566,7 +1571,7 @@ h1 em {
 
   display: inline-flex; align-items: center; gap: 0.6rem;
 
-  font-family: 'JetBrains Mono', monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   font-size: 0.7rem; color: #000; letter-spacing: 0.12em;
 
@@ -1588,7 +1593,7 @@ h1 em {
 
 .services-intro h2 {
 
-  font-family: 'Fraunces', serif;
+  font-family: Georgia, 'Times New Roman', serif;
 
   font-size: clamp(2.2rem, 4vw, 3.2rem);
 
@@ -1948,7 +1953,7 @@ h1 em {
 
 .svc-card h3 {
 
-  font-family: 'Fraunces', serif;
+  font-family: Georgia, 'Times New Roman', serif;
 
   font-size: 1.55rem; font-weight: 700;
 
@@ -2084,7 +2089,7 @@ h1 em {
 
 .stat-num {
 
-  font-family: 'Fraunces', serif;
+  font-family: Georgia, 'Times New Roman', serif;
 
   font-size: 4rem; font-weight: 900; line-height: 1;
 
@@ -2259,7 +2264,7 @@ footer span { color: var(--cyan); }
 
           </div>
 
-          <button type="button" class="nav-3d-toggle" id="nav3dToggle" aria-pressed="true" title="Toggle 3D Background">3D</button>
+          <button type="button" class="nav-3d-toggle" id="nav3dToggle" aria-pressed="false" title="Enable optional 3D Background">3D</button>
 
         </div>
 
@@ -3183,11 +3188,7 @@ footer span { color: var(--cyan); }
 
 
 
-<script src="/js/pages/services-hub.js"></script>
-
-<!-- site-wide 3D background script -->
-
-<script src="/js/site-3d.js" defer></script>
+<script src="/js/pages/services-hub.js" defer></script>
 
 <%- include('./partials/layout/back-to-top') %>
 </body>

@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 const services = require("../services.config");
 const AssistantChat = require("../model/assistantChat");
 const ContentOs = require("../model/contentOs");
+const { executeTool } = require("../services/assistantToolRegistry");
 const {
   generateConversationalResponse,
   analyzeContentSeo,
@@ -230,6 +231,17 @@ const exportToContentOs = asyncHandler(async (req, res) => {
   });
 });
 
+/** POST /api/ai-assistant/tools/execute — invoke one validated CreatorOS action. */
+const executeAssistantTool = asyncHandler(async (req, res) => {
+  const { tool, input } = req.body || {};
+  const result = await executeTool(tool, input, {
+    id: req.user?.id || req.user?._id,
+    role: req.user?.role,
+    workspaceId: req.user?.workspaceId,
+  });
+  return res.json({ success: true, data: result });
+});
+
 module.exports = {
   renderAssistantView,
   sendMessage,
@@ -241,4 +253,5 @@ module.exports = {
   runHashtagTool,
   runInsightsTool,
   exportToContentOs,
+  executeAssistantTool,
 };
