@@ -3,7 +3,54 @@ document.addEventListener("DOMContentLoaded", () => {
   initCrmSearchAndFilter();
   initCrmModals();
   initCrmForms();
+  initCrmContactActions();
+  initCrmActions();
 });
+
+function initCrmActions() {
+  document.addEventListener("click", (event) => {
+    const openButton = event.target.closest("[data-open-crm-modal]");
+    if (openButton) {
+      window.openCrmModal(openButton.dataset.openCrmModal);
+      return;
+    }
+
+    const deleteButton = event.target.closest("[data-delete-crm-type][data-crm-id]");
+    if (deleteButton) {
+      window.deleteCrmItem(deleteButton.dataset.deleteCrmType, deleteButton.dataset.crmId);
+      return;
+    }
+
+    const paidButton = event.target.closest("[data-mark-invoice-paid]");
+    if (paidButton) window.markInvoicePaid(paidButton.dataset.markInvoicePaid);
+  });
+}
+
+function initCrmContactActions() {
+  document.addEventListener("click", (event) => {
+    const historyButton = event.target.closest(".crm-contact-history");
+    if (historyButton) {
+      let history = [];
+      try {
+        history = JSON.parse(decodeURIComponent(historyButton.dataset.history || "%5B%5D"));
+      } catch (error) {
+        window.alert("This contact history could not be opened.");
+        return;
+      }
+      window.openContactHistoryModal(historyButton.dataset.brandId, historyButton.dataset.company || "Company", history);
+      return;
+    }
+
+    const outreachButton = event.target.closest("[data-crm-outreach]");
+    if (outreachButton) {
+      window.triggerIntegrationOutreach(
+        outreachButton.dataset.crmOutreach,
+        outreachButton.dataset.email || "",
+        outreachButton.dataset.company || ""
+      );
+    }
+  });
+}
 
 function getCsrfToken() {
   const meta = document.querySelector('meta[name="csrf-token"]');
@@ -240,23 +287,25 @@ function initCrmForms() {
 }
 
 // ── ACTION HELPERS ──
-window.moveDealStage = async function (dealId, currentStage) {
-  const stages = ["lead", "outreach", "negotiation", "contract", "closed_won"];
-  const currentIndex = stages.indexOf(currentStage);
-  const nextStage = stages[(currentIndex + 1) % stages.length];
-
+window.updateDealStage = async function (dealId, stage) {
+  if (!dealId || !stage) return;
   try {
     const res = await fetch(`/api/crm/deals/${dealId}`, {
       method: "PUT",
       headers: getHeaders(),
-      body: JSON.stringify({ stage: nextStage }),
+      body: JSON.stringify({ stage }),
     });
     const result = await res.json();
     if (result.success) {
       window.location.reload();
+    } else {
+      window.alert(result.message || "Could not update deal stage");
+      window.location.reload();
     }
   } catch (err) {
     console.error(err);
+    window.alert("Could not update deal stage. Please try again.");
+    window.location.reload();
   }
 };
 
@@ -314,22 +363,33 @@ window.openContactHistoryModal = function (brandId, companyName, historyJson) {
     history = [];
   }
 
+  list.replaceChildren();
   if (history.length === 0) {
-    list.innerHTML = `<div class="empty-state">No contact history recorded yet for ${companyName}.</div>`;
+    const emptyState = document.createElement("div");
+    emptyState.className = "empty-state";
+    emptyState.textContent = `No contact history recorded yet for ${companyName}.`;
+    list.appendChild(emptyState);
   } else {
-    list.innerHTML = history
-      .map(
-        (h) => `
-      <div class="history-item">
-        <div class="history-head">
-          <span class="history-type type-${h.type}">${(h.type || "note").toUpperCase()}</span>
-          <span class="history-date">${new Date(h.date).toLocaleDateString()}</span>
-        </div>
-        <div class="history-body">${h.note}</div>
-      </div>
-    `
-      )
-      .join("");
+    history.forEach((entry) => {
+      const item = document.createElement("div");
+      item.className = "history-item";
+      const header = document.createElement("div");
+      header.className = "history-head";
+      const type = document.createElement("span");
+      const safeType = ["email", "call", "meeting", "note"].includes(entry.type) ? entry.type : "note";
+      type.className = `history-type type-${safeType}`;
+      type.textContent = safeType.toUpperCase();
+      const date = document.createElement("span");
+      date.className = "history-date";
+      const timestamp = new Date(entry.date);
+      date.textContent = Number.isNaN(timestamp.getTime()) ? "Date unavailable" : timestamp.toLocaleDateString();
+      header.append(type, date);
+      const note = document.createElement("div");
+      note.className = "history-body";
+      note.textContent = String(entry.note || "");
+      item.append(header, note);
+      list.appendChild(item);
+    });
   }
 
   modal.classList.add("active");
@@ -345,8 +405,8 @@ window.triggerIntegrationOutreach = function (platform, email, companyName) {
   } else if (platform === "linkedin") {
     window.open(`https://www.linkedin.com/search/results/all/?keywords=${encodeURIComponent(companyName)}`, "_blank");
   } else if (platform === "instagram") {
-    window.open(`https://instagram.com`, "_blank");
+    window.open(`https://www.instagram.com/explore/search/keyword/?q=${encodeURIComponent(companyName || "")}`, "_blank", "noopener,noreferrer");
   } else if (platform === "twitter") {
-    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(`Hey @${companyName}, sent you a partnership proposal!`)}`, "_blank");
+    window.open(`https://x.com/search?q=${encodeURIComponent(companyName || "")}`, "_blank", "noopener,noreferrer");
   }
 };

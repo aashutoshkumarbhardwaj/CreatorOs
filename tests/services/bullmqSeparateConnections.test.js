@@ -9,8 +9,8 @@ describe('BullMQ Redis connection isolation', () => {
         );
 
         expect(source).toContain('createRedisConnection');
-        expect(source).toContain("createRedisConnection('dm-queue')");
-        expect(source).toContain("createRedisConnection('dm-worker')");
+        expect(source).toContain('createRedisConnection("dm-queue")');
+        expect(source).toContain('createRedisConnection("dm-worker")');
         expect(source).toMatch(/new Queue\([\s\S]*connection:\s*queueConnection/);
         expect(source).toMatch(/new Worker\([\s\S]*connection:\s*workerConnection/);
     });

@@ -102,6 +102,38 @@ services:
     networks:
       - app-network
 
+  # DM webhooks are enqueued by the web app; this separately supervised process
+  # performs provider calls and should not run inside Vercel request handlers.
+  dm-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: creatoros_dm_worker_dev
+    command: npm run worker:dm
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - MONGODB_URI=mongodb://mongodb:27017/creatoros
+      - REDIS_URI=redis://redis:6379
+      - JWT_SECRET=dev_jwt_secret_key_change_in_production
+      - DM_WORKER_CONCURRENCY=5
+      - CHOKIDAR_USEPOLLING=true
+    env_file:
+      - path: .env
+        required: false
+      - path: .env.local
+        required: false
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - app-network
+
 volumes:
   mongodb_dev_data:
   redis_dev_data:

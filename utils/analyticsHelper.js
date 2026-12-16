@@ -31,6 +31,8 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   try { Post = require("../model/post"); } catch (e) {}
   try { Creator = require("../model/creator"); } catch (e) {}
   try { AnalyticsSnapshot = require("../model/analyticsSnapshot"); } catch (e) {}
+  let BioAnalyticsEvent;
+  try { BioAnalyticsEvent = require("../model/bioAnalyticsEvent"); } catch (e) {}
 
   // 1. URL SHORTENER DATA
   let userUrls = [];
@@ -81,6 +83,30 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   const bioViews = bioProfile?.stats?.views || 0;
   const bioClicks = bioProfile?.stats?.clicks || 0;
   const bioLinksCount = bioProfile?.links?.length || 0;
+  const bioEventCounts = new Map();
+  let bioEventCoverage = "not_configured";
+  let bioFirstEventDate = null;
+  if (bioProfile?.schemaVersion === 2 && bioProfile?._id && BioAnalyticsEvent) {
+    const retentionStart = new Date(now.getTime() - 180 * 24 * 60 * 60 * 1000);
+    const eventStart = cutoffDate > retentionStart ? cutoffDate : retentionStart;
+    try {
+      const [eventData] = await BioAnalyticsEvent.aggregate([
+        { $match: { pageId: bioProfile._id, timestamp: { $gte: retentionStart, $lte: now } } },
+        { $facet: {
+          daily: [
+            { $match: { timestamp: { $gte: eventStart } } },
+            { $group: { _id: { date: { $dateToString: { format: "%Y-%m-%d", date: "$timestamp", timezone: "UTC" } }, type: "$type" }, count: { $sum: 1 } } },
+          ],
+          firstEvent: [{ $group: { _id: null, first: { $min: "$timestamp" } } }],
+        } },
+      ]).option({ maxTimeMS: 10000 });
+      (eventData?.daily || []).forEach(({ _id, count }) => bioEventCounts.set(`${_id.date}:${_id.type}`, count));
+      bioFirstEventDate = eventData?.firstEvent?.[0]?.first || null;
+      bioEventCoverage = bioFirstEventDate ? "observed" : "no_observed_events";
+    } catch {
+      bioEventCoverage = "unavailable";
+    }
+  }
 
   // 3. FILE UPLOAD / VAULT DATA
   let vaultFiles = [];
@@ -191,13 +217,14 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
 
   // 8. DAILY TIMELINE DATA GENERATION (for charts)
   const labels = [];
+  const dates = [];
   const dailyClicks = [];
 
   for (let i = daysCount - 1; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    const dateStr = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+    const dateStr = d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
     labels.push(dateStr);
+    dates.push(d.toISOString().slice(0, 10));
     dailyClicks.push(0);
   }
 
@@ -206,12 +233,24 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
     (url.visitHistory || []).forEach((visit) => {
       const vDate = new Date(visit.timestamp || visit.date);
       if (!Number.isFinite(vDate.getTime())) return;
-      const diffDays = Math.floor((now - vDate) / (1000 * 60 * 60 * 24));
-      if (diffDays >= 0 && diffDays < daysCount) {
-        const idx = (daysCount - 1) - diffDays;
+      const day = vDate.toISOString().slice(0, 10);
+      const idx = dates.indexOf(day);
+      if (idx !== -1) {
         dailyClicks[idx]++;
       }
     });
+  });
+
+  const bioDaily = { views: [], clicks: [] };
+  dates.forEach(day => {
+    const dayDate = new Date(`${day}T00:00:00.000Z`);
+    // No page or no event baseline means “unknown”, not zero. Once tracking has
+    // produced its first retained event, later empty dates are true zeroes.
+    const covered = bioEventCoverage === "observed" && dayDate >= new Date(bioFirstEventDate).setUTCHours(0, 0, 0, 0);
+    for (const type of ["view", "click"]) {
+      const key = type === "view" ? "views" : "clicks";
+      bioDaily[key].push(covered ? (bioEventCounts.get(`${day}:${type}`) || 0) : null);
+    }
   });
 
   // 9. 7x24 ENGAGEMENT HEATMAP MATRIX
@@ -288,9 +327,14 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
       dmAutomation: { activeTriggers: activeDmTriggers, totalTriggers: totalDmTriggers, executions: dmExecutionsCount },
       contentOs: { ideas: ideasCount, scheduled: scheduledCount, published: publishedCount, engagementRate: avgEngagementRate },
     },
+    sources: {
+      smartBioEvents: { status: bioEventCoverage, retentionDays: 180, firstObservedAt: bioFirstEventDate },
+    },
     charts: {
       labels,
       clicks: dailyClicks,
+      bioViews: bioDaily.views,
+      bioClicks: bioDaily.clicks,
     },
     heatmap: {
       matrix: normalizedHeatmap,

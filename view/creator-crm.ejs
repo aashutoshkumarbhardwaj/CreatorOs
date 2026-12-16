@@ -1,8 +1,22 @@
 <%- include('partials/layout/header', {
     activeNav: 'creator-crm',
     title: 'Creator CRM',
-    extraHead: '<link rel="stylesheet" href="/css/crm.css"><script src="/js/pages/crm.js" defer></script>'
+    extraHead: '<meta name="csrf-token" content="' + (typeof csrfToken === 'string' ? csrfToken : '') + '"><link rel="stylesheet" href="/css/crm.css"><script src="/js/pages/crm.js" defer></script>'
 }) %>
+
+<% function crmFormatMoney(value, currency) { %>
+  <% if (!currency) { return 'Currency not recorded · ' + Number(value || 0).toLocaleString('en-IN'); } %>
+  <% try { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: currency, maximumFractionDigits: 0 }).format(Number(value || 0)); } catch (error) { return currency + ' ' + Number(value || 0).toLocaleString('en-IN'); } %>
+<% } %>
+<% function crmFormatCurrencyGroups(groups, emptyLabel) { %>
+  <% const entries = Object.entries(groups || {}).filter(function(entry) { return entry[1] > 0; }); %>
+  <% if (!entries.length) { return emptyLabel; } %>
+  <% return entries.map(function(entry) { return entry[0] === 'Unspecified' ? 'Currency not recorded · ' + Number(entry[1]).toLocaleString('en-IN') : crmFormatMoney(entry[1], entry[0]); }).join(' · '); %>
+<% } %>
+<% const crmViewData = (typeof crmData !== 'undefined' && crmData) ? crmData : {
+  deals: [], brands: [], invoices: [], mediaKit: null,
+  summary: { expectedRevenueByCurrency: {}, actualRevenueByCurrency: {}, outstandingByCurrency: {}, activeDealsCount: 0 }
+}; %>
 
     <!-- CONTENT -->
     <div class="content">
@@ -14,15 +28,15 @@
           <p>Manage brand partnerships, campaign pipelines, lead tracking, invoices, and contracts.</p>
         </div>
         <div class="crm-actions-bar">
-          <button type="button" class="crm-btn-primary" onclick="openCrmModal('add-deal-modal')">
+          <button type="button" class="crm-btn-primary" data-open-crm-modal="add-deal-modal">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             New Deal
           </button>
-          <button type="button" class="crm-btn-secondary" onclick="openCrmModal('add-brand-modal')">
+          <button type="button" class="crm-btn-secondary" data-open-crm-modal="add-brand-modal">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             Add Brand
           </button>
-          <button type="button" class="crm-btn-secondary" onclick="openCrmModal('add-invoice-modal')">
+          <button type="button" class="crm-btn-secondary" data-open-crm-modal="add-invoice-modal">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="6" y1="8" x2="18" y2="8"/><line x1="6" y1="12" x2="14" y2="12"/></svg>
             New Invoice
           </button>
@@ -33,29 +47,58 @@
       <div class="stats-grid">
         <div class="stat-card-retro accent-blue">
           <span class="card-id">VAL</span>
-          <span class="label">Pipeline Value</span>
-          <div class="value">$<%= (typeof crmData !== 'undefined' && crmData.summary) ? crmData.summary.totalPipelineValue.toLocaleString() : '19,200' %></div>
-          <span class="subtext">Across active campaign deals</span>
+          <span class="label">Expected Value</span>
+          <div class="value"><%= crmFormatCurrencyGroups(crmViewData.summary.expectedRevenueByCurrency, '₹0') %></div>
+          <span class="subtext">Open deals · expected, not received</span>
         </div>
         <div class="stat-card-retro">
           <span class="card-id">DEALS</span>
-          <span class="label">Active Deals</span>
-          <div class="value"><%= (typeof crmData !== 'undefined' && crmData.summary) ? crmData.summary.activeDealsCount : '4' %></div>
-          <span class="subtext">In pipeline stage</span>
+          <span class="label">Open Deals</span>
+          <div class="value"><%= crmViewData.summary.activeDealsCount %></div>
+          <span class="subtext">Excludes won and lost deals</span>
         </div>
         <div class="stat-card-retro">
           <span class="card-id">UNPAID</span>
-          <span class="label">Pending Invoices</span>
-          <div class="value" style="color: var(--accent-red);">$<%= (typeof crmData !== 'undefined' && crmData.summary) ? crmData.summary.totalUnpaidInvoices.toLocaleString() : '32,450' %></div>
-          <span class="subtext">Awaiting payment</span>
+          <span class="label">Paid Invoice Revenue</span>
+          <div class="value"><%= crmFormatCurrencyGroups(crmViewData.summary.actualRevenueByCurrency, '₹0') %></div>
+          <span class="subtext">Recorded from invoices marked paid</span>
         </div>
         <div class="stat-card-retro">
           <span class="card-id">BRANDS</span>
-          <span class="label">Brand Contacts</span>
-          <div class="value"><%= (typeof crmData !== 'undefined' && crmData.summary) ? crmData.summary.totalBrandsCount : '6' %></div>
-          <span class="subtext">In brand database</span>
+          <span class="label">Leads</span>
+          <div class="value"><%= crmViewData.summary.leadCount %></div>
+          <span class="subtext">Brand contacts in lead stage</span>
+        </div>
+        <div class="stat-card-retro">
+          <span class="card-id">CLIENTS</span>
+          <span class="label">Active Clients</span>
+          <div class="value"><%= crmViewData.summary.activeClientsCount %></div>
+          <span class="subtext">Brand relationships marked partner</span>
+        </div>
+        <div class="stat-card-retro">
+          <span class="card-id">DUE</span>
+          <span class="label">Outstanding Invoices</span>
+          <div class="value" style="color: var(--accent-red);"><%= crmFormatCurrencyGroups(crmViewData.summary.outstandingByCurrency, '₹0') %></div>
+          <span class="subtext">Sent, pending and overdue</span>
         </div>
       </div>
+
+      <section class="panel-retro crm-today-panel" aria-labelledby="crm-today-title">
+        <div class="panel-retro-title-row">
+          <div><h2 id="crm-today-title">Next actions</h2><p>Overdue and due within the next seven days</p></div>
+          <a class="crm-btn-secondary" href="/services/task-manager">Open task manager</a>
+        </div>
+        <% const crmUpcomingTasks = (typeof upcomingTasks !== 'undefined' && Array.isArray(upcomingTasks)) ? upcomingTasks : []; %>
+        <% if (crmUpcomingTasks.length) { %>
+          <ul class="crm-today-list">
+            <% crmUpcomingTasks.forEach(function(task) { %>
+              <li><span><strong><%= task.title %></strong><% if (task.description) { %><small><%= task.description %></small><% } %></span><time datetime="<%= task.dueDate ? new Date(task.dueDate).toISOString() : '' %>"><%= task.dueDate ? new Date(task.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'No due date' %></time></li>
+            <% }); %>
+          </ul>
+        <% } else { %>
+          <p class="crm-today-empty">No open tasks are due this week. Follow-ups you create in Task Manager will appear here.</p>
+        <% } %>
+      </section>
 
       <!-- CONTROLS & SEARCH BAR -->
       <div class="crm-controls-header">
@@ -84,6 +127,9 @@
         <button type="button" class="crm-tab-btn" data-tab="brands">
           🏢 Brand & Sponsor Database
         </button>
+        <button type="button" class="crm-tab-btn" data-tab="contacts">
+          👥 People
+        </button>
         <button type="button" class="crm-tab-btn" data-tab="invoices">
           💳 Invoices & Payments
         </button>
@@ -100,13 +146,18 @@
         <div class="pipeline">
           <% 
             const stages = [
-              { id: 'lead', name: 'Leads' },
-              { id: 'outreach', name: 'Outreach' },
+              { id: 'lead', name: 'New lead' },
+              { id: 'qualified', name: 'Qualified' },
+              { id: 'contacted', name: 'Contacted' },
+              { id: 'meeting_scheduled', name: 'Meeting scheduled' },
+              { id: 'proposal_sent', name: 'Proposal sent' },
               { id: 'negotiation', name: 'Negotiation' },
-              { id: 'contract', name: 'Contract' },
-              { id: 'closed_won', name: 'Closed Won' }
+              { id: 'closed_won', name: 'Won' },
+              { id: 'closed_lost', name: 'Lost' },
+              { id: 'outreach', name: 'Outreach · legacy' },
+              { id: 'contract', name: 'Contract · legacy' }
             ];
-            const dealsList = (typeof crmData !== 'undefined' && crmData.deals) ? crmData.deals : [];
+            const dealsList = crmViewData.deals;
           %>
 
           <% stages.forEach(function(stg) { 
@@ -115,7 +166,7 @@
             <div class="pipeline-col">
               <div class="col-header">
                 <span class="col-title"><%= stg.name %> (<%= stageDeals.length %>)</span>
-                <button type="button" class="col-header-action" title="Add Deal" onclick="openCrmModal('add-deal-modal')">
+                <button type="button" class="col-header-action" title="Add Deal" data-open-crm-modal="add-deal-modal">
                   <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 </button>
               </div>
@@ -131,7 +182,7 @@
                       <% } %>
                       <div class="deal-top">
                         <span class="category-tag tag-<%= (deal.category || 'tech').toLowerCase() %>"><%= (deal.category || 'TECH').toUpperCase() %></span>
-                        <span class="deal-amount">$<%= (deal.amount || 0).toLocaleString() %></span>
+                        <span class="deal-amount"><%= crmFormatMoney(deal.amount, deal.currency) %></span>
                       </div>
                       <div class="deal-name"><%= deal.companyName %></div>
                       <div class="deal-sub"><%= deal.dealName %> <%= deal.deliverables ? '· ' + deal.deliverables : '' %></div>
@@ -154,9 +205,10 @@
                           </div>
                           <span class="contact-name"><%= deal.contactName || 'Primary Contact' %></span>
                         </div>
-                        <button type="button" class="crm-btn-secondary" style="padding:0.25rem 0.5rem; font-size:0.72rem;" onclick="moveDealStage('<%= deal._id %>', '<%= deal.stage %>')">
-                          Move →
-                        </button>
+                        <label class="sr-only" for="deal-stage-<%= deal._id %>">Move <%= deal.dealName %> to stage</label>
+                        <select id="deal-stage-<%= deal._id %>" class="crm-stage-select" value="<%= deal.stage %>" onchange="updateDealStage('<%= deal._id %>', this.value)">
+                          <% stages.forEach(function(option) { %><option value="<%= option.id %>" <%= deal.stage === option.id ? 'selected' : '' %>><%= option.name %></option><% }); %>
+                        </select>
                       </div>
                     </div>
                   <% }) %>
@@ -173,7 +225,7 @@
           <div class="contacts-panel" style="border-right:none;">
             <div class="panel-header">
               <span class="panel-title">Brand &amp; Sponsor Directory</span>
-              <button type="button" class="crm-btn-primary" onclick="openCrmModal('add-brand-modal')">+ Add Brand</button>
+              <button type="button" class="crm-btn-primary" data-open-crm-modal="add-brand-modal">+ Add Brand</button>
             </div>
             <table class="contacts-table">
               <thead>
@@ -188,7 +240,7 @@
                 </tr>
               </thead>
               <tbody>
-                <% const brandsList = (typeof crmData !== 'undefined' && crmData.brands) ? crmData.brands : []; %>
+                <% const brandsList = crmViewData.brands; %>
                 <% if (brandsList.length > 0) { %>
                   <% brandsList.forEach(function(b) { %>
                     <tr class="brand-row" data-category="<%= b.category || '' %>">
@@ -200,18 +252,18 @@
                       <td>
                         <div style="display:flex; gap:0.4rem;">
                           <% if (b.contactEmail) { %>
-                            <button type="button" class="crm-btn-secondary" style="padding:0.2rem 0.4rem; font-size:0.7rem;" onclick="triggerIntegrationOutreach('email', '<%= b.contactEmail %>', '<%= b.companyName %>')">Email</button>
+                            <button type="button" class="crm-btn-secondary" style="padding:0.2rem 0.4rem; font-size:0.7rem;" data-crm-outreach="email" data-email="<%= b.contactEmail %>" data-company="<%= b.companyName %>">Draft email</button>
                           <% } %>
                           <% if (b.socialLinks && b.socialLinks.linkedin) { %>
-                            <button type="button" class="crm-btn-secondary" style="padding:0.2rem 0.4rem; font-size:0.7rem;" onclick="triggerIntegrationOutreach('linkedin', '', '<%= b.companyName %>')">LinkedIn</button>
+                            <button type="button" class="crm-btn-secondary" style="padding:0.2rem 0.4rem; font-size:0.7rem;" data-crm-outreach="linkedin" data-company="<%= b.companyName %>">Find on LinkedIn</button>
                           <% } %>
                         </div>
                       </td>
                       <td>
-                        <button type="button" class="crm-btn-secondary" style="padding:0.25rem 0.55rem; font-size:0.75rem;" onclick='openContactHistoryModal("<%= b._id %>", "<%= b.companyName %>", `<%= JSON.stringify(b.contactHistory || []) %>`)'>
+                        <button type="button" class="crm-btn-secondary crm-contact-history" style="padding:0.25rem 0.55rem; font-size:0.75rem;" data-brand-id="<%= b._id %>" data-company="<%= b.companyName %>" data-history="<%= encodeURIComponent(JSON.stringify(b.contactHistory || [])) %>">
                           Notes (<%= (b.contactHistory || []).length %>)
                         </button>
-                        <button type="button" class="crm-btn-secondary" style="padding:0.25rem 0.55rem; font-size:0.75rem; color:var(--accent-red);" onclick="deleteCrmItem('brand', '<%= b._id %>')">✕</button>
+                        <button type="button" class="crm-btn-secondary" style="padding:0.25rem 0.55rem; font-size:0.75rem; color:var(--accent-red);" data-delete-crm-type="brand" data-crm-id="<%= b._id %>" aria-label="Delete <%= b.companyName %>">✕</button>
                       </td>
                     </tr>
                   <% }) %>
@@ -226,6 +278,28 @@
         </div>
       </div>
 
+      <!-- CONTACTS -->
+      <div id="tab-contacts" class="crm-tab-pane">
+        <section class="contacts-panel crm-people-panel">
+          <div class="panel-header crm-people-header">
+            <div><span class="panel-title">People</span><p class="crm-people-caption">Keep decision-makers, clients and collaborators connected to their company.</p></div>
+            <div class="crm-people-actions">
+              <a class="crm-btn-secondary" href="/api/crm/contacts/export.csv">Export CSV</a>
+              <button type="button" class="crm-btn-secondary" data-open-crm-modal="import-contacts-modal">Import CSV</button>
+              <button type="button" class="crm-btn-primary" data-open-crm-modal="add-contact-modal">+ Add person</button>
+            </div>
+          </div>
+          <div id="crm-contacts-status" class="crm-contacts-status" role="status" aria-live="polite">Loading contacts…</div>
+          <div class="crm-contacts-table-wrap">
+            <table class="contacts-table crm-contacts-table">
+              <thead><tr><th>Name</th><th>Company</th><th>Role</th><th>Email / phone</th><th>Source</th><th>Consent</th><th>Tags</th><th>Actions</th></tr></thead>
+              <tbody id="crm-contacts-body"><tr><td colspan="8">Loading…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="crm-contacts-pagination"><span id="crm-contacts-page-status">Page 1</span><div><button type="button" class="crm-btn-secondary" id="crm-contacts-prev" disabled>Previous</button><button type="button" class="crm-btn-secondary" id="crm-contacts-next" disabled>Next</button></div></div>
+        </section>
+      </div>
+
       <!-- TAB 3: INVOICES & PAYMENTS -->
       <div id="tab-invoices" class="crm-tab-pane">
         <div class="bottom-strip" style="grid-template-columns: 1fr 360px;">
@@ -233,7 +307,7 @@
           <div class="contacts-panel">
             <div class="panel-header">
               <span class="panel-title">Invoice Ledger</span>
-              <button type="button" class="crm-btn-primary" onclick="openCrmModal('add-invoice-modal')">+ Create Invoice</button>
+              <button type="button" class="crm-btn-primary" data-open-crm-modal="add-invoice-modal">+ Create Invoice</button>
             </div>
             <table class="contacts-table">
               <thead>
@@ -248,14 +322,14 @@
                 </tr>
               </thead>
               <tbody>
-                <% const invoicesList = (typeof crmData !== 'undefined' && crmData.invoices) ? crmData.invoices : []; %>
+                <% const invoicesList = crmViewData.invoices; %>
                 <% if (invoicesList.length > 0) { %>
                   <% invoicesList.forEach(function(inv) { %>
                     <tr class="invoice-item">
                       <td style="font-family:monospace; font-weight:700;"><%= inv.invoiceNumber || 'INV-001' %></td>
                       <td class="contact-company"><%= inv.companyName %></td>
                       <td><%= inv.invoiceName %></td>
-                      <td style="font-weight:800;">$<%= (inv.amount || 0).toLocaleString() %></td>
+                      <td style="font-weight:800;"><%= crmFormatMoney(inv.amount, inv.currency) %></td>
                       <td><%= inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : 'N/A' %></td>
                       <td>
                         <span class="status-chip <%= inv.status === 'paid' ? 'chip-partner' : (inv.status === 'overdue' ? 'chip-negotiating' : 'chip-active') %>">
@@ -264,7 +338,7 @@
                       </td>
                       <td>
                         <% if (inv.status !== 'paid') { %>
-                          <button type="button" class="crm-btn-primary" style="padding:0.25rem 0.55rem; font-size:0.75rem;" onclick="markInvoicePaid('<%= inv._id %>')">Mark Paid</button>
+                          <button type="button" class="crm-btn-primary" style="padding:0.25rem 0.55rem; font-size:0.75rem;" data-mark-invoice-paid="<%= inv._id %>">Mark Paid</button>
                         <% } else { %>
                           <span style="font-size:0.75rem; color:var(--success); font-weight:700;">✓ Paid</span>
                         <% } %>
@@ -286,13 +360,13 @@
             </div>
             <div class="invoiced-body">
               <div class="invoiced-amount">
-                <span class="big-num">$<%= (typeof crmData !== 'undefined' && crmData.summary) ? crmData.summary.totalUnpaidInvoices.toLocaleString() : '0' %></span>
-                <span class="pending-label">Pending Total</span>
+                <span class="big-num"><%= crmFormatCurrencyGroups(crmViewData.summary.outstandingByCurrency, '₹0') %></span>
+                <span class="pending-label">Outstanding · grouped by currency</span>
               </div>
               <div style="font-size:0.85rem; color:var(--muted-2); line-height:1.5; margin-bottom:1.5rem;">
                 Keep track of pending sponsor payments and automated follow-up reminders.
               </div>
-              <button type="button" class="crm-btn-primary" style="width:100%; justify-content:center;" onclick="openCrmModal('add-invoice-modal')">+ Add Invoice</button>
+              <button type="button" class="crm-btn-primary" style="width:100%; justify-content:center;" data-open-crm-modal="add-invoice-modal">+ Add Invoice</button>
             </div>
           </div>
 
@@ -308,7 +382,7 @@
             </div>
             <div style="padding:1.5rem; display:flex; flex-direction:column; gap:0.75rem;">
               <% 
-                const allDeals = (typeof crmData !== 'undefined' && crmData.deals) ? crmData.deals : [];
+                const allDeals = crmViewData.deals;
                 let hasTasks = false;
                 allDeals.forEach(function(d) {
                   if (d.tasks && d.tasks.length > 0) {
@@ -367,28 +441,28 @@
 
       <!-- TAB 5: MEDIA KIT & INTEGRATIONS -->
       <div id="tab-mediakit" class="crm-tab-pane">
+        <% const mk = crmViewData.mediaKit; %>
         <div style="display:flex; flex-direction:column; gap:1.5rem;">
           
           <div class="panel-retro">
             <div class="panel-retro-title-row">
               <h2>🧰 Creator Media Kit Overview</h2>
-              <span class="badge-retro">READY TO SHARE</span>
+              <span class="badge-retro"><%= mk ? 'CREATOR PROFILE' : 'NOT CONFIGURED' %></span>
             </div>
-            <% const mk = (typeof crmData !== 'undefined' && crmData.mediaKit) ? crmData.mediaKit : null; %>
-            <p><%= mk ? mk.bio : 'High-impact Content Creator building premium brand partnerships.' %></p>
+            <p><%= mk && mk.bio ? mk.bio : 'Add a creator bio before sharing a media kit.' %></p>
             
             <div class="status-grid-retro" style="margin-top:0.5rem;">
               <div class="status-card-retro pending">
                 <h3>Total Audience</h3>
-                <p><%= mk && mk.stats ? mk.stats.followers.toLocaleString() : '185,000' %></p>
+                <p><%= mk && mk.stats && Number.isFinite(mk.stats.followers) ? mk.stats.followers.toLocaleString('en-IN') : 'Not provided' %></p>
               </div>
               <div class="status-card-retro accepted">
                 <h3>Engagement Rate</h3>
-                <p><%= mk && mk.stats ? mk.stats.engagementRate : '5.2%' %></p>
+                <p><%= mk && mk.stats && mk.stats.engagementRate ? mk.stats.engagementRate : 'Not provided' %></p>
               </div>
               <div class="status-card-retro">
                 <h3>Avg Views / Video</h3>
-                <p><%= mk && mk.stats ? mk.stats.avgViews.toLocaleString() : '62,000' %></p>
+                <p><%= mk && mk.stats && Number.isFinite(mk.stats.avgViews) ? mk.stats.avgViews.toLocaleString('en-IN') : 'Not provided' %></p>
               </div>
             </div>
           </div>
@@ -404,7 +478,7 @@
                   <h4>Email Pitching</h4>
                 </div>
                 <p>Send direct pitch templates to brand marketing contacts.</p>
-                <button type="button" class="crm-btn-primary" onclick="triggerIntegrationOutreach('email', '', 'Brand')">Trigger Email Pitch</button>
+                <button type="button" class="crm-btn-primary" data-crm-outreach="email" data-company="">Draft email</button>
               </div>
 
               <div class="integration-card">
@@ -413,7 +487,7 @@
                   <h4>LinkedIn Outreach</h4>
                 </div>
                 <p>Connect with brand sponsorship managers & Decision makers.</p>
-                <button type="button" class="crm-btn-secondary" onclick="triggerIntegrationOutreach('linkedin', '', 'Brand')">Search LinkedIn</button>
+                <button type="button" class="crm-btn-secondary" data-crm-outreach="linkedin" data-company="">Search LinkedIn</button>
               </div>
 
               <div class="integration-card">
@@ -422,7 +496,7 @@
                   <h4>Instagram DM</h4>
                 </div>
                 <p>Direct outreach to brand social handles and creator managers.</p>
-                <button type="button" class="crm-btn-secondary" onclick="triggerIntegrationOutreach('instagram', '', 'Brand')">Open Instagram</button>
+                <button type="button" class="crm-btn-secondary" data-crm-outreach="instagram" data-company="">Search Instagram</button>
               </div>
 
               <div class="integration-card">
@@ -431,7 +505,7 @@
                   <h4>Twitter / X</h4>
                 </div>
                 <p>Public outreach and sponsor tag engagement.</p>
-                <button type="button" class="crm-btn-secondary" onclick="triggerIntegrationOutreach('twitter', '', 'Brand')">Tweet @ Brand</button>
+                <button type="button" class="crm-btn-secondary" data-crm-outreach="twitter" data-company="">Search on X</button>
               </div>
             </div>
           </div>
@@ -474,23 +548,30 @@
           <div class="crm-form-group">
             <label>Stage</label>
             <select name="stage">
-              <option value="lead">Lead</option>
-              <option value="outreach">Outreach</option>
+              <option value="lead">New Lead</option>
+              <option value="qualified">Qualified</option>
+              <option value="contacted">Contacted</option>
+              <option value="meeting_scheduled">Meeting Scheduled</option>
+              <option value="proposal_sent">Proposal Sent</option>
               <option value="negotiation">Negotiation</option>
-              <option value="contract">Contract</option>
-              <option value="closed_won">Closed Won</option>
+              <option value="closed_won">Won</option>
+              <option value="closed_lost">Lost</option>
             </select>
           </div>
         </div>
         <div class="crm-form-row">
           <div class="crm-form-group">
-            <label>Deal Amount ($)</label>
+            <label>Deal Amount</label>
             <input type="number" name="amount" placeholder="5000" />
           </div>
           <div class="crm-form-group">
-            <label>Contact Name</label>
-            <input type="text" name="contactName" placeholder="e.g. Sarah Miller" />
+            <label>Currency</label>
+            <select name="currency"><option value="INR">INR · ₹</option><option value="USD">USD · $</option><option value="EUR">EUR · €</option><option value="GBP">GBP · £</option><option value="AUD">AUD</option><option value="CAD">CAD</option></select>
           </div>
+        </div>
+        <div class="crm-form-group">
+          <label>Contact Name</label>
+          <input type="text" name="contactName" placeholder="e.g. Sarah Miller" />
         </div>
         <div class="crm-form-group">
           <label>Deliverables</label>
@@ -585,14 +666,15 @@
         </div>
         <div class="crm-form-row">
           <div class="crm-form-group">
-            <label>Amount ($)</label>
+            <label>Amount</label>
             <input type="number" name="amount" required placeholder="12000" />
           </div>
           <div class="crm-form-group">
-            <label>Due Date</label>
-            <input type="date" name="dueDate" />
+            <label>Currency</label>
+            <select name="currency"><option value="INR">INR · ₹</option><option value="USD">USD · $</option><option value="EUR">EUR · €</option><option value="GBP">GBP · £</option><option value="AUD">AUD</option><option value="CAD">CAD</option></select>
           </div>
         </div>
+        <div class="crm-form-group"><label>Due Date</label><input type="date" name="dueDate" /></div>
       </div>
       <div class="crm-modal-footer">
         <button type="button" class="crm-btn-secondary" data-close-modal>Cancel</button>

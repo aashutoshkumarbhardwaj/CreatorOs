@@ -27,33 +27,14 @@ function sanitizeTags(tags) {
 const DEFAULT_LINK_LIST_LIMIT = 20;
 const MAX_LINK_LIST_LIMIT = 100;
 
+function ownsLink(entry, userId) {
+  return Boolean(entry?.userId && userId && entry.userId.toString() === String(userId));
+}
+
 function parseListLimit(value) {
   const parsed = Number.parseInt(value, 10);
   if (!Number.isFinite(parsed) || parsed <= 0) return DEFAULT_LINK_LIST_LIMIT;
   return Math.min(parsed, MAX_LINK_LIST_LIMIT);
-}
-
-async function fetchWebsiteTitle(url, fallback) {
-  if (fallback) return fallback;
-  try {
-    await assertSafePublicHttpUrl(url);
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000);
-    const response = await fetch(url, {
-      signal: controller.signal,
-      headers: { "User-Agent": "Mozilla/5.0" },
-    });
-    clearTimeout(timeoutId);
-    if (!response.ok) return deriveTitle(url);
-    const text = await response.text();
-    const match = text.match(/<title[^>]*>([^<]+)<\/title>/i);
-    if (match && match[1]) {
-      return match[1].trim().replace(/\s+/g, " ");
-    }
-    return deriveTitle(url);
-  } catch (e) {
-    return deriveTitle(url);
-  }
 }
 
 /**
@@ -122,6 +103,7 @@ function serializeLink(entry, hostBase) {
     expiresAt: entry.expiresAt || null,
     isExpired: entry.expiresAt ? new Date(entry.expiresAt) < new Date() : false,
     hasPassword: !!entry.password,
+    securitySettingsReviewRequired: Number(entry.securitySettingsVersion || 0) < 1,
     archived: !!entry.archived,
     favorite: !!entry.favorite,
   };
@@ -148,8 +130,22 @@ async function handleGenerateShortURL(req, res) {
     expiresAt,
     password,
     force,
+    utmSource,
+    utmMedium,
+    utmCampaign,
   } = req.body;
-  const redirectUrl = redirectUrlField || url;
+  let redirectUrl = redirectUrlField || url;
+  if (utmSource || utmMedium || utmCampaign) {
+    try {
+      const destination = new URL(redirectUrl);
+      for (const [key, value] of Object.entries({ utm_source: utmSource, utm_medium: utmMedium, utm_campaign: utmCampaign })) {
+        if (value) destination.searchParams.set(key, String(value).trim());
+      }
+      redirectUrl = destination.toString();
+    } catch (_) {
+      return res.status(400).json({ success: false, message: "Invalid destination URL" });
+    }
+  }
   const hostBaseEarly = `${req.protocol}://${req.get("host")}`;
 
   try {
@@ -235,12 +231,15 @@ async function handleGenerateShortURL(req, res) {
       shortId,
       redirectUrl,
       userId: req.user?.id || null,
-      title: await fetchWebsiteTitle(redirectUrl, title?.trim()),
+      // Creation never fetches destination HTML: keep it fast and avoid following
+      // untrusted redirects just to obtain a title. A creator can edit this title.
+      title: deriveTitle(redirectUrl, title?.trim()),
       tag: linkTag,
       tags: sanitizeTags(tags),
       linkedAt: new Date(),
       expiresAt: parsedExpiresAt,
       password: hashedPassword,
+      securitySettingsVersion: 1,
     });
   } catch (err) {
     // TOCTOU: two concurrent requests can both pass the findOne() check
@@ -264,6 +263,46 @@ async function handleGenerateShortURL(req, res) {
   });
 }
 
+// Shared application entry point for authenticated HTTP and assistant tools.
+// Both callers use the same validation, ownership, duplicate and persistence path.
+async function createShortLinkForUser({ input, actor, origin }) {
+  const { urlShortenSchema } = require("../middleware/validators");
+  if (!actor || !mongoose.isValidObjectId(actor.id)) {
+    const error = new Error("A valid authenticated creator is required.");
+    error.status = 401;
+    throw error;
+  }
+  if (actor.role === "contributor" || actor.role === "guest_contributor") {
+    const error = new Error("Contributor accounts cannot create short links.");
+    error.status = 403;
+    throw error;
+  }
+  const parsed = urlShortenSchema.safeParse(input || {});
+  if (!parsed.success) {
+    const error = new Error(parsed.error.issues[0]?.message || "Invalid short link input.");
+    error.status = 400;
+    throw error;
+  }
+  let status = 200;
+  let payload;
+  const base = origin ? new URL(origin) : new URL("http://localhost");
+  await handleGenerateShortURL({
+    body: parsed.data,
+    user: { id: actor.id, role: actor.role },
+    protocol: base.protocol.replace(":", ""),
+    get: (name) => name === "host" ? base.host : undefined,
+  }, {
+    status(code) { status = code; return this; },
+    json(body) { payload = body; return this; },
+  });
+  if (status < 200 || status >= 300 || payload?.error) {
+    const error = new Error(payload?.message || payload?.error || "Could not create the short link.");
+    error.status = status >= 400 ? status : 400;
+    throw error;
+  }
+  return payload;
+}
+
 /**
  * @function handleListUserLinks
  * @description Retrieves and returns a list of URLs created by the authenticated user.
@@ -277,6 +316,9 @@ async function handleListUserLinks(req, res) {
   const userId = req.user?.id;
   const limit = parseListLimit(req.query?.limit);
   const cursor = req.query?.cursor || null;
+  if (cursor && !mongoose.isValidObjectId(cursor)) {
+    return res.status(400).json({ success: false, message: "Invalid pagination cursor" });
+  }
   const includeArchived =
     req.query?.archived === "true" || req.query?.archived === "only";
 
@@ -286,6 +328,8 @@ async function handleListUserLinks(req, res) {
     includeArchived,
     archivedOnly: req.query?.archived === "only",
     favoriteOnly: req.query?.favorite === "true",
+    search: String(req.query?.search || "").slice(0, 100),
+    tag: String(req.query?.tag || "").slice(0, 30),
   });
   const hasMore = entries.length > limit;
   const pageEntries = hasMore ? entries.slice(0, limit) : entries;
@@ -428,7 +472,7 @@ const handleGenerateShortUrlRender = asyncHandler(async (req, res) => {
     qrBgColor: bgColor,
     qrGenerated: true,
     userId: req.user?.id || null,
-    title: await fetchWebsiteTitle(inputUrl),
+    title: deriveTitle(inputUrl),
   });
 
   const qrCodeDataUrl = await generateBase64QR(shortUrl, fgColor, bgColor);
@@ -464,7 +508,7 @@ const handleGetQRCode = asyncHandler(async (req, res) => {
       });
   }
 
-  if (entry.userId?.toString() !== req.user?.id) {
+  if (!ownsLink(entry, req.user?.id)) {
     return res
       .status(403)
       .json({ success: false, message: "Not your URL", error: "Not your URL" });
@@ -490,7 +534,7 @@ const handleGetQRCode = asyncHandler(async (req, res) => {
   );
 
   res.set("Content-Type", "image/svg+xml");
-  res.set("Cache-Control", "public, max-age=3600");
+  res.set("Cache-Control", "private, no-store");
   return res.send(svgString);
 });
 
@@ -509,7 +553,7 @@ const handleDownloadQRCode = asyncHandler(async (req, res) => {
       });
   }
 
-  if (entry.userId?.toString() !== req.user?.id) {
+  if (!ownsLink(entry, req.user?.id)) {
     return res
       .status(403)
       .json({ success: false, message: "Not your URL", error: "Not your URL" });
@@ -532,7 +576,7 @@ const handleDownloadQRCode = asyncHandler(async (req, res) => {
 
   res.set("Content-Type", "image/png");
   res.set("Content-Disposition", `attachment; filename="qr-${shortId}.png"`);
-  res.set("Cache-Control", "public, max-age=3600");
+  res.set("Cache-Control", "private, no-store");
   return res.send(pngBuffer);
 });
 
@@ -553,14 +597,14 @@ const handleUpdateQRColors = asyncHandler(async (req, res) => {
       });
   }
 
-  if (entry.userId?.toString() !== req.user?.id) {
+  if (!ownsLink(entry, req.user?.id)) {
     return res
       .status(403)
       .json({ success: false, message: "Not your URL", error: "Not your URL" });
   }
 
   const updated = await Url.findOneAndUpdate(
-    { shortId },
+    { shortId, userId: req.user.id },
     {
       $set: {
         ...(qrFgColor && { qrFgColor }),
@@ -593,7 +637,7 @@ const handleGetAnalytics = asyncHandler(async (req, res) => {
       });
   }
 
-  if (entry.userId && entry.userId?.toString() !== req.user?.id) {
+  if (!ownsLink(entry, req.user?.id)) {
     return res
       .status(403)
       .json({
@@ -637,7 +681,7 @@ const handleDeleteShortURL = asyncHandler(async (req, res) => {
       });
   }
 
-  if (entry.userId && entry.userId?.toString() !== req.user?.id) {
+  if (!ownsLink(entry, req.user?.id)) {
     return res
       .status(403)
       .json({
@@ -667,7 +711,7 @@ const handleUpdateShortURL = asyncHandler(async (req, res) => {
       .status(404)
       .json({ success: false, message: "Short URL not found" });
   }
-  if (entry.userId && entry.userId.toString() !== req.user?.id) {
+  if (!ownsLink(entry, req.user?.id)) {
     return res.status(403).json({ success: false, message: "Not your URL" });
   }
 
@@ -706,6 +750,9 @@ const handleUpdateShortURL = asyncHandler(async (req, res) => {
           .status(400)
           .json({ success: false, message: "Invalid expiration date" });
       }
+      if (d <= new Date()) {
+        return res.status(400).json({ success: false, message: "Expiration date must be in the future" });
+      }
       updates.expiresAt = d;
     }
   }
@@ -713,19 +760,23 @@ const handleUpdateShortURL = asyncHandler(async (req, res) => {
   if (removePassword) {
     updates.password = null;
   } else if (password) {
-    if (String(password).length < 4) {
+    if (String(password).length < 4 || Buffer.byteLength(String(password), "utf8") > 72) {
       return res
         .status(400)
         .json({
           success: false,
-          message: "Password must be at least 4 characters",
+          message: "Password must be at least 4 characters and no more than 72 UTF-8 bytes",
         });
     }
     updates.password = await bcrypt.hash(String(password), BCRYPT_SALT_ROUNDS);
   }
 
+  if (expiresAt !== undefined || password !== undefined || removePassword !== undefined) {
+    updates.securitySettingsVersion = 1;
+  }
+
   const updated = await Url.findOneAndUpdate(
-    { shortId },
+    { shortId, userId: req.user.id },
     { $set: updates },
     { new: true },
   );
@@ -743,11 +794,11 @@ const handleToggleFavorite = asyncHandler(async (req, res) => {
       .status(404)
       .json({ success: false, message: "Short URL not found" });
   }
-  if (entry.userId && entry.userId.toString() !== req.user?.id) {
+  if (!ownsLink(entry, req.user?.id)) {
     return res.status(403).json({ success: false, message: "Not your URL" });
   }
   const updated = await Url.findOneAndUpdate(
-    { shortId },
+    { shortId, userId: req.user.id },
     { $set: { favorite: !entry.favorite } },
     { new: true },
   );
@@ -763,11 +814,11 @@ const handleToggleArchive = asyncHandler(async (req, res) => {
       .status(404)
       .json({ success: false, message: "Short URL not found" });
   }
-  if (entry.userId && entry.userId.toString() !== req.user?.id) {
+  if (!ownsLink(entry, req.user?.id)) {
     return res.status(403).json({ success: false, message: "Not your URL" });
   }
   const updated = await Url.findOneAndUpdate(
-    { shortId },
+    { shortId, userId: req.user.id },
     { $set: { archived: !entry.archived } },
     { new: true },
   );
@@ -851,9 +902,10 @@ const handleBulkImport = asyncHandler(async (req, res) => {
         shortId,
         redirectUrl: row.redirectUrl,
         userId: req.user?.id || null,
-        title: await fetchWebsiteTitle(row.redirectUrl),
+        title: deriveTitle(row.redirectUrl),
         tag: linkTag,
         linkedAt: new Date(),
+        securitySettingsVersion: 1,
       });
       created.push(serializeLink(entry, hostBase));
     } catch (err) {
@@ -876,6 +928,7 @@ const handleBulkImport = asyncHandler(async (req, res) => {
 module.exports = {
   handleRenderDashboard,
   handleGenerateShortURL,
+  createShortLinkForUser,
   handleGenerateShortUrlRender,
   handleGetQRCode,
   handleDownloadQRCode,

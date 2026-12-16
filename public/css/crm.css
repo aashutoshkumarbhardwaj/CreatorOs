@@ -2136,3 +2136,92 @@
       .crm-controls-header { flex-direction: column; align-items: stretch; }
       .crm-search-box { max-width: 100%; }
     }
+.crm-today-panel {
+  margin: 1.25rem 0;
+}
+
+.crm-today-panel .panel-retro-title-row > div > p {
+  margin: 0.25rem 0 0;
+  color: var(--muted-2);
+  font-size: 0.82rem;
+}
+
+.crm-today-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crm-today-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--border, #dedbd2);
+}
+
+.crm-today-list li span {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.crm-today-list li small,
+.crm-today-list li time,
+.crm-today-empty {
+  color: var(--muted-2);
+  font-size: 0.82rem;
+}
+
+.crm-today-list li time {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .crm-today-panel .panel-retro-title-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .topbar {
+    min-width: 0;
+    max-width: 100vw;
+  }
+
+  .topbar-actions {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+.pipeline {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(235px, 285px);
+  grid-template-columns: none;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  min-width: 0;
+  scrollbar-width: thin;
+}
+
+.pipeline-col {
+  min-width: 0;
+}
+
+.crm-stage-select {
+  max-width: 155px;
+  min-width: 0;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  background: var(--card-bg);
+  color: var(--text);
+  font-size: 0.72rem;
+}

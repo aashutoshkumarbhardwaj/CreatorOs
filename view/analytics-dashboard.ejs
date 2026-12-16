@@ -215,10 +215,15 @@
         <!-- Main Growth & Traffic Chart -->
         <section class="panel-retro">
             <div class="panel-retro-title-row" style="display:flex; justify-content:space-between; align-items:center;">
-                <h2 style="font-size:1.15rem; margin:0;">📈 Short-link clicks</h2>
-                <span class="badge-retro" style="background:#37D6C8; font-weight:800;">Recorded visits</span>
+                <h2 style="font-size:1.15rem; margin:0;">📈 Link &amp; bio activity</h2>
+                <span class="badge-retro" style="background:#37D6C8; font-weight:800;">Recorded events</span>
             </div>
-            <p style="margin:0.3rem 0 0; color:var(--muted); font-size:0.82rem;">Daily clicks from stored short-link visit history. This does not represent social views or impressions.</p>
+            <p style="margin:0.3rem 0 0; color:var(--muted); font-size:0.82rem;">Short-link redirects and Smart Bio page events are separate recorded actions. These do not represent social views or impressions.</p>
+            <div class="analytics-chart-legend" aria-label="Chart series">
+                <span><i class="legend-link-clicks" aria-hidden="true"></i>Short-link clicks</span>
+                <span><i class="legend-bio-views" aria-hidden="true"></i>Smart Bio views</span>
+                <span><i class="legend-bio-clicks" aria-hidden="true"></i>Smart Bio link clicks</span>
+            </div>
             <div id="trafficChartHost" class="analytics-chart-host" style="min-height:320px; margin-top:0.8rem;" aria-live="polite">
             </div>
         </section>
@@ -230,7 +235,7 @@
             </div>
             <div style="display:grid; gap:0.75rem; margin-top:1rem;">
                 <div><strong>Short links</strong><div style="font-size:0.82rem; color:var(--muted);">Recorded redirect clicks power the trend chart.</div></div>
-                <div><strong>Smart Bio</strong><div style="font-size:0.82rem; color:var(--muted);">Stored profile totals are available; no historic trend is shown here.</div></div>
+                <div><strong>Smart Bio</strong><div style="font-size:0.82rem; color:var(--muted);">Published-page view and link events are tracked separately. The chart leaves gaps before the first observed event and beyond 180-day event retention.</div></div>
                 <div><strong>Social platforms</strong><div style="font-size:0.82rem; color:var(--muted);">No connected-account time series is available in this dashboard yet.</div></div>
             </div>
         </section>
@@ -258,7 +263,7 @@
     </div>
 
     <!-- 4. WEEKLY / HOURLY ACTIVITY HEATMAP MATRIX -->
-    <section class="panel-retro" style="margin-top: 1.5rem;">
+    <section class="panel-retro" style="margin-top: 1.5rem; min-width:0; max-width:100%;">
         <div class="panel-retro-title-row" style="display:flex; justify-content:space-between; align-items:center;">
             <div>
                 <h2 style="font-size:1.15rem; margin:0; font-weight:800;">🕒 Workspace record timestamps</h2>
@@ -276,7 +281,7 @@
             </div>
         </div>
 
-        <div style="overflow-x:auto; margin-top:1rem;">
+        <div class="analytics-heatmap-scroll" role="region" aria-label="Scrollable workspace record timestamps by day and hour" tabindex="0" style="overflow-x:auto; min-width:0; max-width:100%; margin-top:1rem;">
             <div id="heatmapContainer" style="display:grid; grid-template-columns: 50px repeat(24, minmax(24px, 1fr)); gap: 3px; min-width: 680px;">
                 <!-- Header row for Hours -->
                 <div style="font-size:0.7rem; font-weight:800; color:var(--muted);">Day</div>
@@ -392,29 +397,37 @@
     const chartGridColor = chartColors.getPropertyValue('--chart-grid-color').trim() || '#e3ddd3';
     const chartTextColor = chartColors.getPropertyValue('--text').trim() || '#111111';
 
-    function renderClickTrend(labels, values) {
+    function renderClickTrend(labels, series) {
         const host = document.getElementById('trafficChartHost');
         if (!host) return;
         host.replaceChildren();
 
-        const points = Array.isArray(values) ? values.map(value => Number(value) || 0) : [];
-        if (!points.length || points.every(value => value === 0)) {
+        const definitions = [
+            { key: 'clicks', label: 'Short-link clicks', color: '#b08a00' },
+            { key: 'bioViews', label: 'Smart Bio views', color: '#315c4b' },
+            { key: 'bioClicks', label: 'Smart Bio link clicks', color: '#536db3' },
+        ];
+        const tracks = definitions.map(definition => ({ ...definition, values: Array.isArray(series?.[definition.key]) ? series[definition.key].map(value => Number.isFinite(value) ? value : null) : [] }));
+        const observed = tracks.flatMap(track => track.values).filter(Number.isFinite);
+        if (!observed.length || observed.every(value => value === 0)) {
+            host.classList.add('is-empty');
             const empty = document.createElement('p');
             empty.className = 'analytics-chart-empty';
             empty.setAttribute('role', 'status');
-            empty.textContent = 'No recorded redirect clicks in this date range.';
+            empty.textContent = 'No activity recorded yet. Share a short link or publish your Smart Bio to start collecting events.';
             host.appendChild(empty);
             return;
         }
+        host.classList.remove('is-empty');
 
         const width = 720, height = 300;
         const left = 52, right = 16, top = 20, bottom = 42;
         const plotWidth = width - left - right;
         const plotHeight = height - top - bottom;
-        const maximum = Math.max(...points, 1);
+        const maximum = Math.max(...observed, 1);
         const tickStep = Math.max(1, Math.ceil(maximum / 4));
         const scaleMaximum = tickStep * 4;
-        const xFor = index => left + (points.length === 1 ? plotWidth / 2 : index * plotWidth / (points.length - 1));
+        const xFor = index => left + (labels.length === 1 ? plotWidth / 2 : index * plotWidth / Math.max(1, labels.length - 1));
         const yFor = value => top + plotHeight - (value / scaleMaximum) * plotHeight;
         const makeSvg = (name, attributes = {}) => {
             const element = document.createElementNS(svgNamespace, name);
@@ -425,7 +438,7 @@
             class: 'analytics-click-trend',
             viewBox: `0 0 ${width} ${height}`,
             role: 'img',
-            'aria-label': 'Daily recorded short-link clicks',
+            'aria-label': 'Daily recorded short-link clicks, Smart Bio views, and Smart Bio link clicks. Gaps indicate unavailable Smart Bio event history.',
             preserveAspectRatio: 'xMidYMid meet',
         });
 
@@ -437,34 +450,35 @@
             svg.appendChild(tickLabel);
         }
 
-        const path = makeSvg('polyline', {
-            points: points.map((value, index) => `${xFor(index)},${yFor(value)}`).join(' '),
-            fill: 'none',
-            stroke: '#b08a00',
-            'stroke-width': '3',
-            'stroke-linecap': 'round',
-            'stroke-linejoin': 'round',
+        tracks.forEach(track => {
+            if (!track.values.length) return;
+            let pathData = '', previousWasObserved = false;
+            track.values.forEach((value, index) => {
+                if (!Number.isFinite(value)) { previousWasObserved = false; return; }
+                pathData += `${previousWasObserved ? 'L' : 'M'}${xFor(index)},${yFor(value)} `;
+                previousWasObserved = true;
+            });
+            if (pathData) svg.appendChild(makeSvg('path', { d: pathData.trim(), fill: 'none', stroke: track.color, 'stroke-width': '3', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+            track.values.forEach((value, index) => {
+                if (!Number.isFinite(value)) return;
+                const circle = makeSvg('circle', { cx: xFor(index), cy: yFor(value), r: '3', fill: track.color });
+                const title = makeSvg('title');
+                title.textContent = `${labels[index] || ''}: ${value} ${track.label.toLowerCase()}`;
+                circle.appendChild(title); svg.appendChild(circle);
+            });
         });
-        svg.appendChild(path);
-
-        const labelInterval = Math.max(1, Math.ceil(points.length / 6));
-        points.forEach((value, index) => {
-            const circle = makeSvg('circle', { cx: xFor(index), cy: yFor(value), r: '3.5', fill: '#b08a00' });
-            const title = makeSvg('title');
-            title.textContent = `${labels[index] || ''}: ${value} clicks`;
-            circle.appendChild(title);
-            svg.appendChild(circle);
-
-            if (index % labelInterval === 0 || index === points.length - 1) {
+        const labelInterval = Math.max(1, Math.ceil(labels.length / 6));
+        labels.forEach((label, index) => {
+            if (index % labelInterval === 0 || index === labels.length - 1) {
                 const dateLabel = makeSvg('text', { x: xFor(index), y: height - 12, 'text-anchor': 'middle', fill: chartTextColor });
-                dateLabel.textContent = labels[index] || '';
+                dateLabel.textContent = label || '';
                 svg.appendChild(dateLabel);
             }
         });
         host.appendChild(svg);
     }
 
-    renderClickTrend(<%- JSON.stringify(analytics.charts.labels || []) %>, <%- JSON.stringify(analytics.charts.clicks || []) %>);
+    renderClickTrend(<%- JSON.stringify(analytics.charts.labels || []) %>, <%- JSON.stringify(analytics.charts || {}) %>);
 
     const analyzerForm = document.getElementById('contentAnalyzerForm');
     if (analyzerForm) analyzerForm.addEventListener('submit', async (event) => {
@@ -594,7 +608,7 @@
             document.getElementById('liveClicksVal').textContent = data.summaryCards.clicks.value;
         }
 
-        if (data.charts) renderClickTrend(data.charts.labels, data.charts.clicks);
+        if (data.charts) renderClickTrend(data.charts.labels, data.charts);
 
         showAnalyticsToast(`Analytics range updated: last ${data.selectedRange} days`);
     }

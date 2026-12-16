@@ -2,6 +2,9 @@
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const mongoose = require('mongoose');
 const fs = require('fs');
+const fsp = require('fs/promises');
+const os = require('os');
+const path = require('path');
 const bcrypt = require('bcryptjs');
 async function main() {
   process.env.NODE_ENV = 'test';
@@ -9,6 +12,8 @@ async function main() {
   process.env.JWT_SECRET = 'isolated-smart-bio-browser-test-secret';
   process.env.BIO_PUBLIC_ORIGIN = 'http://127.0.0.1:3087';
   process.env.BIO_MEDIA_DRIVER = 'local';
+  process.env.VAULT_STORAGE_PATH = path.join(os.tmpdir(), 'creatoros-isolated-e2e-vault');
+  await fsp.rm(process.env.VAULT_STORAGE_PATH, { recursive: true, force: true });
   delete process.env.HF_TOKEN; delete process.env.HF_DATASET_REPO;
   for (const key of ['REDIS_URI', 'REDIS_URL', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'OPENAI_API_KEY']) delete process.env[key];
   const systemBinary = process.env.MONGOMS_SYSTEM_BINARY || (fs.existsSync('/opt/homebrew/bin/mongod') ? '/opt/homebrew/bin/mongod' : undefined);
@@ -20,7 +25,7 @@ async function main() {
   await User.create({ name: 'Taylor Reed', email: 'creator@bio.test', password: await bcrypt.hash('BioBrowserTest123!', 10), isVerified: true });
   const app = require('../../index');
   const server = app.listen(3087, '127.0.0.1', () => console.log('Smart Bio test app: http://127.0.0.1:3087'));
-  const shutdown = async () => { server.close(); await mongoose.disconnect(); await mongo.stop(); process.exit(0); };
+  const shutdown = async () => { server.close(); await mongoose.disconnect(); await mongo.stop(); await fsp.rm(process.env.VAULT_STORAGE_PATH, { recursive: true, force: true }); process.exit(0); };
   process.once('SIGTERM', shutdown); process.once('SIGINT', shutdown);
 }
 main().catch(error => { console.error(error.message); process.exit(1); });
