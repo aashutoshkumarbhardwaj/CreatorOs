@@ -20,6 +20,8 @@ const Task = require('../model/task');
 const { buildCrmSummary } = require('../controller/creatorCrmController');
 const ContentBrandProfile = require('../model/contentBrandProfile');
 const ContentOs = require('../model/contentOs');
+const { AssistantExecution, AssistantApproval } = require('../model/assistantExecution');
+const AssistantIdempotency = require('../model/assistantIdempotency');
 
 async function ownedContentProfile(profileId, actorId) {
   if (!profileId || !mongoose.isValidObjectId(profileId)) {
@@ -33,7 +35,7 @@ async function ownedContentProfile(profileId, actorId) {
 async function runContentGeneration(mode, input, context) {
   const profile = input.profileId ? await ownedContentProfile(input.profileId, context.actorId) : null;
   const { generateContent } = require('./contentIntelligenceAi');
-  return generateContent(mode, { ...input, profile: profile?.toObject?.() || profile });
+  return generateContent(mode, { ...input, actorId: context.actorId, profile: profile?.toObject?.() || profile });
 }
 
 async function updateBioDraft(actorId, revision, update) {
@@ -82,6 +84,30 @@ const tools = {
       return links.map(({ shortId, redirectUrl, title, totalClicks, createdAt, expiresAt, archived }) => ({ shortId, redirectUrl, title, totalClicks, createdAt, expiresAt, archived }));
     },
   },
+  get_link_analytics: {
+    description: 'Retrieve measured click totals and recent click-event summaries for an owned short link.',
+    risk: 'read',
+    input: z.object({ shortId: z.string().trim().min(1).max(80) }).strict(),
+    execute: async ({ shortId }, context) => {
+      const link = await Url.findOne({ shortId, userId: context.actorId }).select('shortId title redirectUrl totalClicks visitHistory createdAt expiresAt').lean();
+      if (!link) { const error = new Error('Short link not found.'); error.status = 404; throw error; }
+      const visits = Array.isArray(link.visitHistory) ? link.visitHistory : [];
+      return { shortId: link.shortId, totalClicks: link.totalClicks || 0, createdAt: link.createdAt, expiresAt: link.expiresAt || null, observedEventsIncluded: visits.length, recentEvents: visits.slice(-25).map(event => ({ clickedAt: event.clickedAt, source: event.source || 'direct', country: event.country || null })) };
+    },
+  },
+  generate_qr_code: {
+    description: 'Generate a downloadable PNG QR code for an owned short link, respecting its password/expiry behavior.',
+    risk: 'read',
+    input: z.object({ shortId: z.string().trim().min(1).max(80) }).strict(),
+    execute: async ({ shortId }, context) => {
+      const link = await Url.findOne({ shortId, userId: context.actorId }).select('shortId password expiresAt').lean();
+      if (!link) { const error = new Error('Short link not found.'); error.status = 404; throw error; }
+      const origin = String(context.origin || process.env.BASE_URL || process.env.APP_URL || 'https://officialcreatoros.vercel.app').replace(/\/$/, '');
+      const shortUrl = `${origin}/u/${encodeURIComponent(link.shortId)}`;
+      const QRCode = require('qrcode');
+      return { shortId: link.shortId, shortUrl, dataUrl: await QRCode.toDataURL(shortUrl, { type: 'image/png', margin: 2, errorCorrectionLevel: 'M' }), downloadPath: `/api/urls/qr/${encodeURIComponent(link.shortId)}/download`, passwordProtected: Boolean(link.password), expiresAt: link.expiresAt || null };
+    },
+  },
   list_files: {
     description: 'List the signed-in creator’s uploaded file metadata and storage usage.',
     risk: 'read',
@@ -120,6 +146,18 @@ const tools = {
       return { id: String(page._id), title: page.title, status: page.status, updatedAt: page.updatedAt };
     },
   },
+  publish_resource_page: {
+    description: 'Publish an owned Creator Page draft as a public page. Requires an exact user approval preview.',
+    risk: 'approval_required',
+    input: z.object({ pageId: z.string().refine(mongoose.isValidObjectId) }).strict(),
+    execute: async ({ pageId }, context) => {
+      const page = await ResourcePage.findOne({ _id: pageId, userId: context.actorId });
+      if (!page) { const error = new Error('Resource page not found.'); error.status = 404; throw error; }
+      page.publishedContent = { title: page.title, description: page.description, creator: page.creator?.toObject ? page.creator.toObject() : page.creator, content: page.content };
+      page.status = 'published'; page.publishedAt = new Date(); await page.save();
+      return { pageId: String(page._id), title: page.title, status: page.status, publicPath: `/resources/${page.slug}`, publishedAt: page.publishedAt };
+    },
+  },
   get_smart_bio: {
     description: 'Read the signed-in creator’s Smart Bio draft and publication state.',
     risk: 'read',
@@ -139,6 +177,15 @@ const tools = {
       }
       const updated = await bioService.mutate(context.actorId, input.revision, { draftContent: input.content });
       return bioService.state(updated);
+    },
+  },
+  publish_smart_bio: {
+    description: 'Publish the current owned Smart Bio draft revision publicly. Requires exact user approval and revision match.',
+    risk: 'approval_required',
+    input: z.object({ revision: z.number().int().min(0) }).strict(),
+    execute: async ({ revision }, context) => {
+      const published = await bioService.publish(context.actorId, revision);
+      return { status: published.publishingStatus, publishedRevision: published.publishedRevision, handle: published.handle, publicPath: `/u/${published.handle}` };
     },
   },
   add_bio_link: {
@@ -235,6 +282,21 @@ const tools = {
         messagePresent: Boolean(workflow.responseText),
       };
       return { workflowId: String(workflow._id), checks, ready: Object.values(checks).every(Boolean), activationRequiresExplicitUserApproval: true };
+    },
+  },
+  activate_dm_workflow: {
+    description: 'Activate an owned Instagram DM keyword workflow only after checking account eligibility, token, webhook, permissions and reply content. Requires exact user approval.',
+    risk: 'approval_required',
+    input: z.object({ workflowId: z.string().refine(mongoose.isValidObjectId) }).strict(),
+    execute: async ({ workflowId }, context) => {
+      const workflow = await DmTrigger.findOne({ _id: workflowId, creatorId: context.actorId });
+      if (!workflow) { const error = new Error('Workflow not found.'); error.status = 404; throw error; }
+      const account = await DmConnectedAccount.findOne({ _id: workflow.accountId, ownerId: context.actorId, provider: 'instagram', status: 'connected' });
+      if (!account || account.tokenExpiresAt <= new Date() || !account.webhook?.subscribed || !account.permissions?.includes('instagram_business_manage_messages') || !workflow.responseText || !workflow.keyword) {
+        const error = new Error('Workflow is not ready: verify connected account, token, subscribed webhook, messaging permission and reply content.'); error.status = 409; throw error;
+      }
+      workflow.isActive = true; await workflow.save();
+      return { workflowId: String(workflow._id), status: 'active', accountId: String(account._id), provider: 'instagram' };
     },
   },
   pause_dm_workflow: {
@@ -434,15 +496,27 @@ const tools = {
       return { id: String(item._id), title: item.title, status: item.status, published: false };
     },
   },
+  calculate_sponsorship_rate: {
+    description: 'Calculate an evidence-labeled sponsorship reference or a user-input scenario. Never treats an estimate as agreed or guaranteed income.',
+    risk: 'read',
+    input: z.object({ market: z.string().trim().min(2).max(5).default('IN'), currency: z.enum(['INR', 'USD', 'GBP', 'EUR']).default('INR'), platform: z.enum(['instagram', 'youtube', 'facebook', 'linkedin', 'x', 'reddit', 'podcast', 'newsletter']).default('instagram'), contentType: z.string().trim().min(1).max(60).default('reel'), followers: z.number().int().min(0).max(1000000000).default(0), deliverables: z.number().int().min(1).max(100).default(1), manualRate: z.number().min(0).max(1000000000).optional(), productionCost: z.number().min(0).max(1000000000).default(0), usageRightsFee: z.number().min(0).max(1000000000).default(0), exclusivityFee: z.number().min(0).max(1000000000).default(0), agencyCommissionPercent: z.number().min(0).max(100).default(0), minimumAcceptableRate: z.number().min(0).max(1000000000).optional() }).strict(),
+    execute: async (input) => require('./sponsorshipPricingService').calculateCreatorValuation(input),
+  },
   get_worker_health: {
     description: 'Read DM queue and separately hosted worker health without exposing infrastructure credentials.',
     risk: 'read',
     input: z.object({}).strict(),
     execute: async () => dmQueueService.getWorkerHealth(),
   },
+  get_agent_task_health: {
+    description: 'Inspect whether the assistant BullMQ queue is configured and read current queue counts without exposing Redis credentials.',
+    risk: 'read',
+    input: z.object({}).strict(),
+    execute: async () => require('./assistantTaskQueue').getHealth(),
+  },
 };
 
-async function executeTool(name, rawInput, actor) {
+async function executeTool(name, rawInput, actor, options = {}) {
   if (!actor || typeof actor.id !== 'string' || !mongoose.isValidObjectId(actor.id)) {
     const error = new Error('A valid authenticated creator is required.');
     error.status = 401;
@@ -459,6 +533,9 @@ async function executeTool(name, rawInput, actor) {
     error.status = 404;
     throw error;
   }
+  if (tool.risk === 'approval_required' && options.approved !== true) {
+    const error = new Error('This action requires a current user approval preview.'); error.status = 428; error.code = 'APPROVAL_REQUIRED'; throw error;
+  }
   const parsed = tool.input.safeParse(rawInput || {});
   if (!parsed.success) {
     const error = new Error(parsed.error.issues[0]?.message || 'Invalid tool input.');
@@ -472,12 +549,70 @@ async function executeTool(name, rawInput, actor) {
     error.status = 403;
     throw error;
   }
-  const result = await tool.execute(parsed.data, {
-    actorId: actor.id,
-    role: actor.role,
-    origin: process.env.BASE_URL || process.env.APP_URL || null,
-  });
-  return { tool: name, risk: tool.risk, result };
+  const startedAt = Date.now();
+  const inputHash = crypto.createHash('sha256').update(JSON.stringify(parsed.data)).digest('hex');
+  let idempotency = null;
+  if (options.idempotencyKey) {
+    if (typeof options.idempotencyKey !== 'string' || options.idempotencyKey.length > 200) { const error = new Error('Invalid action idempotency key.'); error.status = 400; throw error; }
+    try {
+      idempotency = await AssistantIdempotency.create({ actorId: actor.id, key: options.idempotencyKey, tool: name, inputHash, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) });
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+      const previous = await AssistantIdempotency.findOne({ actorId: actor.id, key: options.idempotencyKey }).select('+result');
+      if (!previous || previous.tool !== name || previous.inputHash !== inputHash) { const conflict = new Error('Idempotency key was already used for a different action.'); conflict.status = 409; throw conflict; }
+      if (previous.status === 'completed') return { tool: name, risk: tool.risk, result: previous.result, deduplicated: true };
+      if (previous.status === 'running') { const conflict = new Error('This action is already in progress.'); conflict.status = 409; throw conflict; }
+      previous.status = 'running'; previous.expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); await previous.save(); idempotency = previous;
+    }
+  }
+  try {
+    const result = await tool.execute(parsed.data, { actorId: actor.id, role: actor.role, origin: process.env.BASE_URL || process.env.APP_URL || null });
+    if (idempotency) { idempotency.status = 'completed'; idempotency.result = result; await idempotency.save(); }
+    await AssistantExecution.create({ actorId: actor.id, tool: name, risk: tool.risk, status: 'succeeded', inputHash, durationMs: Date.now() - startedAt }).catch(() => {});
+    return { tool: name, risk: tool.risk, result };
+  } catch (error) {
+    if (idempotency) { idempotency.status = 'failed'; await idempotency.save().catch(() => {}); }
+    await AssistantExecution.create({ actorId: actor.id, tool: name, risk: tool.risk, status: 'failed', inputHash, durationMs: Date.now() - startedAt, errorCode: error.code || `HTTP_${error.status || 500}` }).catch(() => {});
+    throw error;
+  }
 }
 
-module.exports = { tools, executeTool };
+function discoverTools() {
+  return Object.entries(tools).map(([name, tool]) => ({ name, description: tool.description, risk: tool.risk, requiresApproval: tool.risk === 'approval_required' }));
+}
+
+async function requestToolApproval(name, rawInput, actor) {
+  if (!actor || !mongoose.isValidObjectId(actor.id)) { const error = new Error('A valid authenticated creator is required.'); error.status = 401; throw error; }
+  if (actor.role === 'contributor' || actor.role === 'guest_contributor' || (actor.workspaceId && String(actor.workspaceId) !== String(actor.id))) { const error = new Error('This account cannot approve actions in the requested workspace.'); error.status = 403; throw error; }
+  const tool = tools[name];
+  if (!tool || tool.risk !== 'approval_required') { const error = new Error('This action does not use the approval flow.'); error.status = 400; throw error; }
+  const parsed = tool.input.safeParse(rawInput || {});
+  if (!parsed.success) { const error = new Error(parsed.error.issues[0]?.message || 'Invalid tool input.'); error.status = 400; throw error; }
+  const serialized = JSON.stringify(parsed.data);
+  const inputHash = crypto.createHash('sha256').update(serialized).digest('hex');
+  const approval = await AssistantApproval.create({ actorId: actor.id, tool: name, input: parsed.data, inputHash, expiresAt: new Date(Date.now() + 10 * 60 * 1000) });
+  await AssistantExecution.create({ actorId: actor.id, tool: name, risk: tool.risk, status: 'approval_pending', inputHash, durationMs: 0 });
+  return { approvalId: String(approval._id), tool: name, input: parsed.data, inputHash, expiresAt: approval.expiresAt };
+}
+
+async function resolveToolApproval(approvalId, actor, decision) {
+  if (!mongoose.isValidObjectId(approvalId) || !mongoose.isValidObjectId(actor?.id)) { const error = new Error('Invalid approval request.'); error.status = 400; throw error; }
+  if (actor.role === 'contributor' || actor.role === 'guest_contributor' || (actor.workspaceId && String(actor.workspaceId) !== String(actor.id))) { const error = new Error('This account cannot approve actions in the requested workspace.'); error.status = 403; throw error; }
+  if (!['approve', 'reject'].includes(decision)) { const error = new Error('Choose approve or reject.'); error.status = 400; throw error; }
+  const approval = await AssistantApproval.findOne({ _id: approvalId, actorId: actor.id, status: 'pending', expiresAt: { $gt: new Date() } }).select('+input +inputHash');
+  if (!approval) { const error = new Error('Approval is missing, expired, or already resolved.'); error.status = 404; throw error; }
+  if (decision !== 'approve') {
+    approval.status = 'rejected'; approval.resolvedAt = new Date(); await approval.save();
+    return { status: 'rejected', tool: approval.tool };
+  }
+  const tool = tools[approval.tool];
+  const canonical = JSON.stringify(approval.input);
+  const actualHash = crypto.createHash('sha256').update(canonical).digest('hex');
+  if (!tool || tool.risk !== 'approval_required' || actualHash !== approval.inputHash) { const error = new Error('The approved action changed or is no longer available.'); error.status = 409; throw error; }
+  const claimed = await AssistantApproval.findOneAndUpdate({ _id: approval._id, actorId: actor.id, status: 'pending', expiresAt: { $gt: new Date() }, inputHash: actualHash }, { $set: { status: 'approved', resolvedAt: new Date() } }, { new: true }).select('+input');
+  if (!claimed) { const error = new Error('This approval was already used.'); error.status = 409; throw error; }
+  const execution = await executeTool(claimed.tool, claimed.input, actor, { approved: true });
+  return { status: 'executed', ...execution };
+}
+
+module.exports = { tools, executeTool, discoverTools, requestToolApproval, resolveToolApproval };

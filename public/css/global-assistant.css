@@ -1,0 +1,43 @@
+.global-assistant-launcher {
+  position: fixed; right: 22px; bottom: 22px; z-index: 9000; border: 0; border-radius: 999px;
+  background: #161b2b; color: #fff; box-shadow: 0 10px 34px #10182838; padding: 12px 17px;
+  display: flex; align-items: center; gap: 9px; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.2; cursor: pointer;
+}
+.global-assistant-launcher span:first-child { font-size: 18px; color: #c3b5ff; }
+.global-assistant-launcher:hover { background: #262e45; transform: translateY(-1px); }
+.global-assistant-panel {
+  position: fixed; z-index: 9001; right: 22px; bottom: 82px; width: min(420px, calc(100vw - 28px));
+  height: min(620px, calc(100dvh - 110px)); background: #fff; color: #1b2434; border: 1px solid #e4e8f0;
+  border-radius: 18px; box-shadow: 0 20px 70px #18243a30; display: flex; flex-direction: column; overflow: hidden;
+}
+.global-assistant-panel[hidden] { display: none; }
+.global-assistant-header { padding: 18px 20px 15px; display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #edf0f5; }
+.global-assistant-kicker { margin: 0 0 4px; font-size: 10px; letter-spacing: .13em; color: #7064d8; font-weight: 700; }
+.global-assistant-header h2 { margin: 0; font-size: 19px; letter-spacing: -.025em; }
+.global-assistant-status { margin: 5px 0 0; font-size: 12px; color: #697487; }
+.global-assistant-close { border: 0; background: transparent; font-size: 26px; line-height: 1; color: #647084; cursor: pointer; }
+.global-assistant-messages { flex: 1; overflow: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.global-assistant-welcome { margin: 0; padding: 14px; background: #f7f8fc; border-radius: 12px; color: #596579; font-size: 13px; line-height: 1.55; }
+.global-assistant-message { max-width: 94%; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 13px; padding: 11px 13px; font-size: 13px; line-height: 1.5; }
+.global-assistant-message.user { align-self: flex-end; background: #29263d; color: #fff; }
+.global-assistant-message.assistant { align-self: flex-start; background: #f3f4f8; color: #222b3b; }
+.global-assistant-action { border-left: 3px solid #8276e5; padding: 9px 11px; background: #f7f6ff; border-radius: 8px; font-size: 12px; overflow-wrap: anywhere; }
+.global-assistant-action pre { max-height: 150px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11px; }
+.global-assistant-action button { margin: 4px 6px 2px 0; border: 0; border-radius: 7px; padding: 7px 10px; cursor: pointer; }
+.global-assistant-form { padding: 12px 14px; border-top: 1px solid #edf0f5; }
+.global-assistant-form textarea { width: 100%; resize: vertical; max-height: 120px; border: 1px solid #dfe4ec; border-radius: 10px; padding: 10px 11px; font: inherit; font-size: 13px; outline: none; }
+.global-assistant-form textarea:focus { border-color: #8b80e8; box-shadow: 0 0 0 3px #8174e51c; }
+.global-assistant-form-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; color: #7a8495; font-size: 11px; }
+.global-assistant-form-footer span { min-width: 0; }
+.global-assistant-form-footer > div { display: flex; flex: 0 0 auto; gap: 6px; }
+.global-assistant-form-footer button { white-space: nowrap; border: 0; border-radius: 8px; background: #6256cc; color: white; padding: 8px 12px; font-weight: 600; cursor: pointer; }
+.global-assistant-form-footer button:disabled { opacity: .55; cursor: wait; }
+.global-assistant-workspace-link { margin: 0 14px 13px; font-size: 12px; color: #5d53bd; text-decoration: none; }
+@media (max-width: 520px) {
+  .global-assistant-panel { right: 10px; bottom: 72px; width: calc(100vw - 20px); height: min(620px, calc(100dvh - 90px)); border-radius: 15px; }
+  .global-assistant-launcher { right: 14px; bottom: 14px; padding: 11px 14px; }
+  .global-assistant-launcher-label { display: none; }
+  .global-assistant-form-footer { align-items: flex-end; }
+  .global-assistant-form-footer > div { gap: 4px; }
+  .global-assistant-form-footer button { padding: 8px 9px; font-size: 11px; }
+}

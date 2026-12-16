@@ -21,8 +21,13 @@ const Task = require('../../model/task');
 const ResourcePage = require('../../model/resourcePage');
 const ContentBrandProfile = require('../../model/contentBrandProfile');
 const ContentOs = require('../../model/contentOs');
+const AssistantMemory = require('../../model/assistantMemory');
+const AssistantIdempotency = require('../../model/assistantIdempotency');
+const { AssistantApproval, AssistantExecution } = require('../../model/assistantExecution');
 const app = require('../../index');
-const { executeTool } = require('../../services/assistantToolRegistry');
+const { executeTool, requestToolApproval, resolveToolApproval } = require('../../services/assistantToolRegistry');
+const { createPage } = require('../../services/creatorPageService');
+const { runAgent } = require('../../services/agentHarness');
 
 describe('authenticated assistant service tools', () => {
   let ownerId, cookie, otherCookie;
@@ -50,7 +55,7 @@ describe('authenticated assistant service tools', () => {
     await BioProfile.deleteMany({ userId: ownerId });
     await DmConnectedAccount.deleteMany({ ownerId });
     await DmTrigger.deleteMany({ creatorId: ownerId });
-    await Promise.all([CrmContact.deleteMany({ creatorId: ownerId }), CrmBrand.deleteMany({ creatorId: ownerId }), CrmDeal.deleteMany({ creatorId: ownerId }), CrmInvoice.deleteMany({ creatorId: ownerId }), Task.deleteMany({ creatorId: ownerId }), ResourcePage.deleteMany({ userId: ownerId }), ContentBrandProfile.deleteMany({ userId: ownerId }), ContentOs.deleteMany({ userId: ownerId })]);
+    await Promise.all([CrmContact.deleteMany({ creatorId: ownerId }), CrmBrand.deleteMany({ creatorId: ownerId }), CrmDeal.deleteMany({ creatorId: ownerId }), CrmInvoice.deleteMany({ creatorId: ownerId }), Task.deleteMany({ creatorId: ownerId }), ResourcePage.deleteMany({ userId: ownerId }), ContentBrandProfile.deleteMany({ userId: ownerId }), ContentOs.deleteMany({ userId: ownerId }), AssistantMemory.deleteMany({ actorId: ownerId }), AssistantApproval.deleteMany({ actorId: ownerId }), AssistantExecution.deleteMany({ actorId: ownerId }), AssistantIdempotency.deleteMany({ actorId: ownerId })]);
   });
   afterAll(async () => {
     jest.restoreAllMocks();
@@ -97,6 +102,44 @@ describe('authenticated assistant service tools', () => {
     const saved = await BioProfile.findById(created._id);
     expect(saved.draftContent.profile.name).toBe('Updated by Assistant');
     expect(saved.publishedContent).toBeUndefined();
+  });
+
+  it('requires a one-time, owner-bound approval before publishing a resource page', async () => {
+    const page = await createPage(ownerId, 'Approval test page');
+    await expect(executeTool('publish_resource_page', { pageId: String(page._id) }, { id: ownerId, role: 'creator' })).rejects.toMatchObject({ status: 428, code: 'APPROVAL_REQUIRED' });
+    const preview = await requestToolApproval('publish_resource_page', { pageId: String(page._id) }, { id: ownerId, role: 'creator' });
+    await expect(resolveToolApproval(preview.approvalId, { id: String((await User.findOne({ email: 'tools-other@test.example' }))._id), role: 'creator' }, 'approve')).rejects.toMatchObject({ status: 404 });
+    const completed = await resolveToolApproval(preview.approvalId, { id: ownerId, role: 'creator' }, 'approve');
+    expect(completed.status).toBe('executed');
+    expect(completed.result.status).toBe('published');
+    await expect(resolveToolApproval(preview.approvalId, { id: ownerId, role: 'creator' }, 'approve')).rejects.toMatchObject({ status: 404 });
+    const saved = await ResourcePage.findById(page._id);
+    expect(saved.status).toBe('published');
+  });
+
+  it('keeps persistent assistant memory owner-scoped and editable', async () => {
+    const saved = await call('put', '/services/ai-assistant/api/agent/memory').send({ category: 'preference', key: 'Language', value: 'Hinglish' });
+    expect(saved.status).toBe(200);
+    const own = await call('get', '/services/ai-assistant/api/agent/memory');
+    const other = await call('get', '/services/ai-assistant/api/agent/memory', otherCookie);
+    expect(own.body.data).toHaveLength(1);
+    expect(own.body.data[0].value).toBe('Hinglish');
+    expect(other.body.data).toEqual([]);
+  });
+
+  it('deduplicates retryable tool actions and rejects key reuse with changed parameters', async () => {
+    const input = { name: 'Idempotent creator', email: 'idempotent@example.org' };
+    const first = await executeTool('create_contact', input, { id: ownerId, role: 'creator' }, { idempotencyKey: 'test-run:contact:1' });
+    const retry = await executeTool('create_contact', input, { id: ownerId, role: 'creator' }, { idempotencyKey: 'test-run:contact:1' });
+    expect(retry.deduplicated).toBe(true);
+    expect(retry.result.id).toBe(first.result.id);
+    expect(await CrmContact.countDocuments({ creatorId: ownerId, email: 'idempotent@example.org' })).toBe(1);
+    await expect(executeTool('create_contact', { ...input, name: 'Changed input' }, { id: ownerId, role: 'creator' }, { idempotencyKey: 'test-run:contact:1' })).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('fails closed instead of returning template text as an agent response when no provider exists', async () => {
+    await expect(runAgent({ actor: { id: ownerId, role: 'creator' }, prompt: 'Shorten https://example.org/guide' })).rejects.toMatchObject({ status: 503, code: 'AI_PROVIDER_UNAVAILABLE' });
+    expect(await ResourcePage.countDocuments({ userId: ownerId })).toBe(0);
   });
 
   it('provides focused, revision-checked Smart Bio draft actions without publishing', async () => {
