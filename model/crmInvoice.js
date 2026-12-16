@@ -33,6 +33,11 @@ const crmInvoiceSchema = new mongoose.Schema(
       default: 0,
       min: [0, 'Invoice amount cannot be negative'],
     },
+    currency: {
+      type: String,
+      enum: ["INR", "USD", "EUR", "GBP", "AUD", "CAD"],
+      default: undefined,
+    },
     status: {
       type: String,
       enum: ["draft", "pending", "paid", "overdue", "cancelled"],
