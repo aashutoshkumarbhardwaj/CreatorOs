@@ -83,7 +83,7 @@ module.exports = [
     {
         key: 'suggestion-tool',
         name: '🎨 Caption & Hashtag Tool',
-        description: 'Get captions, hashtags and song suggestions based on your content type.',
+        description: 'Draft platform-aware captions, hooks, keywords and topic-relevant hashtags with clear data provenance.',
         status: 'available',
         route: '/services/suggestion-tool',
         // Sparkles / pen icon

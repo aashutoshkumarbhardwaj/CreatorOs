@@ -2225,3 +2225,34 @@
   color: var(--text);
   font-size: 0.72rem;
 }
+
+.crm-people-panel { min-width: 0; }
+.crm-people-header { gap: 1rem; flex-wrap: wrap; }
+.crm-people-caption { margin: .35rem 0 0; color: var(--muted-2); font-size: .84rem; }
+.crm-people-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+.crm-contacts-status { padding: .75rem 1rem; color: var(--muted-2); font-size: .82rem; }
+.crm-contacts-table-wrap { overflow-x: auto; overscroll-behavior-inline: contain; }
+.crm-contacts-table { min-width: 900px; }
+.crm-contacts-table td { vertical-align: middle; }
+.crm-contacts-empty { text-align: center; padding: 2.5rem 1rem !important; color: var(--muted-2); }
+.crm-contacts-pagination { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem 1rem; color: var(--muted-2); font-size: .82rem; }
+.crm-contacts-pagination > div { display: flex; gap: .5rem; }
+.crm-contact-tag { display: inline-block; margin: .1rem .2rem .1rem 0; padding: .18rem .4rem; border-radius: 999px; background: var(--bg-secondary); font-size: .7rem; white-space: nowrap; }
+.crm-consent-consented { color: #117246; font-weight: 700; }
+.crm-consent-withdrawn { color: var(--accent-red); font-weight: 700; }
+.crm-consent-unknown, .crm-consent-pending { color: var(--muted-2); }
+.crm-contacts-table [data-crm-delete-contact], .crm-contacts-table [data-crm-contact-activity] { margin: .15rem; white-space: nowrap; }
+.crm-form-error { margin-top: .5rem; padding: .7rem; color: #9f2424; background: #fff0f0; border-radius: .5rem; }
+.crm-modal-card { max-height: min(88vh, 900px); overflow-y: auto; }
+.crm-payment-progress { display: block; margin-top: .25rem; color: var(--muted-2); font-size: .72rem; }
+.crm-payment-history { margin-top: .35rem; font-size: .72rem; }
+.crm-payment-history summary { cursor: pointer; color: var(--muted-2); }
+.crm-payment-history ul { list-style: none; padding: .3rem 0 0; }
+.crm-payment-history li { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: .2rem .6rem; padding: .25rem 0; }
+.crm-payment-history li small { grid-column: 1 / -1; color: var(--muted-2); }
+
+@media (max-width: 600px) {
+  .crm-people-actions { width: 100%; }
+  .crm-people-actions > * { flex: 1 1 auto; justify-content: center; }
+  .crm-contacts-pagination { align-items: flex-start; flex-direction: column; }
+}

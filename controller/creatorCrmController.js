@@ -23,10 +23,34 @@ function sumByCurrency(records) {
   }, {});
 }
 
+function amountReceived(invoice) {
+  if (Array.isArray(invoice.payments) && invoice.payments.length) {
+    return invoice.payments.reduce((total, payment) => total + (Number(payment.amount) || 0), 0);
+  }
+  if (invoice.status === "paid") return Number(invoice.amount) || 0;
+  return Number(invoice.amountPaid) || 0;
+}
+
+function sumInvoicePaymentsByCurrency(invoices) {
+  return invoices.reduce((totals, invoice) => {
+    const amount = amountReceived(invoice);
+    if (amount > 0) {
+      const currency = invoice.currency || "Unspecified";
+      totals[currency] = (totals[currency] || 0) + amount;
+    }
+    return totals;
+  }, {});
+}
+
 function buildCrmSummary(deals, brands, invoices) {
   const activeDeals = deals.filter((deal) => !["closed_won", "closed_lost", "lost"].includes(deal.stage));
-  const outstandingInvoices = invoices.filter((invoice) => ["sent", "pending", "overdue"].includes(invoice.status));
+  const outstandingInvoices = invoices.filter((invoice) => ["sent", "pending", "partial", "overdue"].includes(invoice.status) && amountReceived(invoice) < Number(invoice.amount || 0));
   const paidInvoices = invoices.filter((invoice) => invoice.status === "paid");
+  const outstandingByCurrency = outstandingInvoices.reduce((totals, invoice) => {
+    const currency = invoice.currency || "Unspecified";
+    totals[currency] = (totals[currency] || 0) + Math.max(0, Number(invoice.amount || 0) - amountReceived(invoice));
+    return totals;
+  }, {});
 
   return {
     activeDealsCount: activeDeals.length,
@@ -35,9 +59,10 @@ function buildCrmSummary(deals, brands, invoices) {
     leadCount: brands.filter((brand) => brand.status === "lead").length,
     wonDealsCount: deals.filter((deal) => deal.stage === "closed_won").length,
     expectedRevenueByCurrency: sumByCurrency(activeDeals),
-    actualRevenueByCurrency: sumByCurrency(paidInvoices),
-    outstandingByCurrency: sumByCurrency(outstandingInvoices),
+    actualRevenueByCurrency: sumInvoicePaymentsByCurrency(invoices),
+    outstandingByCurrency,
     paidInvoiceCount: paidInvoices.length,
+    partiallyPaidInvoiceCount: invoices.filter((invoice) => invoice.status === "partial").length,
     outstandingInvoiceCount: outstandingInvoices.length,
   };
 }
@@ -250,13 +275,19 @@ const updateDeal = asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: "Contact not found" });
   }
 
-  const current = await CrmDeal.findOne({ _id: req.params.id, creatorId: userId }).select("stage").lean();
+  const current = await CrmDeal.findOne({ _id: req.params.id, creatorId: userId }).select("stage stageHistory").lean();
   if (!current) return res.status(404).json({ success: false, message: "Deal not found" });
   const query = { _id: req.params.id, creatorId: userId };
   const update = { $set: updateData };
   if (updateData.stage && updateData.stage !== current.stage) {
     query.stage = current.stage;
-    update.$push = { stageHistory: { stage: updateData.stage, changedBy: userId, changedAt: new Date(), reason: updateData.stage === "closed_lost" ? updateData.lostReason || "" : "" } };
+    const changedAt = new Date();
+    const history = [];
+    if (!current.stageHistory?.length) {
+      history.push({ stage: current.stage, changedBy: userId, changedAt, reason: "First tracked stage; earlier transition history is unavailable." });
+    }
+    history.push({ stage: updateData.stage, changedBy: userId, changedAt, reason: updateData.stage === "closed_lost" ? updateData.lostReason || "" : "" });
+    update.$push = { stageHistory: { $each: history } };
   }
   const deal = await CrmDeal.findOneAndUpdate(query, update, { new: true, runValidators: true });
 
@@ -371,6 +402,46 @@ const createInvoice = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: invoice });
 });
 
+async function writeInvoicePayment({ invoiceId, creatorId, amount, recordedAt, method, note }) {
+  const safeAmount = Math.round(Number(amount) * 100) / 100;
+  const payment = {
+    amount: safeAmount,
+    recordedAt: recordedAt || new Date(),
+    method: method || "manual",
+    note: note || "",
+    recordedBy: creatorId,
+  };
+  const nextPaid = { $add: [{ $ifNull: ["$amountPaid", 0] }, safeAmount] };
+  const canRecord = await CrmInvoice.updateOne(
+    {
+      _id: invoiceId,
+      creatorId,
+      status: { $in: ["sent", "pending", "partial", "overdue"] },
+      $expr: { $lte: [nextPaid, "$amount"] },
+    },
+    [{ $set: {
+      amountPaid: nextPaid,
+      payments: { $concatArrays: [{ $ifNull: ["$payments", []] }, [payment]] },
+      status: { $cond: [{ $gte: [nextPaid, "$amount"] }, "paid", "partial"] },
+      paidAt: { $cond: [{ $gte: [nextPaid, "$amount"] }, payment.recordedAt, "$paidAt"] },
+      updatedAt: payment.recordedAt,
+    } }],
+  );
+  if (!canRecord.matchedCount) return null;
+  return CrmInvoice.findOne({ _id: invoiceId, creatorId }).lean();
+}
+
+const recordInvoicePayment = asyncHandler(async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ success: false, message: "Invalid invoice ID" });
+  const creatorId = getUserId(req);
+  const invoice = await writeInvoicePayment({ invoiceId: req.params.id, creatorId, amount: req.body.amount, recordedAt: req.body.recordedAt ? new Date(req.body.recordedAt) : new Date(), method: req.body.method, note: req.body.note?.trim() });
+  if (invoice) return res.status(201).json({ success: true, data: invoice });
+  const owned = await CrmInvoice.findOne({ _id: req.params.id, creatorId }).select("status amount amountPaid").lean();
+  if (!owned) return res.status(404).json({ success: false, message: "Invoice not found" });
+  const remaining = Math.max(0, Number(owned.amount) - Number(owned.amountPaid || 0));
+  return res.status(409).json({ success: false, message: owned.status === "paid" ? "Invoice is already fully paid." : `Payment exceeds the remaining balance of ${remaining}.` });
+});
+
 const updateInvoice = asyncHandler(async (req, res) => {
   const userId = getUserId(req);
 
@@ -381,6 +452,16 @@ const updateInvoice = asyncHandler(async (req, res) => {
       updateData[field] = req.body[field];
     }
   });
+
+  const current = await CrmInvoice.findOne({ _id: req.params.id, creatorId: userId }).lean();
+  if (!current) return res.status(404).json({ success: false, message: "Invoice not found" });
+  const received = amountReceived(current);
+  if (updateData.amount !== undefined && Number(updateData.amount) < received) {
+    return res.status(409).json({ success: false, message: "Invoice total cannot be lower than recorded payments." });
+  }
+  if (updateData.status === "cancelled" && received > 0) {
+    return res.status(409).json({ success: false, message: "An invoice with recorded payments cannot be cancelled until its balance is resolved." });
+  }
 
   const invoice = await CrmInvoice.findOneAndUpdate(
     { _id: req.params.id, creatorId: userId },
@@ -405,14 +486,15 @@ const markInvoicePaid = asyncHandler(async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id))
     return res.status(400).json({ success: false, message: "Invalid invoice ID" });
   const userId = getUserId(req);
-  const invoice = await CrmInvoice.findOneAndUpdate(
-    { _id: req.params.id, creatorId: userId },
-    { $set: { status: "paid", paidAt: new Date() } },
-    { new: true }
-  );
-
-  if (!invoice) return res.status(404).json({ success: false, message: "Invoice not found" });
-  res.json({ success: true, data: invoice });
+  const current = await CrmInvoice.findOne({ _id: req.params.id, creatorId: userId }).lean();
+  if (!current) return res.status(404).json({ success: false, message: "Invoice not found" });
+  if (current.status === "paid") return res.json({ success: true, data: current });
+  if (current.status === "cancelled" || current.status === "draft") return res.status(409).json({ success: false, message: "Only sent invoices can be marked paid." });
+  const remaining = Math.round((Number(current.amount) - Number(current.amountPaid || 0)) * 100) / 100;
+  if (remaining <= 0) return res.status(409).json({ success: false, message: "Invoice has no outstanding balance." });
+  const invoice = await writeInvoicePayment({ invoiceId: req.params.id, creatorId: userId, amount: remaining, method: "manual", note: "Balance recorded as paid" });
+  if (!invoice) return res.status(409).json({ success: false, message: "Invoice balance changed. Refresh before recording payment." });
+  return res.json({ success: true, data: invoice });
 });
 
 // ── MEDIA KIT CONTROLLERS ──
@@ -455,6 +537,8 @@ module.exports = {
   updateInvoice,
   deleteInvoice,
   markInvoicePaid,
+  recordInvoicePayment,
+  amountReceived,
   getMediaKit,
   updateMediaKit,
 };

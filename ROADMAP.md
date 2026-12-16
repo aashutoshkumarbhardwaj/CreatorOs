@@ -120,20 +120,29 @@ Existing analytics detail remains in `docs/CREATOR_ANALYTICS_2.md`.
 
 ## Phase 4 — Creator business and authorized messaging
 
-- [~] **14. CRM journey:** the existing CRM route now uses actual persisted
-  owner data without seeding invented brands, deals, invoices or media-kit
-  metrics. Dashboard separates expected active deal value, paid invoice
-  revenue and outstanding invoice totals by recorded currency; new records
-  default to INR while historical currency remains explicitly unknown. Deal
-  stages include the creator sales stages and can be changed per deal. Contact
-  notes are escaped safely, and CRM CSRF wiring plus mobile topbar overflow
-  were fixed. Local Mongo/Jest and Chromium verified brand → history note →
-  deal → invoice → paid status, plus a 390px viewport. Still open: expanded
-  contact/company records, CSV import/export, dedupe/merge, deliverables,
-  stage-history conversion analytics, agency client workspaces/roles and audit.
-  Existing records were preserved; prior seeder-created records cannot be
-  reliably distinguished from edited user data and need owner review. Review
-  Twenty/EspoCRM patterns before reuse. Depends on 5.
+- [~] **14. Creator CRM foundation and transactions:** CRM reads persisted
+  records without seeding invented brands, deals, invoices or media-kit
+  metrics. Dashboard separates expected active deal value, payments received
+  and outstanding invoice balances by recorded currency; new records default
+  to INR while historical currency remains explicitly unknown. The contact
+  slice adds owner-scoped profiles, company association, tags, custom fields,
+  consent provenance, activity, bounded search/pagination, CSV import/export
+  and duplicate-email rejection. Deal records capture stage history, pipeline
+  type, priority, expected close date and lost reason; stale open deals are
+  indicated. CRM follow-ups create actual owner-checked Task records. Invoice
+  payments use an atomic partial-payment ledger and preserve expected versus
+  received revenue. Private proposal drafts and CRM read/write assistant tools
+  now use the existing Creator Pages and Task services; no proposal is
+  published and AI-created contacts default to unknown consent. No existing
+  CRM records were deleted. Mongo/Jest verifies 6 suites / 43 tests; Chromium
+  verifies the end-to-end creator flow including a persisted stage transition,
+  CSV and mobile layout. Still open: contact merge, attachments,
+  custom pipeline editor and conversion history reporting, real agency
+  workspaces/roles/invitations/audit, sponsorship and campaign lifecycles,
+  recurring reminder delivery, full finance (expenses/retainers/GST), CRM
+  automation, real AI discovery/outreach and agency client documents. Existing
+  sample records cannot be reliably distinguished from edited user data and
+  remain untouched for owner review. Depends on 5.
 - [ ] **15. Agency tenancy:** explicit client workspaces, role checks and shared
   tasks/reporting. Migrate safely; test client isolation before agent exposure.
   Depends on 14. Missing workspace semantics must not be presented as isolation.
@@ -226,6 +235,14 @@ Existing analytics detail remains in `docs/CREATOR_ANALYTICS_2.md`.
   useful English/Hindi/Hinglish platform hooks/style/CTAs into Content OS and
   assistant. Use real past metrics when available; no hashtag-volume inventions.
   Depends on 4, 12, 18–19. Decide standalone navigation after journey review.
+- [~] **23a. Content Intelligence foundation:** persistent owner-scoped brand
+  voice profiles, context-aware structured drafts for ideas/hooks/scripts/
+  captions, platform-aware hashtag caps and explicit AI-inference provenance;
+  caption drafts can be saved into the existing Content OS. A small typed
+  assistant registry exposes profile, voice, caption, hashtag, hook, script and
+  private draft actions. No connected-account analytics, competitor research,
+  URL/media analysis, content calendar planning, or publishing is implied.
+  Provider-backed generation needs `OPENAI_API_KEY`; this session had no key.
 
 ## Phase 7 — Connected workflows and measured reliability
 

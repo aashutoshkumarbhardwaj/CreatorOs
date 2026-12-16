@@ -796,3 +796,143 @@ records already stored for users.
   verification was performed. Continue CRM-only with a staged data model plan:
   contact/company ownership first, then stage-history and task linkage, then
   workspace and role enforcement before exposing cross-client data.
+
+### Continued CRM slice — contacts, transactions and assistant tools
+
+This continuation adds working contact records and CRM-oriented assistant
+actions on top of the persisted-data foundation. It preserves existing records
+and the existing owner-scoped architecture; it does not establish agency
+workspace isolation.
+
+#### Implemented in this slice
+
+- Contact profiles persist company association, social/profile fields, custom
+  fields, tags, lead source, consent state/provenance, notes and activity.
+  Search and pagination are owner-scoped. CSV import is bounded to 500 rows and
+  rejects invalid rows; export escapes spreadsheet formulas. Duplicate email
+  addresses are rejected. No contact merge workflow or document attachment
+  storage was implemented.
+- Deals now persist creator-specific pipeline type, expected close date,
+  priority, optional contact relationship, lost reason and stage transitions.
+  Open deals older than seven days are visibly marked stale; this is a
+  timestamp-based operational cue, not a conversion prediction.
+- CRM follow-up actions create actual linked Task records through the existing
+  task service, which validates contact/deal ownership. Existing reminder
+  delivery is not independently validated as durable or production-hosted.
+- Invoice payments are recorded as an atomic ledger, support partial receipts,
+  reject overpayment, prevent marking unpaid drafts as paid, and keep payment
+  received separate from expected deal value. Currency totals stay separated.
+- The shared assistant registry now has owner-scoped contact/company/deal
+  actions, stage transitions, pending-task and revenue/pipeline reads, and
+  private proposal draft creation. New AI contacts retain `unknown` consent;
+  proposal generation uses saved CRM fields, clearly marks missing commercial
+  terms for confirmation and cannot publish or send. These are tool primitives,
+  not a complete conversational CRM AI or public MCP endpoint.
+- Fixed a bug in the revenue assistant tool: it now passes actual company/brand
+  rows into the shared summary calculation, rather than contacts.
+
+#### Verification
+
+- MongoDB-backed focused run: **6 suites / 43 tests passed** covering assistant
+  CRM actions, CRM contact routes, invoice ledger, task ownership, CRM
+  controller and mass-assignment behavior. Tests used the local system MongoDB
+  binary after sandboxed ephemeral-port binding was denied; no tests were
+  disabled or loosened.
+- `npm run build`: passed CSS build, Creator Pages editor bundle and syntax
+  validation of 178 JavaScript files.
+- Playwright/Chromium rerun: **1/1 passed** including the persisted deal change
+  to Qualified, contact/company, notes/XSS safety, partial/full invoice payment,
+  linked follow-up task, CSV import/export and 390px layout. Desktop and mobile
+  screenshots are available in `test-results/creator-crm-*`; visual review
+  found the mobile layout fits the viewport but retains the legacy neo-brutalist
+  theme and tall single-column metric stack. A premium CRM visual redesign is
+  not complete.
+
+#### Remaining CRM work and handoff
+
+- Actual agency workspaces, memberships, role-based access, invitations, audit
+  log and cross-client isolation are not implemented. All current CRM records
+  remain creator-owner scoped.
+- Incomplete requirements include contact duplicate merge/attachments, custom
+  pipelines and accurate historical conversion analytics, sponsorship and
+  campaign management, recurring reminder execution, documents/versioning,
+  expenses/retainers/GST/profitability, CRM event automations, AI discovery,
+  AI drafting from verified external research, and a contextual conversational
+  business assistant. Revenue summary and proposal tools are not substitutes
+  for those features.
+- Do not run any automated cleanup of old sample-looking CRM data. Without
+  origin metadata the app cannot distinguish it from user-edited records.
+- Next CRM slice: formal workspace membership and authorization design/migration
+  before exposing agency data, followed by campaigns/deliverables and a durable
+  reminder execution path. AI integrations require configured provider keys;
+  document engagement depends on Creator Pages analytics events.
+
+### Content Intelligence — persistent creator voice foundation
+
+This cycle continued with Content OS and Caption & Hashtag Studio only.
+
+#### Implemented
+
+- Added persistent, owner-scoped creator brand profiles with niche, intended
+  audience guidance, categories, objectives, languages, writing samples,
+  preferred/prohibited terms, branded tags and competitor handles. Profiles
+  can be created, edited, deleted and have bounded feedback recorded; foreign
+  profile identifiers are rejected rather than silently used.
+- Replaced Content OS’s deterministic example “AI” content with structured
+  provider-backed generation for ideas, hooks, scripts and captions. Without a
+  configured provider the API returns an explicit unavailable response; it no
+  longer reports canned suggestions as AI output.
+- Caption & Hashtag Studio now accepts creator objective, content format,
+  language and brand voice; captions are editable and one selected caption can
+  be saved as a private idea in the existing Content OS store. Hashtags/keywords
+  are described as relevance suggestions, not measured trends, reach, search
+  volume or competition. Unverified song suggestions and fabricated AI usage
+  balances were removed. Platform constraints: X recommends at most two tags;
+  YouTube displays up to three and ignores all when a video contains more than
+  60; Instagram’s five-tag cap is from current December 2025 reporting, not an
+  official API validation. Reddit omits hashtags.
+- Added owner-scoped assistant tools for profile reads, brand voice edits,
+  caption/tag/hook/script generation and private content draft creation. These
+  reuse Content OS models and the same AI service; no publish/schedule tool was
+  added.
+- Fixed a real CSRF failure discovered in the browser journey: Content OS
+  mutation calls now send the page’s token, including profile and draft actions.
+  Fixed mobile horizontal overflow in the shared header and content grid after
+  a real 390px Chromium check measured 413px document width.
+- Replaced CSP-blocked inline click attributes in Caption & Hashtag Studio with
+  event delegation and keyboard-operable platform/tone controls. The browser
+  now reaches the real generation endpoint and visibly reports the expected
+  503 when no provider is configured; generation no longer silently no-ops.
+
+#### Verification
+
+- Focused MongoDB/Jest run: **5 suites / 44 tests passed** across Content OS,
+  suggestion controller, structured AI normalization, profile ownership and
+  assistant tools. Provider response tests are mocked; there was no live
+  provider key. Final `npm run build` passed CSS generation, Creator Pages
+  bundling and runtime JS syntax validation (181 files); `git diff --check` had
+  no whitespace errors (Git printed a local fsmonitor IPC warning only).
+- Playwright browser journey: **1/1 passed**. It creates a creator voice,
+  confirms it remains selected after refresh and appears in Caption Studio,
+  submits the generation workflow and verifies the honest no-provider response,
+  checks for page errors and verifies no horizontal overflow at 390px. Desktop
+  and mobile screenshots are in `test-results/content-intelligence-*`.
+- Browser runs found and corrected the hidden profile details panel in the test,
+  missing CSRF headers, CSP-blocked inline handlers and mobile overflow. Live
+  AI output, real social accounts and analytics ingestion were not verified.
+
+#### Remaining Content Intelligence work
+
+- No configured AI provider in this environment. Set `OPENAI_API_KEY` (and
+  optionally `OPENAI_MODEL`) to exercise real generation; no model call was
+  made in this cycle. The profile’s audience field is creator guidance, not
+  verified audience demographics.
+- Historical analytics learning, account-specific profiles, competitor
+  content research, URL/uploaded media analysis, transcripts/timestamped video
+  review, trend feeds, full script editing/teleprompter export, content plans,
+  performance attribution, agency workspace isolation, approvals and official
+  publishing are not complete. No fake metrics or trend claims are shown as
+  verified data.
+- Next: add analytics-backed content performance linkage and provenance, then
+  authorized content/media analysis and reusable planning; require supported
+  account credentials before claiming platform personalization.
