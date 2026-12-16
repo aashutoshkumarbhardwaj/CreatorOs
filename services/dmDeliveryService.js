@@ -43,8 +43,16 @@ async function releaseDmDelivery(creatorId, eventId) {
   await DmDelivery.deleteOne({ creatorId, eventId, status: "reserved" });
 }
 
+async function markDmDeliveryUnknown(creatorId, eventId, failureCode) {
+  await DmDelivery.updateOne(
+    { creatorId, eventId, status: "reserved" },
+    { $set: { status: "unknown", failureCode: String(failureCode || "DELIVERY_AMBIGUOUS").slice(0, 100) } },
+  );
+}
+
 module.exports = {
   reserveDmDelivery,
   markDmDeliverySent,
   releaseDmDelivery,
+  markDmDeliveryUnknown,
 };

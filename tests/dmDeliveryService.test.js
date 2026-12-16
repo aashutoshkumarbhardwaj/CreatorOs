@@ -3,6 +3,7 @@ const DmDelivery = require("../model/dmDelivery");
 const {
     reserveDmDelivery,
     markDmDeliverySent,
+    markDmDeliveryUnknown,
     releaseDmDelivery,
 } = require("../services/dmDeliveryService");
 
@@ -50,5 +51,16 @@ describe("DM delivery idempotency", () => {
 
         const retry = await reserveDmDelivery(creatorId, eventId);
         expect(retry.claimed).toBe(true);
+    });
+
+    it("retains ambiguous provider responses as unknown to prevent duplicate sends", async () => {
+        const accountId = new mongoose.Types.ObjectId();
+        const eventId = "instagram-mid-ambiguous";
+        await reserveDmDelivery(accountId, eventId);
+        await markDmDeliveryUnknown(accountId, eventId, "DM_REQUEST_TIMEOUT");
+        const retry = await reserveDmDelivery(accountId, eventId);
+        expect(retry.claimed).toBe(false);
+        expect(retry.delivery.status).toBe("unknown");
+        expect(retry.delivery.failureCode).toBe("DM_REQUEST_TIMEOUT");
     });
 });
