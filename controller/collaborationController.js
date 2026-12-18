@@ -165,7 +165,7 @@ const sendCollaboratorInvite = asyncHandler(async (req, res, next) => {
  * @returns {Promise<void>|void}
  */
 const renderDashboard = async (req, res, options = {}) => {
-  const userDoc = await User.findById(req.user.id).select('name email').lean();
+  const userDoc = await User.findById(req.user.id).select('name email createdAt').lean();
   
   const [pending, accepted, expired] = await Promise.all([
     Invite.countDocuments({ inviter: req.user.id, status: 'pending' }),

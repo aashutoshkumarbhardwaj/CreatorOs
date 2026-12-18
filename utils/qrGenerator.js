@@ -1,6 +1,3 @@
-const QRCode = require('qrcode');
-const PDFDocument = require('pdfkit');
-const sharp = require('sharp');
 const { assertSafePublicHttpUrl } = require('./ssrf');
 
 /**
@@ -138,6 +135,7 @@ function buildPatternedSvg(qrData, {
  * @returns {Promise<string>}
  */
 async function generateSvg(qrDoc, baseUrl) {
+    const QRCode = require('qrcode');
     const design = qrDoc.design || {};
     const encoded = buildEncodedUrl(qrDoc, baseUrl);
     const ecl = resolveErrorCorrection(design);
@@ -167,6 +165,7 @@ async function compositeLogo(pngBuffer, logoUrl) {
     if (!logoUrl) return pngBuffer;
 
     try {
+        const sharp = require('sharp');
         await assertSafePublicHttpUrl(logoUrl);
         const response = await fetch(logoUrl, {
             signal: AbortSignal.timeout(5000),
@@ -218,6 +217,7 @@ async function compositeLogo(pngBuffer, logoUrl) {
  * @returns {Promise<Buffer>}
  */
 async function generatePng(qrDoc, baseUrl) {
+    const sharp = require('sharp');
     const design = qrDoc.design || {};
     const svg = await generateSvg(qrDoc, baseUrl);
     let pngBuffer = await sharp(Buffer.from(svg)).png().toBuffer();
@@ -242,6 +242,7 @@ async function generatePng(qrDoc, baseUrl) {
  * @returns {Promise<Buffer>}
  */
 async function addCaptionToPng(pngBuffer, captionText, bgColor = '#ffffff') {
+    const sharp = require('sharp');
     const meta = await sharp(pngBuffer).metadata();
     const qrWidth = meta.width || 512;
     const qrHeight = meta.height || 512;
@@ -314,6 +315,7 @@ function isDarkColor(hexColor) {
  * @returns {Promise<Buffer>}
  */
 async function generatePdf(qrDoc, baseUrl) {
+    const PDFDocument = require('pdfkit');
     const pngBuffer = await generatePng(qrDoc, baseUrl);
 
     return new Promise((resolve, reject) => {

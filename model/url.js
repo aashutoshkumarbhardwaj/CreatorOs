@@ -151,15 +151,15 @@ urlSchema.statics.findDuplicate = async function (userId, redirectUrl) {
 
 urlSchema.statics.getStatsForUser = async function (userId) {
   const activeQuery = { userId, archived: { $ne: true } };
-  const totalLinks = await this.countDocuments(activeQuery);
   if (this !== MongooseUrlModel) {
     const active = mockUrls.filter((u) => u.userId?.toString() === userId?.toString() && !u.archived);
     return {
-      totalLinks,
+      totalLinks: active.length,
       totalClicks: active.reduce((sum, item) => sum + (item.totalClicks || 0), 0),
       topLink: active.reduce((best, item) => (item.totalClicks || 0) > (best?.totalClicks || 0) ? item : best, null),
     };
   }
+  const totalLinks = await this.countDocuments(activeQuery);
   const [clicks, topLink] = await Promise.all([
     this.aggregate([{ $match: activeQuery }, { $group: { _id: null, total: { $sum: { $ifNull: ["$totalClicks", 0] } } } }]),
     this.findOne(activeQuery).sort({ totalClicks: -1 }).select("totalClicks title redirectUrl").lean(),
@@ -170,6 +170,45 @@ urlSchema.statics.getStatsForUser = async function (userId) {
     topLink,
   };
 };
+
+urlSchema.statics.getVisitActivityForUser = async function (userId, fromDate) {
+  if (this !== MongooseUrlModel) {
+    const byDayAndSource = new Map();
+    mockUrls
+      .filter((url) => url.userId?.toString() === userId?.toString() && !url.archived)
+      .flatMap((url) => url.visitHistory || [])
+      .forEach((visit) => {
+        const timestamp = new Date(visit.timestamp);
+        if (Number.isNaN(timestamp.getTime()) || timestamp < fromDate) return;
+        const day = timestamp.toISOString().slice(0, 10);
+        const source = visit.source || 'unknown';
+        const key = `${day}:${source}`;
+        byDayAndSource.set(key, (byDayAndSource.get(key) || 0) + 1);
+      });
+    return [...byDayAndSource].map(([key, count]) => {
+      const [day, source] = key.split(':');
+      return { day, source, count };
+    });
+  }
+
+  return this.aggregate([
+    { $match: { userId, archived: { $ne: true } } },
+    { $unwind: '$visitHistory' },
+    { $match: { 'visitHistory.timestamp': { $gte: fromDate } } },
+    {
+      $group: {
+        _id: {
+          day: { $dateToString: { format: '%Y-%m-%d', date: '$visitHistory.timestamp', timezone: 'UTC' } },
+          source: { $ifNull: ['$visitHistory.source', 'unknown'] },
+        },
+        count: { $sum: 1 },
+      },
+    },
+    { $project: { _id: 0, day: '$_id.day', source: '$_id.source', count: 1 } },
+  ]);
+};
+
+urlSchema.index({ userId: 1, archived: 1, createdAt: -1, _id: -1 });
 
 const MongooseUrlModel =
   mongoose.models.Url || mongoose.model("Url", urlSchema);
@@ -417,6 +456,25 @@ class MockUrlModel {
       topLink,
     };
   }
+
+  static async getVisitActivityForUser(userId, fromDate) {
+    const byDayAndSource = new Map();
+    mockUrls
+      .filter((url) => url.userId?.toString() === userId?.toString() && !url.archived)
+      .flatMap((url) => url.visitHistory || [])
+      .forEach((visit) => {
+        const timestamp = new Date(visit.timestamp);
+        if (Number.isNaN(timestamp.getTime()) || timestamp < fromDate) return;
+        const day = timestamp.toISOString().slice(0, 10);
+        const source = visit.source || 'unknown';
+        const key = `${day}:${source}`;
+        byDayAndSource.set(key, (byDayAndSource.get(key) || 0) + 1);
+      });
+    return [...byDayAndSource].map(([key, count]) => {
+      const [day, source] = key.split(':');
+      return { day, source, count };
+    });
+  }
 }
 
 function getActiveUrlModel() {
@@ -448,6 +506,8 @@ UrlModel.countDocuments = (...args) =>
 UrlModel.aggregate = (...args) => getActiveUrlModel().aggregate(...args);
 UrlModel.getStatsForUser = (...args) =>
   getActiveUrlModel().getStatsForUser(...args);
+UrlModel.getVisitActivityForUser = (...args) =>
+  getActiveUrlModel().getVisitActivityForUser(...args);
 UrlModel.findDuplicate = (...args) =>
   getActiveUrlModel().findDuplicate(...args);
 

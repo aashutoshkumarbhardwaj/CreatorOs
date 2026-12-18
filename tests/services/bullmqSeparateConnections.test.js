@@ -12,7 +12,7 @@ describe('BullMQ Redis connection isolation', () => {
         expect(source).toContain('createRedisConnection("dm-queue")');
         expect(source).toContain('createRedisConnection("dm-worker")');
         expect(source).toMatch(/new Queue\([\s\S]*connection:\s*queueConnection/);
-        expect(source).toMatch(/new Worker\([\s\S]*connection:\s*workerConnection/);
+        expect(source).toMatch(/const connection = createRedisConnection\("dm-worker"\);[\s\S]*new Worker\([\s\S]*connection,\n/);
     });
 
     test('analyticsRefreshWorker creates distinct queue and worker connections', () => {

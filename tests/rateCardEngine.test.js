@@ -1,34 +1,7 @@
-const {
-  NICHE_BENCHMARK_CPM,
-  calculateBaselineRate,
-  calculateSponsorshipQuote,
-  validateSponsorshipQuoteInputs,
-} = require("../services/rateCardEngine");
+const { calculateSponsorshipQuote, validateSponsorshipQuoteInputs } = require("../services/rateCardEngine");
 const { calculateQuote } = require("../controller/rateCardController");
 
 describe("Sponsorship Rate Card & Pricing Engine Unit Tests", () => {
-  describe("calculateBaselineRate", () => {
-    it("should compute base rate based on views and niche CPM", () => {
-      // 10,000 views in tech ($35 CPM) at standard 4% engagement (1.0x) = $350
-      const rate = calculateBaselineRate({
-        niche: "tech",
-        estimatedViews: 10000,
-        engagementRatePercent: 4.0,
-      });
-      expect(rate).toBe(350.0);
-    });
-
-    it("should apply 1.5x bonus for exceptional engagement (>10%)", () => {
-      // 10,000 views in finance ($45 CPM) * 1.5 = $675
-      const rate = calculateBaselineRate({
-        niche: "finance",
-        estimatedViews: 10000,
-        engagementRatePercent: 12.0,
-      });
-      expect(rate).toBe(675.0);
-    });
-  });
-
   describe("calculateSponsorshipQuote", () => {
     const sampleDeliverables = [
       { deliverableType: "dedicated_video", basePrice: 1500 },

@@ -1,19 +1,4 @@
-/**
- * Sponsorship Rate Card Pricing Engine
- * Computes benchmark CPMs, engagement bonuses, usage rights surcharges, exclusivity, and bundle discounts
- */
-
-const NICHE_BENCHMARK_CPM = {
-  finance: 45.0,
-  tech: 35.0,
-  business: 32.0,
-  education: 28.0,
-  fitness: 24.0,
-  beauty: 22.0,
-  lifestyle: 20.0,
-  gaming: 18.0,
-  other: 20.0,
-};
+/** Quote composition for prices supplied by the creator. This module does not estimate market rates. */
 
 const USAGE_RIGHTS_MULTIPLIERS = {
   organic_only: 0.0,
@@ -30,28 +15,6 @@ const EXCLUSIVITY_MULTIPLIERS = {
   days_90: 0.6, // +60%
   days_180: 1.0, // +100%
 };
-
-/**
- * Calculate recommended baseline rate from impressions and engagement
- */
-function calculateBaselineRate({ niche = "tech", estimatedViews = 10000, engagementRatePercent = 4.0 }) {
-  const cpm = NICHE_BENCHMARK_CPM[niche.toLowerCase()] || 20.0;
-  const baseFromViews = (estimatedViews / 1000) * cpm;
-
-  // Engagement tier multiplier
-  let engagementMultiplier = 1.0;
-  if (engagementRatePercent >= 10.0) {
-    engagementMultiplier = 1.5;
-  } else if (engagementRatePercent >= 6.0) {
-    engagementMultiplier = 1.25;
-  } else if (engagementRatePercent >= 4.0) {
-    engagementMultiplier = 1.0;
-  } else {
-    engagementMultiplier = 0.85;
-  }
-
-  return Number((baseFromViews * engagementMultiplier).toFixed(2));
-}
 
 /**
  * Validates inputs for sponsorship quote calculation
@@ -229,10 +192,8 @@ function calculateSponsorshipQuote({
 }
 
 module.exports = {
-  NICHE_BENCHMARK_CPM,
   USAGE_RIGHTS_MULTIPLIERS,
   EXCLUSIVITY_MULTIPLIERS,
-  calculateBaselineRate,
   validateSponsorshipQuoteInputs,
   calculateSponsorshipQuote,
 };

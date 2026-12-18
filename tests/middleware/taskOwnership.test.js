@@ -22,7 +22,7 @@ function mockRes() {
 }
 
 describe('requireTaskOwnership', () => {
-  const originalReadyState = mongoose.connection.readyState;
+  const originalReadyStateDescriptor = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
   const originalMockDb = process.env.USE_MOCK_DB;
 
   beforeEach(() => {
@@ -37,11 +37,8 @@ describe('requireTaskOwnership', () => {
 
   afterAll(() => {
     process.env.USE_MOCK_DB = originalMockDb;
-    Object.defineProperty(mongoose.connection, 'readyState', {
-      configurable: true,
-      value: originalReadyState,
-      writable: true,
-    });
+    if (originalReadyStateDescriptor) Object.defineProperty(mongoose.connection, 'readyState', originalReadyStateDescriptor);
+    else delete mongoose.connection.readyState;
   });
 
   it('allows access when the task belongs to the authenticated creator', async () => {

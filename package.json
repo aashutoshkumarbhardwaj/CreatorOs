@@ -7,6 +7,7 @@
     "dev": "nodemon index.js",
     "start": "node index.js",
     "worker:dm": "node workers/dmWorker.js",
+    "worker:assistant": "node workers/assistantAgentWorker.js",
     "build": "npm run build:css && npm run build:creator-pages && npm run check:syntax",
     "build:creator-pages": "node scripts/buildCreatorPages.js",
     "check:syntax": "node scripts/checkSyntax.js",
@@ -72,6 +73,7 @@
     "zod": "^3.25.0"
   },
   "devDependencies": {
+    "@babel/parser": "7.29.19",
     "@playwright/test": "^1.66.0",
     "@tailwindcss/cli": "^4.3.0",
     "jest": "^30.4.2",

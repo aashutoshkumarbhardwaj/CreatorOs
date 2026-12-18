@@ -76,10 +76,10 @@ document.addEventListener("DOMContentLoaded", () => {
             widget.className = "structured-widget";
 
             let metricsHtml = `<div class="widget-metrics-row">`;
-            if (structuredData.seoScore !== undefined) {
+            if (typeof structuredData.seoScore === "number") {
                 metricsHtml += `<span class="metric-pill">🔍 SEO: <strong>${structuredData.seoScore}/100</strong></span>`;
             }
-            if (structuredData.viralityScore !== undefined) {
+            if (typeof structuredData.viralityScore === "number") {
                 metricsHtml += `<span class="metric-pill">🚀 Virality: <strong>${structuredData.viralityScore}%</strong></span>`;
             }
             metricsHtml += `</div>`;
@@ -139,6 +139,20 @@ document.addEventListener("DOMContentLoaded", () => {
         scrollToBottom();
     }
 
+    async function executeApprovalAction(action, button) {
+        button.disabled = true; button.textContent = "Executing…";
+        try {
+            const response = await fetch(`/services/ai-assistant/api/agent/approvals/${encodeURIComponent(action.approvalId)}`, {
+                method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-Token": csrfToken },
+                body: JSON.stringify({ decision: "approve" }),
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success) throw new Error(result.message || "Action could not be approved.");
+            button.textContent = "Completed";
+            appendMessage({ role: "assistant", content: `Approved action completed.\n${JSON.stringify(result.data, null, 2)}` });
+        } catch (error) { button.disabled = false; button.textContent = error.message || "Retry approval"; }
+    }
+
     // --- Send Message Handler ---
     async function handleSendMessage() {
         const prompt = chatInput.value.trim();
@@ -158,18 +172,17 @@ document.addEventListener("DOMContentLoaded", () => {
         scrollToBottom();
 
         try {
-            const response = await fetch("/services/ai-assistant/api/chat", {
+            const response = await fetch("/services/ai-assistant/api/agent/run", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
+                    "Accept": "application/json",
                     "X-CSRF-Token": csrfToken,
                 },
                 body: JSON.stringify({
                     prompt,
-                    platform: platformSelect?.value || "general",
-                    tone: toneSelect?.value || "energetic",
-                    length: lengthSelect?.value || "medium",
                     chatId: currentChatId,
+                    context: { service: platformSelect?.value || "general", route: location.pathname },
                 }),
             });
 
@@ -178,11 +191,26 @@ document.addEventListener("DOMContentLoaded", () => {
             const result = await response.json();
             if (result.success && result.data) {
                 currentChatId = result.data.chatId;
-                const msg = result.data.message;
-                appendMessage({
-                    role: "assistant",
-                    content: msg.content,
-                    structuredData: msg.structuredData,
+                appendMessage({ role: "assistant", content: result.data.reply || "Task completed." });
+                (result.data.actions || []).forEach(action => {
+                    if (action.status !== "approval_required") {
+                        appendMessage({ role: "assistant", content: `${action.tool} completed.\n${JSON.stringify(action.result, null, 2)}` });
+                        return;
+                    }
+                    const preview = document.createElement("div"); preview.className = "chat-bubble assistant";
+                    const body = document.createElement("div"); body.className = "bubble-content";
+                    const title = document.createElement("strong"); title.textContent = `Approval required · ${action.tool}`;
+                    const details = document.createElement("pre"); details.textContent = JSON.stringify(action.input, null, 2);
+                    const approve = document.createElement("button"); approve.type = "button"; approve.className = "btn-action-sm primary"; approve.textContent = "Approve exact action";
+                    approve.addEventListener("click", () => executeApprovalAction(action, approve));
+                    const reject = document.createElement("button"); reject.type = "button"; reject.className = "btn-action-sm"; reject.textContent = "Reject";
+                    reject.addEventListener("click", async () => {
+                        const response = await fetch(`/services/ai-assistant/api/agent/approvals/${encodeURIComponent(action.approvalId)}`, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json", "X-CSRF-Token": csrfToken }, body: JSON.stringify({ decision: "reject" }) });
+                        const data = await response.json().catch(() => ({}));
+                        if (response.ok && data.success) { reject.remove(); approve.remove(); details.textContent = "Rejected. No changes were made."; }
+                        else details.textContent = data.message || "Could not reject this approval.";
+                    });
+                    body.append(title, details, approve, reject); preview.appendChild(body); chatThread.appendChild(preview);
                 });
                 refreshHistoryList();
             } else {
@@ -296,7 +324,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const output = document.getElementById("seo-output");
             if (!text || !output) return;
 
-            output.innerHTML = "Analyzing SEO alignment...";
+            output.innerHTML = "Checking text structure…";
             try {
                 const res = await fetch("/services/ai-assistant/api/tools/seo", {
                     method: "POST",
@@ -307,7 +335,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (data.success && data.data) {
                     const r = data.data;
                     output.innerHTML = `
-                        <strong>SEO Discoverability Score:</strong> ${r.seoScore}/100<br>
+                        <strong>Search ranking:</strong> Unavailable (text-only checks)<br>
+                        <strong>Word count:</strong> ${r.checks.wordCount}<br>
                         <strong>Keywords:</strong> ${r.keywords.join(", ")}<br>
                         <strong>Suggested Title:</strong> "${r.titleSuggestions[0]}"<br>
                         <strong>Tips:</strong> ${r.optimizationTips.join(" ")}
@@ -326,7 +355,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const output = document.getElementById("predictor-output");
             if (!text || !output) return;
 
-            output.innerHTML = "Calculating virality heuristics...";
+            output.innerHTML = "Checking text elements…";
             try {
                 const res = await fetch("/services/ai-assistant/api/tools/predict", {
                     method: "POST",
@@ -337,10 +366,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (data.success && data.data) {
                     const r = data.data;
                     output.innerHTML = `
-                        <strong>Virality Potential:</strong> ${r.viralityScore}% (${r.engagementLevel})<br>
-                        <strong>Readability Grade:</strong> ${r.readabilityGrade}<br>
-                        <strong>Estimated Reach:</strong> ${r.estimatedReachBand}<br>
-                        <strong>Peak Posting Window:</strong> ${r.recommendedPostingTime}
+                        <strong>Performance metrics:</strong> Unavailable without authorized account analytics<br>
+                        <strong>Word count:</strong> ${r.checks.wordCount}<br>
+                        <strong>Question hook:</strong> ${r.checks.hasOpeningQuestion ? "Present" : "Not found"}<br>
+                        <strong>Concrete call to action:</strong> ${r.checks.hasConcreteCallToAction ? "Present" : "Not found"}<br>
+                        ${r.explanation}
                     `;
                 }
             } catch (err) {
@@ -348,4 +378,77 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     }
+
+    const memoryForm = document.getElementById("assistant-memory-form");
+    const memoryList = document.getElementById("assistant-memory-list");
+    const memoryStatus = document.getElementById("assistant-memory-status");
+    async function loadAgentControls() {
+        const providerStatus = document.getElementById("agent-provider-status");
+        try {
+            const [providerResponse, memoryResponse, executionResponse, usageResponse, taskResponse] = await Promise.all([
+                fetch("/services/ai-assistant/api/agent/status"),
+                fetch("/services/ai-assistant/api/agent/memory"),
+                fetch("/services/ai-assistant/api/agent/executions?limit=15"),
+                fetch("/services/ai-assistant/api/agent/usage"),
+                fetch("/services/ai-assistant/api/agent/tasks?limit=15"),
+            ]);
+            const [provider, memories, executions, usage, tasks] = await Promise.all([providerResponse.json(), memoryResponse.json(), executionResponse.json(), usageResponse.json(), taskResponse.json()]);
+            if (providerStatus) providerStatus.textContent = provider.data?.configured ? `Provider configured: ${provider.data.provider} · ${provider.data.model}` : "No AI model provider configured. Actions requiring model reasoning are unavailable; direct validated tools remain usable.";
+            const usageSummary = document.getElementById("agent-usage-summary");
+            if (usageSummary && usage.success) usageSummary.textContent = `Last 30 days · ${usage.data.totals.calls} model calls · ${usage.data.totals.inputTokens + usage.data.totals.outputTokens} reported tokens · provider cost unavailable`;
+            if (memoryList && memories.success) {
+                memoryList.replaceChildren();
+                memories.data.forEach(entry => {
+                    const row = document.createElement("div"); row.className = "history-item";
+                    const label = document.createElement("span"); label.className = "history-item-title"; label.textContent = `${entry.category} · ${entry.key}: ${entry.value}${entry.enabled ? "" : " (disabled)"}`;
+                    const edit = document.createElement("button"); edit.type = "button"; edit.className = "btn-action-sm"; edit.textContent = "Edit";
+                    edit.addEventListener("click", () => { memoryForm.elements.category.value = entry.category; memoryForm.elements.key.value = entry.key; memoryForm.elements.value.value = entry.value; memoryForm.elements.enabled = entry.enabled; memoryForm.elements.key.focus(); });
+                    const toggle = document.createElement("button"); toggle.type = "button"; toggle.className = "btn-action-sm"; toggle.textContent = entry.enabled ? "Disable" : "Enable";
+                    toggle.addEventListener("click", async () => { await saveMemory({ category: entry.category, key: entry.key, value: entry.value, enabled: !entry.enabled }); });
+                    const remove = document.createElement("button"); remove.type = "button"; remove.className = "btn-action-sm"; remove.textContent = "Delete";
+                    remove.addEventListener("click", async () => { await fetch(`/services/ai-assistant/api/agent/memory/${entry._id}`, { method: "DELETE", headers: { "X-CSRF-Token": csrfToken } }); await loadAgentControls(); });
+                    row.append(label, edit, toggle, remove); memoryList.appendChild(row);
+                });
+                if (!memories.data.length) memoryList.textContent = "No persistent memory saved.";
+            }
+            const executionList = document.getElementById("assistant-execution-list");
+            if (executionList && executions.success) {
+                executionList.replaceChildren();
+                executions.data.forEach(entry => { const row = document.createElement("p"); row.textContent = `${new Date(entry.createdAt).toLocaleString()} · ${entry.tool} · ${entry.status}${entry.errorCode ? ` · ${entry.errorCode}` : ""}`; executionList.appendChild(row); });
+                if (!executions.data.length) executionList.textContent = "No tool actions recorded yet.";
+            }
+            const taskList = document.getElementById("assistant-task-list");
+            if (taskList && tasks.success) {
+                taskList.replaceChildren();
+                tasks.data.forEach(task => {
+                    const row = document.createElement("div"); row.className = "history-item";
+                    const label = document.createElement("span"); label.className = "history-item-title"; label.textContent = `${task.status} · ${task.prompt.slice(0, 100)}${task.status === "failed" ? ` · ${task.errorCode}` : ""}`;
+                    row.appendChild(label);
+                    if (task.result) {
+                        const details = document.createElement("details");
+                        const summary = document.createElement("summary"); summary.textContent = "View result";
+                        const output = document.createElement("pre"); output.textContent = JSON.stringify(task.result, null, 2);
+                        details.append(summary, output); row.appendChild(details);
+                    }
+                    if (["queued", "running", "cancel_requested"].includes(task.status)) {
+                        const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "btn-action-sm"; cancel.textContent = "Cancel";
+                        cancel.addEventListener("click", async () => { await fetch(`/services/ai-assistant/api/agent/tasks/${task.id}/cancel`, { method: "POST", headers: { "X-CSRF-Token": csrfToken, "Accept": "application/json" } }); await loadAgentControls(); });
+                        row.appendChild(cancel);
+                    }
+                    taskList.appendChild(row);
+                });
+                if (!tasks.data.length) taskList.textContent = "No background tasks yet.";
+            }
+        } catch (_) { if (providerStatus) providerStatus.textContent = "Agent controls could not be loaded."; }
+    }
+    async function saveMemory(input) {
+        try {
+            const response = await fetch("/services/ai-assistant/api/agent/memory", { method: "PUT", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken }, body: JSON.stringify(input) });
+            const result = await response.json(); if (!response.ok || !result.success) throw new Error(result.message || "Memory could not be saved.");
+            if (memoryStatus) memoryStatus.textContent = "Memory saved.";
+            await loadAgentControls();
+        } catch (error) { if (memoryStatus) memoryStatus.textContent = error.message; }
+    }
+    if (memoryForm) memoryForm.addEventListener("submit", event => { event.preventDefault(); saveMemory({ category: memoryForm.elements.category.value, key: memoryForm.elements.key.value, value: memoryForm.elements.value.value, enabled: true }); });
+    if (memoryList) loadAgentControls();
 });

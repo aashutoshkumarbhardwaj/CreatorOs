@@ -11,6 +11,8 @@ const Post = require("../../model/post");
 const Task = require("../../model/task");
 const DmTrigger = require("../../model/dmTrigger");
 const Sponsor = require("../../model/sponsor");
+const SponsorshipEstimate = require("../../model/sponsorshipEstimate");
+const CreatorRateCard = require("../../model/creatorRateCard");
 const CrmBrand = require("../../model/crmBrand");
 const CrmDeal = require("../../model/crmDeal");
 const CrmInvoice = require("../../model/crmInvoice");
@@ -21,6 +23,11 @@ const Notification = require("../../model/notification");
 const NotificationPreference = require("../../model/notificationPreference");
 const AiInsight = require("../../model/aiInsight");
 const AssistantChat = require("../../model/assistantChat");
+const AssistantMemory = require("../../model/assistantMemory");
+const AssistantTask = require("../../model/assistantTask");
+const { AssistantApproval, AssistantExecution } = require("../../model/assistantExecution");
+const AssistantUsageCounter = require("../../model/assistantUsageCounter");
+const AssistantIdempotency = require("../../model/assistantIdempotency");
 const ContentOs = require("../../model/contentOs");
 const ContentFolder = require("../../model/contentFolder");
 const QrCode = require("../../model/qrCode");
@@ -51,6 +58,8 @@ describe("accountDeletionService", () => {
     Task,
     DmTrigger,
     Sponsor,
+    SponsorshipEstimate,
+    CreatorRateCard,
     CrmBrand,
     CrmDeal,
     CrmInvoice,
@@ -61,6 +70,12 @@ describe("accountDeletionService", () => {
     NotificationPreference,
     AiInsight,
     AssistantChat,
+    AssistantMemory,
+    AssistantTask,
+    AssistantApproval,
+    AssistantExecution,
+    AssistantUsageCounter,
+    AssistantIdempotency,
     ContentOs,
     ContentFolder,
     QrCode,
@@ -155,6 +170,8 @@ describe("accountDeletionService", () => {
     expect(MeetingBooking.deleteMany).toHaveBeenCalledWith({ userId });
     expect(ContentOs.deleteMany).toHaveBeenCalledWith({ userId });
     expect(CrmDeal.deleteMany).toHaveBeenCalledWith({ creatorId: userId });
+    expect(SponsorshipEstimate.deleteMany).toHaveBeenCalledWith({ creatorId: userId });
+    expect(CreatorRateCard.deleteMany).toHaveBeenCalledWith({ creatorId: userId });
     expect(Upload.deleteMany).toHaveBeenCalledWith({ userId });
     expect(BioProfile.deleteMany).toHaveBeenCalledWith({ userId });
     expect(BioLead.deleteMany).toHaveBeenCalledWith({ pageId: { $in: [creatorId] } });
