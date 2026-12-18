@@ -533,13 +533,9 @@ app.get(
 app.get(
   "/inbox",
   protect,
-  asyncHandler(async (req, res) => {
-    res.render("inbox", {
-      services,
-      user: req.user,
-    });
-  }),
+  asyncHandler(require("./controller/inboxController").getInbox),
 );
+app.patch("/inbox/:id", protect, asyncHandler(require("./controller/inboxController").updateMessage));
 // Analytics
 app.get(
   "/analytics",
