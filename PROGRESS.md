@@ -1,5 +1,32 @@
 # CreatorOS progress
 
+## Local supervisor and browser QA — 2026-12-17
+
+- Implemented the detached checkout supervisor in `scripts/harness/supervisor.js`.
+  Start it with `node scripts/harness/supervisor.js start`. The
+  [operating guide](docs/harness/OPERATING_RULES.md) covers the fixture,
+  all six commands, run budgets, retry delays and holds.
+- The fixture now identifies its spawned server by PID and requests shutdown
+  through its owned control endpoint. An occupied preferred port remained
+  bound during the successful real MongoDB fixture test. Nine isolated
+  supervisor/lifecycle tests passed, including simultaneous starts, stale PID
+  reuse, orphan protection, quota holds and checkpoint continuation.
+- Codex CLI 0.177.4 completed two consecutive real executions over saved
+  Agent Browser evidence. The first checkpointed the Templates review and the
+  second recorded the Inbox defect. The final state was `complete`, two
+  attempts and zero retries. A separate live execution held after its sandbox
+  denied loopback and its non-interactive approval request failed.
+- Signed-in Agent Browser samples returned HTTP 200 for Smart Bio settings,
+  analytics, Templates and Vault at 390 and 1440 px. Waiting for the shell
+  entrance animation produced legible Vault captures. The desktop sidebar
+  opened Inbox with HTTP 500 and refresh repeated it. Direct mobile navigation
+  and refresh reproduced the same failure. The mounted handler omits the
+  template's messages collection. Follow up on [INBOX-001](docs/harness/defects.json).
+- Repository syntax validation passed (197 files), and the route inventory
+  matched all 289 method/path declarations. Browser evidence and supervisor
+  logs are local artifacts. Full application Jest and production testing were
+  outside this harness run.
+
 ## Performance cycle — 2026-12-17
 
 Goal: measure local route behavior, trim verified startup and route payload
@@ -1310,3 +1337,15 @@ Mongo store), then update Nodemailer/Zod/OpenAI and tooling advisories in
 bounded migrations. Keep production blocked until the full suite exits
 cleanly, authorization boundaries are consistently workspace-scoped, and live
 worker/storage/backup verification is available.
+
+## Smart Bio browser QA — 2026-12-17
+
+The saved Vercel Agent Browser captures of `/bio/templates` at 390 and
+1440 px show the required username field and “Create my page” action. Save
+and Publish are disabled. At 390 px the selected Templates tab is partly
+clipped in the navigation strip, though the snapshot names it in full. Both
+samples returned HTTP 200 with document width equal to viewport width, zero
+page or console errors, and no failed requests. Template selection after
+claiming a username remains unverified by these captures.
+
+Evidence from the isolated fixture includes the [report and snapshots](artifacts/harness/browser-logs/8be0d1e8-69e6-44ae-896e-2dbce72f328d/) and the [390 px](artifacts/harness/screenshots/8be0d1e8-69e6-44ae-896e-2dbce72f328d/_bio_templates-390.png) and [1440 px](artifacts/harness/screenshots/8be0d1e8-69e6-44ae-896e-2dbce72f328d/_bio_templates-1440.png) screenshots.

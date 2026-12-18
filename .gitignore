@@ -60,3 +60,6 @@ prs.json
 *.debug.js
 test-results/
 playwright-report/
+
+# Per-checkout synthetic browser evidence, runtime credentials and logs
+/artifacts/harness/

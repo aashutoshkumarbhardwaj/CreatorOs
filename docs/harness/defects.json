@@ -1,0 +1,33 @@
+[
+  {
+    "id": "INBOX-001",
+    "route": "/inbox",
+    "feature": "Inbox",
+    "priority": "P1",
+    "status": "OPEN",
+    "fixture": "Isolated local CreatorOS fixture, saved Vercel Agent Browser run 8be0d1e8-69e6-44ae-896e-2dbce72f328d",
+    "symptom": "Opening the Inbox returned HTTP 500 at both 390 and 1440 px. Both snapshots show the error heading and Return to Home as the only action. The screenshots show template source and “messages is not defined”. The desktop screenshot identifies view/inbox.ejs line 69 and exposes the absolute local path.",
+    "expected": "The Inbox opens with HTTP 200 and displays the fixture's messages or its empty state.",
+    "evidence": {
+      "reviewer": "Codex",
+      "report": "artifacts/harness/browser-logs/8be0d1e8-69e6-44ae-896e-2dbce72f328d/report.json",
+      "samples": [
+        {
+          "viewportWidth": 390,
+          "scrollWidth": 470,
+          "snapshot": "artifacts/harness/browser-logs/8be0d1e8-69e6-44ae-896e-2dbce72f328d/_inbox-390.txt",
+          "screenshot": "artifacts/harness/screenshots/8be0d1e8-69e6-44ae-896e-2dbce72f328d/_inbox-390.png"
+        },
+        {
+          "viewportWidth": 1440,
+          "scrollWidth": 1440,
+          "snapshot": "artifacts/harness/browser-logs/8be0d1e8-69e6-44ae-896e-2dbce72f328d/_inbox-1440.txt",
+          "screenshot": "artifacts/harness/screenshots/8be0d1e8-69e6-44ae-896e-2dbce72f328d/_inbox-1440.png"
+        }
+      ],
+      "followUpReport": "artifacts/harness/browser-logs/9847d044-f0e0-43bf-aee1-31b81f0917a6/report.json"
+    },
+    "verification": "A second signed-in session reproduced HTTP 500 through the desktop sidebar and again after refresh. At 390 px the direct route and refresh reproduced HTTP 500 with 470 px document width. The mobile navigation path was not established.",
+    "nextAction": "Repair the authenticated Inbox route to supply messages scoped to the creator. Verify empty and populated states, ownership and refresh at both widths."
+  }
+]
