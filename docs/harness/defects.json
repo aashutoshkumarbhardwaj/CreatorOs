@@ -4,10 +4,10 @@
     "route": "/inbox",
     "feature": "Inbox",
     "priority": "P1",
-    "status": "OPEN",
+    "status": "IN_PROGRESS",
     "fixture": "Isolated local CreatorOS fixture, saved Vercel Agent Browser run 8be0d1e8-69e6-44ae-896e-2dbce72f328d",
     "symptom": "Opening the Inbox returned HTTP 500 at both 390 and 1440 px. Both snapshots show the error heading and Return to Home as the only action. The screenshots show template source and “messages is not defined”. The desktop screenshot identifies view/inbox.ejs line 69 and exposes the absolute local path.",
-    "expected": "The Inbox opens with HTTP 200 and displays the fixture's messages or its empty state.",
+    "expected": "Signed-in creators can view and organize only their persisted messages. Empty and unavailable-provider states are clear, status changes require authentication and CSRF, and actions persist after refresh.",
     "evidence": {
       "reviewer": "Codex",
       "report": "artifacts/harness/browser-logs/8be0d1e8-69e6-44ae-896e-2dbce72f328d/report.json",
@@ -25,9 +25,35 @@
           "screenshot": "artifacts/harness/screenshots/8be0d1e8-69e6-44ae-896e-2dbce72f328d/_inbox-1440.png"
         }
       ],
-      "followUpReport": "artifacts/harness/browser-logs/9847d044-f0e0-43bf-aee1-31b81f0917a6/report.json"
+      "followUpReport": "artifacts/harness/browser-logs/9847d044-f0e0-43bf-aee1-31b81f0917a6/report.json",
+      "settledEmptyScreenshots": [
+        "artifacts/harness/screenshots/inbox-empty-390-settled.png",
+        "artifacts/harness/screenshots/inbox-empty-1440-settled.png",
+        "artifacts/harness/screenshots/inbox-empty-360.png",
+        "artifacts/harness/screenshots/inbox-empty-768.png",
+        "artifacts/harness/screenshots/inbox-empty-1366.png",
+        "artifacts/harness/screenshots/inbox-empty-1920.png"
+      ]
     },
-    "verification": "A second signed-in session reproduced HTTP 500 through the desktop sidebar and again after refresh. At 390 px the direct route and refresh reproduced HTTP 500 with 470 px document width. The mobile navigation path was not established.",
-    "nextAction": "Repair the authenticated Inbox route to supply messages scoped to the creator. Verify empty and populated states, ownership and refresh at both widths."
+    "verification": "After wiring the mounted route to its controller, a signed-in Agent Browser session rendered the correct empty state at 360, 390, 768, 1366, 1440 and 1920px. Settled 390 and 1440 screenshots inspected with no horizontal overflow. Initial pre-fix 500 reproduced. Four isolated MongoDB tests pass for ownership, update persistence, validation and CSRF. Populated browser workflow remains unverified because test-account switching did not complete.",
+    "nextAction": "Use the isolated fixture control or a fresh session to sign into creator-inbox-populated@bio.test, verify sample cards and read/important/archive persistence after refresh at desktop and mobile, inspect loading/error states and run browser diagnostics. Fix any remaining issue, then select the next high-impact route."
+  },
+  {
+    "id": "TITLI-001",
+    "route": "/services/url-shortener",
+    "feature": "Titli creation",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "fixture": "Local signed-in creator and isolated MongoDB",
+    "symptom": "The service form only accepted a URL. Its POST handler ignored aliases and tracking fields and created duplicate records.",
+    "expected": "Offer link and QR creation with optional tracking and the same owner, validation and duplicate rules as My Links.",
+    "evidence": {
+      "reviewer": "Codex self-review",
+      "before": "artifacts/harness/browser-logs/4475a0cd-91d5-4052-ac5b-dec69bc542d3/report.json",
+      "after": "artifacts/harness/browser-logs/fdc732f0-fd99-4688-8f6c-4beb7ff445cf/report.json",
+      "journey": "tests/e2e/titli.spec.js"
+    },
+    "verification": "The HTML alias regression failed before the fix. Local Jest and Chromium checks now cover the saved URL, redirect, owner, duplicates, QR downloads and analytics. Independent review pending.",
+    "nextAction": "Independently review the paired captures and scan an exported QR on a phone with access to the target environment."
   }
 ]

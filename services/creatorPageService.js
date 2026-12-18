@@ -1,9 +1,10 @@
 const crypto = require("crypto");
 const ResourcePage = require("../model/resourcePage");
 const User = require("../model/user");
+const { templates } = require("../public/js/bio-registry");
 
 const MAX_CONTENT_CHARS = 200000;
-const BLOCK_TYPES = new Set(["doc", "paragraph", "text", "heading", "bulletList", "orderedList", "listItem", "blockquote", "horizontalRule", "hardBreak", "image", "youtube", "table", "tableRow", "tableCell", "tableHeader", "taskList", "taskItem"]);
+const BLOCK_TYPES = new Set(["doc", "paragraph", "codeBlock", "text", "heading", "bulletList", "orderedList", "listItem", "blockquote", "horizontalRule", "hardBreak", "image", "youtube", "table", "tableRow", "tableCell", "tableHeader", "taskList", "taskItem"]);
 
 function normalizeDocument(value) {
   if (!value || typeof value !== "object" || JSON.stringify(value).length > MAX_CONTENT_CHARS) {
@@ -14,7 +15,7 @@ function normalizeDocument(value) {
     const out = { type: node.type };
     if (node.type === "text") {
       out.text = String(node.text || "").slice(0, 10000);
-      if (Array.isArray(node.marks)) out.marks = node.marks.filter(mark => ["bold", "italic", "strike", "code", "link"].includes(mark?.type)).slice(0, 8).map(mark => ({ type: mark.type, ...(mark.type === "link" && /^https?:\/\//i.test(mark.attrs?.href || "") ? { attrs: { href: String(mark.attrs.href).slice(0, 1000) } } : {}) }));
+      if (Array.isArray(node.marks)) out.marks = node.marks.filter(mark => ["bold", "italic", "strike", "code", "link", "highlight", "underline"].includes(mark?.type)).slice(0, 8).map(mark => ({ type: mark.type, ...(mark.type === "link" && /^https?:\/\//i.test(mark.attrs?.href || "") ? { attrs: { href: String(mark.attrs.href).slice(0, 1000) } } : {}) }));
     }
     if (node.type === "heading") out.attrs = { level: [1, 2, 3].includes(Number(node.attrs?.level)) ? Number(node.attrs.level) : 2 };
     if (node.type === "image") {
@@ -51,6 +52,10 @@ async function createPage(userId, title, profile = {}) {
 
 async function saveDraft(userId, id, changes) {
   const update = {};
+  if (changes.templateId !== undefined) {
+    if (!templates.some(t => t.id === changes.templateId)) throw Object.assign(new Error("Unknown page template."), { status: 400 });
+    update.templateId = changes.templateId;
+  }
   if (typeof changes.title === "string") update.title = changes.title.trim().slice(0, 120) || "Untitled resource";
   if (typeof changes.description === "string") update.description = changes.description.trim().slice(0, 300);
   if (changes.content) update.content = normalizeDocument(changes.content);
@@ -72,4 +77,9 @@ function safeUrl(input) {
   try { const parsed = new URL(value); return parsed.protocol === "https:" ? value.slice(0, 500) : ""; } catch { return ""; }
 }
 
-module.exports = { normalizeDocument, makeSlug, createPage, saveDraft };
+function pageSnapshot(page) {
+  return { title: page.title, description: page.description, templateId: page.templateId || "aurora",
+    creator: page.creator?.toObject ? page.creator.toObject() : page.creator, content: page.content };
+}
+
+module.exports = { normalizeDocument, makeSlug, createPage, saveDraft, pageSnapshot, templates };

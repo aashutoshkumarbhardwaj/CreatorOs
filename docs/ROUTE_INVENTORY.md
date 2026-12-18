@@ -238,9 +238,10 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/settings` | protect | index.js:491 |
 | GET | `/my-links` | protect | index.js:512 |
 | GET | `/inbox` | protect | index.js:533 |
-| GET | `/analytics` | protect | index.js:544 |
-| GET | `/vault` | protect | index.js:553 |
-| GET | `/file-upload` | protect | index.js:557 |
+| PATCH | `/inbox/:id` | protect | index.js:538 |
+| GET | `/analytics` | protect | index.js:540 |
+| GET | `/vault` | protect | index.js:549 |
+| GET | `/file-upload` | protect | index.js:553 |
 | GET | `/bio` | protect | routes/bioRoutes.js:22 |
 | GET | `/bio/editor` | protect | routes/bioRoutes.js:22 |
 | GET | `/bio/appearance` | protect | routes/bioRoutes.js:22 |
@@ -275,8 +276,8 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/bio/:handle` | inspect handler | routes/bioRoutes.js:53 |
 | GET | `/b/:handle` | inspect handler | routes/bioRoutes.js:53 |
 | GET | `/bio-media/:filename` | inspect handler | routes/bioRoutes.js:55 |
-| GET | `/services/:serviceKey` | protect | index.js:579 |
-| POST | `/services/url-shortener/shorten` | protect | index.js:691 |
+| GET | `/services/:serviceKey` | protect | index.js:575 |
+| POST | `/services/url-shortener/shorten` | protect | index.js:687 |
 | POST | `/services/file-upload/upload` | protect | routes/fileUpload.js:139 |
 | GET | `/services/file-upload/storage-usage` | protect | routes/fileUpload.js:198 |
 | PATCH | `/services/file-upload/rename/:filename` | protect | routes/fileUpload.js:212 |
@@ -293,12 +294,12 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | DELETE | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:113 |
 | GET | `/services/creator-pages/files/:id/download` | protect | routes/creatorPages.js:119 |
 | GET | `/resources/:slug` | inspect handler | routes/creatorPages.js:128 |
-| GET | `/resources/files/:token` | inspect handler | routes/creatorPages.js:134 |
-| GET | `/u/:shortId` | inspect handler | index.js:752 |
-| POST | `/u/:shortId` | inspect handler | index.js:791 |
-| GET | `/q/:shortId` | inspect handler | index.js:828 |
-| GET | `/sitemap.xml` | inspect handler | index.js:831 |
-| GET | `/:handle` | inspect handler | index.js:872 |
+| GET | `/resources/files/:token` | inspect handler | routes/creatorPages.js:135 |
+| GET | `/u/:shortId` | inspect handler | index.js:748 |
+| POST | `/u/:shortId` | inspect handler | index.js:787 |
+| GET | `/q/:shortId` | inspect handler | index.js:824 |
+| GET | `/sitemap.xml` | inspect handler | index.js:827 |
+| GET | `/:handle` | inspect handler | index.js:868 |
 
 ## Template navigation
 
@@ -323,14 +324,14 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/confirm-deletion.ejs | `/settings` | — | 0 |
 | view/content-os.ejs | `/css/content-os.css`, `/services/file-upload` | `ai`, `calendar`, `folders`, `ideas`, `integrations`, `kanban`, `script` | 0 |
 | view/creator-crm.ejs | `/api/crm/contacts/export.csv`, `/css/crm.css`, `/services/task-manager` | `brands`, `contacts`, `invoices`, `mediakit`, `pipeline`, `tasks` | 5 |
-| view/creator-page-editor.ejs | `/css/creator-pages.css`, `/file-upload` | — | 1 |
-| view/creator-resource-public.ejs | `/`, `/css/creator-pages.css` | — | 0 |
+| view/creator-page-editor.ejs | `/css/creator-editor.css`, `/css/creator-reader.css`, `/file-upload` | — | 4 |
+| view/creator-resource-public.ejs | `/css/creator-reader.css` | — | 0 |
 | view/dashboard.ejs | `#`, `/css/dashboard.css`, `/services/url-shortener` | — | 1 |
 | view/dm-automation.ejs | `#`, `/api/instagram/oauth/connect`, `/css/dm-automation.css` | — | 0 |
 | view/error.ejs | `/`, `/css/style.css` | — | 0 |
 | view/file-upload.ejs | `/css/creator-pages.css` | — | 1 |
 | view/forgot-password.ejs | `/`, `/login` | — | 0 |
-| view/home.ejs | `/analytics`, `/css/dashboard-layout.css`, `/my-links` | — | 0 |
+| view/home.ejs | `/analytics`, `/css/titli.css`, `/my-links`, `/services/url-shortener` | — | 0 |
 | view/inbox.ejs | `/css/inbox.css` | — | 0 |
 | view/index.html | `/apple-touch-icon.png`, `/favicon-16x16.png`, `/favicon-32x32.png`, `/favicon-48x48.png`, `/favicon-64x64.png`, `/favicon.ico`, `/site.webmanifest` | — | 0 |
 | view/invite-accept.ejs | `/`, `/login` | — | 0 |
@@ -347,6 +348,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/partials/layout/header.ejs | `/css/dashboard-layout.css` | — | 0 |
 | view/partials/layout/sidebar.ejs | `#`, `#main-content`, `/bio`, `/dashboard`, `/inbox`, `/logout`, `/my-links`, `/services/ai-assistant`, `/services/analytics-dashboard`, `/services/content-os`, `/services/content-os?tab=calendar`, `/services/creator-crm`, `/services/dm-automation`, `/services/file-upload`, `/services/meetings`, `/services/qr-code-generator`, `/services/smart-notifications`, `/services/sponsorship-calculator`, `/services/suggestion-tool`, `/services/task-manager`, `/services/url-shortener`, `/settings` | — | 0 |
 | view/partials/layout/topbar.ejs | `/profile`, `/services/smart-notifications` | — | 0 |
+| view/partials/resource-reader.ejs | `/` | — | 0 |
 | view/partials/workspace-sidebar.ejs | `#`, `/dashboard`, `/dashboard#analytics`, `/logout`, `/my-links`, `/services/creator-crm`, `/services/meetings`, `/settings` | — | 0 |
 | view/privacy-policy.ejs | `/`, `/css/style.css` | — | 0 |
 | view/profile.ejs | `/dashboard`, `/logout`, `/settings` | — | 0 |

@@ -16,7 +16,7 @@ function fixture(t, mode) {
   const artifacts = path.join(root, 'artifacts/harness');
   fs.mkdirSync(scripts, { recursive: true });
   fs.mkdirSync(artifacts, { recursive: true });
-  for (const file of ['supervisor.js', 'process-lock.js', 'environment.js', 'lifecycle.js'])
+  for (const file of ['supervisor.js', 'process-lock.js', 'environment.js', 'lifecycle.js', 'server.js'])
     fs.copyFileSync(path.join(__dirname, '..', file), path.join(scripts, file));
   // Stub only startup in the copied checkout. Stop still exercises the real lifecycle.
   fs.appendFileSync(path.join(scripts,'lifecycle.js'), `

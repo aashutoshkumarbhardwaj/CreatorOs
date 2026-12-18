@@ -1,0 +1,35 @@
+<% const theme = templates.find(t => t.id === page.templateId) || templates.find(t => t.id === 'aurora') || templates[0];
+   const creator = page.creator || {}; %>
+<div class="reader" data-theme-id="<%= theme.id %>" data-layout="<%= theme.layout %>" data-header="<%= theme.header %>">
+  <div class="reader-inner">
+    <header class="author">
+      <div class="cover" aria-hidden="true">
+        <svg viewBox="0 0 480 122" preserveAspectRatio="xMidYMid slice" fill="currentColor">
+          <circle fill="#ffebaa" cx="329" cy="58" r="33"/>
+          <path opacity=".32" d="M0 85L70 55 122 63 190 38 245 64 275 52 345 83 421 30 480 65V122H0Z"/>
+          <path opacity=".52" d="M0 49Q67 45 139 84T285 87T389 73T480 44V122H0Z"/>
+          <path opacity=".85" d="M0 91Q59 55 157 101T351 98T480 70V122H0Z"/>
+          <path fill="none" stroke="currentColor" stroke-width="2" d="M210 19q6 0 10 5 4-5 10-5m9 10q4 0 7 4 3-4 7-4"/>
+        </svg>
+      </div>
+      <div class="author-info">
+        <div class="portrait">
+          <span aria-hidden="true"><%= Array.from(creator.name || 'C')[0].toUpperCase() %></span>
+          <img alt="" referrerpolicy="no-referrer" <% if (creator.avatarUrl) { %>src="<%= creator.avatarUrl %>"<% } else { %>hidden<% } %>>
+        </div>
+        <div class="byline">
+          <strong><%= creator.name || 'Creator' %></strong>
+          <span><%= creator.username ? '@' + creator.username : '' %></span>
+          <p><%= creator.description || '' %></p>
+        </div>
+        <a class="author-site" target="_blank" rel="noopener noreferrer" <% if (creator.website) { %>href="<%= creator.website %>"<% } else { %>hidden<% } %>>Visit website ↗</a>
+      </div>
+    </header>
+    <article>
+      <h1 class="reader-title"><%= page.title %></h1>
+      <p class="reader-intro"><%= page.description %></p>
+      <div class="reader-content" <% if (isPublic) { %>id="published-content"<% } %>></div>
+    </article>
+    <footer>Made with <a href="/">CreatorOS</a></footer>
+  </div>
+</div>
