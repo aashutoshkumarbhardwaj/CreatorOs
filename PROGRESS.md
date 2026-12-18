@@ -1,5 +1,60 @@
 # CreatorOS progress
 
+## Titli beta — 2026-12-19
+
+- Custom alias offers keyword and number suggestions and emoji search.
+  The creation form and server share validation. Copy a readable link or
+  the [percent-encoded path](https://url.spec.whatwg.org/#path-percent-encode-set)
+  for apps that handle emoji differently.
+- Photo QR blends a centered crop into the pattern in the browser.
+  Inspired by [halftone QR research](https://cgv.cs.nthu.edu.tw/projects/Recreational_Graphics/Halftone_QRCodes),
+  it uses solid centers, preserves reserved cells and keeps the
+  [four-module margin](https://www.qrcode.com/en/howto/code.html).
+  The browser checks the URL at 320 px and full size before enabling
+  PNG download. The original photo stays local. My Links saves the link
+  and can regenerate its standard QR.
+- Five Jest suites passed 86 tests. Both Titli Chromium workflows, the build
+  and route check passed. The six-width initial page report is under
+  `artifacts/harness/browser-logs/b45f2afc-c212-4089-a376-b46f4dc66bc8/`.
+  After moving the photo controls beside the desktop result, checked the
+  360 and 1440 px captures in `artifacts/harness/titli-beta/`.
+  jsQR and macOS Core Image decoded the saved emoji link and the separate
+  `https://example.org/` sample in `artifacts/harness/screenshots/titli-photo-qr-demo.png`.
+  Next, check printed codes on physical phones. No deployment or external sharing.
+
+## Titli creation — 2026-12-18
+
+- The authenticated `/services/url-shortener` page now offers a short link or
+  QR code from one destination. Optional UTM fields preview the tagged URL,
+  and link settings support aliases, passwords and local-time expiry. Codes
+  encode the same saved short link, so visits count together. My Links manages
+  that record. QR colors, PNG and SVG exports use the existing owner endpoints.
+- Both the enhanced form and the HTML fallback use the validated creation
+  logic. The earlier HTML handler ignored aliases and campaign tags. The
+  new regression reproduced this before the fix. Copied links and exports
+  use the same public URL, including when BASE_URL ends in a slash.
+- Four Jest suites passed 60 tests across URL creation, URL controllers,
+  Smart Bio and assistant tools. The production build and route inventory
+  check passed. Regeneration picked up the already mounted Inbox PATCH
+  and its shifted source lines. No routes were added.
+- Agent Browser captured the original and revised page at 360, 390, 768,
+  1366, 1440 and 1920 px on the existing local fixture. All revised samples
+  returned 200 with no page or console errors, failed requests or overflow.
+  See [TITLI-001](docs/harness/defects.json) for both report paths.
+- Chromium exercised keyboard mode switching, persistence, duplicate reuse
+  and override, blocked destinations, QR retry, copy, UTM redirects, click
+  totals, expiry, password protection and both exports. A local macOS QR
+  decoder read the exact saved test URL from the downloaded PNG.
+- The combined browser run hit the existing login limiter. All six Titli
+  and My Links Playwright cases passed in separate fixture runs. The Titli
+  captures and downloads are under `artifacts/harness/titli-final/`.
+  Smart Bio's
+  recovery test passed, while its gallery test expects 38 templates. The
+  unchanged registry and page both include 39 with Creator Answers. No
+  production limits or Smart Bio files changed. No deployment or external
+  sharing was attempted. Next, independently review the paired captures
+  and check a scan from a physical phone.
+
 ## Local supervisor and browser QA — 2026-12-17
 
 - Implemented the detached checkout supervisor in `scripts/harness/supervisor.js`.

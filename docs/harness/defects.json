@@ -37,5 +37,23 @@
     },
     "verification": "After wiring the mounted route to its controller, a signed-in Agent Browser session rendered the correct empty state at 360, 390, 768, 1366, 1440 and 1920px. Settled 390 and 1440 screenshots inspected with no horizontal overflow. Initial pre-fix 500 reproduced. Four isolated MongoDB tests pass for ownership, update persistence, validation and CSRF. Populated browser workflow remains unverified because test-account switching did not complete.",
     "nextAction": "Use the isolated fixture control or a fresh session to sign into creator-inbox-populated@bio.test, verify sample cards and read/important/archive persistence after refresh at desktop and mobile, inspect loading/error states and run browser diagnostics. Fix any remaining issue, then select the next high-impact route."
+  },
+  {
+    "id": "TITLI-001",
+    "route": "/services/url-shortener",
+    "feature": "Titli creation",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "fixture": "Local signed-in creator and isolated MongoDB",
+    "symptom": "The service form only accepted a URL. Its POST handler ignored aliases and tracking fields and created duplicate records.",
+    "expected": "Offer link and QR creation with optional tracking and the same owner, validation and duplicate rules as My Links.",
+    "evidence": {
+      "reviewer": "Codex self-review",
+      "before": "artifacts/harness/browser-logs/4475a0cd-91d5-4052-ac5b-dec69bc542d3/report.json",
+      "after": "artifacts/harness/browser-logs/fdc732f0-fd99-4688-8f6c-4beb7ff445cf/report.json",
+      "journey": "tests/e2e/titli.spec.js"
+    },
+    "verification": "The HTML alias regression failed before the fix. Local Jest and Chromium checks now cover the saved URL, redirect, owner, duplicates, QR downloads and analytics. Independent review pending.",
+    "nextAction": "Independently review the paired captures and scan an exported QR on a phone with access to the target environment."
   }
 ]
