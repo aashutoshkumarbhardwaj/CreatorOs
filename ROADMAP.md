@@ -1,6 +1,6 @@
 # CreatorOS roadmap
 
-Product direction: `AGENTS.md`. Evidence and current handoff: `PROGRESS.md`.
+Product direction: [product requirements](docs/PRODUCT.md). Evidence and current handoff: `PROGRESS.md`.
 Tasks are ordered by dependency and delivered as verified vertical slices.
 Existing analytics detail remains in `docs/CREATOR_ANALYTICS_2.md`.
 
@@ -368,3 +368,7 @@ Existing analytics detail remains in `docs/CREATOR_ANALYTICS_2.md`.
   database explain, Redis/worker, and sustained load measurements.
 - [ ] Profile CRM/dashboard render blocking with a browser trace and make the
   next change only from the measured trace.
+
+## Autonomous engineering
+
+Resume the [current engineering run](docs/execution-plans/active/local-harness.md). Use the [quality scorecard](docs/QUALITY_SCORE.md) to choose a workflow with missing evidence once reproduced defects are resolved.
