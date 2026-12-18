@@ -94,6 +94,35 @@ describe('Short-link creation and public redirect journey', () => {
     expect(target.hash).toBe('#downloads');
   });
 
+  it('uses the same saved destination, ownership and duplicate checks for the Titli HTML form', async () => {
+    const submit = data => call('post', '/services/url-shortener/shorten')
+      .set('Accept', 'text/html').type('form').send(data);
+    const fields = {
+      redirectUrl: 'https://example.org/guide?ref=story#read', customSlug: 'My-Guide',
+      utmSource: 'instagram', utmMedium: 'social', utmCampaign: 'new guide',
+      qrFgColor: '#123456', qrBgColor: '#ffffff', campaignName: 'Launch',
+    };
+    const baseUrl = process.env.BASE_URL;
+    try {
+      process.env.BASE_URL = 'https://short.example.org/';
+      const created = await submit(fields);
+      expect(created.status).toBe(200);
+      expect(created.text).toContain('https://short.example.org/u/my-guide');
+    } finally {
+      if (baseUrl === undefined) delete process.env.BASE_URL;
+      else process.env.BASE_URL = baseUrl;
+    }
+    const saved = await Url.findOne({ shortId: 'my-guide' });
+    expect(String(saved.userId)).toBe(ownerId);
+    expect(saved).toMatchObject({ qrFgColor: '#123456', campaignName: 'Launch', securitySettingsVersion: 1 });
+    const redirect = await request(app).get('/u/my-guide');
+    expect(redirect.headers.location).toBe('https://example.org/guide?ref=story&utm_source=instagram&utm_medium=social&utm_campaign=new+guide#read');
+    expect((await submit(fields)).text).toContain('Existing link');
+    expect((await submit({ ...fields, customSlug: 'bad/alias' })).status).toBe(400);
+    expect((await submit({ redirectUrl: 'http://localhost/guide' })).status).toBe(400);
+    expect(await Url.countDocuments({ userId: ownerId })).toBe(1);
+  });
+
   it('lets an owner reapply known legacy security settings without inferring lost values', async () => {
     const legacy = await Url.create({ shortId: 'legacy-review', redirectUrl: destination, userId: ownerId });
     const listed = await call('get', '/api/urls');
@@ -168,6 +197,26 @@ describe('Short-link creation and public redirect journey', () => {
     await Url.findOneAndUpdate({ shortId: created.body.link.shortId }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
     expect((await request(app).get(`/u/${created.body.link.shortId}`)).status).toBe(410);
     expect((await Url.findOne({ shortId: created.body.link.shortId })).totalClicks).toBe(0);
+  });
+
+  it('round-trips a keyword, leading zeroes and compound emoji through redirects and both QR exports', async () => {
+    const shortId = 'guide-007-👩🏽‍💻';
+    const encoded = encodeURIComponent(shortId);
+    const saved = await call('post', '/api/urls').send({ redirectUrl: destination, customSlug: 'Guide 007 👩🏽‍💻' });
+    expect(saved.status).toBe(201);
+    expect(saved.body.link.shortId).toBe(shortId);
+    expect(saved.body.link.shortUrl.endsWith('/u/' + shortId)).toBe(true);
+    const visit = await request(app).get('/u/' + encoded);
+    expect(visit.headers.location).toBe(destination);
+    expect((await call('get', '/api/urls/analytics/' + encoded)).body.totalClicks).toBe(1);
+    const other = await call('post', '/api/urls', otherCookie).send({ redirectUrl: destination, customSlug: shortId });
+    expect(other.status).toBe(409);
+    expect((await call('get', '/api/urls/qr/' + encoded, otherCookie)).status).toBe(403);
+    const svg = await call('get', '/api/urls/qr/' + encoded);
+    expect(svg.headers['content-type']).toContain('image/svg+xml');
+    const png = await call('get', '/api/urls/qr/' + encoded + '/download');
+    expect(png.status).toBe(200);
+    expect(png.headers['content-disposition']).toContain('attachment');
   });
 
   it('normalizes custom aliases and returns an actionable conflict', async () => {

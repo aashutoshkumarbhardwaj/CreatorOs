@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const parseAlias = require('../public/js/titli-alias');
 const { wantsHtml } = require('../utils/requestType');
 
 const signupSchema = z.object({
@@ -35,10 +36,14 @@ const urlShortenSchema = z.object({
   redirectUrl: z.string().url('A valid HTTP or HTTPS URL is required').optional(),
   url: z.string().url('A valid HTTP or HTTPS URL is required').optional(),
   title: z.string().trim().max(200, 'Title must be at most 200 characters').optional(),
-  customSlug: z.string().trim().toLowerCase()
-    .regex(/^[a-z0-9-_]{3,32}$/, 'Custom slug must be 3–32 characters (letters, numbers, - or _).')
-    .optional()
-    .or(z.literal('')),
+  customSlug: z.string().max(100).transform((value, ctx) => {
+    const parsed = parseAlias(value);
+    if (parsed.error) {
+      ctx.addIssue({ code: 'custom', message: parsed.error });
+      return z.NEVER;
+    }
+    return parsed.alias;
+  }).optional(),
   campaignName: z.string().optional(),
   qrFgColor: z.string().regex(/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/, 'Invalid qrFgColor hex value').optional(),
   qrBgColor: z.string().regex(/^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/, 'Invalid qrBgColor hex value').optional(),

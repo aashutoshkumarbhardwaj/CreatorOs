@@ -1,10 +1,10 @@
-const { nanoid } = require("nanoid");
 const shortid = require("shortid");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs"); // swap to 'bcrypt' if that's what model/user.js uses
 const net = require("net");
 const dns = require("dns").promises;
 const Url = require("../model/url");
+const parseAlias = require("../public/js/titli-alias");
 const { isValidUrl } = require("../utils/validators");
 const { assertSafePublicHttpUrl } = require("../utils/ssrf");
 const asyncHandler = require("../utils/asyncHandler");
@@ -76,6 +76,12 @@ function formatClicks(count) {
   return String(count);
 }
 
+// Copies and both QR exports must resolve to the same public link.
+function publicLink(hostBase, shortId) {
+  const origin = (process.env.BASE_URL || hostBase).replace(/\/+$/, "");
+  return `${origin}/u/${shortId}`;
+}
+
 /**
  * @function serializeLink
  * @description Serializes a link object for API responses.
@@ -92,7 +98,9 @@ function serializeLink(entry, hostBase) {
     tags: entry.tags || [],
     totalClicks: entry.totalClicks || 0,
     clicksLabel: formatClicks(entry.totalClicks || 0),
-    shortUrl: `${hostBase}/u/${entry.shortId}`,
+    shortUrl: publicLink(hostBase, entry.shortId),
+    qrFgColor: entry.qrFgColor || "#1a1a1a",
+    qrBgColor: entry.qrBgColor || "#ffffff",
     linkedAt: linkedAt,
     linkedAtLabel: new Date(linkedAt).toLocaleDateString("en-US", {
       month: "short",
@@ -238,6 +246,9 @@ async function handleGenerateShortURL(req, res) {
       linkedAt: new Date(),
       expiresAt: parsedExpiresAt,
       password: hashedPassword,
+      campaignName: req.body.campaignName || "Untitled Campaign",
+      qrFgColor: req.body.qrFgColor || "#1a1a1a",
+      qrBgColor: req.body.qrBgColor || "#ffffff",
       securitySettingsVersion: 1,
     });
   } catch (err) {
@@ -358,27 +369,6 @@ async function handleListUserLinks(req, res) {
   });
 }
 
-/**
- * Helper function to generate a Base64 Data URL for the QR code server-side.
- */
-/**
- * @function generateBase64QR
- * @description Generates a base64 encoded QR code image for a given URL.
- * @param {Object} req - Express request object
- * @param {Object} res - Express response object
- * @param {Function} next - Express next middleware function
- * @returns {Promise<void>|void}
- */
-const generateBase64QR = async (text, fg, bg) => {
-  const QRCode = require("qrcode");
-  return await QRCode.toDataURL(text, {
-    errorCorrectionLevel: "M",
-    margin: 2,
-    width: 300,
-    color: { dark: fg, light: bg },
-  });
-};
-
 // ── Render Home Page (Dashboard) with Pagination ──────────────────────────────
 const handleRenderDashboard = asyncHandler(async (req, res) => {
   // Implement cursor-based pagination for performance
@@ -424,73 +414,18 @@ const handleRenderDashboard = asyncHandler(async (req, res) => {
 
 // ── Shorten and Re-render Template ───────────────────────────────────────────
 const handleGenerateShortUrlRender = asyncHandler(async (req, res) => {
-  const { redirectUrl, url, campaignName, qrFgColor, qrBgColor } = req.body;
-  const inputUrl = redirectUrl || url;
-
+  // Keep native form posts on the same validated path as My Links.
   try {
-    await assertSafePublicHttpUrl(inputUrl);
-  } catch (err) {
-    return res.status(400).render("home", {
-      urls: await Url.find({ userId: req.user?.id || null }).sort({ _id: -1 }).limit(20).lean(),
-      error: err.message,
-      id: null, shortUrl: null, qrCode: null, campaignName: ""
+    const { link, duplicate } = await createShortLinkForUser({
+      input: req.body,
+      actor: req.user,
+      origin: `${req.protocol}://${req.get("host")}`,
     });
+    return res.render("home", { link, duplicate, error: null });
+  } catch (error) {
+    if (!(error.status >= 400 && error.status < 500)) throw error;
+    return res.status(error.status).render("home", { error: error.message });
   }
-
-  if (!inputUrl || !isValidUrl(inputUrl)) {
-    // Implement cursor-based pagination to avoid loading all records
-    const pageSize = 20;
-    const allUrls = await Url.find({ userId: req.user?.id || null })
-      .sort({ _id: -1 })
-      .limit(pageSize)
-      .lean();
-
-    return res.status(400).render("home", {
-      urls: allUrls,
-      error: "A valid HTTP or HTTPS URL is required",
-      id: null,
-      shortUrl: null,
-      qrCode: null,
-      campaignName: "",
-    });
-  }
-
-  const shortId = nanoid(8);
-  const baseUrl =
-    process.env.BASE_URL || `${req.protocol}://${req.get("host")}`;
-  const shortUrl = `${baseUrl}/u/${shortId}`;
-
-  const fgColor = qrFgColor || "#1a1a1a";
-  const bgColor = qrBgColor || "#ffffff";
-
-  // DB Record
-  await Url.create({
-    shortId,
-    redirectUrl: inputUrl,
-    campaignName: campaignName || "Untitled Campaign",
-    qrFgColor: fgColor,
-    qrBgColor: bgColor,
-    qrGenerated: true,
-    userId: req.user?.id || null,
-    title: deriveTitle(inputUrl),
-  });
-
-  const qrCodeDataUrl = await generateBase64QR(shortUrl, fgColor, bgColor);
-  // Implement cursor-based pagination to prevent full table scans
-  const pageSize = 20;
-  const allUrls = await Url.find({ userId: req.user?.id || null })
-    .sort({ _id: -1 })
-    .limit(pageSize)
-    .lean();
-
-  return res.render("home", {
-    urls: allUrls,
-    id: shortId,
-    shortUrl: shortUrl,
-    qrCode: qrCodeDataUrl,
-    campaignName: campaignName || "Untitled Campaign",
-    error: null,
-  });
 });
 
 // ── Server-Generated SVG QR Code Route ───────────────────────────────────────
@@ -515,9 +450,7 @@ const handleGetQRCode = asyncHandler(async (req, res) => {
       .json({ success: false, message: "Not your URL", error: "Not your URL" });
   }
 
-  const baseUrl =
-    process.env.BASE_URL || `${req.protocol}://${req.get("host")}`;
-  const shortUrl = `${baseUrl}/u/${shortId}`;
+  const shortUrl = publicLink(`${req.protocol}://${req.get("host")}`, encodeURIComponent(shortId));
 
   const svgString = await QRCode.toString(shortUrl, {
     type: "svg",
@@ -561,9 +494,7 @@ const handleDownloadQRCode = asyncHandler(async (req, res) => {
       .json({ success: false, message: "Not your URL", error: "Not your URL" });
   }
 
-  const baseUrl =
-    process.env.BASE_URL || `${req.protocol}://${req.get("host")}`;
-  const shortUrl = `${baseUrl}/u/${shortId}`;
+  const shortUrl = publicLink(`${req.protocol}://${req.get("host")}`, encodeURIComponent(shortId));
 
   const pngBuffer = await QRCode.toBuffer(shortUrl, {
     type: "png",
@@ -577,7 +508,8 @@ const handleDownloadQRCode = asyncHandler(async (req, res) => {
   });
 
   res.set("Content-Type", "image/png");
-  res.set("Content-Disposition", `attachment; filename="qr-${shortId}.png"`);
+  const filename = /^[a-zA-Z0-9_-]+$/.test(shortId) ? `qr-${shortId}.png` : "titli-qr.png";
+  res.set("Content-Disposition", `attachment; filename="${filename}"`);
   res.set("Cache-Control", "private, no-store");
   return res.send(pngBuffer);
 });
@@ -882,9 +814,12 @@ const handleBulkImport = asyncHandler(async (req, res) => {
       continue;
     }
 
-    let shortId = row.customSlug
-      ? String(row.customSlug).trim().toLowerCase()
-      : shortid();
+    const parsed = parseAlias(row.customSlug || "");
+    if (parsed.error) {
+      skipped.push({ input: row.redirectUrl, reason: parsed.error });
+      continue;
+    }
+    let shortId = parsed.alias || shortid();
     const existingSlug = await Url.findOne({ shortId });
     if (existingSlug) {
       if (row.customSlug) {
