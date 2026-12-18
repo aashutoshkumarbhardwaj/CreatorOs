@@ -5,7 +5,7 @@ const Url = require('../model/url');
 const Upload = require('../model/upload');
 const VaultFile = require('../model/vaultFile');
 const ResourcePage = require('../model/resourcePage');
-const { createPage, saveDraft } = require('./creatorPageService');
+const { createPage, saveDraft, pageSnapshot } = require('./creatorPageService');
 const bioService = require('./smartBioService');
 const { draftInput, snapshot } = require('../utils/smartBioValidation');
 const bioRegistry = require('../public/js/bio-registry');
@@ -136,10 +136,26 @@ const tools = {
       return { id: String(page._id), title: page.title, status: page.status, editPath: `/services/creator-pages/pages/${page._id}/edit` };
     },
   },
+  suggest_resource_edit: {
+    description: 'Suggest a reversible plain-text edit for the creator to review in an owned page editor. Does not save or publish.',
+    risk: 'read',
+    input: z.object({
+      pageId: z.string().refine(mongoose.isValidObjectId),
+      target: z.enum(['selection', 'paragraph', 'insert', 'title', 'description', 'body']),
+      text: z.string().max(9000),
+      instruction: z.string().trim().min(1).max(800),
+    }).strict(),
+    execute: async ({ pageId, ...input }, context) => {
+      if (!await ResourcePage.exists({ _id: pageId, userId: context.actorId })) {
+        throw Object.assign(new Error('Resource page not found.'), { status: 404 });
+      }
+      return require('./aiAssistantService').suggestResourceEdit(input, context.actorId);
+    },
+  },
   edit_resource_page: {
     description: 'Update an owned resource page draft. Published snapshots remain unchanged until a creator publishes again.',
     risk: 'low',
-    input: z.object({ pageId: z.string().refine(mongoose.isValidObjectId), title: z.string().trim().max(120).optional(), description: z.string().max(300).optional(), content: z.record(z.string(), z.unknown()).optional() }).strict(),
+    input: z.object({ pageId: z.string().refine(mongoose.isValidObjectId), title: z.string().trim().max(120).optional(), description: z.string().max(300).optional(), templateId: z.enum(bioRegistry.templates.map(t => t.id)).optional(), content: z.record(z.string(), z.unknown()).optional() }).strict(),
     execute: async ({ pageId, ...changes }, context) => {
       const page = await saveDraft(context.actorId, pageId, changes);
       if (!page) { const error = new Error('Resource page not found.'); error.status = 404; throw error; }
@@ -153,7 +169,7 @@ const tools = {
     execute: async ({ pageId }, context) => {
       const page = await ResourcePage.findOne({ _id: pageId, userId: context.actorId });
       if (!page) { const error = new Error('Resource page not found.'); error.status = 404; throw error; }
-      page.publishedContent = { title: page.title, description: page.description, creator: page.creator?.toObject ? page.creator.toObject() : page.creator, content: page.content };
+      page.publishedContent = pageSnapshot(page);
       page.status = 'published'; page.publishedAt = new Date(); await page.save();
       return { pageId: String(page._id), title: page.title, status: page.status, publicPath: `/resources/${page.slug}`, publishedAt: page.publishedAt };
     },

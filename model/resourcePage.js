@@ -5,6 +5,7 @@ const resourcePageSchema = new mongoose.Schema({
   slug: { type: String, required: true, lowercase: true, trim: true },
   title: { type: String, required: true, maxlength: 120, default: "Untitled resource" },
   description: { type: String, maxlength: 300, default: "" },
+  templateId: { type: String, default: "aurora", enum: require("../public/js/bio-registry").templates.map(t => t.id) },
   creator: {
     name: { type: String, maxlength: 80, default: "" },
     username: { type: String, maxlength: 40, default: "" },

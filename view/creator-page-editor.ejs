@@ -1,20 +1,121 @@
-<%- include('partials/layout/header', { activeNav: 'file-upload', title: page.title, bodyClass: 'creator-pages-route', extraHead: '<link rel="stylesheet" href="/css/creator-pages.css">' }) %>
-<main class="cp-editor-shell" id="creator-editor" data-api="/services/creator-pages" data-csrf="<%= csrfToken %>" data-editor-bundle="/js/creator-pages-editor.js">
-  <header class="cp-editor-top"><a href="/file-upload" class="cp-back">← Library</a><span class="cp-save-state" id="save-state" role="status">Saved as draft</span><div class="cp-editor-actions"><button class="cp-button cp-quiet" id="preview-page">Preview</button><button class="cp-button cp-primary" id="publish-page">Publish</button></div></header>
-  <div class="cp-editor-layout">
-    <section class="cp-writing" aria-label="Resource page editor">
-      <input class="cp-title-input" id="page-title" aria-label="Page title" maxlength="120" value="<%= page.title %>">
-      <input class="cp-description-input" id="page-description" aria-label="Short description" maxlength="300" placeholder="A short introduction for your readers" value="<%= page.description %>">
-      <div class="cp-creator-fields"><div class="cp-creator-preview"><% if (page.creator.avatarUrl) { %><img src="<%= page.creator.avatarUrl %>" alt=""><% } else { %><span><%= (page.creator.name || user.name || 'C').slice(0,1).toUpperCase() %></span><% } %></div><div><label for="creator-name">Creator name</label><input id="creator-name" maxlength="80" value="<%= page.creator.name || user.name || '' %>" placeholder="Your name"><label for="creator-username">Username</label><input id="creator-username" maxlength="40" value="<%= page.creator.username || '' %>" placeholder="@username"></div><div><label for="creator-avatar">Profile image URL</label><input id="creator-avatar" type="url" maxlength="500" value="<%= page.creator.avatarUrl || '' %>" placeholder="https://…"><label for="creator-website">Website</label><input id="creator-website" type="url" maxlength="500" value="<%= page.creator.website || '' %>" placeholder="https://…"></div><div class="cp-creator-bio-field"><label for="creator-description">Creator bio</label><input id="creator-description" maxlength="300" value="<%= page.creator.description || '' %>" placeholder="What do you create?"></div></div>
-      <nav class="cp-toolbar" aria-label="Text formatting"><button type="button" data-command="bold" aria-label="Bold"><b>B</b></button><button type="button" data-command="italic" aria-label="Italic"><i>I</i></button><button type="button" data-command="heading" data-level="2" aria-label="Heading 2">H2</button><button type="button" data-command="bulletList" aria-label="Bullet list">• List</button><button type="button" data-command="orderedList" aria-label="Numbered list">1. List</button><button type="button" data-command="taskList" aria-label="Checklist">☑ Check</button><button type="button" data-command="blockquote" aria-label="Quote">“ Quote</button><button type="button" data-command="link" aria-label="Add link">↗ Link</button><button type="button" data-command="image" aria-label="Add image">▧ Image</button><button type="button" data-command="youtube" aria-label="Embed YouTube video">▷ Video</button><button type="button" data-command="table" aria-label="Insert table">▦ Table</button><span class="cp-toolbar-spacer"></span><button type="button" id="undo-edit" aria-label="Undo">↶</button><button type="button" id="redo-edit" aria-label="Redo">↷</button></nav>
-      <div class="cp-editor-hint">Type <kbd>/heading</kbd>, <kbd>/bullets</kbd>, <kbd>/quote</kbd> or <kbd>/divider</kbd> at the start of a line.</div>
-      <div id="document-editor" class="cp-document" aria-label="Resource content"></div>
-      <section class="cp-attached-files"><div><h2>Files for your audience</h2><p>Private by default. Share a file to make its download link public.</p></div><label class="cp-button cp-quiet" for="editor-file">Add files</label><input id="editor-file" type="file" multiple accept="application/pdf,image/jpeg,image/png,image/webp,application/zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden><div id="attached-files-list"></div></section>
+<%- include('partials/layout/header', { activeNav: 'file-upload', title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="/css/creator-editor.css"><link rel="stylesheet" href="/css/creator-reader.css">' }) %>
+<%- include('partials/resource-themes') %>
+<% const creator = page.creator || {};
+const tools = [
+  ['bold','Bold','B'], ['italic','Italic','I'], ['highlight','Highlight','Highlight'], ['link','Add link','Link'],
+  ['heading','Heading 2','H2'], ['bulletList','Bullet list','• List'], ['orderedList','Numbered list','1. List'],
+  ['taskList','Checklist','☑'], ['blockquote','Quote','❞'], ['codeBlock','Code block','</>']
+]; %>
+<div id="creator-editor" data-api="/services/creator-pages" data-csrf="<%= csrfToken %>">
+  <header class="studio-bar">
+    <a href="/file-upload">← Library</a><span id="save-state" role="status">Saved as draft</span>
+    <div class="studio-actions">
+      <button id="open-templates">Templates</button>
+      <button id="preview-page">Preview</button>
+      <button class="primary" id="publish-page">Publish</button>
+    </div>
+  </header>
+  <div id="published-link" hidden></div>
+  <div class="workspace">
+    <section class="writing" aria-label="Resource page editor">
+      <div class="section-head"><h1>Page editor</h1><button class="agent-button" data-agent>✦ Edit with AI</button></div>
+      <div class="sheet">
+        <button id="undo-field" hidden>Undo AI field edit</button>
+        <label for="page-title">Page title</label>
+        <input id="page-title" maxlength="120" placeholder="Give your page a title" value="<%= page.title === 'Untitled resource' ? '' : page.title %>">
+        <label for="page-description">Short description</label>
+        <textarea id="page-description" rows="2" maxlength="300" placeholder="What will readers learn or find here?"><%= page.description %></textarea>
+        <details class="identity">
+          <summary><span class="initial"></span><span>Creator profile <small id="profile-summary"></small></span><span class="profile-edit">Edit</span></summary>
+          <div class="profile-fields">
+            <% for (const [key, field, label, max, hint] of [
+              ['name','name','Creator name',80,'Your name'],['username','username','Username',40,'@username'],
+              ['avatar','avatarUrl','Profile image URL',500,'https://…'],['website','website','Website',500,'yourwebsite.com'],
+              ['description','description','Creator bio',300,'What do you create?']
+            ]) { %>
+              <label><%= label %><input id="creator-<%= key %>" maxlength="<%= max %>" placeholder="<%= hint %>" value="<%= creator[field] || '' %>"></label>
+            <% } %>
+          </div>
+          <p id="profile-hint" hidden>Use a valid HTTPS address for the photo and website. Invalid addresses will be omitted.</p>
+        </details>
+      </div>
+      <div class="sheet writing-pad">
+        <div class="section-head"><h2>Page content</h2><span id="word-count"></span></div>
+        <nav class="format" aria-label="Text formatting">
+          <% for (const [command, label, text] of tools) { %>
+            <button data-command="<%= command %>" aria-label="<%= label %>" title="<%= label %>"><%= text %></button>
+          <% } %>
+          <button id="undo-edit" aria-label="Undo" title="Undo">↶</button><button id="redo-edit" aria-label="Redo" title="Redo">↷</button>
+        </nav>
+        <div id="document-editor"></div>
+        <div class="inserts">
+          <button data-command="image">＋ Image</button><button data-command="youtube">＋ Video</button>
+          <button data-command="table">＋ Table</button><button data-command="divider">＋ Divider</button>
+          <button id="pick-files">＋ Files</button>
+        </div>
+        <input id="editor-file" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.zip,.docx,.xlsx,.pptx" hidden>
+        <div id="attached-files-list"></div>
+      </div>
+      <p class="guide">Select text for quick edits. Paste a URL to link it, or type / for blocks. Files stay private until shared.</p>
+      <p class="guide">Your draft saves automatically. Publish to make the current version public.</p>
     </section>
-    <aside class="cp-editor-side"><p class="cp-kicker">PUBLISHING</p><h2>Your page, your audience</h2><p>Edits autosave as a private draft. Publishing creates a public snapshot; future changes stay in draft until you publish again.</p><div class="cp-public-link" id="published-link" hidden></div><div class="cp-side-note"><b>Creator header</b><span>Name and description appear above your resource. Add a photo and website when you’re ready.</span></div><div class="cp-side-note"><b>Good to know</b><span>Anyone with a public page link can view it without signing in.</span></div></aside>
+    <aside class="monitor" aria-label="Design and preview">
+      <div class="section-head"><h2>Live preview</h2><button class="browse" id="browse"><%= templates.length %> templates ↗</button></div>
+      <div id="quick-styles" class="styles"></div>
+      <div id="preview-slot">
+        <div id="preview-body" tabindex="0" aria-label="Page appearance">
+          <%- include('partials/resource-reader', { isPublic: false }) %>
+        </div>
+      </div>
+    </aside>
   </div>
-</main>
-<dialog id="preview-dialog" class="cp-preview-dialog"><div class="cp-preview-head"><span>Live preview</span><button id="close-preview" aria-label="Close preview">×</button></div><div id="preview-body" class="cp-preview-body"></div></dialog>
-<script type="application/json" id="initial-page"><%- JSON.stringify(page).replace(/</g, '\\u003c') %></script>
+  <div id="quick-edit" role="toolbar" aria-label="Selection tools" hidden>
+    <% for (const [command, label, text] of tools.slice(0,4)) { %>
+      <button data-command="<%= command %>" title="<%= label %>" aria-label="<%= label %> selection"><%= text %></button>
+    <% } %>
+    <button data-agent>✦ AI</button>
+  </div>
+  <div id="blocks" hidden>
+    <% for (const [command,label] of [['heading','Heading'],['bulletList','Bullets'],['orderedList','Numbered'],['taskList','Checklist'],['blockquote','Quote'],['codeBlock','Code'],['divider','Divider'],['table','Table']]) { %>
+      <button data-block="<%= command %>"><%= label %></button>
+    <% } %>
+  </div>
+  <dialog id="preview-dialog" aria-label="Full page preview">
+    <div class="section-head"><h2>Live preview</h2><button aria-label="Close preview" data-close>Close ×</button></div>
+  </dialog>
+  <dialog id="templates" aria-labelledby="template-title">
+    <div class="section-head"><h2 id="template-title">Page templates</h2><button data-close aria-label="Close templates">Close ×</button></div>
+    <div class="filters">
+      <input id="filter" type="search" aria-label="Search templates" placeholder="Search <%= templates.length %> templates">
+      <select id="category" aria-label="Template category"><option value="">All styles</option>
+        <% for (const category of new Set(templates.map(t=>t.category))) { %><option><%= category %></option><% } %>
+      </select>
+    </div>
+    <div class="styles" id="gallery"></div>
+  </dialog>
+  <dialog id="media" aria-labelledby="media-title">
+    <form>
+      <div class="section-head"><h2 id="media-title">Add link</h2><button type="button" data-close aria-label="Close link editor">×</button></div>
+      <label>URL<input id="address" placeholder="https://…" required maxlength="1000"></label>
+      <label id="caption-field"><span>Link text</span><input id="caption" maxlength="300" placeholder="Optional"></label>
+      <div class="dialog-actions"><button id="unlink" type="button">Remove link</button><button class="primary" id="insert-media">Apply</button></div>
+    </form>
+  </dialog>
+  <dialog id="agent-edit" aria-labelledby="agent-title">
+    <div class="section-head"><h2 id="agent-title">✦ Edit with CreatorOS</h2><button data-close aria-label="Close AI editor">×</button></div>
+    <label>Edit target<select id="scope"></select></label>
+    <div id="source-text"></div>
+    <div class="inserts" id="prompts">
+      <button>Make it shorter</button><button>Fix grammar</button><button>Translate to Hindi</button>
+    </div>
+    <label>Instructions<textarea id="instruction" rows="3" maxlength="800" placeholder="Make this easier for beginners to follow"></textarea></label>
+    <p class="guide">Only the text shown and your instructions go to your configured AI provider. Review the plain-text result before replacing any formatting.</p>
+    <p id="agent-message" aria-live="polite"></p>
+    <label hidden id="proposal">Suggested text<textarea rows="6" id="suggestion"></textarea></label>
+    <div class="dialog-actions"><button id="suggest">Suggest edit</button><button class="primary" id="apply-edit" hidden>Apply to draft</button></div>
+  </dialog>
+</div>
+<script type="application/json" id="initial-page"><%- JSON.stringify({ _id: page._id, content: page.content, templateId: page.templateId, templates }).replace(/</g, '\\u003c') %></script>
+<script src="/js/pages/creator-resource-public.js" defer></script>
 <script src="/js/creator-pages-editor.js" defer></script>
 <%- include('partials/layout/footer') %>

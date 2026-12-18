@@ -84,6 +84,47 @@ describe("Creator Pages and Files", () => {
     expect((await VaultFile.findById(file._id)).downloads).toBe(2);
   });
 
+  it("saves only known designs and freezes highlights and design at publication", async () => {
+    const page = (await call("post", "/services/creator-pages/pages").send({ title: "Field notes" })).body.page;
+    const endpoint = "/services/creator-pages/pages/" + page._id;
+    expect((await call("patch", endpoint).send({ templateId: "unknown" })).status).toBe(400);
+    const content = { type: "doc", content: [
+      { type: "paragraph", content: [{ type: "text", text: "Hi", marks: [{ type: "highlight", attrs: { style: "unsafe" } }] }] },
+      { type: "codeBlock", content: [{ type: "text", text: "print(1)" }] },
+    ] };
+    const saved = await call("patch", endpoint).send({ templateId: "developer", content });
+    expect(saved.body.page.content.content[0].content[0].marks).toEqual([{ type: "highlight" }]);
+    expect(saved.body.page.content.content[1].type).toBe("codeBlock");
+    const published = await call("post", endpoint + "/publish");
+    expect(published.body.page.publishedContent.templateId).toBe("developer");
+    await call("patch", endpoint).send({ templateId: "sunset" });
+    const live = await request(app).get(published.body.url);
+    expect(live.text).toContain('data-theme-id="developer"');
+    expect(live.text).not.toContain('data-theme-id="sunset"');
+  });
+
+  it("previews an owner-scoped AI edit without changing the draft or trusting unexpected actions", async () => {
+    const page = (await call("post", "/services/creator-pages/pages").send({ title: "Field notes" })).body.page;
+    const tool = "suggest_resource_edit";
+    const input = { pageId: page._id, target: "selection", text: "Go out early", instruction: "Make this friendlier." };
+    const { executeTool } = require("../../services/assistantToolRegistry");
+    const suggest = overrides => executeTool(tool, { ...input, ...overrides }, { id: String(user._id), role: "creator" });
+    const gateway = jest.spyOn(require("../../services/aiGateway"), "completeJson");
+    try {
+      gateway.mockResolvedValue({ content: JSON.stringify({ text: "Try an early start.", publish: true }) });
+      await expect(suggest({ pageId: String(new mongoose.Types.ObjectId()) })).rejects.toMatchObject({ status: 404 });
+      await expect(suggest({ text: "a".repeat(9001) })).rejects.toMatchObject({ status: 400 });
+      expect(gateway).not.toHaveBeenCalled();
+      const response = await call("post", "/services/ai-assistant/api/tools/execute").send({ tool, input });
+      expect(response.body.data.result).toEqual({ text: "Try an early start." });
+      gateway.mockResolvedValue({ content: '{"publish":true}' });
+      await expect(suggest({})).rejects.toMatchObject({ status: 502 });
+      const original = await ResourcePage.findById(page._id);
+      expect(original.content).toEqual(page.content);
+      expect(original.publishedContent).toBeNull();
+    } finally { gateway.mockRestore(); }
+  });
+
   it("rejects missing CSRF, cross-account edits and mismatched file signatures", async () => {
     const page = (await call("post", "/services/creator-pages/pages").send({ title: "Owner only" })).body.page;
     expect((await request(app).patch(`/services/creator-pages/pages/${page._id}`).set("Cookie", cookie).send({ title: "No CSRF" })).status).toBe(403);

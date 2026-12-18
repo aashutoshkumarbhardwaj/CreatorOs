@@ -10,7 +10,7 @@ const VaultFile = require("../model/vaultFile");
 const Upload = require("../model/upload");
 const User = require("../model/user");
 const { aiGenerationLimiter, uploadLimiter } = require("../middleware/rateLimiters");
-const { createPage, saveDraft } = require("../services/creatorPageService");
+const { createPage, saveDraft, pageSnapshot, templates } = require("../services/creatorPageService");
 const { generateResourcePageDraft } = require("../services/aiAssistantService");
 
 const router = express.Router();
@@ -41,7 +41,7 @@ function validFileSignature(file) {
 router.get("/pages/:id/edit", protect, run(async (req, res) => {
   const page = await ResourcePage.findOne({ _id: req.params.id, userId: req.user.id }).lean();
   if (!page) return res.status(404).render("bio-message", { title: "Page not found", message: "This resource page is unavailable.", back: "/file-upload", csrfToken: res.locals.csrfToken });
-  return res.render("creator-page-editor", { title: page.title, page, user: req.user, csrfToken: res.locals.csrfToken });
+  return res.render("creator-page-editor", { title: page.title, page, templates, user: req.user, csrfToken: res.locals.csrfToken });
 }));
 router.get("/pages", protect, run(async (req, res) => {
   const pages = await ResourcePage.find({ userId: req.user.id }).sort({ updatedAt: -1 }).limit(100).lean();
@@ -68,7 +68,7 @@ router.patch("/pages/:id", protect, preventContributorWrites, run(async (req, re
 router.post("/pages/:id/publish", protect, preventContributorWrites, run(async (req, res) => {
   const page = await ResourcePage.findOne({ _id: req.params.id, userId: req.user.id });
   if (!page) return jsonError(res, 404, "Resource page not found.");
-  page.publishedContent = { title: page.title, description: page.description, creator: page.creator.toObject ? page.creator.toObject() : page.creator, content: page.content };
+  page.publishedContent = pageSnapshot(page);
   page.status = "published"; page.publishedAt = new Date(); await page.save();
   return res.json({ success: true, url: `/resources/${page.slug}`, page });
 }));
@@ -129,7 +129,8 @@ publicRouter.get("/:slug", run(async (req, res) => {
   const page = await ResourcePage.findOne({ slug: req.params.slug, status: "published" }).lean();
   if (!page?.publishedContent) return res.status(404).render("bio-message", { title: "Resource not found", message: "This creator resource is not published or is no longer available.", back: "/" });
   await ResourcePage.updateOne({ _id: page._id }, { $inc: { viewCount: 1 } });
-  return res.render("creator-resource-public", { page: page.publishedContent, slug: page.slug });
+  const theme = templates.find(t => t.id === page.publishedContent.templateId) || templates.find(t => t.id === "aurora");
+  return res.render("creator-resource-public", { page: page.publishedContent, templates: [theme], slug: page.slug });
 }));
 publicRouter.get("/files/:token", run(async (req, res) => {
   const file = await VaultFile.findOne({ shareToken: req.params.token, visibility: "public" }).lean();
