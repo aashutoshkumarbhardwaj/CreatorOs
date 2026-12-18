@@ -1,196 +1,81 @@
 document.addEventListener("DOMContentLoaded", () => {
+  const cards = [...document.querySelectorAll(".message-card")];
+  const search = document.getElementById("messageSearch");
+  const filters = [...document.querySelectorAll("[data-filter]")];
+  const status = document.getElementById("inboxStatus");
+  const csrf = document.querySelector(".inbox-page")?.dataset.csrf;
+  let selected = null;
+  let filter = "all";
+  let query = "";
 
-    const searchInput = document.getElementById("messageSearch");
-    const cards = document.querySelectorAll(".message-card");
-    const filterButtons = document.querySelectorAll(".filter-btn");
+  function visible(card) {
+    const channel = card.dataset.channel.toLowerCase();
+    const matchesFilter = filter === "all" ? card.dataset.archived !== "true"
+      : filter === "unread" ? card.dataset.read !== "true"
+      : filter === "important" ? card.dataset.important === "true"
+      : filter === "archived" ? card.dataset.archived === "true"
+      : channel === filter;
+    const haystack = [card.dataset.sender, card.dataset.title, card.dataset.channel, card.dataset.body].join(" ").toLowerCase();
+    card.hidden = !matchesFilter || !haystack.includes(query);
+  }
 
-    const title = document.getElementById("conversationTitle");
-    const sender = document.getElementById("conversationSender");
-    const time = document.getElementById("conversationTime");
-    const body = document.getElementById("conversationBody");
+  function showMessage(card) {
+    selected = card;
+    for (const item of cards) item.classList.toggle("active", item === card);
+    document.getElementById("conversationTitle").textContent = card.dataset.title || "Message";
+    document.getElementById("conversationChannel").textContent = card.dataset.channel;
+    document.getElementById("conversationSender").textContent = card.dataset.sender;
+    document.getElementById("conversationTime").textContent = card.dataset.time;
+    document.getElementById("conversationBody").textContent = card.dataset.body || "No message content.";
+    document.getElementById("conversation").hidden = false;
+    document.getElementById("readBtn").textContent = card.dataset.read === "true" ? "Mark unread" : "Mark read";
+    document.getElementById("importantBtn").textContent = card.dataset.important === "true" ? "Remove important" : "Mark important";
+    document.getElementById("archiveBtn").textContent = card.dataset.archived === "true" ? "Restore message" : "Archive message";
+  }
 
-    const archiveBtn = document.getElementById("archiveBtn");
-    const importantBtn = document.getElementById("importantBtn");
-    const readBtn = document.getElementById("readBtn");
-
-    let selectedCard = null;
-
-    // ===========================
-    // SEARCH
-    // ===========================
-
-    if (searchInput) {
-        searchInput.addEventListener("input", function () {
-
-            const value = this.value.toLowerCase();
-
-            cards.forEach(card => {
-
-                const senderText = (card.dataset.sender || "").toLowerCase();
-                const titleText = (card.dataset.title || "").toLowerCase();
-                const channel = (card.dataset.channel || "").toLowerCase();
-
-                const visible =
-                    senderText.includes(value) ||
-                    titleText.includes(value) ||
-                    channel.includes(value);
-
-                card.style.display = visible ? "block" : "none";
-
-            });
-
-        });
+  async function update(field, value) {
+    if (!selected) return;
+    status.textContent = "Saving…";
+    for (const button of document.querySelectorAll("#conversation button")) button.disabled = true;
+    try {
+      const response = await fetch(`/inbox/${encodeURIComponent(selected.dataset.id)}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+        body: JSON.stringify({ [field]: value }), credentials: "same-origin"
+      });
+      if (!response.ok) throw new Error(response.status === 404 ? "Message not found." : "Could not save this change.");
+      const result = await response.json();
+      selected.dataset[field] = String(result.message[field]);
+      if (field === "archived") {
+        visible(selected);
+        const next = cards.find(card => !card.hidden);
+        if (next) showMessage(next);
+        else { selected = null; document.getElementById("conversation").hidden = true; }
+      } else showMessage(selected);
+      const count = document.querySelector(".inbox-count");
+      if (count && field === "archived") count.textContent = String(cards.filter(item => item.dataset.archived !== "true").length);
+      status.textContent = "Saved";
+    } catch (error) {
+      status.textContent = error.message || "Could not save this change. Try again.";
+    } finally {
+      for (const button of document.querySelectorAll("#conversation button")) button.disabled = false;
     }
+  }
 
-    // ===========================
-    // FILTERS
-    // ===========================
-
-    filterButtons.forEach(button => {
-
-        button.addEventListener("click", () => {
-
-            filterButtons.forEach(btn => btn.classList.remove("active"));
-            button.classList.add("active");
-
-            const filter = button.dataset.filter;
-
-            cards.forEach(card => {
-
-                let show = false;
-
-                switch (filter) {
-
-                    case "all":
-                        show = true;
-                        break;
-
-                    case "email":
-                    case "instagram":
-                    case "sms":
-                    case "x":
-                        show = (card.dataset.channel || "").toLowerCase() === filter;
-                        break;
-
-                    case "unread":
-                        show = card.dataset.read === "false";
-                        break;
-
-                    case "important":
-                        show = card.dataset.important === "true";
-                        break;
-
-                    case "archived":
-                        show = card.dataset.archived === "true";
-                        break;
-                }
-
-                card.style.display = show ? "block" : "none";
-
-            });
-
-        });
-
+  search.addEventListener("input", () => { query = search.value.trim().toLowerCase(); cards.forEach(visible); });
+  filters.forEach(button => button.addEventListener("click", () => {
+    filter = button.dataset.filter;
+    filters.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
+    cards.forEach(visible);
+  }));
+  cards.forEach(card => {
+    card.addEventListener("click", () => showMessage(card));
+    card.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showMessage(card); }
     });
-
-    // ===========================
-    // OPEN MESSAGE
-    // ===========================
-
-    function openMessage(card) {
-
-        selectedCard = card;
-
-        cards.forEach(c => c.classList.remove("active"));
-        card.classList.add("active");
-
-        if (title) title.textContent = card.dataset.title || "";
-        if (sender) sender.textContent = card.dataset.sender || "";
-        if (time) time.textContent = card.dataset.time || "";
-        if (body) body.textContent = card.dataset.body || "";
-
-        if (readBtn) {
-            readBtn.textContent =
-                card.dataset.read === "true"
-                    ? "Mark Unread"
-                    : "Mark Read";
-        }
-
-    }
-
-    cards.forEach(card => {
-        card.addEventListener("click", () => openMessage(card));
-    });
-
-    // Automatically select first message
-    if (cards.length > 0) {
-        openMessage(cards[0]);
-    }
-
-    // ===========================
-    // MARK READ / UNREAD
-    // ===========================
-
-    if (readBtn) {
-
-        readBtn.addEventListener("click", () => {
-
-            if (!selectedCard) return;
-
-            const current = selectedCard.dataset.read === "true";
-
-            selectedCard.dataset.read = (!current).toString();
-
-            readBtn.textContent =
-                current
-                    ? "Mark Read"
-                    : "Mark Unread";
-
-        });
-
-    }
-
-    // ===========================
-    // IMPORTANT
-    // ===========================
-
-    if (importantBtn) {
-
-        importantBtn.addEventListener("click", () => {
-
-            if (!selectedCard) return;
-
-            const current = selectedCard.dataset.important === "true";
-
-            selectedCard.dataset.important = (!current).toString();
-
-            alert(
-                current
-                    ? "Removed from Important"
-                    : "Marked as Important"
-            );
-
-        });
-
-    }
-
-    // ===========================
-    // ARCHIVE
-    // ===========================
-
-    if (archiveBtn) {
-
-        archiveBtn.addEventListener("click", () => {
-
-            if (!selectedCard) return;
-
-            selectedCard.dataset.archived = "true";
-            selectedCard.style.display = "none";
-
-            alert("Message archived.");
-
-        });
-
-    }
-
+  });
+  document.getElementById("readBtn").addEventListener("click", () => update("read", selected.dataset.read !== "true"));
+  document.getElementById("importantBtn").addEventListener("click", () => update("important", selected.dataset.important !== "true"));
+  document.getElementById("archiveBtn").addEventListener("click", () => update("archived", selected.dataset.archived !== "true"));
+  const first = cards.find(card => !card.hidden);
+  if (first) showMessage(first);
 });
