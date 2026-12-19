@@ -68,7 +68,24 @@ async function saveDraft(userId, id, changes) {
       avatarUrl: safeUrl(changes.creator.avatarUrl), website: safeUrl(changes.creator.website),
     };
   }
-  return ResourcePage.findOneAndUpdate({ _id: id, userId }, { $set: update }, { new: true, runValidators: true });
+  const query = { _id: id, userId };
+  if (changes.draftVersion !== undefined) query.draftVersion = versionMatch(changes.draftVersion);
+  return ResourcePage.findOneAndUpdate(query, { $set: update, $inc: { draftVersion: 1 } }, { new: true, runValidators: true });
+}
+
+function versionMatch(version) {
+  if (!Number.isSafeInteger(version) || version < 0) throw Object.assign(new Error('Invalid revision.'), { status: 400 });
+  return version === 0 ? { $in: [0, null] } : version;
+}
+
+async function publishPage(page, version = page.draftVersion || 0) {
+  const published = await ResourcePage.findOneAndUpdate(
+    { _id: page._id, userId: page.userId, draftVersion: versionMatch(version) },
+    { $set: { publishedContent: pageSnapshot(page), publishedAt: new Date(), status: "published" } },
+    { new: true, runValidators: true }
+  );
+  if (!published) throw Object.assign(new Error("Page changed. Review the latest draft."), { status: 409 });
+  return published;
 }
 
 function safeUrl(input) {
@@ -83,4 +100,4 @@ function pageSnapshot(page) {
     creator: page.creator?.toObject ? page.creator.toObject() : page.creator, content: page.content };
 }
 
-module.exports = { normalizeDocument, makeSlug, createPage, saveDraft, pageSnapshot, templates };
+module.exports = { publishPage, normalizeDocument, makeSlug, createPage, saveDraft, pageSnapshot, templates };
