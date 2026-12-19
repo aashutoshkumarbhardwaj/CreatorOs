@@ -1,5 +1,82 @@
 # CreatorOS progress
 
+## Shared sidebar and saved Inbox — 2026-12-19
+
+- One Coming Soon button now opens four groups with 23 distinct entries.
+  Twelve open existing previews, including CRM and Content OS tabs.
+  Eleven planned tools have no action. The assistant remains available.
+  Set a feature ID to `primary` in the visibility map in
+  `navigation.config.js` to restore it across all three sidebars.
+- Vercel Agent Browser checked 360, 390, 768, 1366, 1440 and 1920 px,
+  keyboard navigation, scrolling, Escape, focus return, collapsed and mobile
+  layouts, both themes, authenticated previews and the assistant. Restoring
+  Task Manager left 22 entries in the dialog and one working sidebar link.
+  The final configuration groups all 23. See `artifacts/harness/screenshots/`
+  under `sidebar-before`, `sidebar-after`, `sidebar-restore` and `sidebar-links`.
+- Resumed INBOX-001. Empty filters now clear the reader. Counts, stars and
+  unread markers follow saved state, including when the selection changes
+  during a request. Separated the floating controls on mobile. Agent Browser
+  checked empty and populated accounts, search, archive, restore and flags
+  after refresh at 390 and 1440 px. Missing CSRF returned 403 and another
+  owner's message returned 404. The final run had no console or network errors.
+  Compare `sidebar-inbox-before` with `sidebar-inbox-final` in the same folder.
+  Only locally saved messages were tested. Providers were disconnected.
+- Follow-up LOGIN-001 reproduced the combined browser run's login limit
+  after CRM activity. An isolated MongoDB test showed that one API request
+  reduced the first sign-in response's remaining count from nine to eight.
+  The general API counter now has its own key prefix. Authentication keys,
+  request limits, windows and guards are unchanged. No records were deleted.
+- The final combined run passed all five Chromium tests for CRM, dashboard,
+  Inbox and navigation on one fixture. All 16 targeted Jest suites passed
+  with 168 passing tests and one existing wiring skip. Jest warned about
+  slow shutdown and exited successfully without intervention. Production
+  build, syntax, route inventory and diff checks passed.
+  [NAV-001, INBOX-001 and LOGIN-001](docs/harness/defects.json) await
+  independent review. No push or deployment.
+
+## Smart Bio and Creator Pages gallery refresh — 2026-12-19
+
+- Refreshed the 39 existing presets alongside the nine Signature designs.
+  Both galleries use fictional profiles and the same artwork and link
+  treatments as the two public views. The 36 SVGs and three generated
+  WebP images are self-hosted. Existing IDs and saved content are unchanged.
+  Smart Bio honors custom backgrounds and checks older light palette
+  combinations before using the new dark presets.
+- Four Jest suites passed 90 tests. Six Playwright tests passed using
+  Chromium and isolated local fixtures. The layout tests checked all 48
+  designs on both public views at 320, 390, 768, 1366 and 1920 px with
+  wrapped links. Image decoding, publishing, editor recovery and gallery
+  clipping checks passed. Build, syntax, route inventory and diff checks passed.
+- See `artifacts/harness/screenshots/editions-39.png` and
+  `artifacts/harness/screenshots/pages-editions.png`. The next review
+  is a physical-device and cross-browser check, particularly Safari.
+  No deployment or production data changes.
+
+## Creator Pages editor and shared Signature designs — 2026-12-19
+
+- The signed-in editor separates the title, description, profile and content.
+  It offers a floating selection toolbar, highlights, links on paste, slash
+  commands, AI review and undo. Desktop has a live reader alongside the
+  draft. Smaller screens use the Preview button. The same content renderer
+  handles the published snapshot and the draft preview.
+- Both products now offer 48 templates, including nine Signature designs
+  with phone previews. The shared catalog keeps existing Smart Bio IDs.
+  The sample portraits are generated and only used in the gallery and
+  example previews. The winter art and rain texture are generated assets
+  served locally. Only a template ID, creator data and the document belong
+  to the saved page. Unthemed resource pages default to Aurora.
+- The owner-scoped suggestion tool accepts bounded text and instructions
+  and returns plain text for review. There was no live AI call. Tests used
+  simulated provider responses, including invalid output and unavailable
+  service handling. Existing publishing approvals and request limits remain.
+- Four Jest suites passed 47 tests and both Chromium specs passed all four
+  workflows with isolated MongoDB. Checked Smart Bio samples for clipping,
+  tracked destinations and contrast, and Creator Pages at 360, 390, 768,
+  1366, 1440 and 1920 px. Build, syntax and route inventory checks passed.
+  See [PAGES-001](docs/harness/defects.json) for screenshots and review.
+  Next, independently review the visuals and check editing quality with
+  an authorized provider. No production deployment was performed.
+
 ## Titli beta — 2026-12-19
 
 - Custom alias offers keyword and number suggestions and emoji search.

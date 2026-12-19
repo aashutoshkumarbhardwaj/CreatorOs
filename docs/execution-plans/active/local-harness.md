@@ -6,9 +6,18 @@ The orchestrator owns backlog, product fixes, docs and checkpoint. The runtime a
 
 The checkout supervisor completed the two-execution live continuation check
 on 2026-12-17. Its controls and startup command are in the operating guide.
-The next browser regression is INBOX-001. Exercise the signed-in empty and
-populated states and refresh at 390 px and 1440 px after the route supplies
-owner-scoped messages.
+
+## Shared navigation and Inbox
+
+NAV-001 and INBOX-001 are ready for independent review. Compare the
+sidebar captures at six widths and the empty and populated Inbox at 390
+and 1440 px. See the [defect backlog](../../harness/defects.json) for paths.
+The temporary Task Manager visibility change was reversed.
+
+LOGIN-001 reproduced a shared MongoDB counter for general API calls and
+sign-in. Separating the API key restored the combined browser workflow.
+Review the regression in `tests/middleware/apiBudget.test.js` alongside
+the existing threshold and window tests before closing the issue.
 
 ## Titli service creation
 
@@ -19,3 +28,14 @@ owner-scoped messages.
 5. Blend a local photo into the QR pattern. Preserve the scanner markers and margin, check two image sizes and fall back to the standard code on failure. Check the downloaded PNG with a second reader.
 
 Implementation and local checks are recorded in [progress](../../../PROGRESS.md). Independent review of TITLI-001 remains open.
+
+## Creator Pages editor and shared templates
+
+1. Capture the existing signed-in draft, file sharing and public resource journey.
+2. Separate fields from content. Share the preview and public renderer, save rich marks and add selection actions and reversible assistant suggestions.
+3. Adapt Smart Bio styles for Pages and add nine shared Signature templates. Keep generated portraits and example links confined to previews.
+4. Verify both publishing paths, template contrast, redirects, social links and recovery on isolated fixtures. Check the paired evidence for PAGES-001.
+5. Redesign the remaining 39 presets. Use the same artwork and examples in both editors and preserve IDs and existing creator content.
+6. Check all 48 public templates in both services at 320, 390, 768, 1366 and 1920 px. Inspect the gallery and public screenshots for clipping and distortion.
+
+Independent visual review and a configured AI provider check remain open.
