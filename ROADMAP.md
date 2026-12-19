@@ -348,10 +348,11 @@ Existing analytics detail remains in `docs/CREATOR_ANALYTICS_2.md`.
   `REDIS_URL`, a configured provider and separate worker hosting. This session
   had no Redis/provider and did not run worker-failure/load tests. Cancellation
   cannot interrupt an in-flight provider/service call; task progress is coarse.
-- [ ] **31. MCP server/client:** not implemented. Official MCP SDK v2 documentation
-  now describes an ESM-only SDK line; resolve its CommonJS/Express integration,
-  license and auth/token design before adding a scoped transport. No SDK or
-  remote-client compatibility test is present.
+- [ ] **31. MCP server/client** — [Integration plan](tasks/plan.md) and
+  [delivery checklist](tasks/todo.md). Start with a scoped remote server,
+  browser consent, owned links and private Smart Bio edits. Verify publication
+  approvals and revocation in each client. Transport and external client tests
+  remain unimplemented. Outbound MCP connections are a separate project.
 - [ ] **32. RAG, scheduled agents, custom skills, artifacts, specialized agents
   and evaluation dataset:** defer until agency workspace contracts and the
   queue/provider integrations are verified. Do not represent ordinary memory

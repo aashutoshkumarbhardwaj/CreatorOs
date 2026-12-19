@@ -57,3 +57,8 @@ multi-agent campaign workflows. Those require additional tenancy contracts,
 protocol SDK/dependency review, storage/search decisions or service APIs.
 Available tools are the deterministic list returned by
 `GET /services/ai-assistant/api/agent/tools`.
+
+The [MCP integration plan](../tasks/plan.md) describes proposed access for
+external agents. The [client checklist](../tasks/todo.md) tracks compatibility.
+The internal tool endpoint is for the existing CreatorOS assistant. Do not
+paste a CreatorOS session cookie or Google credential into an agent.

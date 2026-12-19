@@ -28,6 +28,7 @@
   "type": "commonjs",
   "dependencies": {
     "@huggingface/hub": "^2.15.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-image": "^3.35.2",
     "@tiptap/extension-link": "^3.35.2",
@@ -72,7 +73,8 @@
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1",
     "ua-parser-js": "^2.0.10",
-    "zod": "^3.25.0"
+    "zod": "^3.25.0",
+    "zod-to-json-schema": "3.25.1"
   },
   "devDependencies": {
     "@babel/parser": "7.29.19",
