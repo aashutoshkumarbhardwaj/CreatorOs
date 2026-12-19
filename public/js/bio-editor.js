@@ -161,7 +161,7 @@
   function preview() {
     const ctx = { pageId: page?.id || '', username: page?.username || '', csrfToken: config.csrfToken };
     $('live-preview').srcdoc = renderer.previewDocument(draft, ctx);
-    if ($('preview-dialog').open) $('large-preview').srcdoc = renderer.previewDocument(templatePreview ? { ...(previewSample ? sampleForTemplate(registry.templates.find(t => t.id === templatePreview)) : draft), templateId: templatePreview, appearance: {} } : draft, ctx);
+    if ($('preview-dialog').open) $('large-preview').srcdoc = renderer.previewDocument(templatePreview ? { ...(previewSample ? sampleForTemplate(registry.templates.find(t => t.id === templatePreview)) : draft), templateId: templatePreview, appearance: {} } : draft, previewSample ? { sample: true } : ctx);
     resizePreview();
   }
   function resizePreview() {
@@ -260,36 +260,24 @@
     }
   }
   $('reset-appearance').addEventListener('click', () => { change(d => { d.appearance = {}; }); renderAppearance(); notify('Appearance reset to your template defaults.'); });
-  function applyTemplate(id) { change(d => { d.templateId = id; d.appearance = {}; }); renderAppearance(); notify(`${registry.templates.find(t => t.id === id).name} applied. Your content is unchanged.`); }
+  function applyTemplate(id) { change(d => { d.templateId = id; d.appearance = {}; }); renderAppearance(); templateGallery(); notify(`${registry.templates.find(t => t.id === id).name} applied. Your content is unchanged.`); }
   function sampleForTemplate(template) {
-    const samples = {
-      developer: { name: 'Samir Patel', profession: 'Software engineer · open-source maintainer', bio: 'I build small tools that make thoughtful work easier.', first: 'Selected projects', second: 'Notes on building', featureText: 'Open-source tools, experiments, and useful documentation.', linkText: 'Ideas on software, systems, and craft.', about: 'Based in Mumbai. Open to interesting collaborations.' },
-      musician: { name: 'Nia Vale', profession: 'Independent musician · songwriter', bio: 'New songs, live sessions, and stories from the road.', first: 'Listen to the latest release', second: 'Upcoming live sessions', featureText: 'A new collection of songs and live recordings.', linkText: 'Release notes, show dates, and studio updates.', about: 'Based between Mumbai and wherever the next show is.' },
-      portfolio: { name: 'Ari Sol', profession: 'Photographer · visual storyteller', bio: 'Quiet portraits and places with a sense of light.', first: 'Selected photographs', second: 'Prints and commissions', featureText: 'A collection of considered projects and experiments.', linkText: 'Ideas on craft, creativity, and showing up.', about: 'Based in Mumbai. Available for selected commissions.' },
-      business: { name: 'Studio North', profession: 'Independent creative studio', bio: 'Brand identity and digital experiences for considered businesses.', first: 'Selected studio work', second: 'Start a project', featureText: 'A selection of recent work and the thinking behind it.', linkText: 'Tell us a little about what you are making.', about: 'Independent by design. Working with a small number of teams.' },
-      creator: { name: 'Alex Morgan', profession: 'Independent designer & creator', bio: 'Designing useful things. Sharing what I learn.', first: 'Selected work', second: 'Read my field notes', featureText: 'A collection of considered projects and experiments.', linkText: 'Ideas on craft, creativity, and showing up.', about: 'Based in Mumbai. Open to interesting collaborations.' },
-    };
-    let kind = 'creator';
-    if (/developer/.test(template.id)) kind = 'developer';
-    else if (template.id === 'musician-studio') kind = 'musician';
-    else if (['Portfolio', 'Aesthetic'].includes(template.category) && /portfolio|fashion|magazine/.test(`${template.id} ${template.name.toLowerCase()}`)) kind = 'portfolio';
-    else if (template.category === 'Business') kind = 'business';
-    const sample = samples[kind];
-    return { ...structuredClone(draft), profile: { ...draft.profile, name: sample.name, bio: sample.bio, profession: sample.profession, avatarUrl: '', coverImageUrl: '', socials: [] }, appearance: {}, blocks: [
-      { id: 'sample-featured', type: 'featured', enabled: true, content: { title: sample.first, text: sample.featureText, url: 'https://example.org' }, appearance: {} },
-      { id: 'sample-link-123', type: 'link', enabled: true, content: { title: sample.second, url: 'https://example.org/notes', text: sample.linkText }, appearance: {} },
-      { id: 'sample-card-123', type: 'text', enabled: true, content: { title: 'A little about me', text: sample.about }, appearance: {} },
-    ] };
+    const { name, bio, urls, links } = registry.templateSample(template);
+    return { profile: { name, bio, socials: urls.map((url, i) => ({ id: 'sample-social-' + i, url })) },
+      blocks: links.map((content, i) => ({ id: 'sample-link-' + i, type: 'link', enabled: true, content })) };
   }
   function openPreview(template = null, sample = false) { templatePreview = template; previewSample = sample; $('apply-preview-template').hidden = !template; $('preview-title').textContent = template ? `${registry.templates.find(t => t.id === template).name} preview` : 'Your draft preview'; $('preview-dialog').showModal(); preview(); }
   $('apply-preview-template').addEventListener('click', () => { if (templatePreview) applyTemplate(templatePreview); templatePreview = null; previewSample = false; $('preview-dialog').close(); });
   function templateGallery() {
     const search = $('template-search').value.trim().toLowerCase(), category = $('template-category').value;
     const templates = registry.templates.filter(t => (category === 'all' || t.category === category) && `${t.name} ${t.description}`.toLowerCase().includes(search));
+    templates.sort((a, b) => Number(b.category === 'Signature') - Number(a.category === 'Signature'));
     $('template-gallery').replaceChildren();
     templates.forEach(t => {
       const current = t.id === draft.templateId, card = el('article', undefined, `bio-template-card${current ? ' is-current' : ''}`); card.dataset.templateId = t.id;
-      const sample = el('div', undefined, 'bio-template-sample'), frame = el('iframe'); frame.title = `${t.name} template preview`; frame.setAttribute('sandbox', 'allow-same-origin'); frame.loading = 'lazy'; frame.tabIndex = -1; frame.srcdoc = renderer.previewDocument({ ...sampleForTemplate(t), templateId: t.id, appearance: {} }); sample.append(frame);
+      card.classList.add('phone-card');
+      const sample = el('div', undefined, 'bio-template-sample'), frame = el('iframe'); frame.title = `${t.name} template preview`; frame.setAttribute('sandbox', 'allow-same-origin'); frame.loading = 'lazy'; frame.tabIndex = -1; frame.srcdoc = renderer.previewDocument({ ...sampleForTemplate(t), templateId: t.id, appearance: {} }, { sample: true, thumbnail: true }); sample.append(frame);
+      sample.addEventListener('click', () => openPreview(t.id, true));
       const info = el('div', undefined, 'bio-template-info'), title = el('div', undefined, 'bio-template-title'); title.append(el('h2', t.name)); if (current) title.append(el('span', 'Current', 'bio-template-current'));
       info.append(title, el('p', t.description)); const actions = el('div', undefined, 'bio-actions'); actions.append(button('Preview template', () => openPreview(t.id, true)), button('Preview with my content', () => openPreview(t.id))); info.append(actions); card.append(sample, info);
       if (!current) { const apply = button('Apply template', () => openPreview(t.id)); apply.classList.add('bio-template-apply'); info.append(apply); }

@@ -7,6 +7,10 @@ async function seed() {
   await User.updateOne({ email }, { $setOnInsert: {
     email, name: 'Taylor Reed', isVerified: true, password: await bcrypt.hash('BioBrowserTest123!', 10)
   } }, { upsert: true, setDefaultsOnInsert: true });
+  await seedInbox();
+}
+
+async function seedInbox() {
   const otherEmail = 'creator-inbox-populated@bio.test';
   await User.updateOne({ email: otherEmail }, { $setOnInsert: {
     email: otherEmail, name: 'Inbox Fixture', isVerified: true, password: await bcrypt.hash('BioBrowserTest123!', 10)
@@ -20,4 +24,4 @@ async function seed() {
     ]);
   }
 }
-module.exports = { seed };
+module.exports = { seed, seedInbox };

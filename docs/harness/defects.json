@@ -1,10 +1,80 @@
 [
   {
+    "id": "NAV-001",
+    "route": "/dashboard",
+    "feature": "Shared sidebar",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "fixture": "Isolated MongoDB and local signed-in creator in Vercel Agent Browser",
+    "symptom": "The sidebar mixed individual planned tools, working tools and duplicate entries. Services were hard to find on smaller screens.",
+    "expected": "One Coming Soon button leads to four groups containing 23 distinct tools. Preserve existing routes and allow individual restoration through configuration.",
+    "evidence": {
+      "samples": [
+        {
+          "viewportWidth": 360,
+          "before": "artifacts/harness/screenshots/sidebar-before/bottom-360.png",
+          "after": "artifacts/harness/screenshots/sidebar-after/bottom-360.png",
+          "dialog": "artifacts/harness/screenshots/sidebar-after/dialog-360.png",
+          "scrolled": "artifacts/harness/screenshots/sidebar-after/end-360.png"
+        },
+        {
+          "viewportWidth": 390,
+          "before": "artifacts/harness/screenshots/sidebar-before/bottom-390.png",
+          "after": "artifacts/harness/screenshots/sidebar-after/bottom-390.png",
+          "dialog": "artifacts/harness/screenshots/sidebar-after/dialog-390.png",
+          "scrolled": "artifacts/harness/screenshots/sidebar-after/end-390.png"
+        },
+        {
+          "viewportWidth": 768,
+          "before": "artifacts/harness/screenshots/sidebar-before/bottom-768.png",
+          "after": "artifacts/harness/screenshots/sidebar-after/bottom-768.png",
+          "dialog": "artifacts/harness/screenshots/sidebar-after/dialog-768.png",
+          "scrolled": "artifacts/harness/screenshots/sidebar-after/end-768.png"
+        },
+        {
+          "viewportWidth": 1366,
+          "before": "artifacts/harness/screenshots/sidebar-before/bottom-1366.png",
+          "after": "artifacts/harness/screenshots/sidebar-after/bottom-1366.png",
+          "dialog": "artifacts/harness/screenshots/sidebar-after/dialog-1366.png",
+          "scrolled": "artifacts/harness/screenshots/sidebar-after/end-1366.png"
+        },
+        {
+          "viewportWidth": 1440,
+          "before": "artifacts/harness/screenshots/sidebar-before/bottom-1440.png",
+          "after": "artifacts/harness/screenshots/sidebar-after/bottom-1440.png",
+          "dialog": "artifacts/harness/screenshots/sidebar-after/dialog-1440.png",
+          "scrolled": "artifacts/harness/screenshots/sidebar-after/end-1440.png"
+        },
+        {
+          "viewportWidth": 1920,
+          "before": "artifacts/harness/screenshots/sidebar-before/bottom-1920.png",
+          "after": "artifacts/harness/screenshots/sidebar-after/bottom-1920.png",
+          "dialog": "artifacts/harness/screenshots/sidebar-after/dialog-1920.png",
+          "scrolled": "artifacts/harness/screenshots/sidebar-after/end-1920.png"
+        }
+      ],
+      "additional": [
+        "artifacts/harness/screenshots/sidebar-after/collapsed.png",
+        "artifacts/harness/screenshots/sidebar-after/dark.png",
+        "artifacts/harness/screenshots/sidebar-restore/restored.png",
+        "artifacts/harness/screenshots/sidebar-restore/tasks.png",
+        "artifacts/harness/screenshots/sidebar-links/assistant.png"
+      ],
+      "diagnostics": [
+        "artifacts/harness/screenshots/sidebar-after/browser.json",
+        "artifacts/harness/screenshots/sidebar-restore/browser.json",
+        "artifacts/harness/screenshots/sidebar-links/browser.json"
+      ]
+    },
+    "verification": "Six widths passed without horizontal overflow. Each group contained the requested features once. All 12 preview destinations opened with authentication and redirected visitors to login. Eleven planned entries have no action. Focus, Escape, close, scrolling, collapsed navigation and the assistant passed. Task Manager appeared once outside the dialog when restored and returned to the grouped configuration. Three EJS layouts passed individual restoration checks for all 23 entries.",
+    "nextAction": "Obtain independent visual and code review of the shared sidebar, preview destinations and restoration behavior."
+  },
+  {
     "id": "INBOX-001",
     "route": "/inbox",
     "feature": "Inbox",
     "priority": "P1",
-    "status": "IN_PROGRESS",
+    "status": "IN_REVIEW",
     "fixture": "Isolated local CreatorOS fixture, saved Vercel Agent Browser run 8be0d1e8-69e6-44ae-896e-2dbce72f328d",
     "symptom": "Opening the Inbox returned HTTP 500 at both 390 and 1440 px. Both snapshots show the error heading and Return to Home as the only action. The screenshots show template source and “messages is not defined”. The desktop screenshot identifies view/inbox.ejs line 69 and exposes the absolute local path.",
     "expected": "Signed-in creators can view and organize only their persisted messages. Empty and unavailable-provider states are clear, status changes require authentication and CSRF, and actions persist after refresh.",
@@ -33,10 +103,40 @@
         "artifacts/harness/screenshots/inbox-empty-768.png",
         "artifacts/harness/screenshots/inbox-empty-1366.png",
         "artifacts/harness/screenshots/inbox-empty-1920.png"
-      ]
+      ],
+      "populatedScreenshots": [
+        "artifacts/harness/screenshots/sidebar-inbox-before/archived-390.png",
+        "artifacts/harness/screenshots/sidebar-inbox-final/archived-390.png",
+        "artifacts/harness/screenshots/sidebar-inbox-final/reader-390.png",
+        "artifacts/harness/screenshots/sidebar-inbox-final/saved-390.png",
+        "artifacts/harness/screenshots/sidebar-inbox-final/empty-390.png",
+        "artifacts/harness/screenshots/sidebar-inbox-before/archived-1440.png",
+        "artifacts/harness/screenshots/sidebar-inbox-final/archived-1440.png",
+        "artifacts/harness/screenshots/sidebar-inbox-final/reader-1440.png",
+        "artifacts/harness/screenshots/sidebar-inbox-final/saved-1440.png",
+        "artifacts/harness/screenshots/sidebar-inbox-final/empty-1440.png"
+      ],
+      "diagnostics": "artifacts/harness/screenshots/sidebar-inbox-final/browser.json"
     },
-    "verification": "After wiring the mounted route to its controller, a signed-in Agent Browser session rendered the correct empty state at 360, 390, 768, 1366, 1440 and 1920px. Settled 390 and 1440 screenshots inspected with no horizontal overflow. Initial pre-fix 500 reproduced. Four isolated MongoDB tests pass for ownership, update persistence, validation and CSRF. Populated browser workflow remains unverified because test-account switching did not complete.",
-    "nextAction": "Use the isolated fixture control or a fresh session to sign into creator-inbox-populated@bio.test, verify sample cards and read/important/archive persistence after refresh at desktop and mobile, inspect loading/error states and run browser diagnostics. Fix any remaining issue, then select the next high-impact route."
+    "verification": "The signed-in empty state rendered at 360, 390, 768, 1366, 1440 and 1920 px after the controller fix. The populated fixture revealed a stale reader for empty filters, stale flags and an archive count that changed after refresh. Agent Browser now passes search, empty archive, read, important, archive, restore, refresh and switching to an empty account at 390 and 1440 px. No unexpected network or console errors. Missing CSRF returned 403 and a different owner received 404. Chromium also checked delayed requests, a simulated 503, retry and mobile control spacing. External providers were disconnected.",
+    "nextAction": "Independently review the Inbox change and compare archived and populated screenshots at both widths. Repeat the delayed save while changing conversations."
+  },
+  {
+    "id": "LOGIN-001",
+    "route": "/login",
+    "feature": "Login after CRM activity",
+    "priority": "P1",
+    "status": "IN_REVIEW",
+    "fixture": "Isolated MongoDB and Chromium, same local origin for CRM, dashboard, Inbox and navigation",
+    "symptom": "Signing in after normal CRM activity reached the login limit. One API request left eight attempts on the first login response instead of nine.",
+    "expected": "API calls and login attempts consume separate budgets with the original thresholds and windows.",
+    "evidence": {
+      "before": "artifacts/harness/nav-check/dashboard-truth-new-creato-0c550-tates-on-desktop-and-mobile/error-context.md",
+      "after": "artifacts/harness/nav-combined-final/.last-run.json",
+      "regression": "tests/middleware/apiBudget.test.js"
+    },
+    "verification": "Separated the general API counter in the shared MongoDB store. The previously failing counter assertion and all five combined Chromium tests passed. Existing authentication and rate limit tests passed with one pre-existing wiring skip.",
+    "nextAction": "Independently review the API counter change and rerun the combined browser tests with isolated MongoDB."
   },
   {
     "id": "TITLI-001",
@@ -55,5 +155,26 @@
     },
     "verification": "The HTML alias regression failed before the fix. Local Jest and Chromium checks now cover the saved URL, redirect, owner, duplicates, QR downloads and analytics. Independent review pending.",
     "nextAction": "Independently review the paired captures and scan an exported QR on a phone with access to the target environment."
+  },
+  {
+    "id": "PAGES-001",
+    "route": "/services/creator-pages/pages/:id/edit",
+    "feature": "Page editing and shared templates",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "fixture": "Playwright with local Chromium, an isolated MongoDB and synthetic creator profiles",
+    "symptom": "Draft fields blended into the page. Formatting was lost on save and the preview differed from the public page.",
+    "expected": "Creators can select and format text, review edits and preview their actual content in saved designs.",
+    "evidence": {
+      "reviewer": "Codex self-review",
+      "before": "artifacts/harness/screenshots/pages-before-desktop.png",
+      "after": "artifacts/harness/screenshots/pages-after-desktop.png",
+      "gallery": "artifacts/harness/screenshots/signature-collection.png",
+      "additionalDesigns": "artifacts/harness/screenshots/editions-39.png",
+      "responsiveCoverage": "tests/e2e/template-layouts.spec.js",
+      "journey": "tests/e2e/creator-pages.spec.js"
+    },
+    "verification": "Local checks cover both editors. No provider requests were made.",
+    "nextAction": "Review the paired screenshots independently and verify suggestion quality in an authorized provider environment."
   }
 ]

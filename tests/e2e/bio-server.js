@@ -23,6 +23,7 @@ async function main() {
   await mongoose.connect(process.env.MONGODB_URI);
   const User = require('../../model/user');
   await User.create({ name: 'Taylor Reed', email: 'creator@bio.test', password: await bcrypt.hash('BioBrowserTest123!', 10), isVerified: true });
+  await require('../../scripts/harness/fixture').seedInbox();
   const app = require('../../index');
   const server = app.listen(3087, '127.0.0.1', () => console.log('Smart Bio test app: http://127.0.0.1:3087'));
   const shutdown = async () => { server.close(); await mongoose.disconnect(); await mongo.stop(); await fsp.rm(process.env.VAULT_STORAGE_PATH, { recursive: true, force: true }); process.exit(0); };

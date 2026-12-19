@@ -609,3 +609,37 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
     scroll-behavior:auto!important
   }
 }
+
+/* Keep the profile compact so the first actions are immediately visible. */
+.bio-surface[data-look] .bio-page { padding:clamp(50px,17vw,88px) 7% 34px; max-width:min(100%,calc(var(--bio-width) + 96px)); }
+.bio-surface[data-look] .bio-profile { gap:9px; margin-bottom:16px }
+.bio-surface[data-look] .bio-profile h1 { font-size:1.28em; letter-spacing:-.02em; margin-top:6px }
+.bio-surface[data-look] .bio-profile p { line-height:1.38; margin:6px 0 0 }
+.bio-surface[data-look] .bio-avatar { width:clamp(72px,27vw,104px); height:auto; aspect-ratio:1; border:0 }
+.bio-surface[data-look] .bio-profile .bio-socials { gap:0; max-width:100%; justify-content:center }
+.bio-surface[data-look] .bio-profile .bio-social { width:42px; height:42px; padding:0; justify-content:center; border:none; background:transparent; color:inherit }
+.bio-surface[data-look] .bio-profile .bio-social span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+.bio-surface[data-look] .bio-profile .bio-social svg { width:24px; height:24px; color:inherit }
+.bio-surface[data-look] .bio-block-link { padding:0 }
+.bio-surface[data-look] .bio-link-copy strong { font-size:1em }
+.bio-surface[data-look] .bio-footer { font-size:13px }
+.bio-surface[data-look] .bio-initials { background:var(--bio-card); color:var(--bio-foreground) }
+.bio-surface[data-look] .bio-block-link .bio-link { padding-block:var(--bio-padding) }
+@media(min-width:700px) {
+  .bio-surface[data-look] .bio-page { padding-inline:42px }
+  .bio-surface[data-look=winter-radio] { background-size:min(100%,860px) 100% }
+  .bio-surface[data-look=pride-arc] { background-size:700px auto,100% 100%,60px 60px,60px 60px }
+}
+body:has(.sample-phone) { scrollbar-width:none }
+.sample-phone .bio-page { padding-top:21vw!important }
+.sample-phone .bio-profile h1 { font-size:5.2vw!important }
+.sample-phone .bio-profile p { font-size:4.2vw; margin:2.3vw 0 0!important }
+.sample-phone .bio-profile { gap:2vw!important; margin-bottom:4vw!important }
+.sample-phone .bio-profile .bio-social { min-height:0; width:12vw!important; height:11vw!important }
+.sample-phone .bio-profile .bio-social svg { width:7vw!important; height:7vw!important }
+.sample-phone .bio-blocks { gap:5.2vw }
+.sample-phone .bio-link { min-height:17vw; padding:3vw 5vw!important; font-size:4.75vw }
+.sample-phone .bio-link:has(.bio-brand-icon) { padding-inline:18vw!important }
+.sample-phone .bio-link>.bio-brand-icon { width:14vw!important; height:14vw!important; padding:2vw!important; left:1.5vw!important }
+.sample-phone .bio-avatar { width:28vw!important }
+.sample-phone .bio-footer { display:none }

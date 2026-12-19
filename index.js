@@ -217,6 +217,7 @@ app.use(passport.initialize());
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "view"));
 app.locals.BRAND = BRAND;
+app.locals.featureNavigation = require("./navigation.config")();
 
 const urlShortenerLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,

@@ -88,8 +88,8 @@ function checkPublish(content) {
   const errors = [];
   if (!content.profile.name.trim()) errors.push({ path: 'profile.name', message: 'Enter a display name before publishing.' });
   const theme = require('../public/js/bio-renderer').tokens(content);
-  const { contrast } = require('../public/js/bio-registry');
-  if (contrast(theme.foreground, theme.card) < 4.5 || contrast(theme.foreground, theme.background) < 4.5 || contrast(theme.accent, theme.card) < 4.5 || (['gradient', 'animated'].includes(theme.backgroundType) && contrast(theme.foreground, theme.gradientEnd || theme.background) < 4.5)) errors.push({ path: 'appearance', message: 'Text and accent colors must contrast at least 4.5:1 against the card and page colors.' });
+  const { readablePalette } = require('../public/js/bio-registry');
+  if (!readablePalette(theme)) errors.push({ path: 'appearance', message: 'Text and accent colors must contrast at least 4.5:1 against the card and page colors.' });
   const needsUrl = new Set(['link', 'featured', 'contact', 'podcast', 'portfolio', 'product', 'affiliate', 'booking', 'download', 'content', 'youtube', 'spotify']);
   for (const b of content.blocks.filter(b => b.enabled)) {
     const c = b.content;

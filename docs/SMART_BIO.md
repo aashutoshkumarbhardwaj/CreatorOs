@@ -34,7 +34,7 @@ Test through authenticated HTTP draft/publish APIs, public HTML and redirects, a
 2. Claim a case-insensitive username (3–30 letters, numbers, hyphens, or underscores). Reserved application names cannot be claimed. Usernames are permanent in this version.
 3. Add a display name, bio, profession, optional location/contact email, avatar, cover, and social URLs. Public contact information is intentionally visible to visitors.
 4. Add blocks in **Links & Blocks**. Drag the handle, or use Move up/down. Duplicate, delete, hide, and undo/redo changes. The editor keeps up to 50 in-memory undo states.
-5. Choose from the featured theme collection, including Creator Answers, or six additional existing themes, then adjust appearance. Gallery thumbnails use the same public renderer and stylesheet as live previews and published pages. Preview with my content uses the actual draft. Switching templates resets appearance overrides and preserves all content.
+5. Choose a template, preview it with your own content and apply it to your draft. All 48 designs have phone previews. Use the Signature filter to find the original nine. Gallery thumbnails use the same public renderer and stylesheet as live previews and published pages. Preview with my content uses the actual draft. Switching templates resets appearance overrides and preserves all content.
 6. Autosave waits one second after editing. **Save** flushes the draft immediately. Wait for **All changes saved** before changing devices.
 7. **Publish page** or **Update published page** copies the saved draft into the public snapshot. Existing publication stays visible while a new draft is edited. **Unpublish** hides the public page and its redirect destinations without removing the draft.
 8. Copy the published URL, open it in a private browser, or use Share for native sharing and PNG/SVG QR downloads. Instagram: Edit profile → Links → Add external link. YouTube: Studio → Customization → Profile → Links.
@@ -111,6 +111,23 @@ Separate per-field CRUD endpoints are unnecessary: the revisioned snapshot save 
 
 ## Blocks, templates, and rendering
 
+Smart Bio and Creator Pages share the same 48 template IDs. Each of the
+39 original presets has its own illustration or image in
+`public/assets/editions/`. The two editors and public views use shared
+button and background styles from `public/css/editions.css`. Smart Bio
+background overrides replace the artwork. Where a saved color depends on
+the old light defaults for Aurora, Emerald Minimal, Visual Portfolio or
+Creator Spotlight, the renderer retains those defaults if the new ones
+fail the publish contrast check and the old ones pass.
+
+The Signature
+collection adds Sky Ticket, Ink Press, Winter Radio, Cloud Soft, Rain Window,
+Pink Pop, Green Room, Pride Arc and Kraft Paper. The gallery uses generated
+portraits and example links. Applying a template retains your actual profile
+and links. In Smart Bio it also resets appearance overrides to the template
+defaults. Use Undo to restore the previous style before leaving the editor.
+
+
 `public/js/bio-registry.js` is the extensible block/template registry. `bio-types.d.ts` documents the typed snapshot/block contract. The server enforces the contract with Zod. `bio-renderer.js` runs unchanged in Node and the browser; its escaped output powers public HTML, the live iframe, and full-screen previews. Preview frames are sandboxed, forms/links are inactive, and previews do not request public page URLs. Public countdowns and form submission enhancements use the small `bio-public.js` file; public links, basic form posts, FAQs, and page content work without that script.
 
 Thirty-one supported blocks: website link, featured link, social accounts, heading, formatted text, image, divider, spacer, contact link, email, WhatsApp, phone, YouTube, Spotify, podcast, gallery, portfolio, product, affiliate product, newsletter, creator updates, booking, downloadable resource, testimonials, FAQ, bento, featured content, countdown, lead form, collaboration form, and columns. Creator updates are authored in the draft and render in creator-defined order on the public page; subscription email alerts are not sent without a configured delivery integration.
@@ -121,7 +138,7 @@ Templates are independent of user content. The featured theme collection include
 
 ### Feature parity and infrastructure boundaries
 
-Bio Link's current public feature list includes themes, custom domains, analytics, embeds, multiple websites, email subscribers, creator posts/updates, QR sharing, and an AI visitor assistant ([bio.link](https://bio.link/)). Smart Bio currently provides 32 themes, appearance controls, supported YouTube/Spotify embeds with link fallbacks, server-rendered SEO, real view/click analytics, consented subscriber capture, an authored Creator Updates block, and downloadable QR codes. One `BioProfile` per account is the current data contract. Multiple independent sites need a backward-compatible owner/index and route migration; they are not enabled here. Custom domains stay disabled until ownership verification, host routing, and HTTPS provisioning exist. Subscriber records are collected and manageable, but there is no outbound campaign or update-email delivery adapter. The existing CreatorOS AI tools do not provide a visitor-facing, page-scoped assistant; no AI responses are simulated.
+Bio Link's current public feature list includes themes, custom domains, analytics, embeds, multiple websites, email subscribers, creator posts/updates, QR sharing, and an AI visitor assistant ([bio.link](https://bio.link/)). Smart Bio currently provides 48 themes, appearance controls, supported YouTube/Spotify embeds with link fallbacks, server-rendered SEO, real view/click analytics, consented subscriber capture, an authored Creator Updates block, and downloadable QR codes. One `BioProfile` per account is the current data contract. Multiple independent sites need a backward-compatible owner/index and route migration; they are not enabled here. Custom domains stay disabled until ownership verification, host routing, and HTTPS provisioning exist. Subscriber records are collected and manageable, but there is no outbound campaign or update-email delivery adapter. The existing CreatorOS AI tools do not provide a visitor-facing, page-scoped assistant; no AI responses are simulated.
 
 Draft validation normalizes missing, null, whitespace-only, and empty optional values. User-entered domains such as `example.com` gain HTTPS before public-host checks. Drafts may have an empty display name while being assembled; publishing requires a display name. Invalid server fields are linked to their matching editor inputs, including paths prefixed by nested request schemas.
 

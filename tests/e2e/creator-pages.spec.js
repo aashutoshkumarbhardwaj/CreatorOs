@@ -87,6 +87,8 @@ test('studio edits selected text, links pasted URLs, previews AI and publishes t
   await page.locator('#creator-username').fill('tayloroutside');
   await page.locator('#creator-description').fill('Trail notes and travel photography from the Himalayas.');
   await page.locator('#creator-website').fill('example.org');
+  await page.locator('#creator-socials').fill('instagram.com/tayloroutside\nhttps://youtube.com/@tayloroutside\nhttps://open.spotify.com');
+  await expect(preview.locator('.author-socials a')).toHaveCount(3);
   await page.locator('.identity summary').click();
   await expect(preview.locator('.author-site')).toHaveAttribute('href', 'https://example.org/');
   await editor.fill('Start before sunrise');
@@ -138,12 +140,23 @@ test('studio edits selected text, links pasted URLs, previews AI and publishes t
   await expect(preview.locator('h2')).toHaveText('Where to stop');
   await page.locator('#open-templates').click();
   await expect(page.locator('#gallery button')).toHaveCount(require('../../public/js/bio-registry').templates.length);
-  expect(await page.locator('#gallery button').evaluateAll(tiles => tiles.every(tile => {
-    const title = tile.querySelector('b').getBoundingClientRect();
-    const bounds = tile.getBoundingClientRect();
-    return title.top >= bounds.top && title.bottom <= bounds.bottom && title.left >= bounds.left && title.right <= bounds.right;
-  }))).toBe(true);
+  const samples = page.locator('#gallery .phone-sample');
+  await expect(samples).toHaveCount(require('../../public/js/bio-registry').templates.length);
+  const clippedSamples = () => samples.evaluateAll(tiles => tiles.filter(tile => {
+    const links = tile.querySelectorAll('.mock-link');
+    return links.length < 4 || links[links.length - 1].getBoundingClientRect().bottom > tile.getBoundingClientRect().bottom ||
+      tile.scrollWidth > tile.clientWidth + 1 || !tile.querySelector('.demo-portrait');
+  }).map(tile => tile.dataset.look));
+  expect(await clippedSamples()).toEqual([]);
+  await page.locator('#gallery [data-theme-id="developer"]').scrollIntoViewIfNeeded();
+  await capture('editions');
+  await page.locator('#gallery [data-theme-id="sky-ticket"]').scrollIntoViewIfNeeded();
   await capture('gallery');
+  await page.locator('#gallery [data-theme-id=winter-radio]').click();
+  await expect(preview.locator('.reader')).toHaveAttribute('data-look','winter-radio');
+  await page.evaluate(() => window.scrollTo({top: 0, behavior: 'instant'}));
+  await capture('signature-desktop');
+  await page.locator('#open-templates').click();
   await page.locator('#category').selectOption('Dark');
   await page.locator('#filter').fill('midnight sky');
   await page.locator('#gallery button').click();
@@ -160,14 +173,18 @@ test('studio edits selected text, links pasted URLs, previews AI and publishes t
     await capture('studio-' + width);
   }
   await page.locator('#open-templates').click();
-  await page.locator('#gallery [data-theme-id=aurora]').click();
+  expect(await clippedSamples()).toEqual([]);
+  await capture('templates-mobile');
+  await page.locator('#gallery [data-theme-id=pride-arc]').click();
   await expect(page.locator('#preview-dialog')).toBeVisible();
   await capture('phone-preview');
   await page.getByRole('button', { name: 'Close preview' }).click();
   await page.locator('#publish-page').click();
   await page.locator('#published-link a').waitFor();
   await page.goto(await page.locator('#published-link a').getAttribute('href'));
-  await expect(page.locator('.reader')).toHaveAttribute('data-theme-id','aurora');
+  await expect(page.locator('.reader')).toHaveAttribute('data-theme-id','pride-arc');
+  await expect(page.locator('.author-socials a[aria-label=Instagram]')).toHaveAttribute('href','https://instagram.com/tayloroutside');
+  await expect(page.locator('.demo-portrait')).toHaveCount(0);
   await expect(page.locator('#published-content mark')).toHaveText('Start before sunrise');
   await expect(page.locator('#published-content a[href="https://example.org/trails"]')).toBeVisible();
   await capture('reader');

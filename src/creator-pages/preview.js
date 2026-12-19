@@ -2,8 +2,7 @@ const get = id => document.getElementById(id);
 
 export function profile() {
   const value = key => get('creator-' + key).value.trim();
-  function address(key) {
-    const raw = value(key);
+  function address(raw) {
     if (/^\/resources\/files\/[\w-]{20,80}$/.test(raw)) return raw;
     if (!raw) return '';
     try {
@@ -12,7 +11,8 @@ export function profile() {
     } catch { /* Report omitted addresses in the profile panel. */ }
     return '';
   }
-  return { name: value('name'), username: value('username').replace(/^@/, ''), description: value('description'), avatarUrl: address('avatar'), website: address('website') };
+  return { name: value('name'), username: value('username').replace(/^@/, ''), description: value('description'), avatarUrl: address(value('avatar')), website: address(value('website')),
+    socials: [...new Set(value('socials').split(/\s+/).map(address).filter(url => url.startsWith('https://')))].slice(0, 8) };
 }
 
 export function setupPreview(page, scheduleSave) {
@@ -26,7 +26,9 @@ export function setupPreview(page, scheduleSave) {
     body.scrollTop = 0;
   };
   modal.onclose = () => get('preview-slot').append(body);
+  const registry = window.BioRegistry;
   const picker = get('templates');
+  page.templates.sort((a,b) => Number(b.category === 'Signature') - Number(a.category === 'Signature'));
   const filter = get('filter');
   const category = get('category');
   const lookup = id => page.templates.find(t => t.id === id);
@@ -41,11 +43,28 @@ export function setupPreview(page, scheduleSave) {
     const sample = document.createElement('span');
     sample.className = 'swatch';
     sample.setAttribute('aria-hidden', 'true');
-    sample.append(find('.cover').cloneNode(true));
+    sample.classList.add('phone-sample');
+    sample.dataset.look = theme.id;
+    sample.toggleAttribute('data-edition', theme.category !== 'Signature');
     if (!mini) {
-      const letter = document.createElement('b');
-      letter.textContent = get('page-title').value.trim() || 'Your page title';
-      sample.append(letter, document.createElement('i'));
+      const example = registry.templateSample(theme);
+      const portrait = document.createElement('span');
+      portrait.className = 'demo-portrait portrait-' + theme.portrait;
+      const name = document.createElement('strong');
+      name.textContent = example.name;
+      const about = document.createElement('span');
+      about.textContent = example.bio;
+      const icons = document.createElement('span');
+      icons.className = 'phone-icons';
+      icons.innerHTML = example.urls.map(url => registry.socialGlyph(registry.recognizeSocial(url))).join('');
+      sample.append(portrait, name, about, icons);
+      for (const link of example.links) {
+        const item = document.createElement('span');
+        item.className = 'mock-link';
+        if (['winter-radio','kraft-paper'].includes(theme.id)) item.innerHTML = registry.socialGlyph(registry.recognizeSocial(link.url));
+        item.append(link.title);
+        sample.append(item);
+      }
     }
     button.append(sample, theme.name);
     button.onclick = () => {
@@ -61,7 +80,9 @@ export function setupPreview(page, scheduleSave) {
   function choose(theme) {
     page.templateId = theme.id;
     Object.assign(reader.dataset, { themeId: theme.id, header: theme.header, layout: theme.layout });
-    const shortcuts = [theme, ...['aurora','midnight-sky','editorial','bubblegum'].map(lookup).filter(t => t !== theme)].slice(0, 3);
+    reader.dataset.look = theme.id;
+    reader.toggleAttribute('data-edition', theme.category !== 'Signature');
+    const shortcuts = [theme, ...['winter-radio','pink-pop','pride-arc'].map(lookup).filter(t => t !== theme)].slice(0, 3);
     get('quick-styles').replaceChildren(...shortcuts.map(t => tile(t, true)));
   }
   function gallery() {
@@ -88,6 +109,8 @@ export function setupPreview(page, scheduleSave) {
     get('profile-summary').textContent = [name, handle].filter(Boolean).join(' · ');
     get('profile-hint').hidden = !((get('creator-avatar').value && !c.avatarUrl) || (get('creator-website').value && !c.website));
     get('creator-editor').querySelector('.initial').textContent = find('.portrait span').textContent = Array.from(name)[0].toUpperCase();
+    if (get('creator-socials').value.trim().split(/\s+/).filter(Boolean).length > c.socials.length) get('profile-hint').hidden = false;
+    window.renderCreatorSocials(find('.author-socials'), c.socials);
     const img = find('.portrait img');
     if ((img.getAttribute('src') || '') !== c.avatarUrl) {
       img.hidden = !c.avatarUrl;

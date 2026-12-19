@@ -135,12 +135,12 @@
 
             document.addEventListener('click', event => {
                 if (!layout.classList.contains('mobile-nav-open')) return;
-                if (event.target.closest('#sidebar') || event.target.closest('#sidebarToggle')) return;
+                if (event.target.closest('#sidebar, #sidebarToggle, #upcoming-tools')) return;
                 closeMobileNavigation();
             });
 
             document.addEventListener('keydown', event => {
-                if (event.key === 'Escape' && layout.classList.contains('mobile-nav-open')) {
+                if (event.key === 'Escape' && !event.target.closest('#upcoming-tools') && layout.classList.contains('mobile-nav-open')) {
                     closeMobileNavigation();
                     if (sidebarBtn) sidebarBtn.focus();
                 }

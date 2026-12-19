@@ -2,11 +2,12 @@
 <html lang="en"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title><%= page.title %> · CreatorOS</title><meta name="description" content="<%= page.description %>">
-  <link rel="stylesheet" href="/css/creator-reader.css">
+  <link rel="stylesheet" href="/css/creator-reader.css"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">
   <%- include('partials/resource-themes') %>
 </head>
 <body class="reader-page">
   <main id="public-resource"><%- include('partials/resource-reader', { isPublic: true }) %></main>
   <script type="application/json" id="resource-content"><%- JSON.stringify(page.content || {type:'doc',content:[]}).replace(/</g, '\\u003c') %></script>
+  <script src="/js/bio-registry.js" defer></script>
   <script src="/js/pages/creator-resource-public.js" defer></script>
 </body></html>

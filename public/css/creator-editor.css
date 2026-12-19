@@ -85,11 +85,9 @@
 .styles [data-header=center] .swatch::before { left:calc(50% - 8px) }
 #gallery { grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); margin-top:12px }
 #gallery .swatch { height:120px; display:grid; justify-items:center; grid-template-columns:minmax(0,1fr) }
-#gallery .swatch b { font:700 15px var(--face); position:absolute; bottom:22px; z-index:1; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:88%; text-align:left }
 #gallery .swatch::after { height:49% }
 #gallery .swatch::before { bottom:46%; width:24px }
 #gallery [data-header=center] .swatch::before { left:calc(50% - 12px) }
-#gallery .swatch i { width:60%; background:var(--tint); height:3px; position:absolute; bottom:12px; z-index:1 }
 #preview-body { overflow:auto; background:var(--card-bg); border:var(--border-thick); box-shadow:var(--shadow-retro); height:clamp(320px,calc(100dvh - 286px),960px); overscroll-behavior:contain }
 #creator-editor dialog { margin:auto; background:var(--card-bg); color:var(--text); padding:22px; width:min(540px,94vw); max-height:90dvh; border:var(--border-thick); box-shadow:var(--shadow-retro-hover); overflow:auto }
 #creator-editor dialog::backdrop { background:rgb(10 14 22 / .52) }
@@ -136,8 +134,30 @@
 .tiptap-content h3 { font-size:1.18em }
 .tiptap-content > :first-child { margin-top:0 }
 
-.styles .swatch .cover { height:68%; width:100% }
-#gallery .swatch .cover { height:52% }
-#gallery [data-header=center] .swatch b { text-align:center }
 .profile-edit { white-space:nowrap }
 #creator-editor .studio-actions button { white-space:nowrap }
+.profile-fields label:has(#creator-description) { grid-column:1/-1 }
+#gallery .swatch.phone-sample {
+  display:flex; flex-direction:column; align-items:center; container-type:inline-size; width:100%; max-width:206px;
+  aspect-ratio:1 / 2.06; height:auto; border-radius:15% / 7.3%; margin:5px auto 12px;
+  border:5px solid #131313; box-shadow:0 0 0 1px #68686a,0 0 0 2px #151516;
+}
+#gallery:has(.phone-sample) { grid-template-columns:repeat(auto-fill,minmax(min(100%,193px),1fr)) }
+#gallery .phone-sample::before { height:4%; width:31%; border:0; background:#050506; top:1.6%; left:34.5%; border-radius:90px }
+#gallery .phone-sample::after { display:none }
+#gallery .phone-sample .demo-portrait { width:28%; aspect-ratio:1; margin:21cqi 0 4cqi }
+#gallery .phone-sample strong { font:700 5.15cqi/1.25 var(--face) }
+#gallery .phone-sample .demo-portrait + strong + span { font:400 4.1cqi/1.4 var(--face); margin:2cqi 0 }
+#gallery .phone-icons { display:flex; gap:4cqi; margin:2cqi 0 5.5cqi }
+#gallery .phone-icons svg { width:7cqi; height:7cqi; color:inherit }
+#gallery .mock-link { font:600 4.6cqi/1.1 var(--face); min-height:17cqi; padding:1cqi 3cqi; width:86%; margin-bottom:5.3cqi; border-width:1px; border-radius:min(9cqi,var(--curve)) }
+#gallery .mock-link .bio-brand-icon { width:14cqi; height:14cqi; padding:2cqi; left:1.5cqi }
+#gallery [data-look=sky-ticket] .mock-link { font-style:italic }
+#gallery button:has(.phone-sample) { border-color:transparent; padding:10px 8px; align-self:start }
+#gallery button:has(.phone-sample):hover { background:var(--quiet) }
+#gallery .phone-sample,.styles .phone-sample { isolation:isolate }
+#quick-styles .phone-sample::after { background:var(--btn) }
+@media(max-width:600px) {
+  #gallery:has(.phone-sample) { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #gallery .phone-sample { border-width:3px }
+}

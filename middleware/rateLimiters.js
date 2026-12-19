@@ -164,7 +164,8 @@ const generalLimiter = rateLimit({
     max: 100,
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: keyByUserOrIp,
+    // The Mongo stores share a collection. API reads must not count as logins.
+    keyGenerator: (req) => `api:${keyByUserOrIp(req)}`,
     store: createMongoStore(15 * 60 * 1000),
     handler: (req, res) => {
         const message = 'Too many requests, please try again later.';

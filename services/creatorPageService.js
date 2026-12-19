@@ -64,6 +64,7 @@ async function saveDraft(userId, id, changes) {
       name: String(changes.creator.name || "").slice(0, 80),
       username: String(changes.creator.username || "").replace(/^@/, "").slice(0, 40),
       description: String(changes.creator.description || "").slice(0, 300),
+      socials: Array.isArray(changes.creator.socials) ? [...new Set(changes.creator.socials.map(safeUrl).filter(url => url.startsWith("https://")))].slice(0, 8) : [],
       avatarUrl: safeUrl(changes.creator.avatarUrl), website: safeUrl(changes.creator.website),
     };
   }

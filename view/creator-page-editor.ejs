@@ -1,4 +1,4 @@
-<%- include('partials/layout/header', { activeNav: 'file-upload', title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="/css/creator-editor.css"><link rel="stylesheet" href="/css/creator-reader.css">' }) %>
+<%- include('partials/layout/header', { activeNav: 'file-upload', title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="/css/creator-editor.css"><link rel="stylesheet" href="/css/creator-reader.css"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">' }) %>
 <%- include('partials/resource-themes') %>
 <% const creator = page.creator || {};
 const tools = [
@@ -35,8 +35,11 @@ const tools = [
             ]) { %>
               <label><%= label %><input id="creator-<%= key %>" maxlength="<%= max %>" placeholder="<%= hint %>" value="<%= creator[field] || '' %>"></label>
             <% } %>
+            <label>Social links <small>One address per line, up to eight</small>
+              <textarea id="creator-socials" rows="3" maxlength="4008" placeholder="instagram.com/yourname&#10;youtube.com/@yourname"><%= (creator.socials || []).join('\n') %></textarea>
+            </label>
           </div>
-          <p id="profile-hint" hidden>Use a valid HTTPS address for the photo and website. Invalid addresses will be omitted.</p>
+          <p id="profile-hint" hidden>Use valid HTTPS addresses and up to eight social links. Extra or invalid addresses will be omitted.</p>
         </details>
       </div>
       <div class="sheet writing-pad">
@@ -116,6 +119,7 @@ const tools = [
   </dialog>
 </div>
 <script type="application/json" id="initial-page"><%- JSON.stringify({ _id: page._id, content: page.content, templateId: page.templateId, templates }).replace(/</g, '\\u003c') %></script>
+<script src="/js/bio-registry.js" defer></script>
 <script src="/js/pages/creator-resource-public.js" defer></script>
 <script src="/js/creator-pages-editor.js" defer></script>
 <%- include('partials/layout/footer') %>

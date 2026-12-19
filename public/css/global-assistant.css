@@ -41,3 +41,10 @@
   .global-assistant-form-footer > div { gap: 4px; }
   .global-assistant-form-footer button { padding: 8px 9px; font-size: 11px; }
 }
+
+/* Leave the launcher reachable when a long page exposes Back to top. */
+body:has(#globalAssistantLauncher) #backToTop { bottom:84px; z-index:8999 }
+body:has(#globalAssistantPanel:not([hidden])) #backToTop { visibility:hidden; pointer-events:none }
+@media (max-width:520px) {
+  body:has(#globalAssistantLauncher) #backToTop { bottom:14px; right:74px }
+}

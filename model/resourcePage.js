@@ -11,6 +11,7 @@ const resourcePageSchema = new mongoose.Schema({
     username: { type: String, maxlength: 40, default: "" },
     description: { type: String, maxlength: 300, default: "" },
     avatarUrl: { type: String, maxlength: 500, default: "" },
+    socials: { type: [String], default: [] },
     website: { type: String, maxlength: 500, default: "" },
   },
   content: { type: mongoose.Schema.Types.Mixed, default: { type: "doc", content: [{ type: "paragraph" }] } },
