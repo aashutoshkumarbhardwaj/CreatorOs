@@ -170,6 +170,10 @@ function initCrmTabs() {
       if (target === "contacts") loadCrmContacts();
     });
   });
+  const requested = new URLSearchParams(location.search).get('tab');
+  if (['tasks', 'invoices', 'mediakit'].includes(requested)) {
+    Array.from(tabBtns).find(btn => btn.dataset.tab === requested)?.click();
+  }
 }
 
 // ── LIVE SEARCH & FILTER ──

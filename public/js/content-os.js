@@ -43,9 +43,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Check if tab parameter is in URL
         const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get('tab') === 'calendar') {
-            switchTab('calendar');
-        }
+        const tab = window.location.pathname === '/services/content-calendar' ? 'calendar' : urlParams.get('tab');
+        if (['calendar', 'script', 'folders'].includes(tab)) switchTab(tab);
 
         await loadWorkspaceData();
         await loadBrandProfiles();
