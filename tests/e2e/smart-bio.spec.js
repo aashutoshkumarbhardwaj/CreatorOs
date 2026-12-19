@@ -89,10 +89,12 @@ test('a real creator builds, publishes, shares, measures, updates, and unpublish
   await expect(page.locator('.bio-block-editor').first().getByLabel('Title', { exact: true })).toHaveValue('My portfolio');
   await page.getByRole('button', { name: 'Redo', exact: true }).click();
   await page.getByRole('link', { name: 'Templates', exact: true }).click();
-  await expect(page.locator('.bio-template-card')).toHaveCount(38);
+  const catalog = require('../../public/js/bio-registry').templates;
+  await expect(page.locator('.bio-template-card')).toHaveCount(catalog.length);
   await page.locator('#bio-toast').evaluate(node => { node.hidden = true; });
   const templateNames = [];
   const templateCaptures = [];
+  const phones = [];
   for (let i = 0; i < await page.locator('.bio-template-card').count(); i += 1) {
     const card = page.locator('.bio-template-card').nth(i);
     await card.scrollIntoViewIfNeeded();
@@ -107,20 +109,64 @@ test('a real creator builds, publishes, shares, measures, updates, and unpublish
       return { stylesheetLoaded: Boolean(link?.sheet), maxWidth: getComputedStyle(page).maxWidth, background: getComputedStyle(doc.querySelector('.bio-surface')).backgroundColor, radius: getComputedStyle(cardSurface).borderRadius, frameWidth: element.getBoundingClientRect().width, sampleWidth: element.parentElement.clientWidth };
     });
     expect(styleState.stylesheetLoaded, `${name} public stylesheet`).toBe(true);
+    const sample = frame.contentFrame().locator('.sample-phone');
+    await expect(sample.locator('.demo-portrait')).toBeVisible();
+    await expect(sample.locator('.bio-social')).toHaveCount(5);
+    expect(await sample.evaluate(el => {
+      const last = el.querySelector('.bio-block:last-child');
+      return last.getBoundingClientRect().bottom <= el.ownerDocument.defaultView.innerHeight;
+    }), name + ' shows every button').toBe(true);
+    await frame.evaluate(element => element.contentDocument.fonts.ready);
+    const phone = await card.locator('.bio-template-sample').screenshot();
+    phones.push({ name, image: phone.toString('base64') });
     expect(styleState.maxWidth).not.toBe('none');
     expect(Math.abs(styleState.frameWidth - styleState.sampleWidth), `${name} preview fills its gallery card`).toBeLessThan(2);
     const image = await card.screenshot({ path: info.outputPath(`template-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`) });
     templateCaptures.push({ name, image: image.toString('base64') });
   }
+  expect(templateNames.sort()).toEqual(catalog.map(t => t.name).sort());
   expect(templateNames).toEqual(expect.arrayContaining(['Pure White', 'Obsidian', 'Soft Paper', 'Emerald Minimal', 'Social Spectrum', 'Creator Spotlight', 'Influencer Glow', 'Digital Creator', 'Ocean Glass', 'Aurora', 'Midnight Sky', 'Frosted Studio', 'Creator Bento', 'Developer Bento', 'Visual Portfolio', 'Product Showcase', 'Modern Magazine', 'Luxury Noir', 'Fashion Editorial', 'Studio Serif', 'Bubblegum', 'Retro Wave', 'Pixel Club', 'Pop Art', 'Musician Studio', 'Podcast Studio', 'Video Creator', 'Artist Canvas', 'Botanical', 'Sunset', 'Festive Studio', 'Soft Bloom', 'Influencer Studio', 'Personal Brand', 'Agency Studio', 'Digital Storefront', 'Midnight', 'Neo Brutalism']));
-  expect(new Set(await Promise.all(Array.from({ length: 38 }, (_, i) => page.locator('.bio-template-card iframe').nth(i).evaluate(element => getComputedStyle(element.contentDocument.querySelector('.bio-surface')).backgroundColor)))).size).toBeGreaterThan(20);
+  expect(new Set(await Promise.all(Array.from({ length: catalog.length }, (_, i) => page.locator('.bio-template-card iframe').nth(i).evaluate(element => getComputedStyle(element.contentDocument.querySelector('.bio-surface')).backgroundColor)))).size).toBeGreaterThan(20);
   await page.screenshot({ path: info.outputPath('templates-gallery.png'), fullPage: true });
   const contactSheet = await page.context().newPage();
   await contactSheet.setViewportSize({ width: 1600, height: 1200 });
   const contactCards = templateCaptures.map(({ name, image }) => `<article><img src="data:image/png;base64,${image}" alt=""><h2>${name.replace(/[&<>\"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[character])}</h2></article>`).join('');
-  await contactSheet.setContent(`<!doctype html><html lang="en"><meta charset="utf-8"><title>CreatorOS Smart Bio templates</title><style>*{box-sizing:border-box}body{margin:0;padding:28px;background:#f3f5f3;color:#202824;font:14px system-ui,sans-serif}h1{font-size:26px;margin:0 0 20px}main{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}article{background:#fff;border:1px solid #dfe5e1;border-radius:10px;padding:10px}img{width:100%;height:320px;object-fit:contain;object-position:top;background:#f7f8f6}h2{font-size:14px;margin:8px 0 2px}</style><h1>CreatorOS Smart Bio · 32 core themes + 6 existing themes</h1><main>${contactCards}</main></html>`);
+  await contactSheet.setContent(`<!doctype html><html lang="en"><meta charset="utf-8"><title>CreatorOS Smart Bio templates</title><style>*{box-sizing:border-box}body{margin:0;padding:28px;background:#f3f5f3;color:#202824;font:14px system-ui,sans-serif}h1{font-size:26px;margin:0 0 20px}main{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}article{background:#fff;border:1px solid #dfe5e1;border-radius:10px;padding:10px}img{width:100%;height:320px;object-fit:contain;object-position:top;background:#f7f8f6}h2{font-size:14px;margin:8px 0 2px}</style><h1>CreatorOS Smart Bio · ${catalog.length} templates</h1><main>${contactCards}</main></html>`);
   await contactSheet.screenshot({ path: info.outputPath('templates-contact-sheet.png'), fullPage: true });
+  await contactSheet.setViewportSize({ width: 980, height: 1000 });
+  await contactSheet.setContent(`<!doctype html><style>
+    body{background:#f3f6f6;font:600 20px Arial;color:#161820;margin:40px}
+    main{display:grid;grid-template-columns:repeat(3,1fr);gap:40px 28px;text-align:center}
+    img{display:block;margin:auto;width:246px;border-radius:15% / 7.25%;box-shadow:0 0 0 2px #666,0 0 0 3px #141414,0 15px 30px #16242818}
+    figure{margin:0}figcaption{margin-top:20px}</style><main></main>`);
+  const showPhones = photos => contactSheet.evaluate(async photos => {
+    document.querySelector('main').replaceChildren();
+    for (const { name, image } of photos) {
+      const frame = document.createElement('figure');
+      const label = document.createElement('figcaption');
+      label.textContent = name;
+      const pic = new Image();
+      pic.src = 'data:image/png;base64,' + image;
+      frame.append(pic, label);
+      document.querySelector('main').append(frame);
+    }
+    return Promise.all(Array.from(document.images, pic => pic.decode()));
+  }, photos);
+  await showPhones(phones.slice(0, 9));
+  await contactSheet.screenshot({ path: info.outputPath('signature-collection.png'), fullPage: true });
+  await contactSheet.setViewportSize({ width: 1440, height: 900 });
+  await contactSheet.addStyleTag({content:'main{grid-template-columns:repeat(6,1fr)}img{width:194px}figcaption{font-size:17px}'});
+  await showPhones(phones.slice(9));
+  await contactSheet.screenshot({ path: info.outputPath('editions.png'), fullPage: true });
   await contactSheet.close();
+  const signature = page.locator('.bio-template-card[data-template-id="winter-radio"]');
+  await signature.getByRole('button', { name: 'Preview with my content' }).click();
+  await expect(page.frameLocator('#large-preview').locator('[data-look="winter-radio"]')).toBeVisible();
+  await expect(page.frameLocator('#large-preview').locator('.demo-portrait')).toHaveCount(0);
+  await page.locator('#apply-preview-template').click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('#save-status')).toHaveText('All changes saved');
+  await expect(page.frameLocator('#live-preview').locator('[data-look="winter-radio"]')).toBeAttached();
   const template = page.locator('.bio-template-card').filter({ has: page.getByRole('heading', { name: 'Midnight', exact: true }) });
   await template.getByRole('button', { name: 'Preview with my content' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();

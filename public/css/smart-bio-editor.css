@@ -1152,3 +1152,23 @@
   .bio-studio { display:block; }
   .bio-studio>.bio-resizer { display:none; }
 }
+
+/* Gallery phones use the same document as the full preview. */
+.bio-template-gallery { grid-template-columns:repeat(auto-fit,minmax(min(100%,236px),1fr)); gap:22px 16px }
+.bio-template-card.phone-card { background:transparent; border-color:transparent; box-shadow:none; padding-top:10px }
+.phone-card .bio-template-sample {
+  width:min(92%,266px); height:auto; aspect-ratio: 1 / 2.07; margin:auto;
+  border:7px solid #111; border-radius:15% / 7.25%; box-shadow:0 0 0 2px #686868,0 0 0 3px #111,0 12px 18px #18202216;
+  background:white; cursor:pointer;
+}
+.phone-card .bio-template-sample::after {
+  content:''; position:absolute; width:32%; height:4.4%; top:1.6%; left:34%;
+  border-radius:99px; background:radial-gradient(circle at 85% 50%,#2b3158 0 3%,#090a12 6%,#030303 9%);
+}
+.bio-template-sample iframe { transform:none; width:100% }
+.phone-card .bio-template-sample iframe { height:100%; border-radius:inherit }
+.phone-card .bio-template-info { text-align:center; padding:20px 4px 0 }
+.phone-card .bio-template-title,.phone-card .bio-actions { justify-content:center }
+.phone-card .bio-template-info p { font-size:14px; min-height:3em; color:var(--ui-muted) }
+.phone-card .bio-template-info .bio-button { flex:1 1 auto; min-height:40px }
+@media(max-width:600px) { .bio-template-gallery { grid-template-columns:minmax(0,1fr) } }

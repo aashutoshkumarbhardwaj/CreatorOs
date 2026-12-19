@@ -15,33 +15,6 @@
 .reader :is(p,h1,h2,h3,blockquote,ul,ol) { margin:0 }
 .reader .author,.reader article { background:var(--sheet); border-radius:var(--round); overflow:hidden }
 .reader .author { text-align:left }
-:is(.reader,.styles button) .cover {
-  background:linear-gradient(145deg,color-mix(in srgb,var(--tint) 28%,var(--paper)),var(--paper) 60%,color-mix(in srgb,var(--paper),var(--tint)));
-  color:var(--tint);
-  position:relative; overflow:hidden;
-}
-:is(.reader,.styles button) .cover { height:clamp(86px,25cqi,185px) }
-:is(.reader,.styles button) .cover svg { width:100%; height:100%; display:none; fill:currentColor; stroke:none }
-:is(.reader,.styles button):is([data-theme-id=aurora],[data-theme-id=sunset],[data-theme-id=botanical],[data-theme-id=midnight-sky],[data-theme-id=ocean-glass]) .cover svg { display:block }
-:is(.reader,.styles button):is([data-theme-id=midnight-sky],[data-theme-id=ocean-glass]) .cover { color:var(--paper) }
-:is(.reader,.styles button)[data-theme-id=midnight-sky] .cover { background:linear-gradient(175deg,#1a2358,#a38be1 76%,#ffc6ad) }
-:is(.reader,.styles button)[data-theme-id=aurora] .cover { background:linear-gradient(165deg,#83d2d0,#e4f6d9 62%,#ffd6ad) }
-:is(.reader,.styles button)[data-theme-id=sunset] .cover { background:linear-gradient(145deg,#fc8868,#ffe4a8) }
-:is(.reader,.styles button)[data-layout=editorial] .cover {
-  background:repeating-radial-gradient(ellipse at 74% 142%,var(--tint) 0 1px,transparent 2px 11px),var(--paper);
-  border-block:1px solid var(--tint);
-}
-:is(.reader,.styles button):is([data-layout=bento],[data-layout=grid]) .cover {
-  background:radial-gradient(circle at 75% 50%,var(--tint) 0 16%,transparent 16.3%),
-    conic-gradient(from 45deg at 32% 60%,var(--ink) 25%,var(--paper) 25% 50%,var(--tint) 50% 75%,var(--sheet) 75%);
-}
-:is(.reader,.styles button)[data-layout=cards] .cover {
-  background:radial-gradient(ellipse 50% 140% at 30% 15%,var(--tint),transparent 95%),
-    radial-gradient(ellipse 70% 200% at 92% 100%,var(--tint),var(--paper) 75%);
-}
-:is(.reader,.styles button)[data-theme-id=creator-answers] .cover,:is(.reader,.styles button)[data-theme-id=retro-wave] .cover,:is(.reader,.styles button)[data-theme-id=creator-spotlight] .cover {
-  background:repeating-linear-gradient(15deg,transparent 0 10px,var(--paper) 11px 13px),linear-gradient(90deg,var(--tint),var(--paper),var(--tint));
-}
 .reader .author-info { padding:0 clamp(16px,5cqi,32px) 21px; position:relative }
 .reader .portrait {
   margin-top:-34px; width:76px; aspect-ratio:1; border-radius:50%; border:4px solid var(--sheet);
@@ -92,3 +65,12 @@
   .reader[data-layout=bento] .author-info { display:block }
   .reader[data-layout=bento] footer { grid-column:1/-1 }
 }
+.reader .author-socials { display:flex; flex-wrap:wrap; justify-content:center; margin-top:10px; grid-column:1/-1 }
+.reader .author-socials:empty { display:none }
+.reader .author-socials a { display:grid; place-items:center; width:42px; height:42px; color:inherit }
+.reader .author-socials svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7 }
+.reader .author-socials a:hover { transform:translateY(-2px) }
+.reader .author-socials:not(:empty) + .author-site { justify-self:start }
+.reader[data-header=center] .author-socials:not(:empty) + .author-site { justify-self:center }
+.reader-content .page-button svg { display:none }
+.reader[data-look=winter-radio] .page-button svg,.reader[data-look=kraft-paper] .page-button svg { display:block; fill:none; stroke:currentColor }

@@ -42,6 +42,13 @@
     if (node.type === 'horizontalRule') { parent.append(element); return; }
     const contentHost = node.type === 'table' ? document.createElement('tbody') : element;
     (node.content || []).forEach(child => child.type === 'text' ? marks(child, contentHost) : render(child, contentHost));
+    if (node.type === 'paragraph' && element.childNodes.length === 1 && element.firstElementChild?.matches('a')) {
+      element.className = 'action-paragraph';
+      const link = element.firstElementChild;
+      link.className = 'page-button';
+      const provider = window.BioRegistry.recognizeSocial(link.href);
+      link.insertAdjacentHTML('afterbegin', window.BioRegistry.socialGlyph(provider));
+    }
     if (node.type === 'table') element.append(contentHost);
     if (node.type === 'table') {
       const wrap = document.createElement('div');
@@ -55,6 +62,24 @@
   }, true);
   for (const img of document.querySelectorAll('.portrait img')) {
     if (img.complete && !img.naturalWidth) img.hidden = true;
+  }
+  window.renderCreatorSocials = (nav, urls) => {
+    const registry = window.BioRegistry;
+    nav.replaceChildren(...urls.filter(url => /^https:\/\//i.test(url)).map(url => {
+      const platform = registry.recognizeSocial(url);
+      const link = document.createElement('a');
+      link.href = url;
+      link.rel = 'noopener noreferrer';
+      link.target = '_blank';
+      link.setAttribute('aria-label', platform);
+      link.title = platform;
+      link.innerHTML = registry.socialGlyph(platform);
+      return link;
+    }));
+  };
+  if (host) {
+    const social = document.querySelector('.author-socials');
+    window.renderCreatorSocials(social, JSON.parse(social.dataset.links));
   }
   window.renderResourceContent = render;
   if (host) render(JSON.parse(document.getElementById('resource-content').textContent), host);

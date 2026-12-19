@@ -67,7 +67,7 @@ if (root) {
     saveState.textContent = 'Unsaved changes';
     saveTimer = setTimeout(save, 800);
   }
-  [title, description, ...root.querySelectorAll('.profile-fields input')].forEach(input => input.addEventListener('input', scheduleSave));
+  [title, description, ...root.querySelectorAll('.profile-fields input, .profile-fields textarea')].forEach(input => input.addEventListener('input', scheduleSave));
   root.querySelectorAll('[data-close]').forEach(button => button.onclick = () => button.closest('dialog').close());
   setupFormatting(editor);
   setupAgent(editor, page, csrf);
