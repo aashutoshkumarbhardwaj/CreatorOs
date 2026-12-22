@@ -12,7 +12,7 @@
       <img src="<%= BRAND.icon %>" alt="CreatorOS Icon" style="display:block;width:100%;height:100%;object-fit:contain;">
     </span>
     <span class="brand-copy">
-      <img class="brand-logo" src="<%= BRAND.logo %>" alt="CreatorOS Logo" style="display:block;height:42px;width:auto;max-width:100%;">
+      <img class="brand-logo" src="<%= BRAND.logo %>" alt="CreatorOS Logo" style="display:block;height:auto;width:205px;max-width:100%;">
     </span>
     <button type="button" id="theme-toggle" class="theme-btn" aria-label="Toggle theme">🌙</button>
   </a>
@@ -57,7 +57,7 @@
   <!-- Dynamic services list -->
   <nav class="sidebar-section" aria-label="Services">
     <p class="sidebar-label">Services</p>
-    <% services.forEach((service) => { %>
+    <% services.filter(service => !featureNavigation.features.some(item => item.id === service.key || item.route === service.route)).forEach((service) => { %>
       <a class="service-link <%= service.status %>" href="<%= service.route %>" title="<%= service.name %>">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <% if (service.svgPath) { %>
@@ -69,6 +69,7 @@
         <span class="service-name"><%= service.name %></span>
       </a>
     <% }) %>
+    <%- include('../layout/feature-links') %>
   </nav>
 
   <!-- Footer: logout -->
@@ -84,3 +85,5 @@
   </div>
 
 </aside>
+
+<%- include('../layout/feature-dialog') %>

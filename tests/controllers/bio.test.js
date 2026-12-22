@@ -127,8 +127,8 @@ describe('Bio Controller & Dynamic Routing', () => {
                     theme: 'neon',
                     layout: 'grid',
                     links: [
-                        { type: 'youtube', label: 'My Youtube', url: 'https://youtube.com/mychannel', icon: '🎥', category: 'social' },
-                        { type: 'portfolio', label: 'My Website', url: 'https://creator.com', icon: '🌐', category: 'work' }
+                        { type: 'custom', label: 'My Youtube', url: 'https://youtube.com/mychannel', icon: '🎥', category: 'social' },
+                        { type: 'custom', label: 'My Website', url: 'https://creator.com', icon: '🌐', category: 'work' }
                     ]
                 });
 
@@ -364,9 +364,28 @@ describe('Bio Controller & Dynamic Routing', () => {
         });
     });
 
+    describe('Legacy draft compatibility', () => {
+        it('adds, updates, and clears a contact button while preserving omitted links', async () => {
+            const cookies = [csrfCookie, authCookie];
+            const state = await request(app).get('/bio/api/page').set('Cookie', cookies);
+            const originalLinks = state.body.data.draft.blocks.filter(b => b.type === 'link').map(b => b.id);
+            const saved = await request(app).post('/bio/save').set('Cookie', cookies).set(csrfHeader).send({ revision: state.body.data.revision, contactButton: { label: 'Say hello', url: 'https://example.org/contact' } });
+            expect(saved.status).toBe(200);
+            expect(saved.body.data.draft.blocks.find(b => b.id === 'legacy-contact').content.title).toBe('Say hello');
+            expect(saved.body.data.draft.blocks.filter(b => b.type === 'link').map(b => b.id)).toEqual(originalLinks);
+            const updated = await request(app).post('/bio/save').set('Cookie', cookies).set(csrfHeader).send({ revision: saved.body.data.revision, contactButton: { label: 'Book a call', url: 'https://example.org/book' } });
+            expect(updated.status).toBe(200);
+            expect(updated.body.data.draft.blocks.find(b => b.id === 'legacy-contact').content.url).toBe('https://example.org/book');
+            const cleared = await request(app).post('/bio/save').set('Cookie', cookies).set(csrfHeader).send({ revision: updated.body.data.revision, contactButton: null });
+            expect(cleared.status).toBe(200);
+            expect(cleared.body.data.draft.blocks.some(b => b.id === 'legacy-contact')).toBe(false);
+        });
+    });
+
     describe('Dynamic Routing & Link Tracking', () => {
         beforeAll(async () => {
             // Seed a profile directly in Mongo to ensure deterministic tests
+            await BioProfile.deleteMany({ userId: testUser._id });
             await BioProfile.findOneAndUpdate(
                 { userId: testUser._id },
                 {
@@ -416,7 +435,7 @@ describe('Bio Controller & Dynamic Routing', () => {
             expect(res.statusCode).toBe(404);
         });
 
-        it('should track link clicks via POST /bio/track/:linkId', async () => {
+        it('retires legacy beacons and tracks published links through validated redirects', async () => {
             const profile = await BioProfile.findOne({ handle: 'testcreator' });
             expect(profile).toBeDefined();
             const linkId = profile.links[0]._id;
@@ -426,11 +445,15 @@ describe('Bio Controller & Dynamic Routing', () => {
                 .set('Cookie', [csrfCookie])
                 .set(csrfHeader);
 
-            expect(res.statusCode).toBe(200);
-            expect(res.body.success).toBe(true);
+            expect(res.statusCode).toBe(410);
+            const redirected = await request(app).get(`/r/${profile._id}.${linkId}`);
+            expect(redirected.statusCode).toBe(302);
+            expect(redirected.headers.location).toBe('https://github.com');
 
             const updatedProfile = await BioProfile.findOne({ handle: 'testcreator' });
-            expect(updatedProfile.stats.clicks).toBeGreaterThan(5);
+            expect(updatedProfile.stats.clicks).toBe(5);
+            const Event = require('../../model/bioAnalyticsEvent');
+            expect(await Event.countDocuments({ pageId: profile._id, type: 'click' })).toBeGreaterThan(0);
         });
     });
 });

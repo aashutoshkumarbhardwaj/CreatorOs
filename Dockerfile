@@ -8,7 +8,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies (including devDependencies to compile tailwind css)
-RUN npm install
+RUN npm ci
 
 # Copy the rest of the application code
 COPY . .

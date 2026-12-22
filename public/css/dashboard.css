@@ -864,6 +864,16 @@
             fill: rgba(55, 214, 200, 0.08);
         }
         .chart-wrap { min-height: 280px; overflow: hidden; }
+        .chart-wrap.is-empty { height: 9rem; min-height: 9rem; }
+
+        .dashboard-empty-state {
+            margin: auto;
+            max-width: 28rem;
+            color: var(--muted, #64748b);
+            text-align: center;
+            line-height: 1.6;
+            font-size: 0.9rem;
+        }
 
         .line-chart { width: 100%; height: 280px; }
         .chart-grid { stroke: rgba(148, 163, 184, 0.18); stroke-width: 1; }
@@ -1359,4 +1369,32 @@
             .profile-name { display:none; }
             .qr-actions { grid-template-columns: 1fr; }
         }
-    
+
+        /* The dashboard stylesheet follows the shared layout stylesheet, so
+           restate the drawer's visibility rules after its legacy mobile hide. */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                inset: 0 auto 0 0;
+                z-index: 50;
+                display: flex;
+                width: min(84vw, 19rem);
+                height: 100dvh;
+                max-height: none;
+                transform: translateX(-105%);
+                visibility: hidden;
+                border-right: var(--border-thick);
+                border-bottom: 0;
+            }
+            .dashboard-layout.mobile-nav-open .sidebar {
+                transform: translateX(0);
+                visibility: visible;
+            }
+            .dashboard-layout.mobile-nav-open::after {
+                position: fixed;
+                inset: 0;
+                z-index: 40;
+                content: "";
+                background: rgba(15, 23, 42, 0.42);
+            }
+        }

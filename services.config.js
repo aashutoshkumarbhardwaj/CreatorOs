@@ -10,8 +10,8 @@ module.exports = [
     },
     {
         key: 'file-upload',
-        name: '📁 File Upload',
-        description: 'Drag and drop or click to upload files. Supports all common formats.',
+        name: 'Creator Pages & Files',
+        description: 'Create public resource pages and manage creator files.',
         route: '/services/file-upload',
         status: 'available',
         // Upload cloud icon
@@ -83,7 +83,7 @@ module.exports = [
     {
         key: 'suggestion-tool',
         name: '🎨 Caption & Hashtag Tool',
-        description: 'Get captions, hashtags and song suggestions based on your content type.',
+        description: 'Draft platform-aware captions, hooks, keywords and topic-relevant hashtags with clear data provenance.',
         status: 'available',
         route: '/services/suggestion-tool',
         // Sparkles / pen icon

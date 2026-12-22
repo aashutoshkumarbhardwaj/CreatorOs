@@ -1,5 +1,5 @@
 const CreatorRateCard = require("../model/creatorRateCard");
-const { calculateBaselineRate, calculateSponsorshipQuote, validateSponsorshipQuoteInputs } = require("../services/rateCardEngine");
+const { calculateSponsorshipQuote, validateSponsorshipQuoteInputs } = require("../services/rateCardEngine");
 
 function createSlug(title) {
   return title
@@ -46,7 +46,7 @@ exports.createRateCard = async (req, res) => {
       title,
       slug,
       niche: niche || "tech",
-      currency: currency || "USD",
+      currency: currency || "INR",
       deliverables,
       twoDeliverableBundleDiscountPercent:
         twoDeliverableBundleDiscountPercent !== undefined ? twoDeliverableBundleDiscountPercent : 10,
@@ -271,24 +271,25 @@ exports.calculateQuote = async (req, res) => {
 };
 
 /**
- * Estimate baseline rates for creator
+ * Compatibility endpoint for older clients. It now uses sourced benchmarks and
+ * returns unavailable when no matching evidence exists instead of a CPM guess.
  */
 exports.estimateBaseline = async (req, res) => {
   try {
-    const { niche, estimatedViews, engagementRatePercent } = req.query;
-    const rate = calculateBaselineRate({
-      niche: niche || "tech",
-      estimatedViews: Number(estimatedViews) || 10000,
-      engagementRatePercent: Number(engagementRatePercent) || 4.0,
+    const { calculateCreatorValuation } = require("../services/sponsorshipPricingService");
+    const followers = Number(req.query.followers || 0);
+    if (!Number.isSafeInteger(followers) || followers < 0) {
+      return res.status(400).json({ success: false, message: "followers must be a non-negative whole number" });
+    }
+    const data = await calculateCreatorValuation({
+      followers,
+      platform: req.query.platform || "instagram",
+      contentType: req.query.format || "reel",
+      market: req.query.market || "IN",
+      currency: req.query.currency || "INR",
+      deliverables: 1,
     });
-
-    return res.status(200).json({
-      success: true,
-      niche: niche || "tech",
-      estimatedViews: Number(estimatedViews) || 10000,
-      engagementRatePercent: Number(engagementRatePercent) || 4.0,
-      estimatedBaselineRate: rate,
-    });
+    return res.status(200).json({ success: true, data });
   } catch (error) {
     return res.status(500).json({
       success: false,

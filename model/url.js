@@ -70,6 +70,12 @@ const urlSchema = new mongoose.Schema({
     type: String, // bcrypt hash, never the raw password
     default: null,
   },
+  // Existing records default to 0 so creators can review security options
+  // without guessing values discarded by older application versions.
+  securitySettingsVersion: {
+    type: Number,
+    default: 0,
+  },
   archived: {
     type: Boolean,
     default: false,
@@ -108,10 +114,18 @@ urlSchema.statics.listForUser = async function (userId, options = {}) {
     typeof options === "object" && options.archivedOnly;
   const favoriteOnly =
     typeof options === "object" && options.favoriteOnly;
+  const search = typeof options === "object" ? String(options.search || "").trim() : "";
+  const tag = typeof options === "object" ? String(options.tag || "").trim().toLowerCase() : "";
   const query = { userId };
   if (archivedOnly) query.archived = true;
   else if (!includeArchived) query.archived = { $ne: true };
   if (favoriteOnly) query.favorite = true;
+  if (tag) query.$and = [...(query.$and || []), { $or: [{ tag }, { tags: tag }] }];
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const match = new RegExp(escaped, "i");
+    query.$and = [{ $or: [{ title: match }, { redirectUrl: match }, { shortId: match }, { tags: match }] }];
+  }
 
   if (cursor) {
     const cursorLink = await this.findOne({ _id: cursor, userId })
@@ -120,10 +134,11 @@ urlSchema.statics.listForUser = async function (userId, options = {}) {
 
     if (!cursorLink) return [];
 
-    query.$or = [
+    const cursorFilter = { $or: [
       { createdAt: { $lt: cursorLink.createdAt } },
       { createdAt: cursorLink.createdAt, _id: { $lt: cursor } },
-    ];
+    ] };
+    query.$and = [...(query.$and || []), cursorFilter];
   }
 
   return this.find(query).sort({ createdAt: -1, _id: -1 }).limit(limit).lean();
@@ -136,24 +151,64 @@ urlSchema.statics.findDuplicate = async function (userId, redirectUrl) {
 
 urlSchema.statics.getStatsForUser = async function (userId) {
   const activeQuery = { userId, archived: { $ne: true } };
+  if (this !== MongooseUrlModel) {
+    const active = mockUrls.filter((u) => u.userId?.toString() === userId?.toString() && !u.archived);
+    return {
+      totalLinks: active.length,
+      totalClicks: active.reduce((sum, item) => sum + (item.totalClicks || 0), 0),
+      topLink: active.reduce((best, item) => (item.totalClicks || 0) > (best?.totalClicks || 0) ? item : best, null),
+    };
+  }
   const totalLinks = await this.countDocuments(activeQuery);
-  const allLinks = await this.find(activeQuery)
-    .select("totalClicks title redirectUrl")
-    .lean();
-  const totalClicks = allLinks.reduce(
-    (sum, u) => sum + (u.totalClicks || 0),
-    0,
-  );
-  const topLink = allLinks.reduce(
-    (best, u) => ((u.totalClicks || 0) > (best?.totalClicks || 0) ? u : best),
-    null,
-  );
+  const [clicks, topLink] = await Promise.all([
+    this.aggregate([{ $match: activeQuery }, { $group: { _id: null, total: { $sum: { $ifNull: ["$totalClicks", 0] } } } }]),
+    this.findOne(activeQuery).sort({ totalClicks: -1 }).select("totalClicks title redirectUrl").lean(),
+  ]);
   return {
     totalLinks,
-    totalClicks,
+    totalClicks: clicks[0]?.total || 0,
     topLink,
   };
 };
+
+urlSchema.statics.getVisitActivityForUser = async function (userId, fromDate) {
+  if (this !== MongooseUrlModel) {
+    const byDayAndSource = new Map();
+    mockUrls
+      .filter((url) => url.userId?.toString() === userId?.toString() && !url.archived)
+      .flatMap((url) => url.visitHistory || [])
+      .forEach((visit) => {
+        const timestamp = new Date(visit.timestamp);
+        if (Number.isNaN(timestamp.getTime()) || timestamp < fromDate) return;
+        const day = timestamp.toISOString().slice(0, 10);
+        const source = visit.source || 'unknown';
+        const key = `${day}:${source}`;
+        byDayAndSource.set(key, (byDayAndSource.get(key) || 0) + 1);
+      });
+    return [...byDayAndSource].map(([key, count]) => {
+      const [day, source] = key.split(':');
+      return { day, source, count };
+    });
+  }
+
+  return this.aggregate([
+    { $match: { userId, archived: { $ne: true } } },
+    { $unwind: '$visitHistory' },
+    { $match: { 'visitHistory.timestamp': { $gte: fromDate } } },
+    {
+      $group: {
+        _id: {
+          day: { $dateToString: { format: '%Y-%m-%d', date: '$visitHistory.timestamp', timezone: 'UTC' } },
+          source: { $ifNull: ['$visitHistory.source', 'unknown'] },
+        },
+        count: { $sum: 1 },
+      },
+    },
+    { $project: { _id: 0, day: '$_id.day', source: '$_id.source', count: 1 } },
+  ]);
+};
+
+urlSchema.index({ userId: 1, archived: 1, createdAt: -1, _id: -1 });
 
 const MongooseUrlModel =
   mongoose.models.Url || mongoose.model("Url", urlSchema);
@@ -177,6 +232,7 @@ class MockUrlModel {
     this.linkedAt = data.linkedAt || data.createdAt || new Date();
     this.expiresAt = data.expiresAt || null;
     this.password = data.password || null;
+    this.securitySettingsVersion = data.securitySettingsVersion || 0;
     this.archived = data.archived || false;
     this.favorite = data.favorite || false;
     this.createdAt = data.createdAt || new Date();
@@ -293,10 +349,17 @@ class MockUrlModel {
     const cursor = typeof options === "object" ? options.cursor : null;
     const includeArchived =
       typeof options === "object" && options.includeArchived;
+    const archivedOnly = !!options.archivedOnly;
+    const favoriteOnly = !!options.favoriteOnly;
+    const search = String(options.search || "").trim().toLowerCase();
+    const tag = String(options.tag || "").trim().toLowerCase();
     let results = mockUrls.filter(
       (u) =>
         (u.userId?.toString() || null) === (userId?.toString() || null) &&
-        (includeArchived || !u.archived),
+        (archivedOnly ? !!u.archived : includeArchived || !u.archived) &&
+        (!favoriteOnly || !!u.favorite) &&
+        (!tag || u.tag === tag || (u.tags || []).includes(tag)) &&
+        (!search || [u.title, u.redirectUrl, u.shortId, ...(u.tags || [])].some((value) => String(value || "").toLowerCase().includes(search))),
     );
     if (cursor) {
       const cursorIndex = results.findIndex(
@@ -358,7 +421,7 @@ class MockUrlModel {
         (max, u) => Math.max(max, u.totalClicks || 0),
         0,
       );
-      return [{ _id: groupStage.$group._id, totalClicks, topClicks }];
+      return [{ _id: groupStage.$group._id, totalClicks, total: totalClicks, topClicks }];
     }
     return items;
   }
@@ -376,7 +439,7 @@ class MockUrlModel {
   static async getStatsForUser(userId) {
     const userLinks = mockUrls.filter(
       (u) =>
-        u.userId?.toString() === userId?.toString() || (!u.userId && !userId),
+        (u.userId?.toString() === userId?.toString() || (!u.userId && !userId)) && !u.archived,
     );
     const totalLinks = userLinks.length;
     const totalClicks = userLinks.reduce(
@@ -392,6 +455,25 @@ class MockUrlModel {
       totalClicks,
       topLink,
     };
+  }
+
+  static async getVisitActivityForUser(userId, fromDate) {
+    const byDayAndSource = new Map();
+    mockUrls
+      .filter((url) => url.userId?.toString() === userId?.toString() && !url.archived)
+      .flatMap((url) => url.visitHistory || [])
+      .forEach((visit) => {
+        const timestamp = new Date(visit.timestamp);
+        if (Number.isNaN(timestamp.getTime()) || timestamp < fromDate) return;
+        const day = timestamp.toISOString().slice(0, 10);
+        const source = visit.source || 'unknown';
+        const key = `${day}:${source}`;
+        byDayAndSource.set(key, (byDayAndSource.get(key) || 0) + 1);
+      });
+    return [...byDayAndSource].map(([key, count]) => {
+      const [day, source] = key.split(':');
+      return { day, source, count };
+    });
   }
 }
 
@@ -424,6 +506,8 @@ UrlModel.countDocuments = (...args) =>
 UrlModel.aggregate = (...args) => getActiveUrlModel().aggregate(...args);
 UrlModel.getStatsForUser = (...args) =>
   getActiveUrlModel().getStatsForUser(...args);
+UrlModel.getVisitActivityForUser = (...args) =>
+  getActiveUrlModel().getVisitActivityForUser(...args);
 UrlModel.findDuplicate = (...args) =>
   getActiveUrlModel().findDuplicate(...args);
 

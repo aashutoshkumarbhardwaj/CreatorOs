@@ -3,6 +3,7 @@ const EventType = require("../../model/eventType");
 const MeetingBooking = require("../../model/meetingBooking");
 const User = require("../../model/user");
 const GoogleCalendarService = require("../../services/googleCalendarService");
+const { validateState } = require("../../utils/oauthState");
 const meetingController = require("../../controller/meetingController");
 
 describe("Meeting Controller & Google Calendar Service", () => {
@@ -179,7 +180,8 @@ describe("Meeting Controller & Google Calendar Service", () => {
     });
 
     it("uses the JWT user id when listing event types", async () => {
-      const sort = jest.fn().mockResolvedValue([]);
+      const lean = jest.fn().mockResolvedValue([]);
+      const sort = jest.fn().mockReturnValue({ lean });
       const find = jest.spyOn(EventType, "find").mockReturnValue({ sort });
 
       await meetingController.getEventTypes(req, res);
@@ -279,7 +281,7 @@ describe("Meeting Controller & Google Calendar Service", () => {
       await meetingController.getGoogleCalendarStatus(req, res);
 
       expect(findById).toHaveBeenCalledWith(userId);
-      expect(getAuthUrl).toHaveBeenCalledWith(userId);
+      expect(validateState(getAuthUrl.mock.calls[0][0])).toBe(userId);
       expect(res.status).toHaveBeenCalledWith(200);
       User.findById = original;
     });
@@ -291,7 +293,7 @@ describe("Meeting Controller & Google Calendar Service", () => {
 
       await meetingController.connectGoogleCalendar(req, res);
 
-      expect(getAuthUrl).toHaveBeenCalledWith(userId);
+      expect(validateState(getAuthUrl.mock.calls[0][0])).toBe(userId);
       expect(res.redirect).toHaveBeenCalledWith("https://calendar.example/auth");
     });
 
@@ -425,14 +427,19 @@ describe("Meeting Controller & Google Calendar Service", () => {
 
       const mockEventType = { _id: eventId, userId: ownerId, title: "Call" };
 
-      const findOneSpy = jest.spyOn(EventType, "findOne").mockResolvedValue(mockEventType);
+      // First query loads the owned event type; the next checks whether the
+      // requested replacement slug is already taken. Resolve that check as free
+      // so this mock models the database and cannot loop forever.
+      const findOneSpy = jest.spyOn(EventType, "findOne")
+        .mockResolvedValueOnce(mockEventType)
+        .mockResolvedValueOnce(null);
       const updateSpy = jest.spyOn(EventType, "findByIdAndUpdate").mockResolvedValue({
         ...mockEventType,
         title: "Updated Call",
       });
 
       const req = {
-        user: { _id: ownerId },
+        user: { id: ownerId.toString(), _id: ownerId },
         params: { id: eventId },
         body: { title: "Updated Call", userId: attackerId.toString() },
       };

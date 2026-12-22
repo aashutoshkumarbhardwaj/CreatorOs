@@ -219,6 +219,26 @@ describe("Custom Domain Verification Route (/api/domain/verify)", () => {
         });
     });
 
+    it("never accepts mock verification in production", async () => {
+        const previousNodeEnv = process.env.NODE_ENV;
+        process.env.NODE_ENV = "production";
+        process.env.MOCK_DOMAIN_VERIFICATION = "true";
+        dns.promises.resolveCname.mockRejectedValue(new Error("ENOTFOUND"));
+
+        try {
+            const res = await request(app)
+                .post("/api/domain/verify")
+                .send({ domain: "unowned.example" });
+
+            expect(res.status).toBe(400);
+            expect(res.body).toEqual({ success: false, message: "Failed to resolve domain" });
+            expect(User.findByIdAndUpdate).not.toHaveBeenCalled();
+        } finally {
+            if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+            else process.env.NODE_ENV = previousNodeEnv;
+        }
+    });
+
     it("9. fails when mock verification is explicitly disabled and records are invalid", async () => {
         process.env.MOCK_DOMAIN_VERIFICATION = "false";
         dns.promises.resolveCname.mockResolvedValue(["invalid.target.com."]);

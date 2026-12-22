@@ -1,9 +1,30 @@
-const { sendInstagramDM } = require('../services/dmQueueService');
+const {
+    sendInstagramDM,
+    isWithinInstagramMessagingWindow,
+} = require('../services/dmQueueService');
+
+describe('Instagram inbound messaging window', () => {
+    const now = Date.UTC(2026, 11, 16, 12, 0, 0);
+
+    it('allows a recent user-initiated message timestamp', () => {
+        expect(isWithinInstagramMessagingWindow(now - 1000, now)).toBe(true);
+    });
+
+    it('rejects events at or beyond the 24-hour window', () => {
+        expect(isWithinInstagramMessagingWindow(now - 24 * 60 * 60 * 1000, now)).toBe(false);
+        expect(isWithinInstagramMessagingWindow(now - 25 * 60 * 60 * 1000, now)).toBe(false);
+    });
+
+    it('fails closed for absent, malformed or implausibly future event times', () => {
+        expect(isWithinInstagramMessagingWindow(undefined, now)).toBe(false);
+        expect(isWithinInstagramMessagingWindow('not-a-time', now)).toBe(false);
+        expect(isWithinInstagramMessagingWindow(now + 10 * 60 * 1000, now)).toBe(false);
+    });
+});
 
 describe('DM Queue Service sendInstagramDM', () => {
     const originalFetch = global.fetch;
     const originalToken = process.env.INSTAGRAM_ACCESS_TOKEN;
-    const originalAppId = process.env.INSTAGRAM_APP_ID;
 
     afterEach(() => {
         global.fetch = originalFetch;
@@ -14,37 +35,31 @@ describe('DM Queue Service sendInstagramDM', () => {
             process.env.INSTAGRAM_ACCESS_TOKEN = originalToken;
         }
 
-        if (originalAppId === undefined) {
-            delete process.env.INSTAGRAM_APP_ID;
-        } else {
-            process.env.INSTAGRAM_APP_ID = originalAppId;
-        }
     });
 
-    it('returns a configuration error when the app id is missing', async () => {
+    it('requires an account-specific access token', async () => {
         delete process.env.INSTAGRAM_ACCESS_TOKEN;
-        delete process.env.INSTAGRAM_APP_ID;
-
-        await expect(sendInstagramDM('12345', 'Hello!'))
-            .rejects.toMatchObject({
-                code: 'DM_NOT_CONFIGURED',
-            });
-    });
-
-    it('requires an explicit creator access token even when a global token exists', async () => {
-        process.env.INSTAGRAM_ACCESS_TOKEN = 'global_token';
-        process.env.INSTAGRAM_APP_ID = 'test_app_id';
 
         await expect(sendInstagramDM('12345', 'Hello!'))
             .rejects.toMatchObject({
                 code: 'DM_CREDENTIAL_MISSING',
             });
-        expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it('requires an explicit creator access token even when a global token exists', async () => {
+        process.env.INSTAGRAM_ACCESS_TOKEN = 'global_token';
+        const fetch = jest.fn();
+        global.fetch = fetch;
+
+        await expect(sendInstagramDM('12345', 'Hello!'))
+            .rejects.toMatchObject({
+                code: 'DM_CREDENTIAL_MISSING',
+            });
+        expect(fetch).not.toHaveBeenCalled();
     });
 
     it('uses the supplied creator access token for the outbound request', async () => {
         process.env.INSTAGRAM_ACCESS_TOKEN = 'global_token';
-        process.env.INSTAGRAM_APP_ID = 'test_app_id';
 
         global.fetch = jest.fn().mockResolvedValue({
             ok: true,
@@ -53,21 +68,20 @@ describe('DM Queue Service sendInstagramDM', () => {
 
         const result = await sendInstagramDM('12345', 'Hello Instagram!', {
             accessToken: 'creator_token_a',
+            accountId: 'ig-account-7',
         });
 
         expect(global.fetch).toHaveBeenCalledTimes(1);
         const [url, options] = global.fetch.mock.calls[0];
 
-        expect(url).toBe('https://graph.facebook.com/v21.0/me/messages');
+        expect(url).toBe('https://graph.instagram.com/v27.0/ig-account-7/messages');
         expect(options.method).toBe('POST');
         expect(options.headers).toEqual({
             Authorization: 'Bearer creator_token_a',
             'Content-Type': 'application/json',
-            'X-Ig-App-Id': 'test_app_id',
         });
         expect(JSON.parse(options.body)).toEqual({
             recipient: { id: '12345' },
-            messaging_type: 'RESPONSE',
             message: { text: 'Hello Instagram!' },
         });
         expect(options.signal).toBeInstanceOf(AbortSignal);
@@ -75,12 +89,10 @@ describe('DM Queue Service sendInstagramDM', () => {
     });
 
     it('throws an error with the HTTP status when Graph API returns failure', async () => {
-        process.env.INSTAGRAM_APP_ID = 'test_app_id';
-
         global.fetch = jest.fn().mockResolvedValue({
             ok: false,
             status: 400,
-            text: async () => JSON.stringify({
+            json: async () => ({
                 error: { message: 'Invalid OAuth access token.' },
             }),
         });
@@ -88,10 +100,11 @@ describe('DM Queue Service sendInstagramDM', () => {
         try {
             await sendInstagramDM('12345', 'Hello!', {
                 accessToken: 'invalid_token',
+                accountId: 'ig-account-7',
             });
             fail('Expected sendInstagramDM to throw error');
         } catch (error) {
-            expect(error.message).toContain('Instagram DM send failed: 400');
+            expect(error.message).toContain('Instagram message delivery failed (400)');
             expect(error.status).toBe(400);
         }
     });

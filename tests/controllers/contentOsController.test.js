@@ -19,10 +19,13 @@ const User = require("../../model/user");
 
 describe("contentOsController", () => {
     let mockReq, mockRes;
+    let originalOpenAiKey;
     const testUserId = new mongoose.Types.ObjectId().toString();
 
     beforeAll(() => {
         process.env.USE_MOCK_DB = "true";
+        originalOpenAiKey = process.env.OPENAI_API_KEY;
+        delete process.env.OPENAI_API_KEY;
     });
 
     beforeEach(async () => {
@@ -55,6 +58,11 @@ describe("contentOsController", () => {
 
     afterEach(() => {
         jest.clearAllMocks();
+    });
+
+    afterAll(() => {
+        if (originalOpenAiKey === undefined) delete process.env.OPENAI_API_KEY;
+        else process.env.OPENAI_API_KEY = originalOpenAiKey;
     });
 
     describe("renderPage", () => {
@@ -162,19 +170,12 @@ describe("contentOsController", () => {
     });
 
     describe("AI Suggestions & Integrations", () => {
-        it("should generate AI content ideas", async () => {
+        it("does not present generated placeholder text as real AI output when the provider is missing", async () => {
             mockReq.body = { prompt: "Link in bio optimization", mode: "idea", platform: "instagram" };
             await generateAiSuggestions(mockReq, mockRes);
 
-            expect(mockRes.json).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    success: true,
-                    mode: "idea",
-                    result: expect.objectContaining({
-                        title: expect.stringContaining("Link in bio"),
-                    }),
-                })
-            );
+            expect(mockRes.status).toHaveBeenCalledWith(503);
+            expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({ success: false, code: 'AI_NOT_CONFIGURED' }));
         });
 
         it("should export payload for Notion integration", async () => {

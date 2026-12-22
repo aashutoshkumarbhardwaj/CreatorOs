@@ -17,12 +17,12 @@ const crmMediaKitSchema = new mongoose.Schema(
     },
     bio: {
       type: String,
-      default: "Tech & Lifestyle Creator building high-impact brand partnerships.",
+      default: "",
     },
     stats: {
-      followers: { type: Number, default: 125000, min: 0 },
-      engagementRate: { type: String, default: "4.8%" },
-      avgViews: { type: Number, default: 45000, min: 0 },
+      followers: { type: Number, min: 0 },
+      engagementRate: { type: String, default: "" },
+      avgViews: { type: Number, min: 0 },
     },
     packages: [
       {

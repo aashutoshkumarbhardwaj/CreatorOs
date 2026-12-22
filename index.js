@@ -1,7 +1,10 @@
 const dotenv = require("dotenv");
-dotenv.config();
-if (process.env.NODE_ENV !== "production") {
+if (process.env.NODE_ENV !== 'test') dotenv.config();
+if (process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== 'test') {
   dotenv.config({ path: ".env.local", override: true });
+}
+if (process.env.NODE_ENV === 'production' && process.env.USE_MOCK_DB === 'true') {
+  throw new Error('Production cannot run with USE_MOCK_DB=true. Configure persistent MongoDB.');
 }
 if (!process.env.JWT_SECRET) {
   if (process.env.NODE_ENV === "production") {
@@ -18,9 +21,12 @@ const cors = require("cors");
 const passport = require("passport");
 const path = require("path");
 const crypto = require("crypto");
+const { performance } = require("node:perf_hooks");
 const rateLimit = require("express-rate-limit");
 const { generalLimiter } = require("./middleware/rateLimiters");
 const cacheHeadersMiddleware = require("./middleware/cacheHeaders");
+const serverTimingMiddleware = require("./middleware/serverTiming");
+const { originCallback } = require("./utils/corsPolicy");
 const {
   getProfileFromCache,
   setProfileInCache,
@@ -48,7 +54,7 @@ if (missingVars.length > 0) {
   missingVars.forEach((v) => {
     console.warn(`   - ${v.name} (${v.description})`);
   });
-  console.warn("\n📋 The app will start in local mock mode.");
+  console.warn("\n📋 Missing integrations may be unavailable. Database mode is determined by connect.js.");
   console.warn(
     "   To use a real database, copy .env.example to .env.local and fill in the values.\n",
   );
@@ -57,16 +63,6 @@ if (missingVars.length > 0) {
 const app = express();
 const { BRAND } = require("./utils/brand");
 const connectDB = require("./connect");
-
-// Vercel Serverless specific: ensure DB connects on every request
-app.use(async (req, res, next) => {
-  try {
-    await connectDB();
-    next();
-  } catch (err) {
-    next(err);
-  }
-});
 
 // --- Route Imports ---
 const urlRoutes = require("./routes/url");
@@ -88,10 +84,7 @@ const settingsRoutes = require("./routes/settings");
 const contentRoutes = require("./routes/content");
 const suggestionRoutes = require("./routes/suggestionRoutes");
 const bioRoutes = require("./routes/bioRoutes");
-const {
-  renderPublicBioProfile,
-  validateHandle: validateBioHandle,
-} = require("./controller/bioController");
+const { publicPage: renderPublicBioProfile } = require("./controller/smartBioController");
 const qrCodeRoutes = require("./routes/qrCode");
 const smartNotificationRoutes = require("./routes/smartNotificationRoutes");
 const contentOsRoutes = require("./routes/contentOsRoutes");
@@ -133,9 +126,45 @@ app.use(
     crossOriginEmbedderPolicy: false,
   }),
 );
-app.use(cors());
+app.use(cors({ origin: originCallback }));
+
+// Public assets need neither a database connection nor a session/CSRF cookie.
+// Mount them before request-time database and CSRF middleware so Vercel can
+// serve/cache CSS, JavaScript, fonts and images without invoking MongoDB.
+app.use(express.static(path.join(__dirname, "public"), {
+  etag: true,
+  lastModified: true,
+  maxAge: "1h",
+  setHeaders: (res) => {
+    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
+  },
+}));
+
+// Dynamic response instrumentation stays off static assets so a per-request
+// timing header is never cached alongside immutable public files.
+app.use(serverTimingMiddleware);
 app.use(cacheHeadersMiddleware);
 app.use(cookieParser());
+
+// Dynamic application routes still require persistent MongoDB. Static files
+// above can be returned independently of this connection path.
+const databaseFreeMarketingPages = new Set(["/", "/services", "/terms", "/privacy", "/about", "/changelog"]);
+app.use(async (req, res, next) => {
+  // These public pages render from bundled templates and never read user data.
+  // If a visitor has a valid session cookie, redirectIfAuthenticated performs
+  // the database lookup it needs on its own.
+  if (["GET", "HEAD"].includes(req.method) && databaseFreeMarketingPages.has(req.path)) {
+    return next();
+  }
+  try {
+    const dbConnectStartedAt = performance.now();
+    await connectDB();
+    res.locals.recordServerTiming?.("mongodb_connect", performance.now() - dbConnectStartedAt);
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 app.post(
   "/api/billing/webhook",
   express.raw({ type: "application/json" }),
@@ -144,6 +173,7 @@ app.post(
 app.use(express.urlencoded({ extended: true }));
 app.use(
   express.json({
+    limit: "256kb",
     verify: (req, res, buf) => {
       req.rawBody = buf;
     },
@@ -187,6 +217,7 @@ app.use(passport.initialize());
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "view"));
 app.locals.BRAND = BRAND;
+app.locals.featureNavigation = require("./navigation.config")();
 
 const urlShortenerLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -202,7 +233,6 @@ const {
   redirectIfAuthenticated,
 } = require("./middleware/auth");
 
-app.use(express.static(path.join(__dirname, "public")));
 const shortid = require("shortid");
 const services = require("./services.config");
 const User = require("./model/user");
@@ -254,18 +284,25 @@ app.use("/api/analytics", protect, analyticsRoutes);
 app.use("/api/instagram", instagramRoutes);
 app.use("/api/sponsorship", protect, sponsorshipCalculatorRoutes);
 
-// API Documentation
-const swaggerUi = require("swagger-ui-express");
-const swaggerSpec = require("./utils/swaggerOptions");
-
-app.use(
-  "/api-docs",
-  swaggerUi.serve,
-  swaggerUi.setup(swaggerSpec, {
-    customCssUrl:
-      "https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.0.0/swagger-ui.min.css",
-  }),
-);
+// API documentation is rarely requested and swagger-jsdoc scans route/model
+// source files. Build its router on first use so ordinary invocations skip the
+// scan and Swagger UI dependency initialization.
+let apiDocsRouter = null;
+app.use("/api-docs", (req, res, next) => {
+  if (!apiDocsRouter) {
+    const swaggerUi = require("swagger-ui-express");
+    const swaggerSpec = require("./utils/swaggerOptions");
+    apiDocsRouter = express.Router();
+    apiDocsRouter.use(swaggerUi.serve);
+    apiDocsRouter.use(
+      swaggerUi.setup(swaggerSpec, {
+        customCssUrl:
+          "https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.0.0/swagger-ui.min.css",
+      }),
+    );
+  }
+  return apiDocsRouter(req, res, next);
+});
 
 // ── HELPERS ──────────────────────────────────────────────────────────────────
 
@@ -392,7 +429,7 @@ app.get("/confirm-deletion", (req, res) => {
   res.render("confirm-deletion");
 });
 app.get("/services/bio-builder", (req, res) => {
-  res.render("bio-builder");
+  res.redirect("/bio");
 });
 
 app.get("/changelog", (req, res) => {
@@ -497,13 +534,9 @@ app.get(
 app.get(
   "/inbox",
   protect,
-  asyncHandler(async (req, res) => {
-    res.render("inbox", {
-      services,
-      user: req.user,
-    });
-  }),
+  asyncHandler(require("./controller/inboxController").getInbox),
 );
+app.patch("/inbox/:id", protect, asyncHandler(require("./controller/inboxController").updateMessage));
 // Analytics
 app.get(
   "/analytics",
@@ -529,290 +562,13 @@ app.get(
     return res.render("file-upload", {
       services,
       user: buildAccountViewModel(userDoc, req.user),
+      title: "Creator Pages & Files",
+      csrfToken: res.locals.csrfToken,
     });
   }),
 );
 
-// ── BIO LINK ROUTES ──
-// Editor — creator configures their bio page
-app.get(
-  "/bio",
-  protect,
-  asyncHandler(async (req, res) => {
-    const userDoc = await User.findById(req.user.id)
-      .select("name email alias bio")
-      .lean();
-
-    const bioProfile = await BioProfile.findOne({ userId: req.user.id }).lean();
-
-    return res.render("bio-editor", {
-      services,
-      user: buildAccountViewModel(userDoc, req.user),
-      bioProfile: bioProfile || null,
-    });
-  }),
-);
-
-// Preview — creator's own bio page, rendered the same as the public view
-app.get(
-  "/bio/preview",
-  protect,
-  asyncHandler(async (req, res) => {
-    if (
-      req.user?.role === "contributor" ||
-      req.user?.role === "guest_contributor"
-    ) {
-      return res.status(403).json({
-        success: false,
-        message: "Contributor accounts do not have permission to access creator bio previews.",
-        error: "Contributor accounts do not have permission to access creator bio previews.",
-      });
-    }
-
-    const bioProfile = await BioProfile.findOne({ userId: req.user.id }).lean();
-
-    if (!bioProfile) {
-      return res.redirect("/bio");
-    }
-
-    const handle = bioProfile.handle || "";
-
-    const profile = {
-      name: bioProfile.name || handle,
-      handle,
-      bio: bioProfile.bio || "",
-      tags: bioProfile.tags || [],
-      avatarUrl: bioProfile.avatarUrl || null,
-      initials:
-        bioProfile.initials || (handle || "U").substring(0, 2).toUpperCase(),
-      stats: bioProfile.stats || {
-        links: bioProfile.links?.length || 0,
-        views: 0,
-        clicks: 0,
-      },
-      theme: bioProfile.theme || "light",
-      layout: bioProfile.layout || "list",
-      background: bioProfile.background || null,
-      contactButton: bioProfile.contactButton?.url
-        ? bioProfile.contactButton
-        : null,
-      seo: {
-        title: bioProfile.seo?.title || bioProfile.name || handle,
-        description: bioProfile.seo?.description || bioProfile.bio || "",
-      },
-    };
-
-    const links = bioProfile.links || [];
-
-    return res.render("bio-profile", { profile, links });
-  }),
-);
-
-// Save bio data
-app.post(
-  "/bio/save",
-  protect,
-  preventContributorWrites,
-  asyncHandler(async (req, res) => {
-    const BioProfile = require("./model/bioProfile");
-    const { validateBioProfileInput } = require("./utils/bioProfileValidation");
-    const userDoc = await User.findById(req.user.id);
-    if (!userDoc) {
-      return res
-        .status(404)
-        .json({ success: false, message: "User not found" });
-    }
-
-    const rawHandle =
-      req.body && req.body.handle !== undefined ? req.body.handle : userDoc.alias;
-    const handleValidation = validateBioHandle(rawHandle);
-    if (!handleValidation.valid) {
-      return res
-        .status(400)
-        .json({ success: false, message: handleValidation.message });
-    }
-
-    const normalizedHandle = handleValidation.clean;
-    const validationInput =
-      req.body && typeof req.body === "object"
-        ? { ...req.body, handle: normalizedHandle }
-        : { handle: normalizedHandle };
-
-    const validation = validateBioProfileInput(validationInput);
-    if (!validation.success) {
-      return res
-        .status(400)
-        .json({ success: false, message: validation.message });
-    }
-
-    const {
-      name,
-      bio,
-      tags,
-      avatarUrl,
-      links,
-      theme,
-      layout,
-      background,
-      contactButton,
-      customDomain,
-      seoTitle,
-      seoDescription,
-    } = validation.data;
-
-    const [existingProfile, existingAliasUser] = await Promise.all([
-      BioProfile.findOne({
-        handle: normalizedHandle,
-        userId: { $ne: userDoc._id },
-      })
-        .select("_id")
-        .lean(),
-      User.findOne(
-        process.env.USE_MOCK_DB === "true"
-          ? { alias: normalizedHandle }
-          : { alias: normalizedHandle, _id: { $ne: userDoc._id } },
-      )
-        .select("_id")
-        .lean(),
-    ]);
-
-    if (
-      existingProfile ||
-      (existingAliasUser &&
-        String(existingAliasUser._id) !== String(userDoc._id))
-    ) {
-      return res.status(409).json({
-        success: false,
-        message: "Handle is already taken by another user",
-      });
-    }
-
-    if (userDoc.alias !== normalizedHandle) {
-      userDoc.alias = normalizedHandle;
-      await userDoc.save();
-    }
-
-    const updateData = {
-      userId: userDoc._id,
-      handle: normalizedHandle,
-      name: name !== undefined ? name : userDoc.name,
-      bio: bio !== undefined ? bio : (userDoc.bio || ''),
-      tags: tags || [],
-      avatarUrl: avatarUrl !== undefined ? avatarUrl : (userDoc.avatar || null),
-      links: links || [],
-      ...(theme !== undefined && { theme }),
-      ...(layout !== undefined && { layout }),
-      ...(background !== undefined && { background }),
-      ...(contactButton !== undefined && { contactButton }),
-      ...(customDomain !== undefined && { customDomain }),
-      ...(seoTitle !== undefined || seoDescription !== undefined
-        ? { seo: { title: seoTitle, description: seoDescription } }
-        : {}),
-    };
-
-    const bioProfile = await BioProfile.findOneAndUpdate(
-      { userId: userDoc._id },
-      { $set: updateData },
-      { new: true, upsert: true, runValidators: true },
-    );
-
-    await invalidateProfileCache(normalizedHandle);
-
-    return res.json({ success: true, data: bioProfile });
-  }),
-);
-
-// Save theme/layout preference only (lightweight, used by the theme/layout switcher buttons)
-app.post(
-  "/bio/preferences",
-  protect,
-  preventContributorWrites,
-  asyncHandler(async (req, res) => {
-    const { theme, layout } = req.body;
-    const validThemes = ["light", "dark", "neon", "gradient"];
-    const validLayouts = ["list", "grid", "cards"];
-
-    const updates = {};
-    if (theme !== undefined) {
-      if (!validThemes.includes(theme)) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Invalid theme" });
-      }
-      updates.theme = theme;
-    }
-    if (layout !== undefined) {
-      if (!validLayouts.includes(layout)) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Invalid layout" });
-      }
-      updates.layout = layout;
-    }
-
-    if (Object.keys(updates).length === 0) {
-      return res
-        .status(400)
-        .json({ success: false, message: "No valid fields provided" });
-    }
-
-    const bioProfile = await BioProfile.findOneAndUpdate(
-      { userId: req.user.id },
-      { $set: updates },
-      { new: true },
-    );
-
-    if (!bioProfile) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Profile not found" });
-    }
-
-    if (bioProfile.handle) {
-      await invalidateProfileCache(bioProfile.handle);
-    }
-
-    return res.json({
-      success: true,
-      data: { theme: bioProfile.theme, layout: bioProfile.layout },
-    });
-  }),
-);
-
-// Track link click
-const clickTrackerLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 50, // 50 requests per window per IP
-  message: { success: false, message: "Too many requests" },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
-// IP-based deduplication map: linkId -> Map<ip, timestamp>
-const clickCooldowns = new Map();
-const CLICK_COOLDOWN_MS = 60 * 1000; // 1 minute cooldown per IP per link
-const CLEANUP_INTERVAL_MS = 5 * 60 * 1000; // sweep every 5 minutes
-
-// Periodic sweep: removes stale IP entries per link, and removes the
-// outer linkId key entirely once its inner map is empty. This prevents
-// unbounded growth from deleted links (orphaned linkId keys) and from
-// low-traffic links that never hit a per-request cleanup threshold.
-const clickCooldownsSweepInterval = setInterval(() => {
-  const now = Date.now();
-  for (const [linkId, linkCooldowns] of clickCooldowns) {
-    for (const [ip, timestamp] of linkCooldowns) {
-      if (now - timestamp > CLICK_COOLDOWN_MS) {
-        linkCooldowns.delete(ip);
-      }
-    }
-    if (linkCooldowns.size === 0) {
-      clickCooldowns.delete(linkId);
-    }
-  }
-}, CLEANUP_INTERVAL_MS);
-clickCooldownsSweepInterval.unref();
-
-app.use('/', bioRoutes);
+app.use("/", bioRoutes);
 
 // ── SERVICE PAGES ──
 
@@ -844,11 +600,9 @@ app.get(
     if (service.key === "suggestion-tool") {
       return res.redirect("/suggestions");
     }
-
     if (service.key === "creator-crm") {
       return res.redirect("/services/creator-crm");
     }
-
     if (service.key === "content-os") {
       return res.redirect("/services/content-os");
     }
@@ -879,25 +633,33 @@ app.get(
       });
     }
 
-    if (service.key === "smart-bio") {
-      const userDoc = await User.findById(req.user.id)
-        .select("name email alias bio")
-        .lean();
-
-      const bioProfile = userDoc?.alias
-        ? await BioProfile.findOne({ userId: req.user.id }).lean()
-        : null;
-
-      return res.render("bio-editor", {
-        service,
-        services,
-        user: buildAccountViewModel(userDoc, req.user),
-        bioProfile: bioProfile || null,
-      });
-    }
+    if (service.key === "smart-bio") return res.redirect("/bio");
 
     if (service.key === "file-upload") {
       return res.render("file-upload");
+    }
+
+    if (service.key === "dm-automation") {
+      const userDoc = await User.findById(req.user.id)
+        .select("name email")
+        .lean();
+      const DmConnectedAccount = require("./model/dmConnectedAccount");
+      const dmAccounts = await DmConnectedAccount.find({
+        ownerId: req.user.id,
+        provider: "instagram",
+        status: { $ne: "disconnected" },
+      })
+        .select("username accountType profilePictureUrl permissions status tokenExpiresAt webhook healthErrorCode")
+        .sort({ createdAt: -1 })
+        .lean();
+      return res.render("dm-automation", {
+        service,
+        services,
+        user: buildAccountViewModel(userDoc, req.user),
+        csrfToken: res.locals.csrfToken,
+        dmAccounts,
+        query: { instagram: String(req.query.instagram || "") },
+      });
     }
 
     if (service.key === "sponsorship-calculator") {
@@ -936,6 +698,9 @@ app.use(
   preventContributorWrites,
   fileUploadRoutes,
 );
+const creatorPageRoutes = require("./routes/creatorPages");
+app.use("/services/creator-pages", creatorPageRoutes.router);
+app.use("/resources", creatorPageRoutes.publicRouter);
 
 // ── SHORT URL REDIRECT ──
 
@@ -950,179 +715,4 @@ async function recordClickAndRedirect(req, res, entry) {
   }
 
   await Url.findOneAndUpdate(
-    { shortId: entry.shortId },
-    {
-      $inc: { totalClicks: 1 },
-      $push: {
-        visitHistory: {
-          $each: [visitData],
-          $sort: { timestamp: -1 },
-          $slice: 1000,
-        },
-      },
-    },
-  );
-
-  return res.redirect(entry.redirectUrl);
-}
-
-app.get(
-  "/u/:shortId",
-  asyncHandler(async (req, res) => {
-    const shortId = req.params.shortId;
-
-    try {
-      const entry = await Url.findOne({ shortId });
-      if (!entry)
-        return res.status(404).render("404", { url: req.originalUrl });
-
-      if (entry.archived) {
-        return res.status(404).render("404", { url: req.originalUrl });
-      }
-
-      if (entry.expiresAt && new Date(entry.expiresAt) < new Date()) {
-        return res.status(410).render("link-expired", { shortId });
-      }
-
-      if (entry.password) {
-        return res.render("link-password", { shortId, error: null });
-      }
-      return await recordClickAndRedirect(req, res, entry);
-    } catch (err) {
-      console.error("[redirect]", err);
-      return res.status(500).send("Server error");
-    }
-  }),
-);
-
-// Password-protected link: verify submitted password, then redirect.
-// A POST (not a query param) so the password never lands in the URL,
-// browser history, server access logs, or the Referer header.
-const linkPasswordAttemptLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  message: "Too many attempts, please try again later.",
-});
-
-app.post(
-  "/u/:shortId",
-  linkPasswordAttemptLimiter,
-  asyncHandler(async (req, res) => {
-    const shortId = req.params.shortId;
-    const { password } = req.body;
-
-    const entry = await Url.findOne({ shortId });
-    if (!entry) return res.status(404).render("404", { url: req.originalUrl });
-
-    if (entry.archived) {
-      return res.status(404).render("404", { url: req.originalUrl });
-    }
-
-    if (entry.expiresAt && new Date(entry.expiresAt) < new Date()) {
-      return res.status(410).render("link-expired", { shortId });
-    }
-
-    if (!entry.password) {
-      // No password set (e.g. removed between page load and submit) — just proceed.
-      return await recordClickAndRedirect(req, res, entry);
-    }
-
-    const isMatch =
-      password && (await bcrypt.compare(String(password), entry.password));
-    if (!isMatch) {
-      return res.status(401).render("link-password", {
-        shortId,
-        error: "Incorrect password. Please try again.",
-      });
-    }
-
-    return await recordClickAndRedirect(req, res, entry);
-  }),
-);
-
-app.get("/q/:shortId", handleQrRedirect);
-
-// ── SITEMAP ─────────────────────────────────────────────
-app.get("/sitemap.xml", (req, res) => {
-  const baseUrl = BRAND.siteUrl;
-
-  const urls = [
-    "/",
-    "/login",
-    "/signup",
-    "/services",
-    "/dashboard",
-    "/profile",
-    "/analytics",
-    "/vault",
-    "/bio",
-    "/settings",
-    "/suggestions",
-    "/my-links",
-    "/dm-automation",
-    "/services/creator-crm",
-    "/services/sponsorship-calculator",
-  ];
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls
-  .map(
-    (url) => `
-    <url>
-        <loc>${baseUrl}${url}</loc>
-        <changefreq>weekly</changefreq>
-        <priority>${url === "/" ? "1.0" : "0.7"}</priority>
-    </url>
-`,
-  )
-  .join("")}
-</urlset>`;
-
-  res.header("Content-Type", "application/xml");
-  res.send(xml);
-});
-
-// Dynamic fallback profile route (e.g. creatoros.com/alex)
-app.get('/:handle', renderPublicBioProfile);
-
-// ── 404 HANDLER ──
-app.use((req, res) => {
-  res.status(404).render("404", {
-    url: req.originalUrl,
-  });
-});
-
-// ── ERROR HANDLER — must be last ──
-
-const errorHandler = require("./middleware/errorHandler");
-app.use(errorHandler);
-
-async function startServer() {
-  try {
-    // Start the HTTP server immediately
-    const server = app.listen(port, () => {
-      const url = process.env.APP_URL || `http://localhost:${port}`;
-      console.log(`🚀 Server is running on ${url}`);
-    });
-
-    // Connect to the database
-    await connectDB();
-    console.log("✅ Database connected successfully.");
-
-    // Initialize background workers after the database is ready
-    require("./workers/analyticsRefreshWorker");
-    require("./workers/contentPublishWorker").startContentPublishWorker();
-    require("./workers/scheduledNotificationWorker").startScheduledNotificationWorker();
-    require("./workers/taskReminderWorker").startTaskReminderWorker();
-  } catch (error) {
-    console.error("❌ Failed to start the application:", error);
-    process.exit(1);
-  }
-}
-
-if (require.main === module) {
-  startServer();
-}
-
-module.exports = app;
+    { shortId: entry.shortId

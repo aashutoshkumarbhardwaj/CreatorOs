@@ -104,7 +104,7 @@ describe('Creator CRM Validators', () => {
         body: {
           dealName: 'Summer Sponsorship',
           amount: 5000,
-          stage: 'negotiating',
+          stage: 'negotiation',
         },
       });
 

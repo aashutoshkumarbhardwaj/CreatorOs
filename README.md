@@ -149,6 +149,9 @@ Never stare at a blank screen again.
 
 ## 🛠️ Tech Stack
 
+For the Smart Bio editor, publishing workflow, migration, deployment configuration,
+and verification results, see the [Smart Bio 2.0 guide](docs/SMART_BIO.md).
+
 <div align="center">
 
 | Layer | Technology |
@@ -493,6 +496,9 @@ git push origin feature/AmazingFeature
 ```
 
 Please read [CONTRIBUTING.md](CONTRIBUTING.md) for our code of conduct and contribution guidelines.
+
+For AI-assisted development, see [AGENTS.md](AGENTS.md) and the
+[installed skills guide](docs/AGENT_SKILLS.md).
 
 ---
 

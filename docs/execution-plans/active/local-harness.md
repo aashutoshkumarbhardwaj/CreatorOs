@@ -1,0 +1,41 @@
+# CreatorOS local engineering run
+
+Scope includes an isolated real-DB instance, generated route inventory, measured customer journeys, evidence-backed fixes and a recoverable handoff. Use the [operating rules](../../harness/OPERATING_RULES.md) and [defect backlog](../../harness/defects.json).
+
+The orchestrator owns backlog, product fixes, docs and checkpoint. The runtime agent owns lifecycle and fixture scripts. Browser QA owns exploration, captures, visual review and browser automation. Inventory owns route discovery and independent review. Reassign reviews to someone other than the developer. Track run results in [PROGRESS.md](../../../PROGRESS.md) and [quality score](../../QUALITY_SCORE.md).
+
+The checkout supervisor completed the two-execution live continuation check
+on 2026-12-17. Its controls and startup command are in the operating guide.
+
+## Shared navigation and Inbox
+
+NAV-001 and INBOX-001 are ready for independent review. Compare the
+sidebar captures at six widths and the empty and populated Inbox at 390
+and 1440 px. See the [defect backlog](../../harness/defects.json) for paths.
+The temporary Task Manager visibility change was reversed.
+
+LOGIN-001 reproduced a shared MongoDB counter for general API calls and
+sign-in. Separating the API key restored the combined browser workflow.
+Review the regression in `tests/middleware/apiBudget.test.js` alongside
+the existing threshold and window tests before closing the issue.
+
+## Titli service creation
+
+1. Trace the authenticated form and My Links handlers. Reproduce ignored aliases and campaign fields with an isolated HTML form test.
+2. Share validation and persistence, then add short link and QR modes with optional tracking and a destination preview in the dashboard.
+3. Exercise duplicates, protection, exports, redirect integrity and click totals. Compare screenshots at six widths.
+4. Add optional keyword, number and emoji aliases. Check readable and percent-encoded sharing through the redirect, password and QR paths.
+5. Blend a local photo into the QR pattern. Preserve the scanner markers and margin, check two image sizes and fall back to the standard code on failure. Check the downloaded PNG with a second reader.
+
+Implementation and local checks are recorded in [progress](../../../PROGRESS.md). Independent review of TITLI-001 remains open.
+
+## Creator Pages editor and shared templates
+
+1. Capture the existing signed-in draft, file sharing and public resource journey.
+2. Separate fields from content. Share the preview and public renderer, save rich marks and add selection actions and reversible assistant suggestions.
+3. Adapt Smart Bio styles for Pages and add nine shared Signature templates. Keep generated portraits and example links confined to previews.
+4. Verify both publishing paths, template contrast, redirects, social links and recovery on isolated fixtures. Check the paired evidence for PAGES-001.
+5. Redesign the remaining 39 presets. Use the same artwork and examples in both editors and preserve IDs and existing creator content.
+6. Check all 48 public templates in both services at 320, 390, 768, 1366 and 1920 px. Inspect the gallery and public screenshots for clipping and distortion.
+
+Independent visual review and a configured AI provider check remain open.
