@@ -171,22 +171,8 @@
   background:#f0f1f4;
   z-index:10
 }
-.bio-wordmark {
-  font-weight:750;
-  font-size:1.5rem;
-  letter-spacing:-.055em;
-  text-decoration:none;
-  display:inline-flex;
-  align-items:center;
-  gap:4px
-}
-.bio-wordmark span {
-  background:var(--accent-500);
-  color:var(--white);
-  font-size:1rem;
-  border:2px solid var(--black);
-  padding:0 4px
-}
+.bio-wordmark { display:inline-flex; max-width:100%; }
+.bio-wordmark img { display:block; width:100%; height:auto; }
 .bio-admin .bio-product-name {
   font-size:.75rem;
   margin:8px 0 40px
@@ -857,9 +843,6 @@
     border-bottom:var(--border-base);
     padding:16px
   }
-  .bio-wordmark {
-    font-size:1.3rem
-  }
   .bio-product-name,.bio-back {
     display:none
   }
@@ -1018,8 +1001,6 @@
 .bio-admin ::selection { background:#bfe5d9; }
 .bio-studio { grid-template-columns:224px minmax(0,1fr); background:var(--ui-bg); }
 .bio-sidebar { background:#fff; border-right:1px solid var(--ui-line); padding:24px 16px; }
-.bio-wordmark { font-size:1.25rem; letter-spacing:-.045em; }
-.bio-wordmark span { background:var(--ui-accent); border:0; border-radius:5px; }
 .bio-admin .bio-product-name { margin:5px 0 32px; color:var(--ui-muted); }
 .bio-sidebar nav { gap:4px; }
 .bio-sidebar nav a { border:0; border-radius:8px; padding:10px 12px; color:#43534e; }
