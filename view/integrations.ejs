@@ -77,7 +77,13 @@ const reviewLabels = {
         <pre id="agent-command" data-endpoint="<%= endpoint %>" tabindex="0"><%= endpoint %></pre>
         <div class="agent-row"><button id="agent-copy" class="agent-primary">Copy command</button><span id="agent-feedback" role="status"></span></div>
         <details><summary>Server address</summary><code><%= endpoint %></code><p>Use Streamable HTTP with OAuth. A client needs a local callback and public registration.</p></details>
-      <% } else { %><p>Agent connections are disabled on this server. The administrator needs to configure a secure MCP origin to enable setup.</p><% } %>
+      <% } else { %>
+        <p role="status">Agent connections are disabled on this server. Ask your administrator to enable MCP, then reload this page.</p>
+        <details>
+          <summary>Server setup</summary>
+          <p>Use a persistent MongoDB database. Set <code>MCP_ENABLED=true</code> and set <code>MCP_ORIGIN</code> to the exact HTTPS origin used to sign in, without the <code>/mcp</code> path. Restart the server after updating its settings.</p>
+        </details>
+      <% } %>
     </section>
     <section>
       <div class="agent-row"><h2>Connected agents</h2><a href="/integrations">Check connection</a></div>

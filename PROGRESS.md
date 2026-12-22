@@ -1,5 +1,12 @@
 # CreatorOS progress
 
+## Integrations navigation and Vercel packaging
+
+- Vercel CLI 69.7.0 reproduced the missing `.agents/skills/agent-browser` failure on `4975ac6`. Excluding the editor skill folders from the Node function let the local standalone production build pass. The function still includes the MCP SDK, routes, setup view and static assets.
+- The shared sidebar marks the current Integrations page. Content OS links to agent setup. With MCP disabled, the page explains the required server settings.
+- Local checks passed for the application build, route inventory, 22 focused Jest tests, seven MCP-enabled Chromium cases and three disabled-mode navigation cases. An initial keyboard focus failure in the Coming Soon test passed on rerun.
+- After deployment, verify owner access to `/integrations` and check the [MCP setup requirements](docs/MCP.md) before enabling agent connections.
+
 ## MCP local beta — 2026-12-22
 
 - [Setup and evidence](docs/MCP.md) and [delivery checklist](tasks/todo.md) cover the disabled-by-default Streamable HTTP endpoint and Integrations in all three sidebar layouts. There are 71 service actions and two operation controls. Five generation actions need the configured AI provider.

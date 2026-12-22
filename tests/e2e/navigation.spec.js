@@ -54,7 +54,43 @@ test('the shared sidebar opens an accessible feature dialog at every breakpoint'
   expect(errors).toEqual([]);
 });
 
+test('Integrations opens agent setup from the sidebar and Content OS', async ({ page }, info) => {
+  await page.goto('/login');
+  await page.locator('#login-email').fill('creator@bio.test');
+  await page.locator('#login-password').fill('BioBrowserTest123!');
+  await page.locator('#email-login-form button[type=submit]').click();
+  await page.waitForURL('**/dashboard');
+  const link = page.locator('#sidebar').getByRole('link', { name: 'Integrations', exact: true });
+  const setup = page.getByRole('heading', { name: 'Connect an agent' });
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/dashboard');
+    if (width === 390) await page.locator('#sidebarToggle').click();
+    await link.click();
+    await expect(page).toHaveURL(/\/integrations$/);
+    // The mobile drawer closes on navigation and leaves the accessibility tree.
+    await expect(page.locator('#sidebar a[href="/integrations"]')).toHaveAttribute('aria-current', 'page');
+    await expect(setup).toBeVisible();
+    if (process.env.TEST_CREATOROS_MCP === '1') {
+      await expect(page.locator('#agent-command')).toContainText('codex mcp add creatoros');
+      await page.locator('#agent-client').selectOption({ label: 'Other MCP client' });
+      await expect(page.locator('#agent-command')).toHaveText(new URL('/mcp', page.url()).href);
+    } else {
+      await expect(page.getByText('Agent connections are disabled', { exact: false })).toBeVisible();
+      await expect(page.locator('#agent-command')).toHaveCount(0);
+    }
+    await page.screenshot({ path: info.outputPath('agent-setup-' + width + '.png'), animations: 'disabled' });
+  }
+  await page.goto('/services/content-os');
+  await page.locator('[data-tab="integrations"]').click();
+  await page.getByRole('link', { name: /Set up an AI agent/ }).click();
+  await expect(setup).toBeVisible();
+});
+
 test('preview routes keep their authentication guards', async ({ request }) => {
+  const integrations = await request.get('/integrations', { maxRedirects: 0 });
+  expect(integrations.status()).toBe(302);
+  expect(integrations.headers().location).toMatch(/^\/login/);
   for (const feature of features.filter(f => f.route)) {
     const response = await request.get(feature.route, { maxRedirects: 0 });
     expect(response.status(), feature.id).toBe(302);
