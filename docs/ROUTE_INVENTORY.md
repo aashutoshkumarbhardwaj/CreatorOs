@@ -315,9 +315,9 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/bio-message.ejs | `/`, `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-not-found.ejs | `/`, `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-profile.ejs | `/` | — | 0 |
-| view/bio-public.ejs | `/assets/branding/bio-icon.svg`, `/css/editions.css`, `/css/signature.css`, `/css/smart-bio-public.css` | — | 0 |
+| view/bio-public.ejs | `/css/editions.css`, `/css/signature.css`, `/css/smart-bio-public.css` | — | 0 |
 | view/bio-report.ejs | `/css/smart-bio-editor.css` | — | 0 |
-| view/bio-studio.ejs | `#editor-main`, `/assets/branding/bio-icon.svg`, `/bio`, `/bio/analytics`, `/bio/api/analytics.csv`, `/bio/api/qr?format=png`, `/bio/api/qr?format=svg`, `/bio/appearance`, `/bio/editor?tab=blocks`, `/bio/settings`, `/bio/templates`, `/css/smart-bio-editor.css`, `/dashboard` | — | 4 |
+| view/bio-studio.ejs | `#editor-main`, `/bio`, `/bio/analytics`, `/bio/api/analytics.csv`, `/bio/api/qr?format=png`, `/bio/api/qr?format=svg`, `/bio/appearance`, `/bio/editor?tab=blocks`, `/bio/settings`, `/bio/templates`, `/css/smart-bio-editor.css`, `/dashboard` | — | 4 |
 | view/booking-dashboard.ejs | `/api/meetings/google/connect`, `/css/booking.css`, `/css/crm.css` | `bookings`, `event-types`, `settings` | 0 |
 | view/changelog.ejs | `/`, `/css/style.css` | — | 0 |
 | view/coming-soon.ejs | `/`, `/css/coming-soon.css` | — | 0 |
@@ -333,11 +333,12 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/forgot-password.ejs | `/`, `/login` | — | 0 |
 | view/home.ejs | `/analytics`, `/css/titli.css`, `/my-links`, `/services/url-shortener` | — | 0 |
 | view/inbox.ejs | `/css/inbox.css` | — | 0 |
-| view/index.html | `/apple-touch-icon.png`, `/favicon-16x16.png`, `/favicon-32x32.png`, `/favicon-48x48.png`, `/favicon-64x64.png`, `/favicon.ico`, `/site.webmanifest` | — | 0 |
+| view/index.html | `/apple-touch-icon.png?v=studio-key`, `/assets/branding/icon-dark.svg`, `/assets/branding/icon-light.svg`, `/favicon-16x16.png?v=studio-key`, `/favicon-32x32.png?v=studio-key`, `/favicon-48x48.png?v=studio-key`, `/favicon-64x64.png?v=studio-key`, `/favicon.ico?v=studio-key`, `/site.webmanifest?v=studio-key` | — | 0 |
 | view/invite-accept.ejs | `/`, `/login` | — | 0 |
 | view/login.ejs | `/`, `/auth/google`, `/forgot-password`, `/login`, `/signup` | — | 0 |
 | view/my-links.ejs | `#`, `/`, `/css/my-links.css`, `/services/url-shortener`, `/settings` | — | 1 |
 | view/partials/_brand_head.ejs | `/css/style.css` | — | 0 |
+| view/partials/_icons.ejs | `/assets/branding/icon-dark.svg`, `/assets/branding/icon-light.svg` | — | 0 |
 | view/partials/dashboard/_link_actions.ejs | `#analytics`, `/services/url-shortener` | — | 0 |
 | view/partials/dashboard/_recent_links.ejs | `/services/url-shortener` | — | 0 |
 | view/partials/dashboard/_sidebar.ejs | `#analytics`, `#main-content`, `#recent-links`, `#settings`, `/dashboard`, `/logout` | — | 0 |

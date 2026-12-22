@@ -1,5 +1,21 @@
 # CreatorOS progress
 
+## Studio Key branding — 2026-12-22
+
+- Applied the approved wordmark and compact C to site navigation, account
+  screens and Smart Bio. Site icons follow the browser's colour scheme.
+  Dashboard images follow the app theme. Creator avatars and custom social
+  preview images are unchanged.
+- Run `node scripts/buildBrandAssets.js` after updating the source SVGs in
+  `public/assets/branding/`. It rebuilds PNGs, ICO, install icons and the
+  legacy JPEGs, including the default social card.
+- Production build and 57 Jest checks passed. Seven Chromium cases passed
+  against isolated MongoDB, including branding, navigation, landing page
+  performance and Smart Bio publishing and recovery. Port 3087 was occupied,
+  so the local server and Smart Bio URL expectation used port 34790.
+  Check native browser tab icons and installed shortcuts on physical devices
+  after rollout. No deployment was performed.
+
 ## Shared sidebar and saved Inbox — 2026-12-19
 
 - One Coming Soon button now opens four groups with 23 distinct entries.

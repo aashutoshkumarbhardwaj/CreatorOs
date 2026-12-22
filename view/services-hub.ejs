@@ -368,9 +368,9 @@
 
   display: block;
 
-  height: 46px;
+  height: auto;
 
-  width: auto;
+  width: 224px;
 
   max-width: 100%;
 
@@ -901,32 +901,10 @@ nav.scrolled {
 
 }
 
-.nav-brand-mark {
-
-  width: 46px;
-
-  height: 46px;
-
-  border-radius: 12px;
-
-  overflow: hidden;
-
-  flex: 0 0 auto;
-
+.nav-brand-logo {
   display: block;
-
-}
-
-.nav-brand-icon {
-
-  display: block;
-
-  width: 100%;
-
-  height: 100%;
-
-  object-fit: cover;
-
+  width: clamp(122px, 36vw, 174px);
+  height: auto;
 }
 
 .nav-brand-copy {
@@ -940,22 +918,6 @@ nav.scrolled {
   align-items: flex-start;
 
   min-width: 0;
-
-}
-
-.nav-brand-title {
-
-  font-family: Georgia, 'Times New Roman', serif;
-
-  font-size: 1.08rem;
-
-  font-weight: 900;
-
-  line-height: 1.02;
-
-  max-width: 100%;
-
-  color: #000;
 
 }
 
@@ -2149,10 +2111,6 @@ footer span { color: var(--cyan); }
 
   .brand { gap: 0.68rem; }
 
-  .nav-brand-mark { width: 44px; height: 44px; }
-
-  .nav-brand-title { font-size: 1rem; }
-
   .nav-brand-subtitle { font-size: 0.64rem; }
 
   .nav-links { display:none; }
@@ -2190,10 +2148,6 @@ footer span { color: var(--cyan); }
   h1 { font-size: 2.5rem; }
 
   .brand { gap: 0.62rem; }
-
-  .nav-brand-mark { width: 40px; height: 40px; border-radius: 10px; }
-
-  .nav-brand-title { font-size: 0.94rem; }
 
   .nav-brand-subtitle { font-size: 0.58rem; letter-spacing: 0.1em; }
 
@@ -2241,12 +2195,8 @@ footer span { color: var(--cyan); }
 
           <a class="brand" href="/">
 
-            <span class="nav-brand-mark">
-              <img class="nav-brand-icon" src="<%= BRAND.icon %>" alt="CreatorOS Icon">
-            </span>
-
             <span class="nav-brand-copy">
-              <strong class="nav-brand-title">CreatorOS</strong>
+              <img class="nav-brand-logo" src="<%= BRAND.logo %>" width="746" height="153" alt="CreatorOS">
               <span class="nav-brand-subtitle">Unified Dashboard</span>
             </span>
 
