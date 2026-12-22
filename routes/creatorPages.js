@@ -68,9 +68,8 @@ router.patch("/pages/:id", protect, preventContributorWrites, run(async (req, re
 router.post("/pages/:id/publish", protect, preventContributorWrites, run(async (req, res) => {
   const page = await ResourcePage.findOne({ _id: req.params.id, userId: req.user.id });
   if (!page) return jsonError(res, 404, "Resource page not found.");
-  page.publishedContent = pageSnapshot(page);
-  page.status = "published"; page.publishedAt = new Date(); await page.save();
-  return res.json({ success: true, url: `/resources/${page.slug}`, page });
+  const published = await require("../services/creatorPageService").publishPage(page);
+  return res.json({ success: true, url: `/resources/${published.slug}`, page: published });
 }));
 router.delete("/pages/:id", protect, preventContributorWrites, run(async (req, res) => {
   const deleted = await ResourcePage.deleteOne({ _id: req.params.id, userId: req.user.id });

@@ -32,6 +32,8 @@ test('the shared sidebar opens an accessible feature dialog at every breakpoint'
     await expect(list).toBeFocused();
     await page.keyboard.press('End');
     await expect.poll(() => list.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await list.press('Home');
+    await expect.poll(() => list.evaluate(el => el.scrollTop)).toBe(0);
     await page.keyboard.press('Tab');
     await expect(modal.locator('a').first()).toBeFocused();
     expect(await list.evaluate(el => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth)).toBe(true);

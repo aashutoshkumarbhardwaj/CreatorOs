@@ -210,6 +210,8 @@ app.post(
   verifyWebhookSignature,
   handleInstagramWebhook,
 );
+const mcpRoutes = require("./routes/mcp");
+app.use(mcpRoutes.protocol);
 app.use(generateCsrf);
 app.use(verifyCsrf);
 app.use(passport.initialize());
@@ -226,6 +228,7 @@ const urlShortenerLimiter = rateLimit({
 });
 
 app.use("/", authRoutes);
+app.use("/", mcpRoutes.router);
 
 const {
   protect,

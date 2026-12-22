@@ -1,5 +1,34 @@
 [
   {
+    "id": "MCP-001",
+    "route": "/integrations",
+    "priority": "P1",
+    "status": "IN_REVIEW",
+    "feature": "MCP authorization and service operations",
+    "fixture": "Loopback Google simulator, isolated MongoDB and scoped clients",
+    "symptom": "CreatorOS had no scoped access for external agents. The expanded service tests also exposed missing atomic Content OS model methods and a simulated publisher that could claim calendar placements.",
+    "expected": "A verified creator can consent, review once and disconnect. Agent scheduling must not report simulated delivery. Interrupted responses must not repeat actions.",
+    "evidence": {
+      "screenshots": [
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/consent-5.png",
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/review.png",
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/integrations-360.png",
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/integrations-390.png",
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/integrations-768.png",
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/integrations-1366.png",
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/integrations-1440.png",
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/integrations-1920.png"
+      ],
+      "tests": [
+        "tests/e2e/mcp.spec.js",
+        "tests/routes/mcp.test.js",
+        "scripts/harness/mcp-restart.js"
+      ]
+    },
+    "verification": "The local browser and service checks, client versions and provider limits are recorded in docs/MCP.md. Follow-up browser runs also verified Home and End in the focused sidebar dialog.",
+    "nextAction": "Verify Claude Code discovery after renewal on a persistent profile. Independent code and visual review, hosted Google redirects and provider verification remain open."
+  },
+  {
     "id": "NAV-001",
     "route": "/dashboard",
     "feature": "Shared sidebar",

@@ -31,3 +31,7 @@ Use mock mode only for suites designed for it, and distinguish it from database
 integration coverage. MongoDB startup can require a binary download.
 
 The existing Playwright specs cover protected links, QR, Smart Bio, dashboard totals, pages and uploads, CRM, content, DM drafts, sponsorship, analytics, assistant state and performance. Check the names and assertions under `tests/e2e` for the exact contract. A passing source inventory or build alone cannot establish these journeys.
+
+## MCP simulator and integrations
+
+See [the MCP runbook](MCP.md) for the isolated Google strategy, app restart and native client checks. Use `npm run test:mcp` for MongoDB coverage and `npm run test:mcp:e2e` for the browser test. Keep the restart fixture and Playwright server on separate runs because both reserve loopback port 3087.

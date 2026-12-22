@@ -5,7 +5,7 @@ const Url = require('../model/url');
 const Upload = require('../model/upload');
 const VaultFile = require('../model/vaultFile');
 const ResourcePage = require('../model/resourcePage');
-const { createPage, saveDraft, pageSnapshot } = require('./creatorPageService');
+const { createPage, saveDraft, publishPage } = require('./creatorPageService');
 const bioService = require('./smartBioService');
 const { draftInput, snapshot } = require('../utils/smartBioValidation');
 const bioRegistry = require('../public/js/bio-registry');
@@ -169,9 +169,8 @@ const tools = {
     execute: async ({ pageId }, context) => {
       const page = await ResourcePage.findOne({ _id: pageId, userId: context.actorId });
       if (!page) { const error = new Error('Resource page not found.'); error.status = 404; throw error; }
-      page.publishedContent = pageSnapshot(page);
-      page.status = 'published'; page.publishedAt = new Date(); await page.save();
-      return { pageId: String(page._id), title: page.title, status: page.status, publicPath: `/resources/${page.slug}`, publishedAt: page.publishedAt };
+      const published = await publishPage(page, context.draftVersion);
+      return { pageId: String(page._id), title: page.title, status: published.status, publicPath: `/resources/${page.slug}`, publishedAt: published.publishedAt };
     },
   },
   get_smart_bio: {
@@ -201,7 +200,7 @@ const tools = {
     input: z.object({ revision: z.number().int().min(0) }).strict(),
     execute: async ({ revision }, context) => {
       const published = await bioService.publish(context.actorId, revision);
-      return { status: published.publishingStatus, publishedRevision: published.publishedRevision, handle: published.handle, publicPath: `/u/${published.handle}` };
+      return { status: published.publishingStatus, publishedRevision: published.publishedRevision, handle: published.handle, publicPath: `/b/${published.handle}` };
     },
   },
   add_bio_link: {
@@ -311,7 +310,10 @@ const tools = {
       if (!account || account.tokenExpiresAt <= new Date() || !account.webhook?.subscribed || !account.permissions?.includes('instagram_business_manage_messages') || !workflow.responseText || !workflow.keyword) {
         const error = new Error('Workflow is not ready: verify connected account, token, subscribed webhook, messaging permission and reply content.'); error.status = 409; throw error;
       }
-      workflow.isActive = true; await workflow.save();
+      const match = { _id: workflow._id, creatorId: context.actorId, updatedAt: context.workflowVersion || workflow.updatedAt };
+      if (!await DmTrigger.findOneAndUpdate(match, { $set: { isActive: true } })) {
+        throw Object.assign(new Error('Workflow changed. Review it again.'), { status: 409 });
+      }
       return { workflowId: String(workflow._id), status: 'active', accountId: String(account._id), provider: 'instagram' };
     },
   },
@@ -582,7 +584,7 @@ async function executeTool(name, rawInput, actor, options = {}) {
     }
   }
   try {
-    const result = await tool.execute(parsed.data, { actorId: actor.id, role: actor.role, origin: process.env.BASE_URL || process.env.APP_URL || null });
+    const result = await tool.execute(parsed.data, { draftVersion: options.draftVersion, workflowVersion: options.workflowVersion, actorId: actor.id, role: actor.role, origin: options.origin || process.env.BASE_URL || process.env.APP_URL || null });
     if (idempotency) { idempotency.status = 'completed'; idempotency.result = result; await idempotency.save(); }
     await AssistantExecution.create({ actorId: actor.id, tool: name, risk: tool.risk, status: 'succeeded', inputHash, durationMs: Date.now() - startedAt }).catch(() => {});
     return { tool: name, risk: tool.risk, result };
@@ -604,6 +606,11 @@ async function requestToolApproval(name, rawInput, actor) {
   if (!tool || tool.risk !== 'approval_required') { const error = new Error('This action does not use the approval flow.'); error.status = 400; throw error; }
   const parsed = tool.input.safeParse(rawInput || {});
   if (!parsed.success) { const error = new Error(parsed.error.issues[0]?.message || 'Invalid tool input.'); error.status = 400; throw error; }
+  if (name === 'publish_resource_page') {
+    const page = await ResourcePage.findOne({ _id: parsed.data.pageId, userId: actor.id });
+    if (!page) throw Object.assign(new Error('Resource page not found.'), { status: 404 });
+    parsed.data.draftVersion = page.draftVersion || 0;
+  }
   const serialized = JSON.stringify(parsed.data);
   const inputHash = crypto.createHash('sha256').update(serialized).digest('hex');
   const approval = await AssistantApproval.create({ actorId: actor.id, tool: name, input: parsed.data, inputHash, expiresAt: new Date(Date.now() + 10 * 60 * 1000) });
@@ -627,7 +634,8 @@ async function resolveToolApproval(approvalId, actor, decision) {
   if (!tool || tool.risk !== 'approval_required' || actualHash !== approval.inputHash) { const error = new Error('The approved action changed or is no longer available.'); error.status = 409; throw error; }
   const claimed = await AssistantApproval.findOneAndUpdate({ _id: approval._id, actorId: actor.id, status: 'pending', expiresAt: { $gt: new Date() }, inputHash: actualHash }, { $set: { status: 'approved', resolvedAt: new Date() } }, { new: true }).select('+input');
   if (!claimed) { const error = new Error('This approval was already used.'); error.status = 409; throw error; }
-  const execution = await executeTool(claimed.tool, claimed.input, actor, { approved: true });
+  const { draftVersion, ...approvedInput } = claimed.input;
+  const execution = await executeTool(claimed.tool, approvedInput, actor, { approved: true, draftVersion });
   return { status: 'executed', ...execution };
 }
 

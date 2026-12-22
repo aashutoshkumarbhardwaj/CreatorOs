@@ -40,6 +40,7 @@ const BioProfile = require('../../model/bioProfile');
 const BioAnalyticsEvent = require('../../model/bioAnalyticsEvent');
 const BioLead = require('../../model/bioLead');
 const BioAbuseReport = require('../../model/bioAbuseReport');
+const Mcp = require("../../model/mcp");
 const { deleteAccount } = require("../../services/accountDeletionService");
 
 jest.mock("@huggingface/hub", () => ({
@@ -52,6 +53,7 @@ describe("accountDeletionService", () => {
   const originalHfRepo = process.env.HF_DATASET_REPO;
   const originalVaultPath = process.env.VAULT_STORAGE_PATH;
   const allModels = [
+    Mcp.Grant, Mcp.Event, Mcp.Operation, Mcp.Request,
     BioProfile, BioAnalyticsEvent, BioLead, BioAbuseReport,
     Url,
     Invite,
@@ -165,6 +167,10 @@ describe("accountDeletionService", () => {
       { recursive: true, force: true },
     );
 
+    for (const Model of [Mcp.Grant, Mcp.Event, Mcp.Operation]) {
+      expect(Model.deleteMany).toHaveBeenCalledWith({ owner: userId });
+    }
+    expect(Mcp.Request.deleteMany).toHaveBeenCalledWith({ consentOwner: userId });
     expect(Task.deleteMany).toHaveBeenCalledWith({ creatorId: userId });
     expect(EventType.deleteMany).toHaveBeenCalledWith({ userId });
     expect(MeetingBooking.deleteMany).toHaveBeenCalledWith({ userId });

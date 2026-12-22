@@ -124,7 +124,9 @@ urlSchema.statics.listForUser = async function (userId, options = {}) {
   if (search) {
     const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const match = new RegExp(escaped, "i");
-    query.$and = [{ $or: [{ title: match }, { redirectUrl: match }, { shortId: match }, { tags: match }] }];
+    const fields = [{ title: match }, { shortId: match }];
+    if (!options.publicFieldsOnly) fields.push({ redirectUrl: match }, { tags: match });
+    query.$and = [...(query.$and || []), { $or: fields }];
   }
 
   if (cursor) {

@@ -15,6 +15,7 @@ const resourcePageSchema = new mongoose.Schema({
     website: { type: String, maxlength: 500, default: "" },
   },
   content: { type: mongoose.Schema.Types.Mixed, default: { type: "doc", content: [{ type: "paragraph" }] } },
+  draftVersion: { type: Number, default: 0 },
   publishedContent: { type: mongoose.Schema.Types.Mixed, default: null },
   status: { type: String, enum: ["draft", "published"], default: "draft", index: true },
   publishedAt: { type: Date, default: null },
