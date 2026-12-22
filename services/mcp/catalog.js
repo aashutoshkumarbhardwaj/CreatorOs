@@ -9,14 +9,14 @@ const permissions = {
   'analytics:read':'Read click totals and measured traffic by date',
   'bio:read':'Read Smart Bio drafts and designs',
   'bio:draft':'Edit private Smart Bio drafts',
-  'bio:publish_request':'Request Smart Bio publication',
+  'bio:publish_request':'Request publication or removal of Smart Bio',
   'pages:read':'Read Creator Pages, including private drafts',
   'pages:draft':'Create and edit private Creator Pages',
   'pages:publish_request':'Request Creator Page publication',
   'files:read':'View file names, sizes and visibility',
-  'crm:read':'Search contacts, brands and deals',
+  'crm:read':'View contacts, brands, deal notes, contracts and media kits',
   'crm:write':'Manage contacts, deals and follow-ups',
-  'finance:read':'View pipeline estimates, paid revenue and pricing scenarios',
+  'finance:read':'View pipeline estimates, invoices, recorded payments and pricing',
   'ai:generate':'Send text to the configured CreatorOS AI provider and use generation quota',
   'content:read':'Read content drafts, calendar and brand voice',
   'content:write':'Edit content and request scheduling',
@@ -50,10 +50,11 @@ function share(scope, mode, names, extra = {}) {
     const tool = tools[name];
     if (tool.risk === 'approval_required' && mode !== 'review') throw Error('Missing review policy');
     add(name,scope,mode,tool.description,tool.input,async (input,actor,binding) => {
-      const { result } = await executeTool(name,input,actor,{ approved:mode === 'review', ...binding });
+      const { result } = await executeTool(name,input,actor,{ approved:mode === 'review', origin:origin(), ...binding });
       if (name === 'get_link_analytics') return { shortId:result.shortId, totalClicks:result.totalClicks, since:result.createdAt, source:'CreatorOS lifetime clicks' };
       if (name === 'publish_smart_bio' || name === 'publish_resource_page') {
-        const base = name === 'publish_smart_bio' ? require('../smartBioService').publicOrigin() : origin();
+        const base = name === 'publish_smart_bio' && (process.env.BIO_PUBLIC_ORIGIN || process.env.APP_URL || process.env.BASE_URL)
+          ? require('../smartBioService').publicOrigin() || origin() : origin();
         return { ...result, publicUrl:base+result.publicPath };
       }
       if (scope === 'bio:draft') return { revision:result.revision, previewUrl:origin()+'/bio/preview', published:false };

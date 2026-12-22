@@ -9,7 +9,7 @@ function collection(name, fields, indexes = []) {
 const Client = collection('McpClient', { clientId: { type: String, unique: true }, name: String, redirects: [String] });
 const Request = collection('McpRequest', {
   browser: { type: String, unique: true }, clientId: String, name: String, redirect: String, state: String,
-  challenge: String, scopes: [String], resource: String, googleState: String
+  challenge: String, scopes: [String], resource: String, googleState: String, consentOwner: ObjectId
 });
 const Grant = collection('McpGrant', {
   owner: { type: ObjectId, required: true, index: true }, clientId: String, name: String, scopes: [String],

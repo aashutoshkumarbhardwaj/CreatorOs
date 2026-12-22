@@ -4,7 +4,7 @@ const { ListToolsRequestSchema, CallToolRequestSchema } = require('@modelcontext
 const { owner, origin, hash, live, quota } = require('./access');
 const { Grant } = require('../../model/mcp');
 const { allowed, catalog, permissions } = require('./catalog');
-const { invoke, statusTool, safeError } = require('./operations');
+const { invoke, statusTool, cancelTool, safeError } = require('./operations');
 
 module.exports = async (req,res) => {
   if (req.method !== 'POST') return res.set('Allow','POST').sendStatus(405);
@@ -21,7 +21,7 @@ module.exports = async (req,res) => {
   const server = new Server({name:'creatoros',version:'1.0.0'},{capabilities:{tools:{}}});
   server.setRequestHandler(ListToolsRequestSchema,async () => {
     const entries = [...catalog.values()].filter(tool=>allowed(grant,tool));
-    return {tools:[...entries.map(t=>t.publicTool),...(entries.some(t=>t.mode!=='read')?[statusTool]:[])]};
+    return {tools:[...entries.map(t=>t.publicTool),...(entries.some(t=>t.mode!=='read')?[statusTool,cancelTool]:[])]};
   });
   server.setRequestHandler(CallToolRequestSchema,async ({params})=>{
     try {

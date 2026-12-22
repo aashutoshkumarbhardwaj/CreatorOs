@@ -2,6 +2,7 @@
 
 | Workflow | Local checks | Remaining review |
 | --- | --- | --- |
+| [MCP beta](MCP.md) | 71 service actions, scoped discovery and browser decisions. Tested the five-call flow through three native clients. Google login used a local simulator. | Claude Code tool discovery after token renewal remains intermittent. Independent review, live provider testing and hosted deployment remain open. |
 | [Coming Soon](harness/defects.json) | Agent Browser covered six widths, collapsed and mobile navigation, both themes, keyboard use, 23 entries, 12 signed-in preview destinations and Task Manager restoration. Jest renders each restoration in all three sidebar layouts. Chromium checks unauthenticated redirects. | Independent review of the paired captures and the visibility registry. |
 | [Inbox](harness/defects.json) | Signed-in empty and populated fixtures at 390 and 1440 px. Checked filtering, flags, archive and restore across reloads. Chromium covers delayed saves, retry and mobile controls. MongoDB tests cover ownership and CSRF. | Independent review. External provider delivery was outside the saved-message workflow. |
 | [Login after CRM activity](harness/defects.json) | MongoDB regression verifies that general API traffic leaves the sign-in budget intact. Five Chromium cases passed together on a single server. | Independent review of the general API counter change. |

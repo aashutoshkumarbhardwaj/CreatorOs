@@ -19,6 +19,8 @@
     "docker:dev:down": "docker compose -f docker-compose.dev.yml down",
     "test": "jest",
     "test:bio": "jest --runInBand --runTestsByPath tests/routes/smartBio2.test.js",
+    "test:mcp": "jest --runInBand --runTestsByPath tests/routes/mcp.test.js",
+    "test:mcp:e2e": "TEST_CREATOROS_MCP=1 playwright test tests/e2e/mcp.spec.js --output=artifacts/harness/mcp-qa",
     "test:bio:e2e": "playwright test",
     "migrate:bio": "node scripts/migrateSmartBio.js"
   },

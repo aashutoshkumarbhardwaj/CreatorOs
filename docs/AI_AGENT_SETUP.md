@@ -50,15 +50,8 @@ activating an Instagram keyword workflow are approval-gated. Approval records
 bind the exact normalized input and expire after ten minutes; replay and
 cross-owner approval are rejected.
 
-This build does not yet provide agency workspace roles, authenticated MCP
-transport, external MCP client connections, document RAG, streaming responses,
-scheduled agents, general artifact version management, or cross-service
-multi-agent campaign workflows. Those require additional tenancy contracts,
-protocol SDK/dependency review, storage/search decisions or service APIs.
-Available tools are the deterministic list returned by
-`GET /services/ai-assistant/api/agent/tools`.
+## External MCP clients
 
-The [MCP integration plan](../tasks/plan.md) describes proposed access for
-external agents. The [client checklist](../tasks/todo.md) tracks compatibility.
-The internal tool endpoint is for the existing CreatorOS assistant. Do not
-paste a CreatorOS session cookie or Google credential into an agent.
+See [MCP setup and test evidence](MCP.md) for the opt-in Streamable HTTP server, Google simulator, connection commands, permission table, client versions and rollout limits. The [delivery checklist](../tasks/todo.md) records the remaining review gates. The existing assistant still uses its own authenticated endpoint at `GET /services/ai-assistant/api/agent/tools`. Keep site cookies and Google credentials out of agents.
+
+Agency workspace roles, document RAG, streaming assistant responses, scheduled agents, general artifact version management and cross-service multi-agent campaigns remain separate projects.

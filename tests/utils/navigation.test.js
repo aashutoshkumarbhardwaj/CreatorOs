@@ -39,6 +39,7 @@ test.each(['layout/sidebar', 'workspace-sidebar', 'dashboard/_sidebar'])('%s sha
     const config = feature ? navigation({ [feature.id]: 'primary' }) : original;
     const html = await render(config);
     expect(html.match(/id="open-upcoming"/g)).toHaveLength(1);
+    expect(html.split('href="/integrations"')).toHaveLength(2);
     const [sidebar, dialog] = html.split('</aside>');
     expect(dialog.match(/<li data-feature=/g)).toHaveLength(feature ? 22 : 23);
     expect(dialog).not.toContain('href="#"');
