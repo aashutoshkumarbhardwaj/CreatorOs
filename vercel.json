@@ -10,6 +10,11 @@
           "public/**"
         ],
         "excludeFiles": [
+          ".agents/**",
+          ".aider-desk/**",
+          ".claude/**",
+          ".kiro/**",
+          ".windsurf/**",
           "tests/**",
           "test/**",
           "test-results/**"
