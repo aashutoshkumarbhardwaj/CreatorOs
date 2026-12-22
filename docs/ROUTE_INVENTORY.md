@@ -327,7 +327,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/changelog.ejs | `/`, `/css/style.css` | — | 0 |
 | view/coming-soon.ejs | `/`, `/css/coming-soon.css` | — | 0 |
 | view/confirm-deletion.ejs | `/settings` | — | 0 |
-| view/content-os.ejs | `/css/content-os.css`, `/services/file-upload` | `ai`, `calendar`, `folders`, `ideas`, `integrations`, `kanban`, `script` | 0 |
+| view/content-os.ejs | `/css/content-os.css`, `/integrations`, `/services/file-upload` | `ai`, `calendar`, `folders`, `ideas`, `integrations`, `kanban`, `script` | 0 |
 | view/creator-crm.ejs | `/api/crm/contacts/export.csv`, `/css/crm.css`, `/services/task-manager` | `brands`, `contacts`, `invoices`, `mediakit`, `pipeline`, `tasks` | 5 |
 | view/creator-page-editor.ejs | `/css/creator-editor.css`, `/css/creator-reader.css`, `/css/editions.css`, `/css/signature.css`, `/file-upload` | — | 4 |
 | view/creator-resource-public.ejs | `/css/creator-reader.css`, `/css/editions.css`, `/css/signature.css` | — | 0 |
@@ -339,6 +339,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/home.ejs | `/analytics`, `/css/titli.css`, `/my-links`, `/services/url-shortener` | — | 0 |
 | view/inbox.ejs | `/css/inbox.css` | — | 0 |
 | view/index.html | `/apple-touch-icon.png?v=studio-key`, `/assets/branding/icon-dark.svg`, `/assets/branding/icon-light.svg`, `/favicon-16x16.png?v=studio-key`, `/favicon-32x32.png?v=studio-key`, `/favicon-48x48.png?v=studio-key`, `/favicon-64x64.png?v=studio-key`, `/favicon.ico?v=studio-key`, `/site.webmanifest?v=studio-key` | — | 0 |
+| view/integrations.ejs | `/bio/preview`, `/css/integrations.css`, `/integrations`, `/logout` | — | 0 |
 | view/invite-accept.ejs | `/`, `/login` | — | 0 |
 | view/login.ejs | `/`, `/auth/google`, `/forgot-password`, `/login`, `/signup` | — | 0 |
 | view/my-links.ejs | `#`, `/`, `/css/my-links.css`, `/services/url-shortener`, `/settings` | — | 1 |
