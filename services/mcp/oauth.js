@@ -5,8 +5,9 @@ const { origin, live, loopback, owner, record, revoke, hash, random, after } = r
 const { permissions } = require('./catalog');
 const invalid = () => new InvalidGrantError('Grant expired or invalid. Reconnect in CreatorOS.');
 const validRedirect = raw => {
+  if (typeof raw !== 'string' || !URL.canParse(raw)) return false;
   const u = new URL(raw);
-  return u.protocol === 'http:' && loopback(u.hostname) && !u.username && !u.password && !u.hash && !u.search && raw.length < 512;
+  return u.protocol === 'http:' && loopback(u.hostname) && u.port && !u.username && !u.password && !u.hash && !u.search && raw.length < 512;
 };
 const clientsStore = {
   async registerClient(info) {
@@ -32,13 +33,18 @@ async function rotate(filter, oldRefresh) {
   if (!before || !await owner(before.owner, before.createdAt)) throw invalid();
   const access = random();
   const refresh = before.scopes.includes('offline_access') ? random() : undefined;
-  const updates = { $set:{ access:hash(access), accessUntil:after(900) }, $unset:{ code:1, challenge:1, codeUntil:1 } };
+  // An operator can shorten token lifetime. Never outlive the underlying grant.
+  const requested = Number(process.env.MCP_ACCESS_TTL_SECONDS);
+  const ttl = Number.isInteger(requested) && requested>=30 && requested<=900 ? requested : 900;
+  const seconds = Math.min(ttl, Math.floor((before.expiresAt.getTime()-Date.now())/1000));
+  if (seconds<1) throw invalid();
+  const updates = { $set:{ access:hash(access), accessUntil:after(seconds) }, $unset:{ code:1, challenge:1, codeUntil:1 } };
   if (refresh) updates.$set.refresh = hash(refresh);
   if (oldRefresh) updates.$push = { used:oldRefresh };
   const g = await Grant.findOneAndUpdate(filter, updates, { new:true });
   if (!g) throw invalid();
   await record(g, 'connection', oldRefresh ? 'refreshed' : 'connected');
-  return { access_token:access, token_type:'Bearer', expires_in:900, refresh_token:refresh, scope:g.scopes.join(' ') };
+  return { access_token:access, token_type:'Bearer', expires_in:seconds, refresh_token:refresh, scope:g.scopes.join(' ') };
 }
 
 const provider = {
@@ -47,7 +53,7 @@ const provider = {
     const endpoint = origin() + '/mcp';
     if ((params.resource && params.resource.href !== endpoint) || !/^[\w-]{43}$/.test(params.codeChallenge) ||
         !params.state || params.state.length > 1024) throw new InvalidRequestError('Invalid resource, state or PKCE challenge.');
-    const scopes = params.scopes.length ? [...new Set(params.scopes)] : ['links:read'];
+    const scopes = params.scopes?.length ? [...new Set(params.scopes)] : ['links:read'];
     if (scopes.some(k => !Object.hasOwn(permissions,k))) throw new InvalidScopeError('Unknown CreatorOS permission.');
     const browser = random();
     await Request.create({ browser:hash(browser), clientId:client.client_id, name:client.client_name,

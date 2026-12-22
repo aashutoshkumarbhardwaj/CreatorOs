@@ -1,5 +1,13 @@
 # CreatorOS progress
 
+## MCP local beta — 2026-12-22
+
+- [Setup and evidence](docs/MCP.md) and [delivery checklist](tasks/todo.md) cover the disabled-by-default Streamable HTTP endpoint and Integrations in all three sidebar layouts. There are 71 service actions and two operation controls. Five generation actions need the configured AI provider.
+- Scoped Google simulator and email sign-in, TOTP, denial, CSRF, PKCE, reduced consent, grant rotation, replay rejection, stale drafts, cancellation and one-time decisions passed locally. A lost response replays the original receipt. Stale running operations return an unconfirmed result. Approved calendar placements cannot enter the simulated publisher.
+- Codex CLI 0.177.4, Claude Code 2.1.353 and Hermes Agent 1.0.6 each read links and Bio, saved a private link, requested publication, checked completion after browser approval and disconnected. Tests used native clients with synthetic data and no paid models. Codex and Hermes completed this again after app restart and access expiry. Claude Code discovery failed intermittently across processes even after fixed registration. A second fresh profile reproduced the renewal problem. Keep Claude ongoing access experimental.
+- All 234 Jest checks passed across 26 suites. The combined run sometimes took extra time to close and exited successfully. Focused open-handle checks passed. Chromium passed seven MCP, navigation and Inbox cases plus six Creator Pages, Smart Bio and Titli cases. A narrow-screen keyboard scroll failure was corrected and navigation passed repeated runs. Six-width light and dark captures are under `artifacts/harness/mcp-qa`. Build, route inventory (295 declarations) and diff whitespace checks passed.
+- Tasks 13 and 14 remain open. Recheck Claude credential persistence in a supported persistent environment and obtain independent code and visual review. Google was simulated by request. No real provider deliveries, public deployment or production database changes occurred.
+
 ## Shared sidebar and saved Inbox — 2026-12-19
 
 - One Coming Soon button now opens four groups with 23 distinct entries.

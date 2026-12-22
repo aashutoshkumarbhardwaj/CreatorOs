@@ -1,6 +1,6 @@
 # CreatorOS MCP integration
 
-**Proposed for [roadmap item 31](../ROADMAP.md).** This is a design and delivery plan. There is no live CreatorOS MCP endpoint yet. Track implementation and release checks in [the checklist](todo.md).
+**Local beta for [roadmap item 31](../ROADMAP.md).** This document records the design goals. See the [delivery checklist](todo.md) for implementation status and [MCP setup](../docs/MCP.md) for tested commands, current coverage and limits. No production endpoint has been enabled.
 
 ## What a creator should be able to do
 
@@ -8,7 +8,7 @@ Connect an agent once from **Integrations → AI agents**, then ask it to work a
 
 > Find my most clicked link from last week, add it to the top of my Smart Bio using my current design, and show me the preview before publishing.
 
-The agent should show the measured time range and source, save a private draft, and return a preview and a review link. The creator can edit, approve or reject in CreatorOS. After approval the agent can report the verified public URL. If only lifetime counts are available, it must say so. Weekly ranking needs a new bounded analytics query. The current link tool returns totals and a sample of recent events.
+The agent should show the measured time range and source, save a private draft, and return a preview and a review link. The creator can edit, approve or reject in CreatorOS. After approval the agent can report the verified public URL. If only lifetime counts are available, it must say so. `rank_links` uses retained visit timestamps for a window of up to 90 days. `get_link_analytics` returns lifetime totals.
 
 **First usable release** — connect a creator's own account, list recent links, check lifetime clicks, inspect Smart Bio, add or reorder a draft link, request publication and disconnect. Each part should work even if the creator has never used the built-in assistant. No additional AI provider is needed for these operations.
 
@@ -26,7 +26,7 @@ The supported setup flow must be tested per client and version. Document pre-reg
 
 Host a **remote MCP server** alongside the existing Express application. The external agent is the MCP client. Connecting CreatorOS to arbitrary third-party MCP servers is a separate project.
 
-- Follow [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/latest/basic/transports/streamable-http) with a single endpoint, bounded JSON responses and stateless request handling. Use the [official SDK](https://github.com/modelcontextprotocol/typescript-sdk) through a lazy ESM adapter in CommonJS. Check the pinned release, Node version, Zod 3.25 schema conversion, license, supported protocol versions and serverless runtime in a small compatibility test first. Preserve strict validation and refinements at execution time.
+- Follow [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/latest/basic/transports/streamable-http) with a single endpoint, bounded JSON responses and stateless request handling. Use the [official SDK](https://github.com/modelcontextprotocol/typescript-sdk) through the pinned CommonJS build. The OAuth router loads only on enabled servers. The transport loads on demand. Check the pinned release, Node version, Zod 3.25 schema conversion, license, supported protocol versions and serverless runtime in a small compatibility test first. Preserve strict validation and refinements at execution time.
 - Follow [MCP authorization](https://modelcontextprotocol.io/specification/latest/basic/authorization). Use a maintained OAuth authorization server implementation that supports the CreatorOS sign-in and consent screens. Require resource metadata at `/.well-known/oauth-protected-resource/mcp`, issuer discovery, a 401 challenge with `resource_metadata`, authorization code with PKCE S256, resource indicators, one-time codes and validated redirects. Begin with registered public clients and supported loopback callbacks. Test client metadata documents or controlled dynamic registration where needed before offering URL-only setup. No common secret embedded in CLI instructions.
 - [Google sign-in](https://developers.google.com/identity/protocols/oauth2/web-server) proves identity to CreatorOS. A separate authorization grant delegates scoped access to an MCP client. Extend [login completion](../controller/auth.js) to resume an expiring, one-use server-side consent transaction after email, Google and two-factor sign-in. Bind it to the initiating browser, validate Google state separately from client state and preserve existing dashboard redirects for ordinary logins. Never accept an arbitrary return URL.
 - Issue short-lived resource-bound access tokens with a separate trust boundary from site JWTs. Rotate refresh tokens only when ongoing access was granted, revoke the family on reuse and store opaque credentials as hashes. Bind each grant to user, personal workspace, client ID, scopes and expiry. Check active grant, audience, issuer, expiry, current account and role on every call. Block use of site cookies, site JWTs and Google tokens at MCP, and reject MCP tokens on existing application routes. Keep downstream provider tokens server-side.

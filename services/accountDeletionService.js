@@ -28,6 +28,7 @@ const AssistantMemory = require("../model/assistantMemory");
 const AssistantTask = require("../model/assistantTask");
 const { AssistantApproval, AssistantExecution } = require("../model/assistantExecution");
 const AssistantUsageCounter = require("../model/assistantUsageCounter");
+const Mcp = require("../model/mcp");
 const AssistantIdempotency = require("../model/assistantIdempotency");
 const ContentOs = require("../model/contentOs");
 const ContentFolder = require("../model/contentFolder");
@@ -79,6 +80,10 @@ async function deleteDirectUserData(session, userId) {
         [AssistantExecution, { actorId: userId }],
         [AssistantUsageCounter, { actorId: userId }],
         [AssistantIdempotency, { actorId: userId }],
+        [Mcp.Grant, { owner: userId }],
+        [Mcp.Operation, { owner: userId }],
+        [Mcp.Event, { owner: userId }],
+        [Mcp.Request, { consentOwner: userId }],
         [ContentOs, { userId }],
         [ContentFolder, { userId }],
         [QrCode, { userId }],

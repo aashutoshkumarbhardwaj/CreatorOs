@@ -7,6 +7,10 @@ The orchestrator owns backlog, product fixes, docs and checkpoint. The runtime a
 The checkout supervisor completed the two-execution live continuation check
 on 2026-12-17. Its controls and startup command are in the operating guide.
 
+## MCP beta
+
+Use [the integration runbook](../../MCP.md) and [20-task checklist](../../../tasks/todo.md). Keep test and live provider evidence separate. The local service is in review. Codex and Hermes reconnected after restart and access expiry. Recheck Claude Code tool discovery after renewal on a persistent synthetic database. Review grant expiry, consent, redaction, operation races, provider failure recovery and the calendar-only exclusion before rollout.
+
 ## Shared navigation and Inbox
 
 NAV-001 and INBOX-001 are ready for independent review. Compare the

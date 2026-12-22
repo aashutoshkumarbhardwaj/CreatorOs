@@ -34,20 +34,22 @@ function flow(req) {
 router.use('/integrations',protect,preventContributorWrites,async (req,res,next)=>{
   res.set('Cache-Control','private, no-store');
   res.set('Referrer-Policy','same-origin');
+  if (!req.cookies.token) return res.sendStatus(403);
   const user = await owner(req.user.id);
   if (!user || user.email !== req.user.email) return res.status(403).send('Sign in with a verified creator account.');
   res.locals.user = {...user,initials:user.name.slice(0,1).toUpperCase()};
   next();
 });
 router.get('/integrations/consent',guard,async(req,res)=>{
-  const pending = await Request.findOne(flow(req));
+  const pending = await Request.findOneAndUpdate(flow(req),{$set:{consentOwner:req.user.id}},{new:true});
   if (!pending) return res.redirect('/integrations?notice=expired');
   const {permissions} = require('../services/mcp/catalog');
   res.render('integrations',{pending,permissions,endpoint:pending.resource});
 });
 router.post('/integrations/consent',guard,async(req,res)=>{
+  if (req.body.account!==String(req.user.id)) return res.sendStatus(403);
   if (typeof req.body.requestId !== 'string' || !/^[a-f0-9]{24}$/.test(req.body.requestId)) return res.sendStatus(400);
-  const pending = await Request.findOneAndDelete({...flow(req),_id:req.body.requestId});
+  const pending = await Request.findOneAndDelete({...flow(req),_id:req.body.requestId,consentOwner:req.user.id});
   if (!pending) return res.status(409).send('Connection request expired. Restart sign-in in your agent.');
   res.clearCookie('mcpFlow',{path:'/'});
   const target = new URL(pending.redirect);
@@ -70,7 +72,7 @@ router.post('/integrations/consent',guard,async(req,res)=>{
 router.get('/integrations',async(req,res)=>{
   const filter = {owner:req.user.id};
   const [grants,events,queue] = await Promise.all([
-    Grant.find({...filter,revoked:null,expiresAt:{$gt:new Date()},access:{$exists:true}}).select('clientId name scopes lastSeen expiresAt').sort({createdAt:-1}).lean(),
+    Grant.find({...filter,revoked:null,expiresAt:{$gt:new Date()},access:{$exists:true}}).select('clientId name scopes lastSeen expiresAt accessUntil').sort({createdAt:-1}).lean(),
     Event.find(filter).sort({createdAt:-1}).limit(15).lean(),
     Operation.find({...filter,status:'pending',reviewUntil:{$gt:new Date()}}).select('+input').sort({createdAt:-1}).limit(20).lean()
   ]);

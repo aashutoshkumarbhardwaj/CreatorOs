@@ -1,3 +1,6 @@
+jest.mock('../../utils/ssrf',()=>({...jest.requireActual('../../utils/ssrf'),assertSafePublicHttpUrl:jest.fn(async url=>{
+  if (new URL(url).hostname!=='example.test') throw new Error('Only the isolated fixture is allowed');
+})}));
 const { randomUUID } = require('node:crypto');
 const User = require('../../model/user');
 const { Operation, Grant, Event } = require('../../model/mcp');
@@ -29,7 +32,9 @@ beforeAll(async()=>{
 test('all internal actions have explicit policy and default deny',async()=>{
   expect(Object.keys(tools).filter(n=>!catalog.has(n)).sort()).toEqual([...internal].sort());
   for(const entry of catalog.values()){
-    expect(allowed({scopes:[]},entry)).toBe(false);
+    for(const needed of [entry.scope,...(entry.requires || [])]) {
+      expect(allowed({scopes:g.scopes.filter(s=>s!==needed)},entry)).toBe(false);
+    }
     expect(entry.publicTool.inputSchema.type).toBe('object');
     if(entry.mode!=='read')expect(entry.publicTool.inputSchema.required).toContain('requestKey');
     if(tools[entry.name]?.risk==='approval_required')expect(entry.mode).toBe('review');
@@ -41,8 +46,7 @@ test('all internal actions have explicit policy and default deny',async()=>{
 });
 
 test('Bio restore, template, design, revision-based rejection and atomic approval',async()=>{
-  const bio=require('../../services/smartBioService');
-  await bio.create(actor.id,'creatorfixture');
+  await write('create_smart_bio',{username:'creatorfixture'});
   const add = await change('add_bio_link',{revision:0,title:'First',url:'https://example.test/first'});
   await write('restore_bio_draft',{operationId:add.operationId,revision:1});
   const initial=await read('get_smart_bio');
@@ -60,7 +64,10 @@ test('Bio restore, template, design, revision-based rejection and atomic approva
   await expect(decision(other.id,next.operationId,true)).rejects.toMatchObject({status:409});
   const both=await Promise.allSettled([approve(next.operationId),approve(next.operationId)]);
   expect(both.filter(r=>r.status==='fulfilled')).toHaveLength(1);
-  expect((await read('get_smart_bio')).publishedRevision).toBe(7);
+  const publicBio=await read('get_smart_bio');
+  expect(publicBio.publishedRevision).toBe(7);
+  const remove=await change('unpublish_smart_bio',{revision:publicBio.revision});
+  expect((await approve(remove.operationId)).result.status).toBe('unpublished');
 });
 
 test('page revisions, public file handoff, private attachment denial and stale decisions',async()=>{
@@ -77,6 +84,10 @@ test('page revisions, public file handoff, private attachment denial and stale d
   expect((await change('attach_page_file',input)).status).toBe('failed');
   file.visibility='public';await file.save();
   await write('attach_page_file',input);
+  const page=await read('get_resource_page',{pageId});
+  const block={type:'paragraph',content:[{type:'text',text:'Revised heading'}]};
+  await write('edit_page_block',{pageId,index:0,draftVersion:page.draftVersion,block});
+  expect((await read('get_resource_page',{pageId})).content.content[0].content[0].text).toBe('Revised heading');
   const result=await approve((await change('publish_resource_page',{pageId})).operationId);
   expect(result.result.publicUrl).toContain('/resources/');
 });
@@ -87,13 +98,29 @@ test('links and QR use owned records and only retained events in date windows',a
   expect((await read('list_links')).items[0].shortId).toBe(shortId);
   expect((await read('get_link_analytics',{shortId})).totalClicks).toBe(7);
   expect((await read('rank_links',{start:after(-60).toISOString(),end:after(60).toISOString()})).items[0].clicks).toBe(1);
-  expect((await read('generate_qr_code',{shortId})).png).toContain('data:image/png');
+  const {png}=await read('generate_qr_code',{shortId});
+  const image=require('pngjs').PNG.sync.read(Buffer.from(png.split(',')[1],'base64'));
+  expect(require('jsqr')(image.data,image.width,image.height).data).toBe(process.env.MCP_ORIGIN+'/u/safe');
+  await expect(read('rank_links',{start:after(-100*86400).toISOString(),end:after(60).toISOString()})).rejects.toMatchObject({status:400});
   expect((await approve((await change('update_link',{shortId,archived:true})).operationId)).status).toBe('completed');
   expect((await read('list_links')).items).toHaveLength(0);
   const pending=await change('shorten_url',{redirectUrl:'https://example.test',customSlug:'myalias',utmSource:'social'});
   expect(pending.status).toBe('pending');
   await decision(actor.id,pending.operationId,false);
   expect((await read('get_operation',{operationId:pending.operationId})).status).toBe('rejected');
+});
+
+test('approved alias, duplicate detection, UTM and expiration use the shared link handler',async()=>{
+  const input={redirectUrl:'https://example.test/shop',customSlug:'studio-shop',utmSource:'launch',utmMedium:'email',expiresAt:after(3600).toISOString()};
+  async function submit(args) {return approve((await change('shorten_url',args)).operationId);}
+  const created=await submit(input);
+  expect(created.result).toMatchObject({shortId:'studio-shop',duplicate:false});
+  const link=await require('../../model/url').findOne({shortId:'studio-shop',userId:actor.id});
+  expect(link.redirectUrl).toContain('utm_source=launch');
+  expect(link.expiresAt.toISOString()).toBe(input.expiresAt);
+  expect((await read('list_links',{search:'utm_source'})).items).toHaveLength(0);
+  expect((await submit(input)).result.duplicate).toBe(true);
+  expect((await submit({...input,redirectUrl:'https://example.test/other'})).status).toBe('failed');
 });
 
 test('CRM and task writes persist and stay separate from cash receipts',async()=>{
@@ -104,6 +131,13 @@ test('CRM and task writes persist and stay separate from cash receipts',async()=
   const {id:dealId}=await write('create_deal',{companyName:'Studio',dealName:'Sponsor',amount:1000,contactId,pipelineType:'agency'});
   await write('update_deal_stage',{dealId,stage:'qualified'});
   expect(await read('list_deals')).toHaveLength(1);
+  const deal=await read('get_deal',{dealId});
+  await write('edit_deal_notes',{dealId,updatedAt:deal.updatedAt.toISOString(),notes:'Brief',deliverables:'Podcast'});
+  expect((await read('get_deal',{dealId})).notes).toBe('Brief');
+  await require('../../model/crmInvoice').create({creatorId:actor.id,companyName:'Studio',invoiceName:'Pilot',amount:500,amountPaid:150,payments:[{amount:150}]});
+  expect((await read('list_invoices'))[0]).toMatchObject({amount:500,amountPaid:150});
+  await require('../../model/crmMediaKit').create({creatorId:actor.id,displayName:'Sample kit'});
+  expect((await read('get_media_kit')).displayName).toBe('Sample kit');
   await write('create_followup',{title:'Follow up',dueDate:after(600).toISOString(),dealId,contactId});
   expect((await read('get_pipeline_analytics')).dealCount).toBe(1);
   expect(Object.values((await read('get_revenue_summary')).receivedPaymentsByCurrency)).not.toContain(1000);
@@ -123,14 +157,42 @@ test('Content OS saves only private drafts until a schedule is approved',async()
   await write('edit_content',{itemId,title:'Preview',status:'ready',updatedAt:draft.updatedAt.toISOString()});
   const item=(await read('list_content'))[0];
   const pending=await change('schedule_content',{itemId,updatedAt:item.updatedAt.toISOString(),scheduledAt:after(8000).toISOString()});
-  expect((await approve(pending.operationId)).result.published).toBe(false);
-  expect((await read('list_content'))[0].status).toBe('scheduled');
+  const outcome=await approve(pending.operationId);
+  expect(outcome.result).toMatchObject({published:false,calendarOnly:true});
+  const Calendar=require('../../model/scheduledContent');
+  const slot=await Calendar.findOne({userId:actor.id,contentOsId:itemId});
+  expect(slot.calendarOnly).toBe(true);
+  const conflict=await write('save_content_draft',{title:'Second',platform:'instagram'});
+  const [second]=await read('list_content');
+  const ready=await write('edit_content',{itemId:conflict.id,title:'Second',status:'ready',updatedAt:second.updatedAt.toISOString()});
+  const collision=await change('schedule_content',{itemId:conflict.id,updatedAt:new Date(ready.updatedAt).toISOString(),scheduledAt:slot.scheduledAt.toISOString()});
+  expect((await approve(collision.operationId)).status).toBe('failed');
+  slot.scheduledAt=after(-500);await slot.save();
+  await require('../../workers/contentPublishWorker').publishDueContent();
+  expect((await Calendar.findById(slot.id)).status).toBe('scheduled');
+  expect((await read('list_content')).find(c=>String(c._id)===itemId).status).toBe('scheduled');
+});
+
+test('generation uses only an enabled provider and remains separate from publication',async()=>{
+  const gateway=jest.spyOn(require('../../services/aiGateway'),'getStatus').mockReturnValue({configured:true});
+  const generate=jest.spyOn(require('../../services/contentIntelligenceAi'),'generateContent').mockResolvedValue({result:{hashtags:['#fixture']}});
+  const edit=jest.spyOn(require('../../services/aiAssistantService'),'suggestResourceEdit').mockResolvedValue({text:'Fixture'});
+  try {
+    for (const name of ['generate_caption','research_hashtags','generate_hooks','generate_video_script']) {
+      expect(await read(name,{prompt:'Test copy'})).toBeTruthy();
+    }
+    expect(generate).toHaveBeenCalledTimes(4);
+    const {id:pageId}=await write('create_resource_page',{title:'Private suggestion'});
+    expect(await read('suggest_resource_edit',{pageId,target:'title',text:'Title',instruction:'Refine'})).toEqual({text:'Fixture'});
+    expect((await read('get_resource_page',{pageId})).title).toBe('Private suggestion');
+  } finally {gateway.mockRestore();generate.mockRestore();edit.mockRestore();}
 });
 
 test('saved messages, notices and preferences are scoped to the creator',async()=>{
   const Message=require('../../model/inboxMessage');
   const [mine,theirs]=await Message.create([actor.id,other.id].map(userId=>({userId,sender:'Sample',channel:'Email',body:'Message'})));
-  expect(await read('list_messages')).toHaveLength(1);
+  expect(await read('list_messages',{search:'Sample',unread:true})).toHaveLength(1);
+  expect(await read('list_messages',{search:'.*'})).toHaveLength(0);
   const patch={messageId:mine.id,field:'archived',value:true};
   await write('update_message',patch);
   expect(await read('list_messages')).toHaveLength(0);
@@ -173,11 +235,106 @@ test('meeting scope validates hours, conflicts, review and disconnected provider
   const cancelled=await approve((await change('cancel_meeting',{bookingId:booking.id,reason:'No longer needed'})).operationId);
   expect(cancelled.status).toBe('completed');
   expect((await read('list_meetings')).bookings).toHaveLength(0);
+  const calendar=require('../../services/googleCalendarService');
+  const configured=jest.spyOn(calendar,'isConfigured').mockReturnValue(true);
+  const send=jest.spyOn(calendar,'createCalendarEvent').mockResolvedValue({eventId:'fixture-event'});
+  try {
+    await User.updateOne({_id:actor.id},{$set:{googleCalendarTokens:{isConnected:true,accessToken:'fixture',expiryDate:after(500)}}});
+    const invite=await change('invite_to_meeting',invitation);
+    expect(send).not.toHaveBeenCalled();
+    expect((await approve(invite.operationId)).status).toBe('completed');
+    await expect(approve(invite.operationId)).rejects.toMatchObject({status:409});
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][1].notifyAttendee).toBe(true);
+  } finally {configured.mockRestore();send.mockRestore();}
+
+});
+
+test('an expired connection cannot read, restore or approve',async()=>{
+  const temp=await Grant.create({owner:actor.id,clientId:'expired',scopes:g.scopes,resource:g.resource,expiresAt:after(120)});
+  const op=await invoke(temp,actor,'shorten_url',{requestKey:randomUUID(),redirectUrl:'https://example.test/not-live'});
+  await Grant.updateOne({_id:temp._id},{$set:{expiresAt:after(-30)}});
+  await expect(invoke(temp,actor,'list_links',{})).rejects.toMatchObject({status:403});
+  await expect(invoke(temp,actor,'get_operation',{operationId:op.operationId})).rejects.toMatchObject({status:403});
+  await expect(approve(op.operationId)).rejects.toMatchObject({status:409});
+});
+
+test('connection-specific cancellation and retries do not allow execution',async()=>{
+  const input={redirectUrl:'https://example.test/draft',requestKey:randomUUID()};
+  const op=await read('shorten_url',input);
+  const second=await Grant.create({owner:actor.id,clientId:'other',scopes:g.scopes,resource:g.resource,expiresAt:after(120)});
+  const args={operationId:op.operationId};
+  await expect(invoke(second,actor,'cancel_operation',args)).rejects.toMatchObject({status:404});
+  await expect(invoke(g,{id:other.id},'list_links',{})).rejects.toMatchObject({status:403});
+  expect((await read('cancel_operation',args)).status).toBe('cancelled');
+  expect((await read('shorten_url',input)).status).toBe('cancelled');
+  await expect(approve(op.operationId)).rejects.toMatchObject({status:409});
+  await User.updateOne({_id:other.id},{$set:{role:'contributor'}});
+  expect(await owner(other.id)).toBeNull();
+});
+
+test('feature switches, quotas and unavailable audit storage fail closed',async()=>{
+  const {quota,origin}=require('../../services/mcp/access');
+  process.env.MCP_ENABLED='false';
+  try {
+    expect(origin()).toBeNull();
+    await expect(read('list_links')).rejects.toMatchObject({status:403});
+  } finally { process.env.MCP_ENABLED='true'; }
+  const bucket=randomUUID();
+  expect(await quota(bucket,1)).toBe(true);
+  expect(await quota(bucket,1)).toBe(false);
+  process.env.MCP_DISABLED_TOOLS='list_links';
+  try { await expect(read('list_links')).rejects.toMatchObject({status:403}); }
+  finally { delete process.env.MCP_DISABLED_TOOLS; }
+  const audit=jest.spyOn(Event,'create').mockRejectedValueOnce(new Error('offline'));
+  try {
+    const task=await change('create_task',{title:'Do not create'});
+    expect(task.status).toBe('unconfirmed');
+    expect(await require('../../model/task').exists({title:'Do not create'})).toBeNull();
+  } finally { audit.mockRestore(); }
+});
+
+test('an interrupted response after persistence replays the receipt without repeating the effect',async()=>{
+  const input={title:'One task, two requests',requestKey:randomUUID()};
+  const original=Event.create.bind(Event);
+  const audit=jest.spyOn(Event,'create').mockImplementation(async row=>{
+    const persisted=await original(row);
+    if(row.tool==='create_task' && row.outcome==='completed') throw new Error('Response interrupted');
+    return persisted;
+  });
+  try {
+    await expect(read('create_task',input)).rejects.toThrow('Response interrupted');
+  } finally {audit.mockRestore();}
+  const receipt=await read('create_task',input);
+  expect(receipt.status).toBe('completed');
+  expect(await require('../../model/task').countDocuments({creatorId:actor.id,title:input.title})).toBe(1);
+  expect((await read('get_operation',{operationId:receipt.operationId})).result.id).toBe(receipt.result.id);
+});
+
+test('a worker outage never turns an interrupted write into an automatic retry',async()=>{
+  const input={title:'Interrupted task',requestKey:randomUUID()};
+  const {hash}=require('../../services/mcp/access');
+  const normalized=catalog.get('create_task').input.parse({title:input.title});
+  const operation=await Operation.create({owner:g.owner,grant:g.id,clientId:g.clientId,scope:'tasks:write',tool:'create_task',
+    key:hash(input.requestKey),digest:hash(JSON.stringify({name:'create_task',input:normalized})),status:'running',expiresAt:after(300)});
+  await Operation.updateOne({_id:operation.id},{$set:{updatedAt:after(-3600)}},{timestamps:false});
+  const receipt=await read('create_task',input);
+  expect(receipt.status).toBe('unconfirmed');
+  expect(await require('../../model/task').countDocuments({creatorId:actor.id,title:input.title})).toBe(0);
+});
+
+test('expired or changed requests cannot execute',async()=>{
+  for(const patch of [{reviewUntil:after(-30)},{input:{redirectUrl:'https://example.test/changed'}}]) {
+    const op=await change('shorten_url',{redirectUrl:'https://example.test/approved'});
+    await Operation.updateOne({_id:op.operationId},{$set:patch});
+    await expect(approve(op.operationId)).rejects.toMatchObject({status:409});
+  }
 });
 
 test('revocation cancels pending changes and audit records contain no raw input',async()=>{
   const op=await change('shorten_url',{redirectUrl:'https://example.test/private-marker'});
   await revoke(g);
+  await expect(read('list_links')).rejects.toMatchObject({status:403});
   await expect(approve(op.operationId)).rejects.toMatchObject({status:409});
   expect(await Operation.findById(op.operationId)).toMatchObject({status:'cancelled'});
   expect(JSON.stringify(await Event.find({}))).not.toContain('private-marker');

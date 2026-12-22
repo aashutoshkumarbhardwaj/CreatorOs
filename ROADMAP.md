@@ -256,9 +256,7 @@ Existing analytics detail remains in `docs/CREATOR_ANALYTICS_2.md`.
 - [ ] **24. Connected workflow slices:** lead magnet, sponsorship, acquisition
   and content growth through the shared tools. Each gets progress, preview,
   approval and error recovery tests. Depends on the relevant earlier services.
-- [ ] **25. Scoped MCP:** expose selected registry tools using reviewed MCP SDK,
-  scoped tokens, rate limits and audit; test hostile content and tenant isolation.
-  Depends on 11–13, 15. Never expose credentials or database primitives.
+- [~] **25. Scoped MCP** — The [local beta](docs/MCP.md) includes scoped OAuth grants, tool policy, browser review, quotas and audit. Independent release review is pending.
 - [~] **26. Reliability/performance:** startup/browser profiling and safe lazy
   loading completed locally in the 2026-12-17 cycle; production and DB profiling
   remain blocked by production DNS/access. See
@@ -348,11 +346,7 @@ Existing analytics detail remains in `docs/CREATOR_ANALYTICS_2.md`.
   `REDIS_URL`, a configured provider and separate worker hosting. This session
   had no Redis/provider and did not run worker-failure/load tests. Cancellation
   cannot interrupt an in-flight provider/service call; task progress is coarse.
-- [ ] **31. MCP server/client** — [Integration plan](tasks/plan.md) and
-  [delivery checklist](tasks/todo.md). Start with a scoped remote server,
-  browser consent, owned links and private Smart Bio edits. Verify publication
-  approvals and revocation in each client. Transport and external client tests
-  remain unimplemented. Outbound MCP connections are a separate project.
+- [~] **31. MCP server/client** — Local server implemented and tested with Codex CLI, Claude Code and Hermes Agent using the Google simulator. See [setup](docs/MCP.md) and the [remaining release checks](tasks/todo.md). Outbound MCP connections are separate.
 - [ ] **32. RAG, scheduled agents, custom skills, artifacts, specialized agents
   and evaluation dataset:** defer until agency workspace contracts and the
   queue/provider integrations are verified. Do not represent ordinary memory

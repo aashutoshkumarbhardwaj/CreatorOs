@@ -8,13 +8,17 @@ const reviewUrl = id => origin()+'/integrations#review-'+id;
 const statusTool = { name:'get_operation', description:'Check your own request. Approval happens only in the CreatorOS browser.',
   inputSchema:{type:'object',properties:{operationId:{type:'string'}},required:['operationId'],additionalProperties:false} };
 
+const cancelTool = { name:'cancel_operation', description:'Withdraw a pending browser review for this connection. Cannot undo a completed change.',
+  inputSchema:statusTool.inputSchema, annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true} };
+
 async function review(tool, input, userId) {
   let data = input;
   const binding = {};
-  if (tool === 'publish_smart_bio') {
+  if (['publish_smart_bio','unpublish_smart_bio'].includes(tool)) {
     const bio = await require('../smartBioService').owned(userId);
-    if (!bio || bio.revision !== input.revision) fail(409,'Draft changed');
-    data = { handle:bio.handle, revision:bio.revision, draft:bio.draftContent };
+    if (!bio || bio.revision !== input.revision || (tool==='unpublish_smart_bio' && bio.publishingStatus!=='published')) fail(409,'Draft changed');
+    data = { handle:bio.handle, revision:bio.revision, publishedRevision:bio.publishedRevision,
+      ...(tool === 'publish_smart_bio' ? {draft:bio.draftContent} : {action:'Remove this profile from public view'}) };
   } else if (tool === 'publish_resource_page') {
     const page = await require('../../model/resourcePage').findOne({_id:input.pageId,userId});
     if (!page) fail(404,'Page missing');
@@ -40,6 +44,7 @@ async function review(tool, input, userId) {
     data = { ...input,booking:await require('../../model/meetingBooking').findOne({_id:input.bookingId,userId,status:'scheduled',googleEventId:{$in:[null,'']}})
       .select('startTime endTime attendeeName attendeeEmail').lean() };
     if (!data.booking) fail(409,'Booking unavailable');
+    binding.booking = data.booking;
   } else if (tool === 'update_link') {
     data = { ...input,current:await require('../../model/url').findOne({shortId:input.shortId,userId})
       .select('title redirectUrl archived expiresAt').lean() };
@@ -49,6 +54,11 @@ async function review(tool, input, userId) {
   return {data,binding,snapshot:digest({data,binding})};
 }
 function receipt(op) {
+  // A process may exit after a side effect but before persisting the final receipt.
+  // Never re-execute a stale claim. Ask the creator to reconcile it first.
+  if (op.status==='running' && op.updatedAt < after(-600)) {
+    return {operationId:String(op._id),status:'unconfirmed',error:'Completion unknown. Verify the target in CreatorOS before retrying.'};
+  }
   const state = op.status === 'pending' && op.reviewUntil <= new Date() ? 'expired' : op.status;
   return { operationId:String(op._id), status:state, ...(state==='pending'?{reviewUrl:reviewUrl(op.id),expiresAt:op.reviewUntil}:{}),
     result:op.receipt, error:op.error };
@@ -65,7 +75,7 @@ async function run(op,g,tool,input,binding) {
     await record(g,tool.name,'started',op.digest);
     const result = await tool.run(input,actor,{ ...binding, grantId:g._id });
     const minimal = {};
-    for (const k of ['id','_id','title','status','revision','draftVersion','shortId','shortUrl','publicUrl','publicPath','previewUrl','published','publishedRevision','scheduledAt','duplicate','pageId','taskId','dealId','workflowId','changed','archived','important','read']) {
+    for (const k of ['id','_id','title','status','revision','draftVersion','shortId','shortUrl','publicUrl','publicPath','previewUrl','published','publishedRevision','scheduledAt','calendarOnly','timezone','updatedAt','duplicate','pageId','taskId','dealId','workflowId','changed','archived','important','read']) {
       if (result?.[k] !== undefined) minimal[k] = result[k];
     }
     op.receipt = minimal;
@@ -80,11 +90,21 @@ async function run(op,g,tool,input,binding) {
   return receipt(op);
 }
 async function invoke(g,actor,name,raw) {
-  if (name===statusTool.name) {
+  if (!origin() || String(g.owner)!==actor.id || !await Grant.exists({...live(),_id:g._id,owner:g.owner,clientId:g.clientId})) fail(403,'Connection unavailable');
+  if (name===statusTool.name || name===cancelTool.name) {
     const parsed = z.object({operationId:z.string().regex(/^[a-f\d]{24}$/i)}).strict().safeParse(raw);
     if (!parsed.success) fail(400,'Invalid operation');
     const op = await Operation.findOne({_id:parsed.data.operationId,grant:g._id,owner:g.owner,expiresAt:{$gt:new Date()}});
     if (!op || !allowed(g,catalog.get(op.tool))) fail(404,'Missing operation');
+    if (name===cancelTool.name && op.status==='pending' && op.reviewUntil>new Date()) {
+      await record(g,op.tool,'cancellation_requested',op.digest);
+      const cancelled = await Operation.findOneAndUpdate(
+        {_id:op._id,grant:g._id,owner:g.owner,status:'pending',reviewUntil:{$gt:new Date()}},
+        {$set:{status:'cancelled'},$unset:{input:1}},{new:true});
+      if (!cancelled) fail(409,'Already decided');
+      await record(g,op.tool,'cancelled',op.digest);
+      return receipt(cancelled);
+    }
     return receipt(op);
   }
   const tool = catalog.get(name);
@@ -104,6 +124,7 @@ async function invoke(g,actor,name,raw) {
     await record(g,name,'reading',signature);
     try {
       const result = await tool.run(input,actor);
+      if (!await Grant.exists({...live(),_id:g._id,owner:g.owner})) fail(403,'Connection revoked');
       await record(g,name,'completed',signature);
       return result;
     } catch (error) {
@@ -121,7 +142,7 @@ async function invoke(g,actor,name,raw) {
   const pending = tool.mode==='review';
   const result = pending ? await review(name,input,g.owner) : null;
   let backup;
-  if (tool.scope === 'bio:draft') {
+  if (tool.scope === 'bio:draft' && name!=='create_smart_bio') {
     const bio = await require('../smartBioService').owned(g.owner);
     if (!bio || bio.revision !== input.revision) fail(409,'Stale revision');
     backup = bio.draftContent;
@@ -141,7 +162,13 @@ async function invoke(g,actor,name,raw) {
     return repeat(await Operation.findOne(lookup));
   }
   if (!pending) return run(op,g,tool,input,{});
-  await record(g,name,'pending',signature);
+  try {
+    await record(g,name,'pending',signature);
+    if (!await Grant.exists({...live(),_id:g._id,owner:g.owner})) fail(403,'Connection revoked');
+  } catch (err) {
+    await Operation.updateOne({_id:op._id,status:'pending'},{$set:{status:'cancelled'},$unset:{input:1}});
+    throw err;
+  }
   return receipt(op);
 }
 
@@ -171,4 +198,4 @@ async function decision(userId,id,approve) {
   op.status='running';
   return run(op,g,tool,input,binding);
 }
-module.exports = { statusTool, review, invoke, decision, safeError };
+module.exports = { statusTool, cancelTool, review, invoke, decision, safeError };

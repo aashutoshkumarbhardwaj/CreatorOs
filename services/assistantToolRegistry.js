@@ -584,7 +584,7 @@ async function executeTool(name, rawInput, actor, options = {}) {
     }
   }
   try {
-    const result = await tool.execute(parsed.data, { draftVersion: options.draftVersion, workflowVersion: options.workflowVersion, actorId: actor.id, role: actor.role, origin: process.env.BASE_URL || process.env.APP_URL || null });
+    const result = await tool.execute(parsed.data, { draftVersion: options.draftVersion, workflowVersion: options.workflowVersion, actorId: actor.id, role: actor.role, origin: options.origin || process.env.BASE_URL || process.env.APP_URL || null });
     if (idempotency) { idempotency.status = 'completed'; idempotency.result = result; await idempotency.save(); }
     await AssistantExecution.create({ actorId: actor.id, tool: name, risk: tool.risk, status: 'succeeded', inputHash, durationMs: Date.now() - startedAt }).catch(() => {});
     return { tool: name, risk: tool.risk, result };
