@@ -15,6 +15,7 @@
           <!-- Title Section -->
           <div class="dashboard-header">
             <div>
+              <a href="/services/dm-automation">← Back to AutoDM</a>
               <h1>DM Dashboard</h1>
               <p>Prepare workflows for authorized social accounts. Browser simulations never send messages.</p>
             </div>
@@ -24,70 +25,9 @@
             </div>
           </div>
 
-          <section class="dm-connected-accounts" aria-labelledby="dm-connected-title">
-            <div class="dm-connected-heading">
-              <div>
-                <h2 id="dm-connected-title">Connected accounts</h2>
-                <p>Instagram professional accounts · Meta app review and permissions are required for live automation.</p>
-              </div>
-              <a class="dm-connect-button" href="/api/instagram/oauth/connect">Connect Instagram</a>
-            </div>
-            <% if (typeof query !== 'undefined' && query.instagram) { %>
-              <p class="dm-oauth-notice" role="status">
-                <% if (query.instagram === 'connected') { %>Instagram account connected. Confirm webhook and permission health before activating a workflow.
-                <% } else if (query.instagram === 'cancelled') { %>Instagram connection was cancelled.
-                <% } else if (query.instagram === 'ineligible') { %>This account is not an eligible Instagram Business or Creator account.
-                <% } else if (query.instagram === 'already-connected') { %>This Instagram account is already connected to a different CreatorOS user.
-                <% } else if (query.instagram === 'not-configured') { %>Instagram OAuth is not configured yet. Add the Meta app ID, secret, exact callback URI, and DM token encryption key to the server environment.
-                <% } else { %>Instagram could not connect. Check the Meta app configuration and try again.<% } %>
-              </p>
-            <% } %>
-            <% if (dmAccounts && dmAccounts.length) { %>
-              <div class="dm-connected-list">
-                <% dmAccounts.forEach(function(account) { %>
-                  <article class="dm-account-row">
-                    <% if (account.profilePictureUrl) { %><img src="<%= account.profilePictureUrl %>" alt="" width="42" height="42" referrerpolicy="no-referrer" /><% } else { %><span class="dm-account-avatar" aria-hidden="true">IG</span><% } %>
-                    <div class="dm-account-identity"><strong>@<%= account.username %></strong><span><%= account.accountType === 'Media_Creator' ? 'Creator account' : account.accountType %> · <%= account.status === 'connected' ? 'Connected' : 'Reconnect required' %></span></div>
-                    <div class="dm-account-health"><span class="<%= account.webhook && account.webhook.subscribed ? 'health-ok' : 'health-pending' %>"><%= account.webhook && account.webhook.subscribed ? 'Webhook subscribed' : 'Webhook setup needed' %></span><small>DM permission: <%= (account.permissions || []).includes('instagram_business_manage_messages') ? 'granted' : 'not confirmed' %> · Comments: <%= (account.permissions || []).includes('instagram_business_manage_comments') ? 'granted' : 'not confirmed' %></small><small>Token expires <%= new Date(account.tokenExpiresAt).toLocaleDateString() %></small></div>
-                    <button type="button" class="dm-account-disconnect" data-disconnect-account="<%= account._id %>">Disconnect</button>
-                  </article>
-                <% }); %>
-              </div>
-            <% } else { %>
-              <div class="dm-account-empty"><strong>No Instagram account connected</strong><span>Connect a Business or Creator account to begin the authorization setup.</span></div>
-            <% } %>
-            <p class="dm-platform-note">Live messaging remains unavailable until the Meta webhook is configured and the app has the required access. Comment private replies use a separate one-reply, seven-day policy.</p>
-          </section>
-
-          <section class="dm-live-workflows" aria-labelledby="dm-live-title">
-            <div class="dm-connected-heading">
-              <div><h2 id="dm-live-title">Instagram DM workflows</h2><p>These are server-saved drafts. Activation is blocked until Meta confirms the account permission and webhook health.</p></div>
-              <span class="tag-retro accent-yellow">ACTIVATION GATED</span>
-            </div>
-            <form id="real-dm-workflow-form" class="dm-live-form">
-              <label>Instagram account<select id="real-dm-account" required><option value="">Choose account</option><% (dmAccounts || []).filter(function(a) { return a.status === 'connected'; }).forEach(function(account) { %><option value="<%= account._id %>">@<%= account.username %></option><% }); %></select></label>
-              <label>Keywords, comma-separated<input id="real-dm-keywords" maxlength="1000" placeholder="ROADMAP, GUIDE" required /></label>
-              <label>Keyword matching<select id="real-dm-match"><option value="contains">Contains keyword</option><option value="exact">Exact message</option></select></label>
-              <label>Reply message<textarea id="real-dm-response" maxlength="1000" rows="3" placeholder="Thanks for asking — here is the resource link." required></textarea></label>
-              <button type="submit" class="dm-connect-button">Save paused DM draft</button>
-            </form>
-            <div id="real-dm-workflows" class="dm-live-list" aria-live="polite"><p class="dm-account-empty">Loading saved workflows…</p></div>
-          </section>
-
-          <section class="dm-live-workflows" aria-labelledby="dm-comments-title">
-            <div class="dm-connected-heading"><div><h2 id="dm-comments-title">Comment private replies</h2><p>Separate from incoming DMs: one private reply per eligible comment within seven days. Reels comments are currently unsupported by Meta’s comments webhook.</p></div></div>
-            <form id="real-comment-workflow-form" class="dm-live-form">
-              <label>Instagram account<select id="comment-account" required><option value="">Choose account</option><% (dmAccounts || []).filter(function(a) { return a.status === 'connected'; }).forEach(function(account) { %><option value="<%= account._id %>">@<%= account.username %></option><% }); %></select></label>
-              <label>Eligible Instagram post<select id="comment-media" required disabled><option value="">Choose account first</option></select></label>
-              <label>Comment keywords<input id="comment-keywords" maxlength="1000" placeholder="ROADMAP, GUIDE" required /></label>
-              <label>Keyword matching<select id="comment-match"><option value="contains">Contains keyword</option><option value="exact">Exact comment</option></select></label>
-              <label>Private reply text<textarea id="comment-response" maxlength="1000" rows="3" placeholder="Thanks for commenting — here is the guide." required></textarea></label>
-              <label>Resource link (optional)<input id="comment-resource-url" type="url" placeholder="https://" /></label>
-              <button type="submit" class="dm-connect-button">Save paused comment draft</button>
-            </form>
-            <div id="real-comment-workflows" class="dm-live-list" aria-live="polite"><p class="dm-account-empty">Load posts after selecting an account.</p></div>
-          </section>
-
+          <% if (!dmAccounts.length) { %>
+            <p class="dm-account-empty">No Instagram account connected. You can test local drafts here.</p>
+          <% } %>
           <!-- Section 1: Statistics Cards -->
           <section class="stats-grid" aria-label="Quick metrics">
             <div class="stat-card-retro">
@@ -1147,82 +1087,6 @@
       );
     }
 
-    const dmCsrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
-    async function dmApi(path, options = {}) {
-      const response = await fetch(path, {
-        credentials: 'same-origin',
-        ...options,
-        headers: {
-          Accept: 'application/json',
-          ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-          ...(options.method && options.method !== 'GET' ? { 'x-csrf-token': dmCsrfToken } : {}),
-          ...(options.headers || {}),
-        },
-      });
-      let body = {};
-      try { body = await response.json(); } catch (_) { /* Surface HTTP state below. */ }
-      if (!response.ok || body.success === false) throw new Error(body.message || `Request failed (${response.status}).`);
-      return body.data;
-    }
-
-    function renderSavedDmWorkflows(items) {
-      const root = document.getElementById('real-dm-workflows');
-      if (!items.length) { root.innerHTML = '<p class="dm-account-empty">No server-saved DM workflows yet.</p>'; return; }
-      root.innerHTML = items.map(item => `<article class="dm-live-workflow"><div class="dm-live-workflow-copy"><strong>${escapeHTML((item.keywords || [item.keyword]).filter(Boolean).join(', '))}</strong><span>${escapeHTML(item.responseText || item.responseUrl || '')} · ${item.isActive ? 'Active' : 'Paused draft'}</span></div><div class="dm-live-workflow-actions">${item.isActive ? `<button type="button" data-live-action="pause-dm" data-live-id="${escapeHTML(String(item._id))}">Pause</button>` : `<button type="button" data-live-action="activate-dm" data-live-id="${escapeHTML(String(item._id))}">Activate</button>`}<button type="button" data-live-action="delete-dm" data-live-id="${escapeHTML(String(item._id))}">Delete</button></div></article>`).join('');
-    }
-
-    function renderSavedCommentWorkflows(items) {
-      const root = document.getElementById('real-comment-workflows');
-      if (!items.length) { root.innerHTML = '<p class="dm-account-empty">No comment private-reply workflows yet.</p>'; return; }
-      root.innerHTML = items.map(item => `<article class="dm-live-workflow"><div class="dm-live-workflow-copy"><strong>${escapeHTML(item.keywords.join(', '))} · ${escapeHTML(item.mediaProductType)}</strong><span>${escapeHTML(item.responseText)}${item.resourceUrl ? ` · ${escapeHTML(item.resourceUrl)}` : ''} · ${escapeHTML(item.status)}</span></div><div class="dm-live-workflow-actions">${item.status === 'active' ? `<button type="button" data-live-action="pause-comment" data-live-id="${escapeHTML(String(item._id))}">Pause</button>` : `<button type="button" data-live-action="activate-comment" data-live-id="${escapeHTML(String(item._id))}">Activate</button>`}</div></article>`).join('');
-    }
-
-    async function loadServerDmWorkflows() {
-      try {
-        const [dms, comments] = await Promise.all([dmApi('/api/instagram/triggers'), dmApi('/api/instagram/comment-triggers')]);
-        renderSavedDmWorkflows(dms || []);
-        renderSavedCommentWorkflows(comments || []);
-      } catch (error) {
-        document.getElementById('real-dm-workflows').innerHTML = `<p role="alert" class="dm-account-empty">Could not load workflows: ${escapeHTML(error.message)}</p>`;
-      }
-    }
-
-    async function loadAccountMedia(accountId) {
-      const select = document.getElementById('comment-media');
-      select.disabled = true;
-      select.innerHTML = '<option value="">Loading eligible posts…</option>';
-      if (!accountId) { select.innerHTML = '<option value="">Choose account first</option>'; return; }
-      try {
-        const items = await dmApi(`/api/instagram/accounts/${encodeURIComponent(accountId)}/media`);
-        const eligible = (items || []).filter(item => item.eligibleForCommentPrivateReply);
-        select.innerHTML = eligible.length ? '<option value="">Choose an eligible post</option>' + eligible.map(item => `<option value="${escapeHTML(item.id)}" data-media-type="${escapeHTML(item.mediaType)}">${escapeHTML(item.caption || 'Instagram post')} · ${escapeHTML(item.mediaType)}</option>`).join('') : '<option value="">No eligible feed posts found (Reels are not supported)</option>';
-        select.disabled = !eligible.length;
-      } catch (error) {
-        select.innerHTML = `<option value="">Could not load posts: ${escapeHTML(error.message)}</option>`;
-      }
-    }
-
-    async function submitRealDmWorkflow(event) {
-      event.preventDefault();
-      const keywords = document.getElementById('real-dm-keywords').value.split(',').map(word => word.trim()).filter(Boolean);
-      try {
-        await dmApi('/api/instagram/triggers', { method: 'POST', body: JSON.stringify({ accountId: document.getElementById('real-dm-account').value, keyword: keywords[0], keywords, matchType: document.getElementById('real-dm-match').value, responseText: document.getElementById('real-dm-response').value, responseType: 'text' }) });
-        event.target.reset();
-        await loadServerDmWorkflows();
-      } catch (error) { window.alert(error.message); }
-    }
-
-    async function submitRealCommentWorkflow(event) {
-      event.preventDefault();
-      const media = document.getElementById('comment-media').selectedOptions[0];
-      const keywords = document.getElementById('comment-keywords').value.split(',').map(word => word.trim()).filter(Boolean);
-      try {
-        await dmApi('/api/instagram/comment-triggers', { method: 'POST', body: JSON.stringify({ accountId: document.getElementById('comment-account').value, mediaId: media?.value, mediaProductType: media?.dataset.mediaType, keywords, matchType: document.getElementById('comment-match').value, responseText: document.getElementById('comment-response').value, resourceUrl: document.getElementById('comment-resource-url').value }) });
-        event.target.reset();
-        await loadServerDmWorkflows();
-      } catch (error) { window.alert(error.message); }
-    }
-
     // Theme Toggle logic for DM Automation
     const toggleBtn = document.getElementById("theme-toggle");
     toggleBtn.addEventListener("click", () => {
@@ -1238,30 +1102,7 @@
 
     function wireDmPageInteractions() {
       document.getElementById('automation-form').addEventListener('submit', event => event.preventDefault());
-      document.getElementById('real-dm-workflow-form').addEventListener('submit', submitRealDmWorkflow);
-      document.getElementById('real-comment-workflow-form').addEventListener('submit', submitRealCommentWorkflow);
-      document.getElementById('comment-account').addEventListener('change', event => loadAccountMedia(event.target.value));
       document.addEventListener('click', event => {
-        const disconnect = event.target.closest('[data-disconnect-account]');
-        if (disconnect) {
-          const accountId = encodeURIComponent(disconnect.dataset.disconnectAccount);
-          dmApi(`/api/instagram/accounts/${accountId}`, { method: 'DELETE' })
-            .then(() => window.location.reload())
-            .catch(error => window.alert(error.message));
-          return;
-        }
-        const liveAction = event.target.closest('[data-live-action]');
-        if (liveAction) {
-          const id = encodeURIComponent(liveAction.dataset.liveId);
-          const action = liveAction.dataset.liveAction;
-          const isComment = action.endsWith('comment');
-          const base = isComment ? `/api/instagram/comment-triggers/${id}` : `/api/instagram/triggers/${id}`;
-          const path = action === 'delete-dm' ? base : `${base}/${action.startsWith('activate') ? 'activate' : 'pause'}`;
-          dmApi(path, { method: action === 'delete-dm' ? 'DELETE' : 'POST' })
-            .then(loadServerDmWorkflows)
-            .catch(error => window.alert(error.message));
-          return;
-        }
         const action = event.target.closest('[data-action]')?.dataset.action;
         if (action === 'create') openCreateView();
         if (action === 'clear-logs') clearLogs();
@@ -1327,7 +1168,7 @@
       // Init page state
       wireDmPageInteractions();
       updateDashboardUI();
-      loadServerDmWorkflows();
+
     });
   </script>
     

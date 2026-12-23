@@ -295,6 +295,7 @@ const tools = {
         messagingPermission: Boolean(account?.permissions?.includes('instagram_business_manage_messages')),
         webhookSubscribed: Boolean(account?.webhook?.subscribed),
         messagePresent: Boolean(workflow.responseText),
+        eligibleForAssistantActivation: !workflow.studio && !require('./dmStudio').blocked(account,'dm'),
       };
       return { workflowId: String(workflow._id), checks, ready: Object.values(checks).every(Boolean), activationRequiresExplicitUserApproval: true };
     },
@@ -310,8 +311,11 @@ const tools = {
       if (!account || account.tokenExpiresAt <= new Date() || !account.webhook?.subscribed || !account.permissions?.includes('instagram_business_manage_messages') || !workflow.responseText || !workflow.keyword) {
         const error = new Error('Workflow is not ready: verify connected account, token, subscribed webhook, messaging permission and reply content.'); error.status = 409; throw error;
       }
+      if (workflow.studio) throw Object.assign(new Error('Review this workflow in AutoDM.'), { status: 409 });
+      const blocked = require('./dmStudio').blocked(account,'dm');
+      if (blocked) throw Object.assign(new Error(blocked), { status: 409 });
       const match = { _id: workflow._id, creatorId: context.actorId, updatedAt: context.workflowVersion || workflow.updatedAt };
-      if (!await DmTrigger.findOneAndUpdate(match, { $set: { isActive: true } })) {
+      if (!await DmTrigger.findOneAndUpdate(match, { $set: { isActive: true, activatedAt: new Date() } })) {
         throw Object.assign(new Error('Workflow changed. Review it again.'), { status: 409 });
       }
       return { workflowId: String(workflow._id), status: 'active', accountId: String(account._id), provider: 'instagram' };

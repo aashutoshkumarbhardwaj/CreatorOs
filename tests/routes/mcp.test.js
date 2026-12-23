@@ -213,7 +213,9 @@ test('DM approval rejects changed workflows and missing messaging permissions',a
   const {id:workflowId}=await write('create_dm_workflow',{accountId:acct.id,keywords:['hello'],responseText:'Hi'});
   expect((await read('validate_dm_workflow',{workflowId})).ready).toBe(false);
   expect((await approve((await change('activate_dm_workflow',{workflowId})).operationId)).status).toBe('failed');
-  acct.permissions=['instagram_business_manage_messages'];await acct.save();
+  process.env.INSTAGRAM_APP_REVIEW_APPROVED='true';
+  acct.webhook.subscribedFields=['messages'];
+  acct.permissions=['instagram_business_basic','instagram_business_manage_messages'];await acct.save();
   const pending=await change('activate_dm_workflow',{workflowId});
   await require('../../model/dmTrigger').updateOne({_id:workflowId},{$set:{responseText:'Changed'}});
   await expect(approve(pending.operationId)).rejects.toMatchObject({status:409});

@@ -56,11 +56,18 @@ async function deleteDirectUserData(session, userId) {
         await applySession(Model.deleteMany({ pageId: { $in: bioIds } }), session);
     }
     await applySession(BioProfile.deleteMany({ userId }), session);
+    const dmAccounts = await applySession(require('../model/dmConnectedAccount').find({ownerId:userId}).select('_id').lean(), session);
     const userIdModels = [
+        [require('../model/dmDelivery'), { creatorId: { $in: dmAccounts.map(account => account._id) } }],
+        ...Object.values(require('../model/dmConversation')).map(Model=>[Model,{ownerId:userId}]),
+        [require('../model/dmOAuthState'), { ownerId: userId }],
         [Url, { userId }],
         [Invite, { inviter: userId }],
         [Task, { creatorId: userId }],
         [DmTrigger, { creatorId: userId }],
+        [require('../model/dmCommentTrigger'), { ownerId: userId }],
+        [require('../model/dmSuppressedContact'), { ownerId: userId }],
+        [require('../model/dmConnectedAccount'), { ownerId: userId }],
         [Sponsor, { creatorId: userId }],
         [SponsorshipEstimate, { creatorId: userId }],
         [CreatorRateCard, { creatorId: userId }],

@@ -89,9 +89,9 @@ async function getCommentDetails(commentId, accessToken) {
   return readJson(response, "comment lookup", true);
 }
 
-async function getMediaProductType(mediaId, accessToken) {
+async function getMediaProductType(mediaId, accessToken, details=false) {
   const url = new URL(`${GRAPH_ORIGIN}/${API_VERSION}/${encodeURIComponent(mediaId)}`);
-  url.searchParams.set("fields", "media_product_type");
+  url.searchParams.set("fields", details?"media_product_type,owner,caption,permalink":"media_product_type,owner");
   const response = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(15000) });
   return readJson(response, "media lookup", true);
 }
@@ -105,9 +105,74 @@ async function getRecentMedia(accountId, accessToken) {
   return Array.isArray(payload.data) ? payload.data : [];
 }
 
+async function getMediaPage(accountId, accessToken, after, stories = false) {
+  const url = new URL(GRAPH_ORIGIN + '/' + API_VERSION + '/' + encodeURIComponent(accountId) + (stories ? '/stories' : '/media'));
+  url.searchParams.set('fields', 'id,caption,media_type,media_product_type,timestamp,thumbnail_url,media_url');
+  url.searchParams.set('limit', '30');
+  if (after) url.searchParams.set('after', after);
+  const response = await fetch(url, { headers: { Authorization: 'Bearer ' + accessToken }, signal: AbortSignal.timeout(10000) });
+  const page = await readJson(response, 'media listing');
+  if (!Array.isArray(page.data) || (page.paging?.next && !page.paging.cursors?.after)) throw new Error('Invalid media page');
+  return { items: page.data, after: page.paging?.next ? page.paging.cursors.after : null };
+}
+
+async function getContact(senderId, accessToken) {
+  const url = new URL(GRAPH_ORIGIN + '/' + API_VERSION + '/' + encodeURIComponent(senderId));
+  url.searchParams.set('fields','name,username,is_user_follow_business,follower_count');
+  return readJson(await fetch(url,{headers:{Authorization:'Bearer '+accessToken},signal:AbortSignal.timeout(8000)}),'contact lookup');
+}
+
+async function sendButton(accountId, senderId, text, title, url, token) {
+  const endpoint = GRAPH_ORIGIN + '/' + API_VERSION + '/' + encodeURIComponent(accountId) + '/messages';
+  const payload={template_type:'button',text,buttons:[{type:'web_url',url,title}]};
+  const response=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    body:JSON.stringify({recipient:{id:senderId},message:{attachment:{type:'template',payload}}}),signal:AbortSignal.timeout(15000)});
+  return readJson(response,'button delivery');
+}
+
+async function sendAttachment(accountId,senderId,attachment,token){
+  const endpoint = GRAPH_ORIGIN + '/' + API_VERSION + '/' + encodeURIComponent(accountId) + '/messages';
+  const response=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    body:JSON.stringify({recipient:{id:senderId},message:{attachment}}),signal:AbortSignal.timeout(15000)});
+  return readJson(response,'attachment delivery');
+}
+
+async function liveNow(accountId, mediaId, accessToken) {
+  const url = GRAPH_ORIGIN + '/' + API_VERSION + '/' + encodeURIComponent(accountId) + '/live_media?fields=id';
+  const response = await fetch(url, { headers: { Authorization: 'Bearer ' + accessToken }, signal: AbortSignal.timeout(5000) });
+  const page = await readJson(response, 'Live status');
+  return Boolean(page.data?.some(item => String(item.id) === mediaId));
+}
+
+async function replyToComment(commentId, message, accessToken) {
+  const url = GRAPH_ORIGIN + '/' + API_VERSION + '/' + encodeURIComponent(commentId) + '/replies';
+  const response = await fetch(url, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + accessToken },
+    body: new URLSearchParams({ message }), signal: AbortSignal.timeout(10000),
+  });
+  return readJson(response, 'public reply');
+}
+
+async function setProfile(accountId,field,actions,token){
+  const url=GRAPH_ORIGIN+'/'+API_VERSION+'/'+encodeURIComponent(accountId)+'/messenger_profile';
+  const body = actions.length ? {[field]:[{locale:'default',...(field==='persistent_menu'?{composer_input_disabled:false}:{}),call_to_actions:actions}]}:{fields:[field]};
+  return readJson(await fetch(url,{method:actions.length?'POST':'DELETE',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)}),'profile publishing');
+}
+
+async function hideComment(commentId,hidden,token){
+  const url=GRAPH_ORIGIN+'/'+API_VERSION+'/'+encodeURIComponent(commentId);
+  return readJson(await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token},body:new URLSearchParams({hide:String(hidden)}),signal:AbortSignal.timeout(10000)}),'comment visibility');
+}
+
+function webhookFields() {
+  const fields = ['messages', 'messaging_postbacks', 'comments'];
+  if (process.env.INSTAGRAM_LIVE_VERIFIED === 'true') fields.push('live_comments');
+  return fields;
+}
+
 async function subscribeWebhooks(accountId, accessToken) {
   const url = new URL(`${GRAPH_ORIGIN}/${API_VERSION}/${encodeURIComponent(accountId)}/subscribed_apps`);
-  url.searchParams.set("subscribed_fields", "messages,messaging_postbacks,comments");
+  url.searchParams.set("subscribed_fields", webhookFields().join(","));
   const response = await fetch(url, {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}` },
@@ -165,6 +230,7 @@ module.exports = {
   getCommentDetails,
   getMediaProductType,
   getRecentMedia,
+  setProfile, hideComment, getContact, sendButton, sendAttachment, getMediaPage, liveNow, replyToComment, webhookFields,
   subscribeWebhooks,
   refreshLongLivedToken,
   sendMessage,

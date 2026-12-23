@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
 
 const dmTriggerSchema = new mongoose.Schema({
+    studio: { type: require('./dmStudioOptions'), default: undefined },
+    activatedAt: Date,
     creatorId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',

@@ -45,6 +45,96 @@ The current official response is a one-item `data` array; this implementation
 normalizes that response shape. A connected identity or successful webhook
 subscription is not proof of App Review/Advanced Access or live message delivery.
 
+## Guided AutoDM workflow
+
+Open `/services/dm-automation`. Connect a professional account under Settings.
+Create automation lets the creator choose a post comment, Reel comment, direct
+message, Story text reply or Live comment. For posts and Reels the creator
+can choose an item from the paged media list, any item of that type, or the
+next item. Next selects the earliest eligible publication after activation
+from up to five pages of 30 items when a matching comment arrives. If the
+history cannot establish the target, the worker skips delivery. Pausing
+preserves an existing binding. Editing resets it.
+
+Choose exact or substring keywords, or enable any text. Preview the full
+reply, including an optional HTTPS resource, voluntary follow invitation
+and optional external email consent form. External form submissions remain with the
+form provider. Alternatively, use in-chat email collection under Conversation
+starter. The two email options are mutually exclusive. The AI suggestion uses the existing metered assistant and
+requires explicit acceptance. Save creates a draft. Review the saved version
+and confirm activation separately. Edits clear approval. A queued reply
+checks the rule version, account and opt-out again before sending.
+
+The dashboard counts confirmed provider responses. Older sends may lack
+rule IDs. Search, sort, filter and CSV export operate on the signed-in
+creator's rules. Copy an older rule into a new draft to migrate it.
+The Simulator link opens local-only drafts at `?mode=simulator`.
+
+### Conversation flows
+
+- **Basics** offers six editable starter rules. **Agents** drafts keywords
+  and a response through the configured assistant. Both open the editor
+  and leave saving and activation to the creator. Without a connected account
+  use Preview without an account for an unsaved walkthrough.
+- A Story rule can match any Story or one selected from active Stories.
+  The incoming message must carry the matching Story ID for a specific rule.
+- Email collection, follow checks, personalization, a link button or a
+  follow-up switch on an opening message. A private reply to a comment
+  contains only that opening. A subsequent inbound DM is required. The most
+  recent open conversation per Instagram account and sender replaces the
+  previous one. Sessions expire after 24 hours. The worker checks account,
+  rule revision, recipient and opt-out state again before responding.
+- The email prompt accepts `EMAIL person@example.org`. The address is
+  encrypted on the queue and in the outcome record. **Audience** exposes
+  the signed-in owner's records with CSV export and removal. Use a separate
+  permission process for marketing. **SKIP** continues without an address or
+  follow check. **STOP** clears the pending conversation and suppresses
+  future delivery until an explicit opt-in.
+- **CHECK** requests Instagram's scoped profile after a recipient replies.
+  A follow is counted only when the API reports false and later true in
+  the same conversation. Counts are per rule and contact. This observation
+  cannot prove causality. Personalization supports `{{name}}`, `{{email}}`
+  and `{{followers}}`. Review sample values in the preview.
+- **YES** continues a standard opening message. One optional follow-up can
+  run 1–1,380 minutes after resource delivery, inside the 24-hour reply
+  window. A newer conversation, pause or change invalidates pending work.
+- Link buttons use Instagram's button template. Tracking is opt-in and
+  requires a trusted public HTTPS `APP_URL` or `BASE_URL` on both web
+  and worker processes. Tracked visits use a random URL bound to the saved
+  destination. Counts exclude HEAD and detected previews, but are neither
+  unique people nor verified conversions. Untracked buttons use the entered URL.
+- **Runs** counts confirmed initial sends with workflow attribution.
+  Retries and follow-ups count toward confirmed sends separately. Missing
+  historical attribution is displayed as a dash.
+
+Reference workflows are described in [SuperProfile’s AutoDM guide](https://iris.superprofile.bio/help/cosmofeed/articles/how-to-set-up-and-use-autodm).
+Check [Meta’s scoped profile requirements](https://www.postman.com/meta/instagram/request/gispfjr/get-user-profile-info)
+and [private reply rules](https://developers.facebook.com/documentation/instagram-platform/private-replies)
+before testing with a real Instagram account.
+
+### Delivery gates
+
+Configure the same access flags on both the web and worker processes.
+The values below default to false. They record operator verification,
+and setting them cannot grant permissions in Meta.
+
+- `INSTAGRAM_APP_REVIEW_APPROVED` blocks **all** outbound automation,
+  including existing rules, until set to true after access is confirmed.
+  Before rollout, review existing enabled rules and pause any that should
+  remain inactive. The web app checks worker heartbeat before activating
+  a guided rule.
+- `INSTAGRAM_REELS_VERIFIED` requires a verified signed Reel comment event,
+  media ownership and private reply access for this app.
+- `INSTAGRAM_LIVE_VERIFIED` requires the `live_comments` field in Meta and
+  working broadcast lookup on the professional account. Reconnect the account
+  to subscribe after enabling this setting. The worker checks the broadcast
+  against `/live_media`, rejects events older than 60 seconds, and disallows
+  scheduling a Live reply. If the endpoint is unavailable, leave this off.
+
+Validate on an authorized test account with a consenting participant before
+external rollout. Check STOP, pause, a duplicate webhook and the end of a Live
+broadcast. Never use a real creator's audience for automated testing.
+
 ## DM policy boundaries
 
 - Incoming-message replies are accepted only inside the standard 24-hour
@@ -52,6 +142,9 @@ subscription is not proof of App Review/Advanced Access or live message delivery
 - Comment private replies are a separate operation: at most one private reply
   within seven days of the eligible comment. A recipient response is required
   before ordinary follow-up messaging; then the normal messaging policy applies.
+- Public acknowledgements are opt-in for posts and Reels and follow
+  confirmed private delivery. Failed or ambiguous public replies do not
+  cause the DM to be resent. See [Meta comment moderation](https://developers.facebook.com/documentation/instagram-platform/comment-moderation).
 - A local browser simulation is not a provider test and never sends messages.
 - No bulk unsolicited messaging, unofficial browser automation, or session
   cookie use is supported.
@@ -77,10 +170,9 @@ The worker is a dedicated process, with graceful shutdown, Redis heartbeat
 BullMQ retries and a dead-letter queue. Its authenticated health endpoint is
 `GET /api/instagram/worker-health`; delivery records and actual event counts are
 available at `GET /api/instagram/deliveries` and
-`GET /api/instagram/automation-analytics`. Redis does not need to be configured
-in a Vercel web instance to run a worker there; production should run the
-independent worker on a continuously running host, wired to the same Redis and
-MongoDB. This code does not provision or deploy that host.
+`GET /api/instagram/automation-analytics`. The web instance needs Redis access to
+enqueue webhook events. Run the independent worker on a continuously
+running host wired to the same Redis and MongoDB. This code does not provision or deploy that host.
 
 ## Controlled webhook load test
 

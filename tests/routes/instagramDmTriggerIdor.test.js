@@ -14,6 +14,7 @@ const mockProtect = jest.fn((req, res, next) => {
 
 jest.mock('../../middleware/auth', () => ({
     protect: mockProtect,
+    preventContributorWrites: (req,res,next) => next(),
 }));
 
 jest.mock('../../middleware/rateLimiters', () => ({

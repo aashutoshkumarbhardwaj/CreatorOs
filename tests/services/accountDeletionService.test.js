@@ -59,6 +59,12 @@ describe("accountDeletionService", () => {
     Invite,
     Task,
     DmTrigger,
+    require('../../model/dmCommentTrigger'),
+    require('../../model/dmSuppressedContact'),
+    require('../../model/dmConnectedAccount'),
+    require('../../model/dmOAuthState'),
+    require('../../model/dmDelivery'),
+    ...Object.values(require('../../model/dmConversation')),
     Sponsor,
     SponsorshipEstimate,
     CreatorRateCard,
@@ -147,6 +153,7 @@ describe("accountDeletionService", () => {
     });
 
     jest.spyOn(Creator, "find").mockReturnValue(creatorQuery);
+    jest.spyOn(require('../../model/dmConnectedAccount'), 'find').mockReturnValue(creatorQuery);
     jest.spyOn(BioProfile, 'find').mockReturnValue(creatorQuery);
     jest.spyOn(mongoose.models.Creator, "deleteOne").mockImplementation(creatorDeleteOne);
     jest.spyOn(ContributorSession, "deleteOne").mockImplementation(deletionQuery);

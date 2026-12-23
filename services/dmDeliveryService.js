@@ -1,13 +1,18 @@
 const DmDelivery = require("../model/dmDelivery");
 
-async function reserveDmDelivery(creatorId, eventId) {
+async function reserveDmDelivery(creatorId, eventId, workflowId, stage = 'initial') {
   if (!creatorId || !eventId) {
     throw new Error("Creator ID and event ID are required for DM delivery state.");
   }
 
+  // The first webhook can race a fresh database's background index build.
+  // Do not send until the account/event constraint can arbitrate concurrent jobs.
+  await DmDelivery.init();
   try {
     const delivery = await DmDelivery.create({
       creatorId,
+      workflowId,
+      stage,
       eventId,
       status: "reserved",
     });

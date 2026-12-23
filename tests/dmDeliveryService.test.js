@@ -8,8 +8,12 @@ const {
 } = require("../services/dmDeliveryService");
 
 describe("DM delivery idempotency", () => {
-    beforeAll(async () => {
-        await DmDelivery.init();
+    it("claims exactly one concurrent delivery even on a fresh database", async () => {
+        const accountId = new mongoose.Types.ObjectId();
+        const claims = await Promise.all(Array.from({length: 20}, () =>
+            reserveDmDelivery(accountId, 'same-event')));
+        expect(claims.filter(result => result.claimed)).toHaveLength(1);
+        expect(await DmDelivery.countDocuments({ creatorId: accountId })).toBe(1);
     });
 
     beforeEach(async () => {
