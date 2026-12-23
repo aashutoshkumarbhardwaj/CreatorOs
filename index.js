@@ -576,8 +576,7 @@ app.get(
   }),
 );
 
-// Smart Bio routes are owned by one router to keep validation and publishing consistent.
-app.use('/', bioRoutes);
+app.use("/", bioRoutes);
 
 // ── SERVICE PAGES ──
 
@@ -609,11 +608,9 @@ app.get(
     if (service.key === "suggestion-tool") {
       return res.redirect("/suggestions");
     }
-
     if (service.key === "creator-crm") {
       return res.redirect("/services/creator-crm");
     }
-
     if (service.key === "content-os") {
       return res.redirect("/services/content-os");
     }
@@ -723,193 +720,4 @@ async function recordClickAndRedirect(req, res, entry) {
   }
 
   await Url.findOneAndUpdate(
-    { shortId: entry.shortId },
-    {
-      $inc: { totalClicks: 1 },
-      $push: {
-        visitHistory: {
-          $each: [visitData],
-          $sort: { timestamp: -1 },
-          $slice: 1000,
-        },
-      },
-    },
-  );
-
-  return res.redirect(entry.redirectUrl);
-}
-
-function allowCsrfProtectedPasswordForm(res) {
-  const policy = res.getHeader("Content-Security-Policy");
-  if (typeof policy !== "string") return;
-  // The global CSRF synchronizer token protects this one public POST form.
-  // Chromium treats form-action 'self' as a mismatch for the opaque Origin on
-  // this public route, so remove only that directive from password-gate pages.
-  res.setHeader(
-    "Content-Security-Policy",
-    policy.replace(/;\s*form-action\s+[^;]+/i, ""),
-  );
-}
-
-app.get(
-  "/u/:shortId",
-  asyncHandler(async (req, res) => {
-    const shortId = req.params.shortId;
-
-    try {
-      const entry = await Url.findOne({ shortId });
-      if (!entry)
-        return res.status(404).render("404", { url: req.originalUrl });
-
-      if (entry.archived) {
-        return res.status(404).render("404", { url: req.originalUrl });
-      }
-
-      if (entry.expiresAt && new Date(entry.expiresAt) < new Date()) {
-        return res.status(410).render("link-expired", { shortId });
-      }
-
-      if (entry.password) {
-        allowCsrfProtectedPasswordForm(res);
-        return res.render("link-password", { shortId, error: null });
-      }
-      return await recordClickAndRedirect(req, res, entry);
-    } catch (err) {
-      console.error("[redirect]", err);
-      return res.status(500).send("Server error");
-    }
-  }),
-);
-
-// Password-protected link: verify submitted password, then redirect.
-// A POST (not a query param) so the password never lands in the URL,
-// browser history, server access logs, or the Referer header.
-const linkPasswordAttemptLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  message: "Too many attempts, please try again later.",
-});
-
-app.post(
-  "/u/:shortId",
-  linkPasswordAttemptLimiter,
-  asyncHandler(async (req, res) => {
-    const shortId = req.params.shortId;
-    const { password } = req.body;
-
-    const entry = await Url.findOne({ shortId });
-    if (!entry) return res.status(404).render("404", { url: req.originalUrl });
-
-    if (entry.archived) {
-      return res.status(404).render("404", { url: req.originalUrl });
-    }
-
-    if (entry.expiresAt && new Date(entry.expiresAt) < new Date()) {
-      return res.status(410).render("link-expired", { shortId });
-    }
-
-    if (!entry.password) {
-      // No password set (e.g. removed between page load and submit) — just proceed.
-      return await recordClickAndRedirect(req, res, entry);
-    }
-
-    const isMatch =
-      password && (await bcrypt.compare(String(password), entry.password));
-    if (!isMatch) {
-      allowCsrfProtectedPasswordForm(res);
-      return res.status(401).render("link-password", {
-        shortId,
-        error: "Incorrect password. Please try again.",
-      });
-    }
-
-    return await recordClickAndRedirect(req, res, entry);
-  }),
-);
-
-app.get("/q/:shortId", handleQrRedirect);
-
-// ── SITEMAP ─────────────────────────────────────────────
-app.get("/sitemap.xml", (req, res) => {
-  const baseUrl = BRAND.siteUrl;
-
-  const urls = [
-    "/",
-    "/login",
-    "/signup",
-    "/services",
-    "/dashboard",
-    "/profile",
-    "/analytics",
-    "/vault",
-    "/bio",
-    "/settings",
-    "/suggestions",
-    "/my-links",
-    "/dm-automation",
-    "/services/creator-crm",
-    "/services/sponsorship-calculator",
-  ];
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls
-  .map(
-    (url) => `
-    <url>
-        <loc>${baseUrl}${url}</loc>
-        <changefreq>weekly</changefreq>
-        <priority>${url === "/" ? "1.0" : "0.7"}</priority>
-    </url>
-`,
-  )
-  .join("")}
-</urlset>`;
-
-  res.header("Content-Type", "application/xml");
-  res.send(xml);
-});
-
-// Dynamic fallback profile route (e.g. creatoros.com/alex)
-app.get('/:handle', renderPublicBioProfile);
-
-// ── 404 HANDLER ──
-app.use((req, res) => {
-  res.status(404).render("404", {
-    url: req.originalUrl,
-  });
-});
-
-// ── ERROR HANDLER — must be last ──
-
-const errorHandler = require("./middleware/errorHandler");
-app.use(errorHandler);
-
-async function startServer() {
-  try {
-    // Validate persistence before accepting traffic. Production cannot serve a demo database.
-    await connectDB();
-    if (process.env.USE_MOCK_DB !== 'true') await BioProfile.init();
-    const server = app.listen(port, () => {
-      const url = process.env.APP_URL || `http://localhost:${port}`;
-      console.log(`🚀 Server is running on ${url}`);
-    });
-
-    console.log("✅ Database connected successfully.");
-
-    // Initialize background workers after the database is ready
-    require("./workers/analyticsRefreshWorker");
-    require("./workers/contentPublishWorker").startContentPublishWorker();
-    require("./workers/scheduledNotificationWorker").startScheduledNotificationWorker();
-    require("./workers/taskReminderWorker").startTaskReminderWorker();
-  } catch (error) {
-    console.error("❌ Failed to start the application:", error);
-    process.exit(1);
-  }
-}
-
-if (require.main === module) {
-  startServer();
-}
-
-module.exports = app;
+    { shortId: entry.shortId

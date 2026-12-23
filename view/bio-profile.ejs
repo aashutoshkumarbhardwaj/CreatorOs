@@ -644,30 +644,20 @@
     }
   });
 
-  // Theme switcher
+  // Theme switcher (client-side preview only; visitors never mutate creator preferences)
   function setTheme(theme, btn) {
     document.documentElement.setAttribute('data-theme', theme);
     document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    fetch('/bio/preferences', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ theme })
-    }).catch(() => {});
+    if (btn) btn.classList.add('active');
   }
 
-  // Layout switcher
+  // Layout switcher (client-side preview only; visitors never mutate creator preferences)
   function setLayout(layout, btn) {
     document.querySelectorAll('.links-section').forEach(s => {
       s.className = `links-section layout-${layout}`;
     });
     document.querySelectorAll('.layout-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    fetch('/bio/preferences', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ layout })
-    }).catch(() => {});
+    if (btn) btn.classList.add('active');
   }
 
   // Track link click
