@@ -13,7 +13,8 @@ on 2026-12-17. Its controls and startup command are in the operating guide.
 2. Guide creators through account, trigger, media, conditions, reply preview and versioned approval.
 3. Exercise provider and AI doubles, MongoDB isolation, local Redis delays and mobile layouts. Keep live access gated as described in the [setup guide](../../DM_AUTOMATION_SETUP.md).
 4. Exercise the opt-in conversation, button tracking, AI draft, consent list, follow checks and rejected or duplicate deliveries with synthetic recipients.
-5. Next, independently review captures and verify the signed webhook, granted permissions and worker using authorized test accounts before any production launch.
+5. Compared signed-in Instagram setup, rule actions and plan descriptions in Brave. Implemented and locally exercised shared posts, mentions, exclusions, multi-step consent, cards, message buttons, conditional reminders, review queues, starter questions and menus. Keep marketing consent separate from resource delivery.
+6. Next, independently review captures and verify the signed webhook, granted permissions and worker using authorized test accounts before any production launch.
 
 ## Creator dashboard
 

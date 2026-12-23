@@ -8,7 +8,7 @@ const dmDeliverySchema = new mongoose.Schema(
       required: true,
       index: true,
     },
-    stage: {type:String,enum:['initial','retry','primary','followup']},
+    stage: {type:String,enum:['initial','retry','collecting','button','primary','followup']},
     workflowId: mongoose.Schema.Types.ObjectId,
     publicReplyStatus: { type: String, enum: ['sent','failed','unknown'] },
     eventId: {

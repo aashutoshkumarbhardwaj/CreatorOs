@@ -90,15 +90,23 @@ async function open(account, rule, senderId, comment) {
 // incoming address, Story reply or delayed initial event as consent.
 async function resume(account, data, token) {
   const { senderId, message, timestamp, followup } = data;
-  if (data.planned || data.story || data.mention || data.sharedId || data.postback)
+  const action = data.postback?.match(/^creatoros:reply:([a-f0-9-]{36}):([01])$/);
+  if (data.planned || data.story || data.mention || data.sharedId || (data.postback && !action))
     return data.protectedReply ? { skip: true } : null;
   const fields = contact(account, senderId);
   const session = await Session.findOne({ ...fields, expiresAt: { $gt: new Date() } });
   const value = String(message || '').trim();
   const command = /^(check|yes|skip|email(?:\s+.*)?)$/i.test(value);
-  if (!session || (session.stage === 'done' && !followup))
+  if (action) {
+    if (
+      session?.generation !== action[1] ||
+      session.stage !== 'done' ||
+      !account.webhook.subscribedFields.includes('messaging_postbacks')
+    )
+      return { skip: true };
+  } else if (!session || (session.stage === 'done' && !followup))
     return followup || data.protectedReply || (session && command) ? { skip: true } : null;
-  if (!followup && !command) return null;
+  if (!action && !followup && !command) return null;
   if (followup ? session.stage !== 'done' || session.generation !== followup : timestamp < +session.openedAt)
     return { skip: true };
   const Model = session.comment ? require('../model/dmCommentTrigger') : require('../model/dmTrigger');
@@ -111,9 +119,22 @@ async function resume(account, data, token) {
       : { creatorId: account.ownerId, isActive: true }),
   });
   if (!rule?.studio || studio.blocked(account, rule.studio.kind)) return { skip: true };
-  const options = rule.studio;
+  const combined = rule.studio.gate === 'both';
+  const options = combined
+    ? { ...rule.studio.toObject(), gate: session.stage === 'collecting' ? 'email' : 'follow' }
+    : rule.studio;
   const identity = { ...fields, workflowId: rule._id };
   const base = { rule, session, identity };
+  if (action) {
+    const answer = options.extraButtons?.[Number(action[2])]?.answer;
+    if (!answer) return { skip: true };
+    return {
+      ...base,
+      stage: 'button',
+      eventId: 'button-' + session.generation + '-' + action[2],
+      text: compose(answer, {}),
+    };
+  }
   if (followup) {
     const index = data.reminder || 0;
     const body = index === 0 ? options.followUp : options.reminders?.[index - 1]?.text;
@@ -160,6 +181,14 @@ async function resume(account, data, token) {
     email = '';
     if (options.personalize && options.gate === 'email') profile = await provider.getContact(senderId, token);
   }
+  if (combined && options.gate === 'follow') {
+    return {
+      ...base,
+      stage: 'collecting',
+      text: compose.emailRequest(options),
+      followed: confirmedNonFollower && profile.is_user_follow_business === true,
+    };
+  }
   const name = profile.name || profile.username || '';
   const text = compose(compose.fill(rule.responseText, name, email, profile.follower_count), options);
   return {
@@ -174,15 +203,25 @@ async function resume(account, data, token) {
 }
 
 // Same-generation compare-and-set prevents two replies unlocking one offer twice.
+function nextState(flow) {
+  if (flow.stage === 'collecting') return { attempts: 0, stage: 'collecting' };
+  if (flow.stage === 'retry')
+    return {
+      attempts: flow.session.attempts + 1,
+      stage: flow.session.stage === 'collecting' ? 'collecting' : 'retry',
+    };
+  return { attempts: flow.session.attempts, stage: 'done' };
+}
+
 async function claim(flow) {
-  if (flow.stage === 'followup')
+  if (['button', 'followup'].includes(flow.stage))
     return !!(await Session.exists({
       _id: flow.session.id,
       generation: flow.session.generation,
       stage: 'done',
-      ...(flow.rule.studio.ifUnclicked ? { clicked: { $ne: true } } : {}),
+      ...(flow.stage === 'followup' && flow.rule.studio.ifUnclicked ? { clicked: { $ne: true } } : {}),
     }));
-  const { session, stage } = flow;
+  const { session } = flow;
   return Boolean(
     await Session.findOneAndUpdate(
       {
@@ -193,8 +232,7 @@ async function claim(flow) {
       },
       {
         $set: {
-          attempts: session.attempts + (stage === 'retry' ? 1 : 0),
-          stage: stage === 'retry' ? 'retry' : 'done',
+          ...nextState(flow),
           confirmedNonFollower: !!flow.confirmedNonFollower,
           displayName: flow.name || '',
           followerCount: flow.followerCount ?? null,
@@ -206,14 +244,13 @@ async function claim(flow) {
 }
 
 async function restore(flow) {
-  if (flow.stage === 'followup') return;
+  if (['button', 'followup'].includes(flow.stage)) return;
   const s = flow.session;
   await Session.updateOne(
     {
       _id: s.id,
       generation: s.generation,
-      attempts: s.attempts + (flow.stage === 'retry' ? 1 : 0),
-      stage: flow.stage === 'retry' ? 'retry' : 'done',
+      ...nextState(flow),
     },
     {
       $set: {
@@ -229,7 +266,7 @@ async function restore(flow) {
 }
 
 async function complete(flow, data, queue) {
-  if (!['primary', 'followup'].includes(flow.stage)) return;
+  if (!['primary', 'followup', 'collecting'].includes(flow.stage)) return;
   const { rule, email, followed, identity, session } = flow;
   if (email || followed) {
     const captured = email
@@ -237,6 +274,7 @@ async function complete(flow, data, queue) {
       : { followedAt: new Date() };
     await Outcome.updateOne(identity, { $set: { ...captured, name: rule.studio.name } }, { upsert: true });
   }
+  if (flow.stage === 'collecting') return;
   const reminder = flow.stage === 'primary' ? 0 : (data.reminder || 0) + 1;
   const next = reminder ? rule.studio.reminders?.[reminder - 1] : rule.studio;
   if (rule.studio.followUp && next) {
@@ -278,6 +316,14 @@ async function buildPrimary(account, flow) {
   const buttons = [];
   if (o.button)
     for (const item of [{ url: o.link, title: o.button }, ...(o.extraButtons || [])]) {
+      if (item.answer) {
+        buttons.push({
+          type: 'postback',
+          title: item.title,
+          payload: 'creatoros:reply:' + session.generation + ':' + (buttons.length - 1),
+        });
+        continue;
+      }
       const url = await buttonUrl(account, rule, item.url, o.ifUnclicked ? session.generation : null);
       buttons.push({ type: 'web_url', url, title: item.title });
     }

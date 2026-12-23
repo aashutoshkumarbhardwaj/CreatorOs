@@ -26,7 +26,7 @@ composeDm.starter = function (options) {
   const request =
     gate === 'email'
       ? 'To share your email with this creator for this resource, reply EMAIL followed by your address. Reply SKIP to receive it without sharing.'
-      : gate === 'follow'
+      : gate === 'follow' || gate === 'both'
         ? 'Reply CHECK to check your follow status, or SKIP to continue without following.'
         : 'Reply YES to receive it.';
   return [
@@ -35,6 +35,7 @@ composeDm.starter = function (options) {
     ['image', 'audio', 'video'].includes(options.format) &&
       'You’ll receive a single ' + options.format + ' attachment.',
     request,
+    gate === 'both' && 'Next, you can optionally share your email.',
     options.followUp &&
       (options.reminders?.length
         ? 'Continuing includes ' + (1 + options.reminders.length) + ' follow-up messages.'
@@ -44,6 +45,11 @@ composeDm.starter = function (options) {
     .filter(Boolean)
     .join('\n');
 };
+composeDm.emailRequest = (options) =>
+  composeDm.starter({
+    gate: 'email',
+    opening: options.emailOpening || 'Would you like to share your email?',
+  });
 composeDm.fill = (text, name, email, followers) =>
   text.replace(/\{\{(name|email|followers)\}\}/gi, (_, key) => {
     if (key.toLowerCase() === 'followers') return Number.isInteger(followers) ? String(followers) : '—';

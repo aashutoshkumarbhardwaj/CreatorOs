@@ -534,13 +534,28 @@ router.post('/rewrite', aiGenerationLimiter, async (req, res) => {
   );
   const result = await require('../services/aiAssistantService').generateConversationalResponse({
     prompt:
-      'Rewrite this Instagram reply concisely in its original language. Retain its meaning, avoid invented claims, links, engagement demands and hashtags. Return only the new reply as content. Original: ' +
+      (req.body.variants === true
+        ? 'Write two different short public comment acknowledgements based on this one. Keep the original language and meaning. No new claims, links or engagement demands. Return both as separate strings in suggestions, each at most 140 characters. Original: '
+        : 'Rewrite this Instagram reply concisely in its original language. Retain its meaning, avoid invented claims, links, engagement demands and hashtags. Return only the new reply as content. Original: ') +
       JSON.stringify(text),
     tone: 'friendly',
     length: 'short',
     platform: 'instagram',
     actorId: req.user.id,
   });
+  if (req.body.variants === true) {
+    const options = (result.suggestions || [])
+      .filter((t) => typeof t === 'string')
+      .map((t) => t.trim())
+      .filter((t) => t && t !== text.trim() && t.length <= 140);
+    const variants = [...new Set(options)].slice(0, 2);
+    requireValid(
+      variants.length === 2,
+      'Could not generate two distinct replies. You can enter them manually.',
+      503,
+    );
+    return res.json({ variants });
+  }
   requireValid(result.content?.trim(), 'No suggestion available.', 503);
   res.json({ suggestion: result.content.trim() });
 });
@@ -614,6 +629,12 @@ router.post('/rules/:type/:id/activate', async (req, res) => {
     requireValid(
       require('../services/dmStudio').intentReady(),
       'Enable and configure the AI provider before activating intent matching.',
+      409,
+    );
+  if (rule.studio.extraButtons?.some((b) => b.answer))
+    requireValid(
+      account.webhook.subscribedFields.includes('messaging_postbacks'),
+      'Reconnect for Instagram message button actions.',
       409,
     );
   if (rule.studio.track)

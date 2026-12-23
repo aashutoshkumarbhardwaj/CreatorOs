@@ -48,15 +48,23 @@ subscription is not proof of App Review/Advanced Access or live message delivery
 ## Guided AutoDM workflow
 
 Open `/services/dm-automation`. Connect a professional account under Settings.
-Create automation lets the creator choose a post comment, Reel comment, direct
-message, Story text reply or Live comment. For posts and Reels the creator
+Choose a post or Reel comment (combined or separate), direct message,
+Story text reply, Story mention, shared post or Reel, or Live comment.
+Share rules require the selected owned media ID in a signed event. A URL
+alone cannot identify the shared media. For posts and Reels the creator
 can choose an item from the paged media list, any item of that type, or the
 next item. Next selects the earliest eligible publication after activation
 from up to five pages of 30 items when a matching comment arrives. If the
 history cannot establish the target, the worker skips delivery. Pausing
 preserves an existing binding. Editing resets it.
 
-Choose exact or substring keywords, or enable any text. Preview the full
+Choose case-insensitive exact or substring keywords, or enable any text.
+Excluded terms take precedence. A post or Reel rule can optionally classify
+unmatched public comments using AI. Only one eligible intent is considered.
+Delayed jobs recheck the comment and defer classification until delivery is due.
+The model can only select an approved response. Missing access, quota errors
+and ambiguous results skip the AI match. A public acknowledgement can rotate
+among three approved variants. AI suggestions remain editable before saving. Preview the full
 reply, including an optional HTTPS resource, voluntary follow invitation
 and optional external email consent form. External form submissions remain with the
 form provider. Alternatively, use in-chat email collection under Conversation
@@ -65,14 +73,18 @@ requires explicit acceptance. Save creates a draft. Review the saved version
 and confirm activation separately. Edits clear approval. A queued reply
 checks the rule version, account and opt-out again before sending.
 
-The dashboard counts confirmed provider responses. Older sends may lack
-rule IDs. Search, sort, filter and CSV export operate on the signed-in
-creator's rules. Copy an older rule into a new draft to migrate it.
+The dashboard counts confirmed provider responses. Seven-day activity uses
+UTC days. Older sends may lack rule IDs. Filter by account and status, search
+names, messages or saved captions, sort and export CSV. Rename preserves the
+active delivery revision. Disabling public replies invalidates pending jobs
+for the previous revision. Settings allows a preferred account and reusable
+HTTPS signup links for Kit, Mailchimp and Klaviyo. These links take recipients
+to external forms. CreatorOS does not synchronize subscriber lists. Copy an older rule into a new draft to migrate it.
 The Simulator link opens local-only drafts at `?mode=simulator`.
 
 ### Conversation flows
 
-- **Basics** offers six editable starter rules. **Agents** drafts keywords
+- **Basics** offers seven editable starter rules. **Agents** drafts keywords
   and a response through the configured assistant. Both open the editor
   and leave saving and activation to the creator. Without a connected account
   use Preview without an account for an unsaved walkthrough.
@@ -95,9 +107,23 @@ The Simulator link opens local-only drafts at `?mode=simulator`.
   the same conversation. Counts are per rule and contact. This observation
   cannot prove causality. Personalization supports `{{name}}`, `{{email}}`
   and `{{followers}}`. Review sample values in the preview.
-- **YES** continues a standard opening message. One optional follow-up can
-  run 1–1,380 minutes after resource delivery, inside the 24-hour reply
-  window. A newer conversation, pause or change invalidates pending work.
+- Follow and email prompts can run in sequence. Each step can be skipped
+  separately and allows one to three retries. Choose whether to wait for
+  a valid reply or continue when attempts run out.
+- **YES** continues a standard opening message. Up to three follow-ups
+  can run at positive minute intervals totaling at most 1,380 minutes.
+  Each depends on confirmed prior delivery and stays inside the original
+  24-hour reply window. A new conversation, STOP, pause or edit invalidates
+  pending work. Optionally stop reminders after a tracked link visit.
+- Choose a public HTTPS image, video, audio clip or card. A PDF is delivered
+  as a clickable link. Public Creator Pages and Files can be reused. Local
+  uploads require an enabled development vault and a public HTTPS origin.
+  Recording also requires microphone consent and browser MP4 support.
+  Production uses already hosted URLs.
+- A button message can include one main HTTPS link and up to two additional
+  links or approved in-chat replies. A reply button works once for its
+  recipient in the current conversation. Subscribe to `messaging_postbacks`
+  and verify a signed event before use.
 - Link buttons use Instagram's button template. Tracking is opt-in and
   requires a trusted public HTTPS `APP_URL` or `BASE_URL` on both web
   and worker processes. Tracked visits use a random URL bound to the saved
@@ -106,6 +132,24 @@ The Simulator link opens local-only drafts at `?mode=simulator`.
 - **Runs** counts confirmed initial sends with workflow attribution.
   Retries and follow-ups count toward confirmed sends separately. Missing
   historical attribution is displayed as a dash.
+
+### Account tools and review
+
+- **Basics** can publish up to three persistent menu links and four starter
+  questions. Each question targets an active direct message rule revision.
+  Review and republish after changing a linked rule. Publishing or removing
+  these actions changes the Instagram profile and requires explicit approval.
+- **Agents** can sort unmatched enquiries by buying signals and flag brand
+  offers for budget and brief review. An optional comment filter holds replies
+  on promotions, links and configured terms, with per-media exceptions.
+  These are local rules. They do not negotiate deals or delete comments.
+  Matching excerpts are encrypted and expire after 30 days. Hiding or restoring
+  a comment requires approval and verified ownership. Removing a review entry
+  only removes the local record.
+- The signed-in SuperProfile comparison covered Instagram setup, the five
+  creation paths, list actions, controls and visible plan descriptions. Paid
+  agent behavior and external integrations could not be exercised. Ad campaigns,
+  SuperProfile referrals, store checkout and WhatsApp are outside this adapter.
 
 Reference workflows are described in [SuperProfile’s AutoDM guide](https://iris.superprofile.bio/help/cosmofeed/articles/how-to-set-up-and-use-autodm).
 Check [Meta’s scoped profile requirements](https://www.postman.com/meta/instagram/request/gispfjr/get-user-profile-info)
@@ -130,6 +174,14 @@ and setting them cannot grant permissions in Meta.
   to subscribe after enabling this setting. The worker checks the broadcast
   against `/live_media`, rejects events older than 60 seconds, and disallows
   scheduling a Live reply. If the endpoint is unavailable, leave this off.
+- `INSTAGRAM_ATTACHMENTS_VERIFIED` enables share and mention triggers after
+  checking signed webhook payloads and owned media IDs.
+- `INSTAGRAM_PROFILE_VERIFIED` enables menus and starter questions after
+  checking profile access and postback subscriptions.
+- `INSTAGRAM_MODERATION_VERIFIED` enables manual hide and restore operations.
+- `INSTAGRAM_AI_INTENT_ENABLED` allows opted-in rules to send unmatched
+  public comment text and the configured intent to the metered AI gateway.
+  Check provider settings and data handling before enabling it.
 
 Validate on an authorized test account with a consenting participant before
 external rollout. Check STOP, pause, a duplicate webhook and the end of a Live
@@ -225,6 +277,8 @@ exist. Do not advertise these providers as connected automation.
 
 ## Official platform references checked 2026-12-16
 
+- [Instagram messaging changelog](https://developers.facebook.com/documentation/business-messaging/instagram-messaging/changelog/)
+- [Instagram message templates](https://www.postman.com/meta/instagram/folder/rl2amj3/templates)
 - [Meta Graph API versioning](https://developers.facebook.com/docs/graph-api/guides/versioning)
 - [Instagram Login OAuth and token refresh](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login)
 - [Instagram Webhooks](https://developers.facebook.com/documentation/instagram-platform/webhooks/reference/instagram)

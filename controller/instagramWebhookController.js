@@ -154,7 +154,7 @@ const handleWebhook = asyncHandler(async (req, res, next) => {
           for (const webhookEvent of entry.messaging) {
             const senderId = webhookEvent?.sender?.id;
             const postback=webhookEvent?.postback;
-            const action=/^creatoros:[a-f0-9]{32}$/.test(postback?.payload)?postback.payload:null;
+            const action=/^creatoros:(?:[a-f0-9]{32}|reply:[a-f0-9-]{36}:[01])$/.test(postback?.payload)?postback.payload:null;
             const message = action?{mid:postback.mid,text:action}:webhookEvent?.message;
             const timestamp = webhookEvent?.timestamp;
 
