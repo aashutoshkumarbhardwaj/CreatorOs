@@ -2,6 +2,10 @@
 
 Date: 2026-12-17 (Asia/Kolkata)
 
+See the [December 22 p99 investigation](execution-plans/active/p99-latency.md)
+for authenticated MongoDB runs, startup profiling and corrected burst accounting.
+Earlier burst timings that include connection failures cannot establish capacity.
+
 ## Scope and measurement limits
 
 Measurements in this report are local, synthetic diagnostics. The production URL
