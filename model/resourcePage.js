@@ -20,7 +20,28 @@ const resourcePageSchema = new mongoose.Schema({
   status: { type: String, enum: ["draft", "published"], default: "draft", index: true },
   publishedAt: { type: Date, default: null },
   viewCount: { type: Number, default: 0 },
+  dailyViews: { type: Map, of: Number, select: false },
+  viewTrackingSince: { type: Date, select: false },
 }, { timestamps: true, minimize: false });
+
+// Keep two 30-day windows of anonymous daily totals. The lifetime counter
+// and bucket change in one write, even for simultaneous public requests.
+resourcePageSchema.statics.recordView = function (id, now = new Date()) {
+  const day = now.toISOString().slice(0, 10);
+  const cutoff = new Date(now.getTime() - 59 * 86400000).toISOString().slice(0, 10);
+  const retained = { $filter: {
+    input: { $objectToArray: { $ifNull: ["$dailyViews", {}] } },
+    as: "bucket", cond: { $gte: ["$$bucket.k", cutoff] },
+  } };
+  return this.updateOne({ _id: id, status: "published" }, [{ $set: {
+    viewCount: { $add: [{ $ifNull: ["$viewCount", 0] }, 1] },
+    viewTrackingSince: { $ifNull: ["$viewTrackingSince", now] },
+    dailyViews: { $mergeObjects: [
+      { $arrayToObject: retained },
+      { [day]: { $add: [{ $ifNull: ["$dailyViews." + day, 0] }, 1] } },
+    ] },
+  } }], { timestamps: false });
+};
 
 resourcePageSchema.index({ userId: 1, updatedAt: -1 });
 resourcePageSchema.index({ slug: 1 }, { unique: true });

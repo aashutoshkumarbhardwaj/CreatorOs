@@ -85,7 +85,7 @@ const verifyWebhookSignature = (req, res, next) => {
   return res.sendStatus(403);
 };
 
-async function enqueueDmEvent(eventId, senderId, messageText, recipientId, timestamp) {
+async function enqueueDmEvent(eventId, senderId, messageText, recipientId, timestamp, story, context) {
   if (!dmQueue || typeof dmQueue.add !== "function") {
     throw new Error("DM queue unavailable");
   }
@@ -95,11 +95,14 @@ async function enqueueDmEvent(eventId, senderId, messageText, recipientId, times
     {
       senderId: senderId,
       recipientId: recipientId,
-      message: messageText,
-      triggerKeyword: messageText.toLowerCase(),
+      ...(/^email\s/i.test(messageText.trim()) ?
+        { protectedReply:require('../utils/dmTokenCrypto').encryptToken(JSON.stringify({message:messageText})) } :
+        { message:messageText, triggerKeyword:messageText.toLowerCase() }),
       provider: "instagram",
       eventId: eventId,
       timestamp,
+      ...context,
+      ...(story ? { story: true, ...(story.id ? { storyId:String(story.id) } : {}) } : {}),
     },
     {
       attempts: 5,
@@ -114,7 +117,7 @@ async function enqueueDmEvent(eventId, senderId, messageText, recipientId, times
   );
 }
 
-async function enqueueInstagramCommentEvent(accountId, value, notificationTime) {
+async function enqueueInstagramCommentEvent(accountId, value, notificationTime, live) {
   const commentId = value?.id;
   if (!accountId || !commentId || !dmQueue || typeof dmQueue.add !== "function") {
     throw new Error("Instagram comment event is incomplete or the DM queue is unavailable.");
@@ -129,6 +132,7 @@ async function enqueueInstagramCommentEvent(accountId, value, notificationTime) 
     mediaId: value.media?.id ? String(value.media.id) : null,
     mediaProductType: value.media?.media_product_type || null,
     notificationTime,
+    ...(live ? { live: true, liveText: String(value.text || "") } : {}),
   }, {
     attempts: 5,
     backoff: { type: "exponential", delay: 2000, jitter: 0.2 },
@@ -149,10 +153,16 @@ const handleWebhook = asyncHandler(async (req, res, next) => {
         if (entry.messaging && entry.messaging.length > 0) {
           for (const webhookEvent of entry.messaging) {
             const senderId = webhookEvent?.sender?.id;
-            const message = webhookEvent?.message;
+            const postback=webhookEvent?.postback;
+            const action=/^creatoros:[a-f0-9]{32}$/.test(postback?.payload)?postback.payload:null;
+            const message = action?{mid:postback.mid,text:action}:webhookEvent?.message;
             const timestamp = webhookEvent?.timestamp;
 
-            if (senderId && message && message.text && !message.is_echo) {
+            const parts=Array.isArray(message?.attachments)?message.attachments:[];
+            const share=parts.find(a=>['ig_reel','ig_post'].includes(a?.type))||parts.find(a=>a?.type==='share');
+            const sharedId=String(share?.payload?.media_id || share?.payload?.video_id || share?.payload?.id || '');
+            const context=action?{postback:action}:parts.some(a=>a?.type==='story_mention')?{mention:true}:share?{sharedId:/^\d{1,40}$/.test(sharedId)?sharedId:'unavailable'}:null;
+            if (senderId && String(senderId) !== String(recipientId) && message && (message.text || context) && !message.is_echo) {
               // Deduplicate each platform message independently. A request-level
               // X-Event-ID cannot safely identify multiple messages in one request.
               const eventId = buildEventId(
@@ -168,9 +178,11 @@ const handleWebhook = asyncHandler(async (req, res, next) => {
                 await enqueueDmEvent(
                   eventId,
                   senderId,
-                  message.text,
+                  message.text || "",
                   recipientId,
                   timestamp,
+                  message.reply_to?.story,
+                  context,
                 );
               } catch (error) {
                 enqueueFailed = true;
@@ -183,9 +195,9 @@ const handleWebhook = asyncHandler(async (req, res, next) => {
         }
         if (Array.isArray(entry.changes)) {
           for (const change of entry.changes) {
-            if (change?.field !== "comments" || !change.value?.id) continue;
+            if (!["comments", "live_comments"].includes(change?.field) || !change.value?.id) continue;
             try {
-              await enqueueInstagramCommentEvent(recipientId, change.value, entry.time);
+              await enqueueInstagramCommentEvent(recipientId, change.value, entry.time, change.field === "live_comments");
             } catch (error) {
               enqueueFailed = true;
               console.warn(`[Webhook] Comment event enqueue failed: ${error.message}`);

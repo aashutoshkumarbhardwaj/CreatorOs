@@ -53,7 +53,7 @@ async function completeOAuth(ownerId, code) {
   const accessToken = longLived.access_token || shortLived.access_token;
   const profile = await provider.getAccountProfile(accessToken);
   const providerUserId = String(profile.user_id || profile.id || shortLived.user_id || "");
-  const accountType = profile.account_type;
+  const accountType = ({ BUSINESS: "Business", MEDIA_CREATOR: "Media_Creator", CREATOR: "Media_Creator" })[String(profile.account_type).toUpperCase()];
   if (!providerUserId || !profile.username) throw new Error("Instagram returned incomplete account identity.");
   if (!["Business", "Media_Creator"].includes(accountType)) {
     const error = new Error("Instagram automation requires an eligible Business or Creator professional account.");
@@ -71,8 +71,9 @@ async function completeOAuth(ownerId, code) {
 
   let webhook = { subscribed: false, subscribedFields: [], lastAttemptAt: new Date(), errorCode: "" };
   try {
-    await provider.subscribeWebhooks(providerUserId, accessToken);
-    webhook = { subscribed: true, subscribedFields: ["messages", "messaging_postbacks", "comments"], lastAttemptAt: new Date(), errorCode: "" };
+    const subscription = await provider.subscribeWebhooks(providerUserId, accessToken);
+    if (subscription.success !== true) throw new Error("Subscription not confirmed");
+    webhook = { subscribed: true, subscribedFields: provider.webhookFields(), lastAttemptAt: new Date(), errorCode: "" };
   } catch (error) {
     webhook.errorCode = String(error.code || "WEBHOOK_SUBSCRIPTION_FAILED").slice(0, 100);
   }
@@ -83,7 +84,7 @@ async function completeOAuth(ownerId, code) {
       ? shortLived.permissions.split(",").map((permission) => permission.trim()).filter(Boolean)
       : [];
   const account = await DmConnectedAccount.findOneAndUpdate(
-    { provider: "instagram", providerUserId },
+    { ownerId, provider: "instagram", providerUserId },
     {
       $set: {
         ownerId,

@@ -1,5 +1,30 @@
 # CreatorOS progress
 
+## AutoDM conversations and results
+
+- The linked SuperProfile workspace redirected to sign-in. Public help and supplied screenshots informed the Instagram implementation. Agents drafts rules, Basics offers editable examples, and Audience displays explicitly shared addresses. No unattended AI replies or production changes.
+- Existing rules keep their plain replies. New rules support specific Story targeting, editable opening and retry messages, optional consent steps, personalized replies, a native button, click tracking, and one reply-dependent follow-up. A recipient may skip email and follow checks. Follow counts require an observed transition. The simulator and a disconnected walkthrough remain available.
+- A regression run exposed a duplicate send during initial index creation. Reservations now await model initialization and the worker checks the unique account/event index before accepting jobs. All 125 Jest tests across 20 suites passed after the fix, including 20 concurrent attempts on one event. A repeat of the 30 focused tests passed. Loopback Redis and MongoDB verified delay and STOP with a simulated send after 2,029 ms.
+- Browser checks covered draft persistence, preview-only onboarding, template selection, simulated AI drafting, consent and button previews, editing, filtering, export, removal and the local simulator. See [setup and remaining live checks](docs/DM_AUTOMATION_SETUP.md). Meta and AI providers were simulated. Signed-in feature parity and external delivery remain unverified.
+
+## Guided AutoDM
+
+- Built a separate Instagram editor and local simulator. Account and media selection, keywords, previews, optional assisted copy, public responses, opt-in links and delayed delivery now use the saved rule and explicit review. Editing pauses delivery.
+- 115 tests passed across 20 Jest suites. Two Playwright flows passed in isolated Chromium with dashboard widths of 360, 390, 768, 1366, 1440 and 1920. Captures are under `artifacts/harness/screenshots/dm/`. A temporary loopback Redis and MongoDB run scheduled two replies. The simulated provider received one after 2,066 ms and STOP suppressed the second.
+- No real messages were sent. The new app review gate defaults off for all rules. Meta credentials, provider delivery, AI output, deployment, independent visual review and hosted performance remain unverified. Follow [the setup guide](docs/DM_AUTOMATION_SETUP.md) with an authorized test account.
+
+## Creator dashboard overview — 2026-12-23
+
+- Four linked cards and a keyboard-accessible chart compare 7 or 30 UTC calendar days including today. The dashboard also shows audience snapshots, DM rules and sends, 16 workspace counts, recent links and team invites.
+- Public GET requests now update lifetime views and 60 daily buckets together. Legacy page totals remain intact. Growth is withheld when the retained history is incomplete. DM activity and follower change have separate sources.
+- 73 Jest checks passed in eight suites. Nine Chromium checks passed across dashboard, Creator Pages, analytics, navigation and mobile performance. Final dashboard checks passed again with populated and empty fixtures. Six-width captures are under `artifacts/harness/screenshots/overview/`. Agent Browser and Playwright were used.
+- The final local benchmark recorded dashboard p99 of 19.40 ms across 500 dashboard requests in a 5,000-request run at four clients with 100 initial visits per link. No unexpected failures. Hosted performance, live Instagram delivery and independent visual review remain unverified.
+
+## Local latency baseline — 2026-12-22
+
+- [Measurements and implementation plan](docs/execution-plans/active/p99-latency.md) cover 40,000 successful mixed requests. At four clients, p99 ranged from 17.96–24.02 ms at 100 initial visits per link and 40.90–53.12 ms at 500. The dashboard accounted for 54 of 100 slowest requests in the heavier runs.
+- The public burst script now separates connection resets from success timings. CPU profiling found mock account hashing during startup. Move it into mock initialization, then verify deployed latency with request histograms. No runtime behavior or production data changed.
+
 ## Integrations navigation and Vercel packaging
 
 - Vercel CLI 69.7.0 reproduced the missing `.agents/skills/agent-browser` failure on `4975ac6`. Excluding the editor skill folders from the Node function let the local standalone production build pass. The function still includes the MCP SDK, routes, setup view and static assets.

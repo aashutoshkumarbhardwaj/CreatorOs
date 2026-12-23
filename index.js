@@ -71,6 +71,7 @@ const collaborationRoutes = require("./routes/collaboration");
 const aiRoute = require("./routes/ai");
 const authRoutes = require("./routes/auth");
 const instagramRoutes = require("./routes/instagram");
+const dmStudioRoutes = require("./routes/dmStudio");
 const billingRoute = require("./routes/billing");
 const { handleWebhook: handleBillingWebhook } = require("./controller/billing");
 const {
@@ -284,6 +285,8 @@ app.use("/api/content", protect, contentRoutes);
 app.use("/api/urls", protect, urlRoutes);
 app.use("/api/ai", aiRoute);
 app.use("/api/analytics", protect, analyticsRoutes);
+app.get("/dm/go/:token", require("./services/dmConversation").redirect);
+app.use("/api/instagram/studio", protect, dmStudioRoutes);
 app.use("/api/instagram", instagramRoutes);
 app.use("/api/sponsorship", protect, sponsorshipCalculatorRoutes);
 
@@ -448,24 +451,26 @@ app.get(
       ? null
       : await User.findById(req.user.id)
           .select(
-            "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt subscription",
+            "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt createdAt subscription",
           )
           .lean();
 
-    const inviteSummary = isGuestContributor(req.user)
-      ? buildEmptyInviteSummary()
-      : await Promise.all([
-          Invite.countDocuments({ inviter: req.user.id, status: "pending" }),
-          Invite.countDocuments({ inviter: req.user.id, status: "accepted" }),
-          Invite.countDocuments({ inviter: req.user.id, status: "expired" }),
-        ]).then(([pending, accepted, expired]) => ({
-          total: pending + accepted + expired,
-          pending,
-          accepted,
-          expired,
-        }));
-
-    const dashboardData = await getDashboardData(userDoc);
+    res.set("Cache-Control", "private, no-store");
+    const [dashboardData, inviteSummary] = await Promise.all([
+      getDashboardData(userDoc, req.query.days),
+      isGuestContributor(req.user)
+        ? buildEmptyInviteSummary()
+        : Promise.all([
+            Invite.countDocuments({ inviter: req.user.id, status: "pending" }),
+            Invite.countDocuments({ inviter: req.user.id, status: "accepted" }),
+            Invite.countDocuments({ inviter: req.user.id, status: "expired" }),
+          ]).then(([pending, accepted, expired]) => ({
+            total: pending + accepted + expired,
+            pending,
+            accepted,
+            expired,
+          })),
+    ]);
 
     res.render("dashboard", {
       user: buildAccountViewModel(userDoc, req.user),
@@ -649,23 +654,20 @@ app.get(
       const userDoc = await User.findById(req.user.id)
         .select("name email")
         .lean();
-      const DmConnectedAccount = require("./model/dmConnectedAccount");
-      const dmAccounts = await DmConnectedAccount.find({
-        ownerId: req.user.id,
-        provider: "instagram",
-        status: { $ne: "disconnected" },
-      })
-        .select("username accountType profilePictureUrl permissions status tokenExpiresAt webhook healthErrorCode")
-        .sort({ createdAt: -1 })
-        .lean();
-      return res.render("dm-automation", {
+      const context = {
         service,
         services,
         user: buildAccountViewModel(userDoc, req.user),
         csrfToken: res.locals.csrfToken,
-        dmAccounts,
         query: { instagram: String(req.query.instagram || "") },
-      });
+      };
+      if (req.query.mode === "simulator") {
+        const dmAccounts = await require("./model/dmConnectedAccount").find({
+          ownerId: req.user.id, provider: "instagram", status: { $ne: "disconnected" },
+        }).select("_id").limit(1).lean();
+        return res.render("dm-automation", { ...context, dmAccounts });
+      }
+      return res.render("autodm", context);
     }
 
     if (service.key === "sponsorship-calculator") {

@@ -36,6 +36,39 @@ describe('Instagram Login provider', () => {
     expect(request.headers).toBeUndefined();
   });
 
+  it('uses the official Graph host, bearer headers and opaque cursors for media, Live and public replies', async () => {
+    const fetch = jest.spyOn(global, 'fetch')
+      .mockResolvedValueOnce({ok:true,json:async()=>({data:[{id:'12'}],paging:{next:'never-forward-this',cursors:{after:'cursor2'}}})})
+      .mockResolvedValueOnce({ok:true,json:async()=>({data:[{id:'12'}]})})
+      .mockResolvedValueOnce({ok:true,json:async()=>({id:'reply'})});
+    expect(await provider.getMediaPage('123','fixture','cursor1')).toEqual({items:[{id:'12'}],after:'cursor2'});
+    expect(await provider.liveNow('123','12','fixture')).toBe(true);
+    expect(await provider.replyToComment('456','Thanks!','fixture')).toEqual({id:'reply'});
+    for(const [url,options] of fetch.mock.calls){
+      expect(new URL(url).origin).toBe('https://graph.instagram.com');
+      expect(options.headers.Authorization).toBe('Bearer fixture');
+    }
+    expect(fetch.mock.calls[0][0].searchParams.get('after')).toBe('cursor1');
+    expect(fetch.mock.calls[2][0]).toMatch(/456\/replies$/);
+    expect(fetch.mock.calls[2][1].body.get('message')).toBe('Thanks!');
+  });
+
+  it('uses the account Stories edge, scoped profile fields and a native URL button', async () => {
+    const fetch = jest.spyOn(global,'fetch')
+      .mockResolvedValueOnce({ok:true,json:async()=>({data:[{id:'321'}]})})
+      .mockResolvedValueOnce({ok:true,json:async()=>({follower_count:100,is_user_follow_business:true})})
+      .mockResolvedValueOnce({ok:true,json:async()=>({message_id:'msg'})});
+    await provider.getMediaPage('111','fixture','',true);
+    expect(fetch.mock.calls[0][0].pathname).toContain('/111/stories');
+    await provider.getContact('123','fixture');
+    expect(fetch.mock.calls[1][0].searchParams.get('fields')).toContain('is_user_follow_business');
+    await provider.sendButton('111','123','Here','Guide','https://example.org','fixture');
+    const [url,request]=fetch.mock.calls[2];
+    expect(new URL(url).pathname).toContain('/111/messages');
+    expect(JSON.parse(request.body)).toMatchObject({recipient:{id:'123'},message:{attachment:{
+        type:'template',payload:{template_type:'button',buttons:[{title:'Guide',type:'web_url',url:'https://example.org'}]}}}});
+  });
+
   it('normalizes provider failures without returning token material', async () => {
     process.env.INSTAGRAM_APP_ID = 'test-app-id';
     process.env.INSTAGRAM_APP_SECRET = 'test-app-secret';
@@ -43,4 +76,24 @@ describe('Instagram Login provider', () => {
     jest.spyOn(global, 'fetch').mockResolvedValue({ ok: false, status: 400, json: async () => ({ error: { code: 190, message: 'Invalid token' } }) });
     await expect(provider.exchangeAuthorizationCode('bad-code')).rejects.toMatchObject({ status: 400, code: 190 });
   });
+});
+
+test('profile updates and rich messages use bearer auth, fixed paths and Instagram payloads',async()=>{
+  const fetch=jest.spyOn(global,'fetch').mockResolvedValue({ok:true,json:async()=>({result:'success'})});
+  try{
+   const actions=[{question:'Pricing?',payload:'opaque'}];
+   await provider.setProfile('123','ice_breakers',actions,'fixture');
+   await provider.setProfile('123','persistent_menu',[],'fixture');
+   const attachment={type:'audio',payload:{url:'https://example.org/audio.m4a'}};
+   await provider.sendAttachment('123','456',attachment,'fixture');
+   await provider.hideComment('789',true,'fixture');
+   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ice_breakers:[{locale:'default',call_to_actions:actions}]});
+   expect(fetch.mock.calls[1][1].method).toBe('DELETE');
+   expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({recipient:{id:'456'},message:{attachment}});
+   expect(fetch.mock.calls[3][1].body.get('hide')).toBe('true');
+   for(const [url,init] of fetch.mock.calls){
+     expect(new URL(url).origin).toBe('https://graph.instagram.com');
+     expect(init.headers.Authorization).toBe('Bearer fixture');
+   }
+  }finally{fetch.mockRestore()}
 });
