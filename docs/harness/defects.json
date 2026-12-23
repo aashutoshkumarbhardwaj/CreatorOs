@@ -1,5 +1,66 @@
 [
   {
+    "id": "AUTODM-STUDIO-001",
+    "route": "/services/dm-automation",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Guided Instagram automation",
+    "fixture": "Isolated connected and empty creator accounts with simulated Meta and AI responses",
+    "symptom": "Simulation and live workflows shared a page. The assistant covered the simulator save control.",
+    "expected": "A separate simulator, responsive editor, accurate preview and explicit review before sending.",
+    "evidence": {
+      "screenshots": [
+        "artifacts/harness/screenshots/dm/test-failed-1.png",
+        "artifacts/harness/screenshots/dm/studio-1440.png",
+        "artifacts/harness/screenshots/dm/studio-360.png",
+        "artifacts/harness/screenshots/dm/editor-1440.png",
+        "artifacts/harness/screenshots/dm/editor-390.png",
+        "artifacts/harness/screenshots/dm/conversation-1440.png"
+      ],
+      "tests": ["tests/e2e/dm-automation.spec.js", "tests/routes/dmStudio.test.js"]
+    },
+    "verification": "Local guided and simulation paths passed. A delayed queue test confirmed opt-out suppression.",
+    "nextAction": "Review the capture set and verify Meta permissions on an authorized test deployment."
+  },
+  {
+    "id": "DASH-OVERVIEW-001",
+    "route": "/dashboard",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Creator overview",
+    "fixture": "Empty and populated isolated accounts with distinct analytics and delivery records",
+    "symptom": "The landing dashboard prioritized invitations and link counters without a cross-service activity summary.",
+    "expected": "Creators can compare periods, inspect recorded activity and follow arrows to the underlying services.",
+    "evidence": {
+      "screenshots": [
+        "artifacts/harness/screenshots/overview/before-1440.png",
+        "artifacts/harness/screenshots/overview/dashboard-empty-desktop.png",
+        "artifacts/harness/screenshots/overview/final-1440.png",
+        "artifacts/harness/screenshots/overview/final-390.png",
+        "artifacts/harness/screenshots/overview/overview-dark.png"
+      ],
+      "tests": ["tests/e2e/dashboard-truth.spec.js", "tests/utils/dashboardHelper.integration.test.js", "tests/routes/creatorPages.test.js"]
+    },
+    "verification": "Checked the new and populated layouts, chart controls, destinations, ownership, DM states and retained history. Local diagnostics are in PROGRESS.md.",
+    "nextAction": "Review paired captures independently, then verify live worker and snapshot availability on an authorized hosted fixture."
+  },
+  {
+    "id": "PERF-001",
+    "route": "/",
+    "priority": "P2",
+    "status": "OPEN",
+    "feature": "Application startup",
+    "fixture": "100 local public HTML and CSS requests with compiled view caching",
+    "symptom": "The user model starts a mock password hash on every import, including real database mode. The first burst overlaps this work.",
+    "expected": "Only mock database initialization should seed a synthetic account.",
+    "evidence": {
+      "screenshots": [],
+      "tests": ["scripts/performance/load-test.js", "scripts/performance/route-p99.js"]
+    },
+    "verification": "See docs/execution-plans/active/p99-latency.md for the CPU profile and immediate versus settled first-burst timings.",
+    "nextAction": "Separate mock seeding, test the local database fallback and mock sign-in, then repeat cold and warm runs."
+  },
+  {
     "id": "MCP-001",
     "route": "/integrations",
     "priority": "P1",

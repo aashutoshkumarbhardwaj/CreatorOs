@@ -7,6 +7,30 @@ The orchestrator owns backlog, product fixes, docs and checkpoint. The runtime a
 The checkout supervisor completed the two-execution live continuation check
 on 2026-12-17. Its controls and startup command are in the operating guide.
 
+## Guided AutoDM
+
+1. Separate browser simulation from persistent Instagram workflows and show real account and delivery state.
+2. Guide creators through account, trigger, media, conditions, reply preview and versioned approval.
+3. Exercise provider and AI doubles, MongoDB isolation, local Redis delays and mobile layouts. Keep live access gated as described in the [setup guide](../../DM_AUTOMATION_SETUP.md).
+4. Exercise the opt-in conversation, button tracking, AI draft, consent list, follow checks and rejected or duplicate deliveries with synthetic recipients.
+5. Next, independently review captures and verify the signed webhook, granted permissions and worker using authorized test accounts before any production launch.
+
+## Creator dashboard
+
+1. **Reach.** Compare link clicks, public page views, Smart Bio views and
+   outbound clicks against the preceding 7 or 30 UTC days. Use retained visits,
+   keep lifetime counters separate and suppress incomplete growth calculations.
+2. **Automation and audience.** Show eligible enabled DM and comment rules,
+   keyword previews, worker availability and confirmed sends for owned Instagram
+   accounts. Report follower differences between dated snapshots independently.
+3. **Next actions.** Link the cards, workspace counts and recent links to their
+   detail screens. Keep invitations reachable and use an unavailable state for
+   failed service reads. Keep guest contributor access separate.
+4. **Verification.** Implemented and checked locally. Run the dashboard truth
+   Playwright spec and dashboard helper integration suite. Review the captures
+   listed in DASH-OVERVIEW-001 independently before rollout. Validate a hosted
+   account with existing history and an authorized live worker separately.
+
 ## MCP beta
 
 Use [the integration runbook](../../MCP.md) and [20-task checklist](../../../tasks/todo.md). Keep test and live provider evidence separate. The local service is in review. Codex and Hermes reconnected after restart and access expiry. Recheck Claude Code tool discovery after renewal on a persistent synthetic database. Review grant expiry, consent, redaction, operation races, provider failure recovery and the calendar-only exclusion before rollout.
