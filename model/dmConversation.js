@@ -7,7 +7,7 @@ const session = new Schema({
   senderId: { type: String, required: true },
   version: Number,
   comment: Boolean,
-  stage: { type: String, enum: ['waiting', 'retry', 'done'] },
+  stage: { type: String, enum: ['waiting', 'retry', 'collecting', 'done'] },
   attempts: { type: Number, default: 0 },
   clicked: Boolean,
   confirmedNonFollower: Boolean,

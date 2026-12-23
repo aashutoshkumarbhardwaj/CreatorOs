@@ -101,11 +101,12 @@ if (UPSTASH_REDIS_REST_URL && UPSTASH_REDIS_REST_TOKEN) {
 const studio = require('./dmStudio');
 const conversation = require('./dmConversation');
 
-async function deferReply(job, rule, timestamp) {
+async function deferReply(job, rule, timestamp, commentDigest) {
   if (!rule.studio?.delay) return false;
   const delay = timestamp + rule.studio.delay * 1000 - Date.now();
   if (delay <= 0) return false;
   const planned = { id: String(rule._id), version: +rule.updatedAt };
+  if (commentDigest) planned.commentDigest = commentDigest;
   await dmQueue.add(job.name, { ...job.data, planned }, {
     delay, jobId: 'delayed-' + job.data.eventId, attempts: 5,
     backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: 5000,
@@ -185,7 +186,7 @@ async function processIncomingDm(job) {
   const kind = data.mention ? 'mention' : data.sharedId ? 'share' : data.story ? 'story' : 'dm';
   const priority = rule => (rule.studio?.any ? 2 : 0) + (rule.studio?.storyId ? 0 : 1);
   const question = data.postback && connected.profileTools?.questions?.find(q=>q.key===data.postback);
-  if(data.postback && (!question || process.env.INSTAGRAM_PROFILE_VERIFIED!=='true'|| !connected.webhook.subscribedFields.includes('messaging_postbacks')))
+  if(data.postback && !flow && (!question || process.env.INSTAGRAM_PROFILE_VERIFIED!=='true'|| !connected.webhook.subscribedFields.includes('messaging_postbacks')))
     return {skipped:true,reason:'unknown_postback'};
   const matchedTrigger = flow?.rule || (question?triggers.find(r=>r.id===question.rule&&r.studio?.kind==='dm'&&+r.updatedAt===question.version&&r.activatedAt&&+r.activatedAt<=timestamp):triggers
     .sort((a,b) => priority(a)-priority(b))
@@ -202,7 +203,7 @@ async function processIncomingDm(job) {
     : String(matchedTrigger.responseText || matchedTrigger.responseUrl || "").trim();
   if (!responseText) return { skipped: true, reason: "workflow_has_no_message" };
   if (Buffer.byteLength(responseText, "utf8") > 1000) return { skipped: true, reason: "workflow_message_exceeds_provider_limit" };
-  const deliveryEventId = eventId || job.id;
+  const deliveryEventId = flow?.eventId || eventId || job.id;
   const reservation = await reserveDmDelivery(connected._id, deliveryEventId, matchedTrigger._id,flow?.stage);
   if (!reservation.claimed) {
     return { skipped: true, reason: reservation.delivery.status === "sent" ? "already_sent" : reservation.delivery.status === "unknown" ? "delivery_status_unknown" : "already_reserved" };
@@ -338,10 +339,24 @@ async function processInstagramComment(job) {
     workflow = item;
     break;
   }
-  // Spend at most one metered call when deterministic matching finds no reply.
-  if (!workflow && candidate && await studio.intentMatch(account,candidate,commentText)) workflow=candidate;
-  if (!workflow) return { skipped: true, reason: "no_matching_comment_workflow" };
-  if (await deferReply(job,workflow,createdAt)) return { delayed: true };
+  const selected = workflow || candidate;
+  if (!selected) return { skipped: true, reason: "no_matching_comment_workflow" };
+
+  // Recheck the same rule and comment at delivery time. Queue only a digest,
+  // and spend AI quota only when a delayed reply is actually due.
+  if (selected.studio?.delay) {
+    const digest = crypto.createHash("sha256").update(commentText).digest("hex");
+    if (job.data.planned?.commentDigest && job.data.planned.commentDigest !== digest)
+      return { skipped: true, reason: "comment_changed" };
+    if (await deferReply(job, selected, createdAt, digest)) return { delayed: true };
+  }
+  if (!workflow) {
+    if (await require("../model/dmDelivery").exists({ creatorId: account._id, eventId: `comment:${eventId}` }))
+      return { skipped: true, reason: "already_reserved" };
+    if (!await studio.intentMatch(account, candidate, commentText))
+      return { skipped: true, reason: "no_matching_comment_workflow" };
+    workflow = candidate;
+  }
   const reply = workflow.studio ? studio.composeDm.starter(workflow.studio) || studio.composeDm(workflow.responseText,workflow.studio) : [workflow.responseText, workflow.resourceUrl].filter(Boolean).join("\n");
   if (Buffer.byteLength(reply, "utf8") > 1000) return { skipped: true, reason: "workflow_message_exceeds_provider_limit" };
 

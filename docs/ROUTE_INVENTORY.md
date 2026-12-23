@@ -221,12 +221,12 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/api/instagram/studio/media` | protect | routes/dmStudio.js:476 |
 | POST | `/api/instagram/studio/assist` | protect | routes/dmStudio.js:502 |
 | POST | `/api/instagram/studio/rewrite` | protect | routes/dmStudio.js:529 |
-| POST | `/api/instagram/studio/rules` | protect | routes/dmStudio.js:591 |
-| PATCH | `/api/instagram/studio/rules/:type/:id` | protect | routes/dmStudio.js:592 |
-| POST | `/api/instagram/studio/rules/:type/:id/activate` | protect | routes/dmStudio.js:594 |
-| PATCH | `/api/instagram/studio/rules/:type/:id/details` | protect | routes/dmStudio.js:656 |
-| POST | `/api/instagram/studio/rules/:type/:id/pause` | protect | routes/dmStudio.js:679 |
-| DELETE | `/api/instagram/studio/rules/:type/:id` | protect | routes/dmStudio.js:687 |
+| POST | `/api/instagram/studio/rules` | protect | routes/dmStudio.js:606 |
+| PATCH | `/api/instagram/studio/rules/:type/:id` | protect | routes/dmStudio.js:607 |
+| POST | `/api/instagram/studio/rules/:type/:id/activate` | protect | routes/dmStudio.js:609 |
+| PATCH | `/api/instagram/studio/rules/:type/:id/details` | protect | routes/dmStudio.js:677 |
+| POST | `/api/instagram/studio/rules/:type/:id/pause` | protect | routes/dmStudio.js:700 |
+| DELETE | `/api/instagram/studio/rules/:type/:id` | protect | routes/dmStudio.js:708 |
 | GET | `/api/instagram/profile` | protect | routes/instagram.js:32 |
 | GET | `/api/instagram/oauth/connect` | protect | routes/instagram.js:36 |
 | GET | `/api/instagram/oauth/callback` | inspect handler | routes/instagram.js:48 |

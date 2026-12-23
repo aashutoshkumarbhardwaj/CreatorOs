@@ -219,6 +219,13 @@ test('AutoDM guides a connected creator through media, preview and saved review'
   await field('link').fill('https://example.org/guide');
   await field('publish').check();
   await field('publicReply').fill('Check your inbox');
+  await page.route('**/api/instagram/studio/rewrite', (route) =>
+    route.fulfill({ json: { variants: ['Sent privately', 'Look in your inbox'] } }),
+  );
+  await page.locator('summary').filter({ hasText: 'Alternate public replies' }).click();
+  await click('Suggest two alternatives');
+  await click('Use both alternatives');
+  await expect(field('alt1')).toHaveValue('Sent privately');
   await field('follow').check();
   await field('ask').check();
   await click('Use Kit form');
@@ -270,6 +277,12 @@ test('AutoDM guides a connected creator through media, preview and saved review'
   await click('Add another button');
   await field('title2').fill('Second');
   await field('url2').fill('https://example.org/two');
+  await click('Add another button');
+  await field('title3').fill('Pricing');
+  await field('action3').selectOption('dm');
+  await field('answer3').fill('Choose a package');
+  await field('gate').selectOption('both');
+  await field('emailOpening').fill('Optional email signup');
   await field('track').check();
   await field('later').check();
   await field('followUp').fill('Any questions?');
@@ -293,6 +306,8 @@ test('AutoDM guides a connected creator through media, preview and saved review'
   const launch = page.locator('.ad-row').filter({ hasText: 'Spring launch' });
   await launch.getByText('Review').click();
   await expect(id('preview')).toContainText('Second');
+  await expect(id('preview')).toContainText('Choose a package');
+  await expect(id('preview')).toContainText('Optional email signup');
   await expect(id('preview')).toContainText('Last reminder');
   await id('close').click();
   page.once('dialog', (d) => d.accept());

@@ -1,5 +1,14 @@
 # CreatorOS progress
 
+## AutoDM signed-in comparison and Instagram workflows
+
+- A later signed-in Brave session superseded the earlier sign-in redirect. Inspected the five Instagram creation paths, rule actions, filters, account settings and visible Agents and Basics descriptions. No SuperProfile rules, subscribers, connections or credits were changed. Paid workflows and unconnected providers were not exercised.
+- Added combined post and Reel targeting, shared media and Story mention events, exclusions, optional metered intent matching, multiple public reply suggestions and account-level tools. Delayed comments are checked for edits before spending AI quota. Follow and email steps are independently skippable. Reply buttons bind to the current recipient, conversation and approved revision. Reminder delivery can depend on tracked visits.
+- Added rich delivery, reusable public resources and signup destinations, local lead and brand review, approved comment visibility changes and profile menus. See [the setup guide](docs/DM_AUTOMATION_SETUP.md) for coverage and gates. Review queues use rules. No autonomous negotiations, destructive comment moderation, subscriber synchronization, Messenger, WhatsApp, advertising or hosted production uploads were enabled.
+- Final Node 24 run passed 182 tests in 22 suites and both Chromium journeys with dashboard widths from 360 to 1920. Two earlier Node 25 runs produced intermittent unexpected HTTP responses in Smart Bio and AutoDM. After binding the AutoDM test app to a single loopback listener, both suites passed all 58 checks again on Node 25. The earlier failure cause remains unconfirmed. No Smart Bio changes.
+- Loopback Redis and MongoDB scheduled two replies. The simulated provider received one after 2,044 ms and STOP suppressed the other. Build passed with 213 JavaScript files checked. The route inventory covers 316 declarations. Screenshots are under `artifacts/harness/screenshots/dm/`.
+- No live AI calls, Instagram publishing, real sends or deployment. Next, independently review the captures and verify signed events, account permissions, profile actions and delivery on an authorized test installation with a consenting participant.
+
 ## AutoDM conversations and results
 
 - The linked SuperProfile workspace redirected to sign-in. Public help and supplied screenshots informed the Instagram implementation. Agents drafts rules, Basics offers editable examples, and Audience displays explicitly shared addresses. No unattended AI replies or production changes.

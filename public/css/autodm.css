@@ -780,3 +780,11 @@ body:has(#ad-dialog[open]) {
 .auto .ad-stats > div:has(strong.long) svg.ad-trend {
   display: none;
 }
+#ad-body {
+  scroll-padding-block: 24px;
+}
+.ad-fields input,
+.ad-fields textarea,
+.ad-fields select {
+  scroll-margin-block: 20px;
+}

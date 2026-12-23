@@ -11,13 +11,23 @@ const queue = require('../../services/dmQueueService');
 const { handleWebhook } = require('../../controller/instagramWebhookController');
 
 let owner;
-const app = express();
-app.use(express.json());
-app.use((req, res, next) => {
+const router = express();
+router.use(express.json());
+router.use((req, res, next) => {
   req.user = { id: req.get('actor') || owner, role: req.get('role') || 'user' };
   next();
 });
-app.use(require('../../routes/dmStudio'));
+router.use(require('../../routes/dmStudio'));
+
+// Keep one isolated loopback listener for the suite, including concurrent requests.
+const app = require('node:http').createServer(router);
+beforeAll(async () => {
+  app.listen(0, '127.0.0.1');
+  await require('node:events').once(app, 'listening');
+});
+afterAll(async () => {
+  if (app.listening) await new Promise((resolve) => app.close(resolve));
+});
 
 const original = { ...process.env };
 let account, input, job;
@@ -841,6 +851,34 @@ test('intent fallback is metered and cannot override exclusions or supply outbou
   expect(provider.sendCommentPrivateReply.mock.calls[0][2]).not.toContain('untrusted');
 });
 
+test('delayed intent checks spend quota only when due and skip edits and delivered events', async () => {
+  process.env.INSTAGRAM_AI_INTENT_ENABLED = 'true';
+  const gateway = require('../../services/aiGateway');
+  jest.spyOn(gateway, 'getStatus').mockReturnValue({ configured: true });
+  const classify = jest.spyOn(gateway, 'completeJson').mockResolvedValue({ content: '{"match":true}' });
+  await activate({ intent: 'Wants the resource', delay: 60 });
+  const time = Date.now();
+  const details = {
+    text: 'Can I have it?',
+    timestamp: new Date(time).toISOString(),
+    media: { id: '321' },
+    from: { id: '123' },
+  };
+  provider.getCommentDetails.mockImplementation(async () => ({ ...details }));
+  expect(await queue.processInstagramComment(job)).toEqual({ delayed: true });
+  expect(classify).not.toHaveBeenCalled();
+  const [name, data] = queue.dmQueue.add.mock.calls[0];
+  expect(JSON.stringify(data)).not.toContain(details.text);
+  jest.spyOn(Date, 'now').mockReturnValue(time + 61000);
+  provider.getCommentDetails.mockResolvedValueOnce({ ...details, text: 'Guide' });
+  expect((await queue.processInstagramComment({ name, data })).reason).toBe('comment_changed');
+  expect(provider.sendCommentPrivateReply).not.toHaveBeenCalled();
+  await queue.processInstagramComment({ name, data });
+  await queue.processInstagramComment({ name, data });
+  expect(classify).toHaveBeenCalledTimes(1);
+  expect(provider.sendCommentPrivateReply).toHaveBeenCalledTimes(1);
+});
+
 test('one combined post-or-reel rule matches both product types but never Live', async () => {
   const rule = await activate({ kind: 'feed', scope: 'any' });
   await queue.processInstagramComment(job);
@@ -853,4 +891,90 @@ test('one combined post-or-reel rule matches both product types but never Live',
   const stats = (await request(app).get('/')).body;
   expect(stats.rules.find((r) => r.id === rule.id).stats.runs).toBe(2);
   expect(stats.series.sent.at(-1)).toBe(2);
+});
+
+test('follow then email uses independent retry budgets and requires explicit consent at both steps', async () => {
+  const contact = jest
+    .spyOn(provider, 'getContact')
+    .mockResolvedValueOnce({ is_user_follow_business: false })
+    .mockResolvedValue({ is_user_follow_business: true });
+  await activate({
+    gate: 'both',
+    responseText: 'Welcome {{email}}',
+    follow: false,
+    form: '',
+    emailOpening: 'Want updates?',
+  });
+  await queue.processInstagramComment(job);
+  await reply('EMAIL early@example.org', 'early');
+  expect(await Outcome.countDocuments()).toBe(0);
+  await reply('CHECK', 'no');
+  await reply('CHECK', 'yes');
+  expect(provider.sendMessage.mock.calls[1][2]).toContain('Want updates?');
+  await reply('EMAIL wrong', 'retry');
+  expect(provider.sendMessage.mock.calls[2][2]).toContain('valid address');
+  await reply('EMAIL hello@example.org', 'approved');
+  expect(provider.sendMessage.mock.calls[3][2]).toContain('Welcome hello@example.org');
+  expect(contact).toHaveBeenCalledTimes(2);
+  expect((await request(app).get('/')).body.totals).toMatchObject({ emails: 1, followers: 1 });
+});
+
+test('an approved postback answers its own recipient once and only within the originating conversation', async () => {
+  await Account.updateOne(
+    { _id: account.id },
+    { $push: { 'webhook.subscribedFields': 'messaging_postbacks' } },
+  );
+  const attach = jest.spyOn(provider, 'sendAttachment').mockResolvedValue({ message_id: 'sent' });
+  await activate({ button: 'Book', extraButtons: [{ title: 'How?', answer: 'Here are the details' }] });
+  await queue.processInstagramComment(job);
+  await reply('yes', 'primary');
+  const postback = attach.mock.calls[0][2].payload.buttons[1].payload;
+  expect((await reply('', 'other', { postback, senderId: '555' })).skipped).toBe(true);
+  const res = { status: jest.fn().mockReturnThis(), send: jest.fn() };
+  await handleWebhook(
+    {
+      body: {
+        object: 'instagram',
+        entry: [
+          {
+            id: '111',
+            messaging: [
+              { sender: { id: '123' }, timestamp: Date.now(), postback: { mid: 'tap', payload: postback } },
+            ],
+          },
+        ],
+      },
+    },
+    res,
+  );
+  const [, data] = queue.dmQueue.add.mock.calls[0];
+  expect((await queue.processIncomingDm({ data })).success).toBe(true);
+  await reply('', 'again', { postback });
+  expect(provider.sendMessage).toHaveBeenCalledTimes(1);
+  expect(provider.sendMessage.mock.calls[0][2]).toContain('Here are the details');
+});
+
+test('both consent prompts can be skipped independently', async () => {
+  await activate({ gate: 'both', follow: false, form: '' });
+  await queue.processInstagramComment(job);
+  await reply('SKIP', 'first');
+  expect(provider.sendMessage.mock.calls[0][2]).toContain('EMAIL');
+  await reply('SKIP', 'second');
+  expect(provider.sendMessage.mock.calls[1][2]).toContain('Here you go');
+  expect(await Outcome.countDocuments()).toBe(0);
+});
+
+test('reply alternatives require two distinct suggestions and never publish automatically', async () => {
+  const ai = jest
+    .spyOn(require('../../services/aiAssistantService'), 'generateConversationalResponse')
+    .mockResolvedValueOnce({ suggestions: ['A', 'A'] })
+    .mockResolvedValueOnce({ suggestions: ['A', 'B'] });
+  const body = { text: 'Check DMs', variants: true };
+  await request(app).post('/rewrite').send(body).expect(503);
+  await request(app)
+    .post('/rewrite')
+    .send(body)
+    .expect(200, { variants: ['A', 'B'] });
+  expect(ai).toHaveBeenCalledTimes(2);
+  expect(provider.replyToComment).not.toHaveBeenCalled();
 });

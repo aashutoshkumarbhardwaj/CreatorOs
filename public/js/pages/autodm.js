@@ -132,7 +132,7 @@
       <button data-action="rename">Rename</button>
       ${r.publicReply ? '<button data-action="silence">Disable comment replies</button>' : ''}
       ${r.permalink ? `<a class="ad-btn" target="_blank" rel="noopener noreferrer" href="${esc(r.permalink)}">View on Instagram ↗</a>` : ''}
-      ${r.gate === 'email' ? '<button data-action="contacts">View collected emails</button>' : ''}
+      ${['both', 'email'].includes(r.gate) ? '<button data-action="contacts">View collected emails</button>' : ''}
       </div></details>`
       }
       </article>`,
@@ -640,6 +640,8 @@
     rule.alt2 = rule.alternatives?.[1] || '';
     rule.buttonCount = 1 + (rule.extraButtons?.length || 0);
     for (const i of [2, 3]) {
+      rule['answer' + i] = rule.extraButtons?.[i - 2]?.answer || '';
+      rule['action' + i] = rule['answer' + i] ? 'dm' : 'url';
       rule['title' + i] = rule.extraButtons?.[i - 2]?.title || '';
       rule['url' + i] = rule.extraButtons?.[i - 2]?.url || '';
     }
@@ -850,9 +852,9 @@
       }
     </details>`;
   }
-  function setResource(field, url) {
-    rule[field] = url;
-    el('body').querySelector('[data-field="' + field + '"]').value = url;
+  function setDraftField(field, value) {
+    rule[field] = value;
+    el('body').querySelector('[data-field="' + field + '"]').value = value;
     preview();
   }
   async function upload(file, input) {
@@ -892,7 +894,7 @@
       const result = await published.json();
       if (!published.ok || !result.shareUrl)
         throw Error('File saved privately. Open Creator Pages to share it.');
-      setResource(input.dataset.assetUpload, (data.publicOrigin || location.origin) + result.shareUrl);
+      setDraftField(input.dataset.assetUpload, (data.publicOrigin || location.origin) + result.shareUrl);
       panel.textContent = 'Public file added. Manage access under Creator Pages & Files.';
     } catch (e) {
       panel.textContent = e.message;
@@ -985,14 +987,16 @@
         ['', 'Standard reply'],
         ['email', 'Collect email in Instagram'],
         ['follow', 'Check follow status'],
+        ['both', 'Check follow status, then ask for email'],
       ]
         .map(([v, label]) => `<option value="${v}" ${v === rule.gate ? 'selected' : ''}>${label}</option>`)
         .join('')}</select></label>
       ${rule.gate || !plain || rule.useButton || rule.later || /\{\{(name|followers)\}\}/i.test(rule.responseText) ? `<label>Opening message<input data-field="opening" placeholder="Would you like the details?" maxlength="300" value="${esc(rule.opening)}"><small>We wait for a reply before delivering your message.</small></label>` : ''}
+      ${rule.gate === 'both' ? `<label>Email opening message<input data-field="emailOpening" placeholder="Would you like to share your email?" maxlength="160" value="${esc(rule.emailOpening)}"><small>Each step is optional. SKIP continues to the next step.</small></label>` : ''}
       ${rule.gate ? `<label>Retry prompt<input data-field="retry" maxlength="220" value="${esc(rule.retry)}" placeholder="Let’s try that again."><small>${rule.gate === 'email' ? 'Addresses are saved to Audience only after an explicit EMAIL reply.' : 'Instagram verifies the follow when they reply CHECK.'} Anyone can reply SKIP.</small></label>` : ''}
-      ${rule.gate ? `<label>Retry prompts<select data-field="retries">${[1, 2, 3].map((i) => `<option ${+rule.retries === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label><label><input type="checkbox" data-field="fallback" ${checked(rule.fallback)}> Deliver anyway after another unsuccessful reply</label>` : ''}
+      ${rule.gate ? `<label>Retry prompts<select data-field="retries">${[1, 2, 3].map((i) => `<option ${+rule.retries === i ? 'selected' : ''}>${i}</option>`).join('')}</select></label><label><input type="checkbox" data-field="fallback" ${checked(rule.fallback)}> Continue after one more unsuccessful reply</label>` : ''}
       <label>${plain ? 'Private message' : mediaOnly() ? 'Attachment introduction' : 'Card subtitle (80 characters)'}<textarea data-field="responseText" maxlength="1000" rows="4" placeholder="Thanks for reaching out! Here’s the guide you asked for.">${esc(rule.responseText)}</textarea></label>
-      <div class="ad-actions">${rewrite('responseText')}<button ${plain ? '' : 'hidden'} data-insert="name">+ Name</button><button ${plain ? '' : 'hidden'} data-insert="followers">+ Followers</button>${plain && rule.gate === 'email' ? '<button data-insert="email">+ Email</button>' : ''}</div>
+      <div class="ad-actions">${rewrite('responseText')}<button ${plain ? '' : 'hidden'} data-insert="name">+ Name</button><button ${plain ? '' : 'hidden'} data-insert="followers">+ Followers</button>${plain && ['both', 'email'].includes(rule.gate) ? '<button data-insert="email">+ Email</button>' : ''}</div>
       <label ${mediaOnly() ? 'hidden' : ''}>Resource link (optional)<input type="url" data-field="link" placeholder="https://…" value="${esc(rule.link)}"></label>
       ${!mediaOnly() ? library('link') : ''}
       ${
@@ -1002,6 +1006,7 @@
           rule.publish
             ? `<label>Public reply<textarea data-field="publicReply" maxlength="300" rows="2" placeholder="Just sent it to your inbox!">${esc(rule.publicReply)}</textarea></label>${rewrite('publicReply')}
          <details ${rule.alt1 || rule.alt2 ? 'open' : ''}><summary>Alternate public replies</summary><p>One of the approved replies is chosen at random.</p>
+         <button id="ad-variants">Suggest two alternatives with AI</button><div role="status" id="ad-variant-result"></div>
          ${[1, 2].map((i) => `<label>Alternative ${i}<input data-field="alt${i}" maxlength="300" value="${esc(rule['alt' + i])}"></label>${rewrite('alt' + i)}`).join('')}</details>`
             : ''
         }`
@@ -1015,7 +1020,8 @@
         .filter((i) => i <= rule.buttonCount)
         .map(
           (i) =>
-            `<label>Button ${i} label<input maxlength="20" data-field="title${i}" value="${esc(rule['title' + i])}"></label><label>Destination ${i}<input type="url" data-field="url${i}" value="${esc(rule['url' + i])}"></label>`,
+            `<label>Button ${i} label<input maxlength="20" data-field="title${i}" value="${esc(rule['title' + i])}"></label><label>On tap<select data-field="action${i}"><option value="url">Open a link</option><option value="dm" ${rule['action' + i] === 'dm' ? 'selected' : ''}>Reply in chat</option></select></label>
+            ${rule['action' + i] === 'dm' ? `<label>Button reply<textarea maxlength="500" data-field="answer${i}">${esc(rule['answer' + i])}</textarea><small>One reply per conversation, within the messaging window.</small></label>` : `<label>Destination ${i}<input type="url" data-field="url${i}" value="${esc(rule['url' + i])}"></label>`}`,
         )
         .join('')}
       <div class="ad-actions">${rule.buttonCount < 3 ? '<button data-count="1">+ Add another button</button>' : ''}${rule.buttonCount > 1 ? '<button data-count="-1">Remove last button</button>' : ''}</div>
@@ -1038,8 +1044,8 @@
       <div class="ad-actions">${rule.reminderCount < 2 ? '<button data-reminder="1">+ Add follow-up</button>' : ''}${rule.reminderCount ? '<button data-reminder="-1">Remove last follow-up</button>' : ''}</div>`
           : ''
       }
-      <label ${!plain || rule.gate === 'follow' ? 'hidden' : ''}><input type="checkbox" data-field="follow"  ${checked(rule.follow)}> Invite them to follow (optional)</label>
-      <label ${!plain || rule.gate === 'email' ? 'hidden' : ''}><input type="checkbox" data-field="ask"  ${checked(rule.ask)}> Invite email sign-ups</label>
+      <label ${!plain || ['both', 'follow'].includes(rule.gate) ? 'hidden' : ''}><input type="checkbox" data-field="follow"  ${checked(rule.follow)}> Invite them to follow (optional)</label>
+      <label ${!plain || ['both', 'email'].includes(rule.gate) ? 'hidden' : ''}><input type="checkbox" data-field="ask"  ${checked(rule.ask)}> Invite email sign-ups</label>
       ${
         plain && rule.ask
           ? `<div class="ad-actions">${Object.entries(account(rule.accountId)?.signupForms || {})
@@ -1074,11 +1080,17 @@
       extraButtons: rule.useButton
         ? [2, 3]
             .filter((i) => i <= rule.buttonCount)
-            .map((i) => ({ title: rule['title' + i].trim(), url: rule['url' + i].trim() }))
+            .map((i) => ({
+              title: rule['title' + i].trim(),
+              ...(rule['action' + i] === 'dm'
+                ? { answer: rule['answer' + i].trim() }
+                : { url: rule['url' + i].trim() }),
+            }))
         : [],
       ifUnclicked: Boolean(rule.later && rule.useButton && rule.track && rule.ifUnclicked),
       link: mediaOnly() ? '' : (rule.link || '').trim(),
-      follow: !mediaOnly() && rule.format !== 'card' && rule.gate !== 'follow' && rule.follow,
+      follow:
+        !mediaOnly() && rule.format !== 'card' && !['both', 'follow'].includes(rule.gate) && rule.follow,
       button: rule.useButton ? (rule.button || '').trim() : '',
       track: rule.useButton && rule.track,
       reminders: rule.later
@@ -1109,7 +1121,8 @@
       ${r.caption ? `<p>${esc(r.caption)}</p>` : ''}
       <p>${r.delay ? r.delay + 's delay' : 'Immediate'} · ${composeDm.starter(r) ? 'Wait for their reply before delivery' : 'One private message'}${r.track ? ' · Tracked link' : ''}${r.publicReply ? ' and one public reply' : ''}</p></div>
       <p>${isFeed() ? 'Private replies expire seven days after the comment.' : rule.kind === 'live' ? 'Replies require an active broadcast.' : 'Only user-initiated messages within 24 hours qualify.'} STOP opts the sender out.</p>
-      ${r.gate ? `<p>Up to ${r.retries} retry prompts. ${r.fallback ? 'Deliver on the next failed attempt.' : 'Wait for a valid response or SKIP.'}</p>` : ''}
+      ${r.gate ? `<p>Up to ${r.retries} retry prompt${r.retries === 1 ? '' : 's'}${r.gate === 'both' ? ' per step' : ''}. ${r.fallback ? 'Continue on the next failed attempt.' : 'Wait for a valid response or SKIP.'}</p>` : ''}
+      ${r.followUp ? `<p>Follow-ups${r.ifUnclicked ? ' only if no tracked link was clicked' : ''} · ${[r.minutes, ...r.reminders.map((m) => m.minutes)].map((minutes) => minutes + ' min').join(' → ')} after each delivery.</p>` : ''}
       ${reason ? `<p class="ad-info">${esc(reason)}</p>` : ''}
       ${rule.previewOnly ? '' : step === 3 ? `<p>Saving ${rule.status === 'active' ? 'pauses this automation and ' : ''}creates a draft. You’ll review it separately before activation.</p>` : reason ? '' : `<label><input type="checkbox" id="ad-approve"> I approve these automatic replies from ${esc(handle(r.accountId))}.</label>`}`;
   }
@@ -1125,10 +1138,11 @@
       <h3 id="ad-first">${rule.previewOnly ? 'Instagram preview' : esc(handle(r.accountId))}</h3><p>${labels[r.kind]} · Example</p>
       <div class="ad-bubble">${esc(r.kind === 'mention' ? 'Mentioned you in a story' : r.kind === 'share' ? 'Shared your post or reel' : r.any ? 'Tell me more!' : r.keywords[0] || 'Guide')}</div>
       <small>${r.delay ? 'After ' + r.delay + ' seconds' : 'Immediately'} · Private</small>
-      ${composeDm.starter(r) ? `<div class="ad-bubble ad-out">${esc(composeDm.starter(r))}</div>${r.gate ? `<details id="ad-retry"><summary>Retry preview</summary><div class="ad-bubble ad-out">${esc(composeDm.retry(r, account(r.accountId)?.username || 'yourprofile'))}</div></details>` : ''}<div class="ad-bubble">${r.gate === 'email' ? 'EMAIL sam@example.org' : r.gate === 'follow' ? 'CHECK' : 'YES'}</div>` : ''}
-      <div id="ad-delivery" class="ad-bubble ad-out">${mediaOnly() || r.format === 'card' ? esc((r.format === 'card' ? r.cardTitle + ' · ' + r.responseText : r.format) + ' · ' + r.asset) : esc(r.responseText.trim() ? composeDm.fill(reply, 'Sam', 'sam@example.org', 1240) : 'Your message will appear here.')}</div>
+      ${composeDm.starter(r) ? `<div class="ad-bubble ad-out">${esc(composeDm.starter(r))}</div>${r.gate ? `<details id="ad-retry"><summary>Retry preview</summary><div class="ad-bubble ad-out">${esc(composeDm.retry(r, account(r.accountId)?.username || 'yourprofile'))}</div>${r.gate === 'both' ? `<div class="ad-bubble ad-out">${esc(composeDm.retry({ ...r, gate: 'email' }))}</div>` : ''}</details>` : ''}<div class="ad-bubble">${r.gate === 'email' ? 'EMAIL sam@example.org' : ['follow', 'both'].includes(r.gate) ? 'CHECK' : 'YES'}</div>` : ''}
+      ${r.gate === 'both' ? `<div class="ad-bubble ad-out">${esc(composeDm.emailRequest(r))}</div><div class="ad-bubble">EMAIL sam@example.org</div>` : ''}
+      <div id="ad-delivery"  class="ad-bubble ad-out">${mediaOnly() || r.format === 'card' ? esc((r.format === 'card' ? r.cardTitle + ' · ' + r.responseText : r.format) + ' · ' + r.asset) : esc(r.responseText.trim() ? composeDm.fill(reply, 'Sam', 'sam@example.org', 1240) : 'Your message will appear here.')}</div>
       ${r.button ? `<div class="ad-cta">${esc(r.button)} ↗<small>${esc(r.link)}</small></div>` : ''}
-      ${r.extraButtons.map((b) => `<div class="ad-cta">${esc(b.title)} ↗<small>${esc(b.url)}</small></div>`).join('')}
+      ${r.extraButtons.map((b) => `<div class="ad-cta">${esc(b.title)} ${b.answer ? '· DM reply' : '↗'}<small>${esc(b.answer ? composeDm(b.answer, {}) : b.url)}</small></div>`).join('')}
       ${r.followUp ? `<small>${r.ifUnclicked ? 'If unclicked · ' : ''}After ${r.minutes} minutes</small><div class="ad-bubble ad-out">${esc(composeDm.fill(r.followUp, 'Sam', 'sam@example.org', 1240))}<br>Reply STOP to opt out.</div>` : ''}
       ${r.reminders.map((n) => `<small>${n.minutes} minutes later</small><div class="ad-bubble ad-out">${esc(composeDm.fill(n.text, 'Sam', 'sam@example.org', 1240))}<br>Reply STOP to opt out.</div>`).join('')}
       ${r.alternatives.map((t) => `<small>Alternate public reply</small><div class="ad-bubble">${esc(t)}</div>`).join('')}
@@ -1186,15 +1200,28 @@
       rule.caption = '';
     }
     if (field === 'gate') {
-      if (rule.gate === 'email') rule.ask = false;
-      if (rule.gate === 'follow') rule.follow = false;
+      if (['both', 'email'].includes(rule.gate)) rule.ask = false;
+      if (['both', 'follow'].includes(rule.gate)) rule.follow = false;
     }
     if (field === 'format' && mediaOnly()) {
       rule.useButton = false;
       rule.ask = false;
     }
     if (field === 'format' && rule.format === 'card') rule.ask = false;
-    if (['accountId', 'format', 'track', 'ask', 'publish', 'gate', 'useButton', 'later'].includes(field)) {
+    if (
+      [
+        'action2',
+        'action3',
+        'accountId',
+        'format',
+        'track',
+        'ask',
+        'publish',
+        'gate',
+        'useButton',
+        'later',
+      ].includes(field)
+    ) {
       const top = el('body').scrollTop;
       render(step);
       el('body').scrollTop = top;
@@ -1209,7 +1236,27 @@
     if (!b || busy) return;
     const { key, choice, rewrite } = b.dataset;
     if (b.dataset.useForm) {
-      setResource('form', account(rule.accountId).signupForms[b.dataset.useForm]);
+      setDraftField('form', account(rule.accountId).signupForms[b.dataset.useForm]);
+      return;
+    }
+    if (b.id === 'ad-variants') {
+      const panel = el('variant-result');
+      b.disabled = true;
+      panel.textContent = 'Drafting alternatives…';
+      try {
+        const { variants } = await api('/studio/rewrite', 'POST', { text: rule.publicReply, variants: true });
+        if (!panel.isConnected) return;
+        panel.innerHTML =
+          variants.map((v) => `<p>${esc(v)}</p>`).join('') + '<button>Use both alternatives</button>';
+        panel.querySelector('button').onclick = () => {
+          variants.forEach((value, i) => setDraftField('alt' + (i + 1), value));
+          panel.replaceChildren();
+        };
+      } catch (e) {
+        panel.textContent = e.message;
+      } finally {
+        b.disabled = false;
+      }
       return;
     }
     if (b.id === 'ad-record') return voice(b);
@@ -1224,7 +1271,7 @@
           const pick = document.createElement('button');
           pick.textContent = item.name;
           pick.onclick = () => {
-            setResource(b.dataset.resources, (data.publicOrigin || location.origin) + item.path);
+            setDraftField(b.dataset.resources, (data.publicOrigin || location.origin) + item.path);
             b.closest('details').open = false;
           };
           panel.append(pick);
@@ -1343,7 +1390,7 @@
         /\{\{email\}\}/i.test(
           r.responseText + ' ' + r.followUp + ' ' + r.reminders.map((n) => n.text).join(' '),
         ) &&
-        r.gate !== 'email'
+        !['both', 'email'].includes(r.gate)
       )
         return warn('Choose email collection before using the email variable.');
       if (r.format !== 'text' && !/^https:\/\/\S+$/i.test(r.asset))
@@ -1353,8 +1400,8 @@
         (!r.cardTitle?.trim() || r.responseText.length > 80 || (r.link && !r.button))
       )
         return warn('Add a card title, a short subtitle and a button for any resource link.');
-      if (r.extraButtons.some((b) => !b.title || !/^https:\/\/\S+$/i.test(b.url)))
-        return warn('Add a label and HTTPS URL to each button.');
+      if (r.extraButtons.some((b) => !b.title || !(b.answer || /^https:\/\/\S+$/i.test(b.url))))
+        return warn('Add a label and a link or reply to each button.');
       if (r.format !== 'text' && r.format !== 'pdf' && r.form)
         return warn('Select a text message to include a signup form.');
       if (r.useButton && (!r.link || !r.button)) return warn('Add a resource URL and a button label.');

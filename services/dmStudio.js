@@ -69,11 +69,18 @@ function draft(input) {
   const extraButtons = (Array.isArray(input.extraButtons) ? input.extraButtons : []).map((b) => ({
     title: text(b?.title),
     url: link(b?.url),
+    answer: text(b?.answer),
   }));
   requireValid(
     extraButtons.length <= 2 &&
-      extraButtons.every((b) => text(input.button) && b.title && b.title.length <= 20 && b.url),
-    'Add up to two extra HTTPS buttons with labels up to 20 characters.',
+      extraButtons.every(
+        (b) =>
+          text(input.button) &&
+          b.title &&
+          b.title.length <= 20 &&
+          (b.url ? !b.answer : b.answer && Buffer.byteLength(b.answer) <= 900),
+      ),
+    'Add up to two extra buttons with one link or plain reply each and labels up to 20 characters.',
   );
   const format = text(input.format) || 'text';
   requireValid(
@@ -160,6 +167,7 @@ function draft(input) {
     gate: text(input.gate),
     opening: text(input.opening),
     retry: text(input.retry),
+    emailOpening: input.gate === 'both' ? text(input.emailOpening) : '',
     followUp: text(input.followUp),
     minutes: input.followUp ? input.minutes : 0,
     personalize: /\{\{(name|followers)\}\}/i.test(
@@ -184,7 +192,7 @@ function draft(input) {
     responseText && Buffer.byteLength(composeDm(responseText, studio)) <= 1000,
     'Enter a DM within the 1,000-byte limit including links and prompts.',
   );
-  requireValid(['', 'email', 'follow'].includes(studio.gate), 'Choose a conversation step.');
+  requireValid(['', 'email', 'follow', 'both'].includes(studio.gate), 'Choose a conversation step.');
   requireValid(
     !studio.button || (studio.link && studio.button.length <= 20),
     'Buttons require a resource URL and up to 20 characters.',
@@ -200,15 +208,18 @@ function draft(input) {
   );
   requireValid(
     !/\{\{email\}\}/i.test(responseText + ' ' + studio.followUp + ' ' + reminderText) ||
-      studio.gate === 'email',
+      ['email', 'both'].includes(studio.gate),
     'Email variables require email collection.',
   );
   requireValid(
-    Buffer.byteLength(studio.retry) <= 500 && Buffer.byteLength(composeDm.starter(studio)) <= 1000,
+    Buffer.byteLength(studio.retry) <= 500 &&
+      Buffer.byteLength(studio.emailOpening) <= 500 &&
+      Buffer.byteLength(composeDm.starter(studio)) <= 1000,
     'Shorten the opening or retry message.',
   );
   requireValid(
-    !(studio.gate === 'email' && studio.form) && !(studio.gate === 'follow' && studio.follow),
+    !(['email', 'both'].includes(studio.gate) && studio.form) &&
+      !(['follow', 'both'].includes(studio.gate) && studio.follow),
     'Choose only one prompt per action.',
   );
   const fields = {
