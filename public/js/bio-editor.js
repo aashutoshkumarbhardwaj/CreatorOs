@@ -342,6 +342,10 @@
       target.append(el('p', 'Visitor counts are estimates based on a random first-party cookie, not fingerprinting. Known bots, HEAD requests, and previews are excluded. No raw IP addresses are stored.', 'bio-hint'));
     } catch (error) { target.replaceChildren(el('p', error.message), button('Retry analytics', loadAnalytics)); } finally { target.removeAttribute('aria-busy'); }
   }
+  const initialRange = new URLSearchParams(location.search).get('range');
+  if (document.body.dataset.section === 'analytics' && ['7', '30'].includes(initialRange)) {
+    $('analytics-range').value = initialRange;
+  }
   $('analytics-range').addEventListener('change', () => { const custom = $('analytics-range').value === 'custom'; $('custom-start-label').hidden = !custom; $('custom-end-label').hidden = !custom; });
   $('analytics-filter').addEventListener('submit', event => { event.preventDefault(); loadAnalytics(); });
   async function loadLeads(more = false) {

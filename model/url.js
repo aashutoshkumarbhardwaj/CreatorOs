@@ -143,7 +143,9 @@ urlSchema.statics.listForUser = async function (userId, options = {}) {
     query.$and = [...(query.$and || []), cursorFilter];
   }
 
-  return this.find(query).sort({ createdAt: -1, _id: -1 }).limit(limit).lean();
+  const links = this.find(query).sort({ createdAt: -1, _id: -1 }).limit(limit);
+  if (options.dashboardSummary) links.select("redirectUrl shortId totalClicks createdAt linkedAt");
+  return links.lean();
 };
 
 urlSchema.statics.findDuplicate = async function (userId, redirectUrl) {
@@ -195,6 +197,15 @@ urlSchema.statics.getVisitActivityForUser = async function (userId, fromDate) {
 
   return this.aggregate([
     { $match: { userId, archived: { $ne: true } } },
+    // When old visits have been evicted inside the comparison window,
+    // the previous period is an undercount. Keep totals but omit growth.
+    { $project: {
+      visitHistory: 1,
+      partial: { $and: [
+        { $gt: ['$totalClicks', { $size: { $ifNull: ['$visitHistory', []] } }] },
+        { $gte: [{ $min: '$visitHistory.timestamp' }, fromDate] },
+      ] },
+    } },
     { $unwind: '$visitHistory' },
     { $match: { 'visitHistory.timestamp': { $gte: fromDate } } },
     {
@@ -204,9 +215,10 @@ urlSchema.statics.getVisitActivityForUser = async function (userId, fromDate) {
           source: { $ifNull: ['$visitHistory.source', 'unknown'] },
         },
         count: { $sum: 1 },
+        partial: { $max: '$partial' },
       },
     },
-    { $project: { _id: 0, day: '$_id.day', source: '$_id.source', count: 1 } },
+    { $project: { _id: 0, day: '$_id.day', source: '$_id.source', count: 1, partial: 1 } },
   ]);
 };
 

@@ -30,6 +30,10 @@ function storedPath(file) {
 function validFileSignature(file) {
   const b = file.buffer;
   const type = file.mimetype;
+  if (type === "audio/wav") return b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WAVE';
+  if (type === "audio/mp4" || type === "video/mp4") return b.subarray(4,8).toString()==='ftyp'&&['M4A ','isom','mp41','mp42','iso2','avc1'].includes(b.subarray(8,12).toString());
+  if (type === "video/webm") return b.subarray(0,4).equals(Buffer.from([26,69,223,163]))&&b.subarray(4,128).includes('webm');
+  if (type === "image/gif") return ['GIF87a','GIF89a'].includes(b.subarray(0,6).toString());
   if (type === "application/pdf") return b.subarray(0, 5).toString() === "%PDF-";
   if (type === "image/png") return b.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
   if (type === "image/jpeg") return b[0] === 255 && b[1] === 216 && b[2] === 255;
@@ -83,7 +87,7 @@ router.post("/files/upload", protect, preventContributorWrites, uploadLimiter, (
     return next();
   });
 }, run(async (req, res) => {
-  if (!req.file) return jsonError(res, 400, "Choose one supported PDF, image, ZIP, or Office file up to 25 MB.");
+  if (!req.file) return jsonError(res, 400, "Choose one supported PDF, image, audio, video, ZIP, or Office file up to 25 MB.");
   if (!validFileSignature(req.file)) return jsonError(res, 415, "This file type is not supported or its contents do not match its extension.");
   const used = await VaultFile.aggregate([{ $match: { userId: new mongoose.Types.ObjectId(req.user.id) } }, { $group: { _id: null, bytes: { $sum: "$size" } } }]);
   if ((used[0]?.bytes || 0) + req.file.size > USER_STORAGE_QUOTA) return jsonError(res, 413, "Your 200 MB workspace storage limit has been reached. Remove a file to continue.");
@@ -127,7 +131,7 @@ router.get("/files/:id/download", protect, run(async (req, res) => {
 publicRouter.get("/:slug", run(async (req, res) => {
   const page = await ResourcePage.findOne({ slug: req.params.slug, status: "published" }).lean();
   if (!page?.publishedContent) return res.status(404).render("bio-message", { title: "Resource not found", message: "This creator resource is not published or is no longer available.", back: "/" });
-  await ResourcePage.updateOne({ _id: page._id }, { $inc: { viewCount: 1 } });
+  if (req.method === "GET") await ResourcePage.recordView(page._id);
   const theme = templates.find(t => t.id === page.publishedContent.templateId) || templates.find(t => t.id === "aurora");
   return res.render("creator-resource-public", { page: page.publishedContent, templates: [theme], slug: page.slug });
 }));

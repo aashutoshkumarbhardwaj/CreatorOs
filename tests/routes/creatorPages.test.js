@@ -62,7 +62,10 @@ describe("Creator Pages and Files", () => {
     const publicPage = await request(app).get(published.body.url);
     expect(publicPage.text).toContain("Coding roadmap");
     expect(publicPage.text).not.toContain("Private next draft");
-    expect((await ResourcePage.findById(page._id)).viewCount).toBe(3);
+    await request(app).head(published.body.url).expect(200);
+    const counted = await ResourcePage.findById(page._id).select("+dailyViews").lean();
+    expect(counted.viewCount).toBe(3);
+    expect(Object.values(counted.dailyViews).reduce((total, n) => total + n, 0)).toBe(3);
   });
 
   it("persists a validated PDF outside Mongo, keeps it private, then serves and tracks its public download", async () => {
@@ -123,6 +126,16 @@ describe("Creator Pages and Files", () => {
       expect(original.content).toEqual(page.content);
       expect(original.publishedContent).toBeNull();
     } finally { gateway.mockRestore(); }
+  });
+
+  it("checks audio and video signatures and keeps new DM assets private", async()=>{
+    for(const [filename,contentType,header] of [["clip.mp4","video/mp4","0000ftypisom"],["voice.wav","audio/wav","RIFF0000WAVE"]]){
+      const file={filename,contentType};
+      await call("post","/services/creator-pages/files/upload").attach("file",Buffer.from("invalid"),file).expect(415);
+      const saved=await call("post","/services/creator-pages/files/upload").attach("file",Buffer.from(header),file).expect(201);
+      expect(saved.body.file.visibility).toBe("private");
+      await request(app).get("/resources/files/"+saved.body.file.shareToken).expect(404);
+    }
   });
 
   it("rejects missing CSRF, cross-account edits and mismatched file signatures", async () => {
