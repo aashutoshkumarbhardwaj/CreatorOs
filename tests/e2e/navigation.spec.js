@@ -97,3 +97,65 @@ test('preview routes keep their authentication guards', async ({ request }) => {
     expect(response.headers().location).toMatch(/^\/login/);
   }
 });
+
+test('sidebar labels, icons and billing work in expanded, collapsed and mobile navigation', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1440, height: 980 });
+  await page.goto('/login');
+  await page.locator('#login-email').fill('creator@bio.test');
+  await page.locator('#login-password').fill('BioBrowserTest123!');
+  await page.locator('#email-login-form button[type=submit]').click();
+  await page.waitForURL('**/dashboard');
+  const sidebar = page.locator('#sidebar');
+  const toggle = page.locator('#sidebarToggle');
+  const labels = [
+    'Dashboard', 'Link Library', 'Analytics', 'Settings',
+    'Titli Link Shortener', 'Pages & Files', 'Smart Bio', 'DM Automation', 'Creator CRM',
+    'Content OS', 'Captions & Hashtags', 'Sponsorship Rates', 'Integrations', 'Coming Soon',
+    'Plan & Billing', 'Sign Out',
+  ];
+  const capture = name => sidebar.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
+  const checkItems = async () => {
+    const items = sidebar.locator('nav :is(a, button)');
+    await expect(items).toHaveCount(labels.length);
+    expect(await items.evaluateAll(nodes => nodes.filter(el => {
+      const icon = el.querySelector('svg.nav-icon');
+      const rect = el.getBoundingClientRect();
+      return !icon || icon.getBoundingClientRect().width < 18 || rect.height < 44 ||
+        rect.width < 44 || el.scrollWidth > el.clientWidth + 1;
+    }).map(el => el.ariaLabel))).toEqual([]);
+  };
+  await expect(sidebar.locator('nav :is(.nav-text, .service-name)')).toHaveText(labels);
+  await expect(sidebar.locator('[aria-current=page]')).toHaveAccessibleName('Dashboard');
+  await capture('sidebar-light');
+  await checkItems();
+  await page.locator('#theme-toggle').click();
+  await capture('sidebar-dark');
+  await toggle.click();
+  await expect(sidebar.locator('.nav-text').first()).toBeHidden();
+  await capture('sidebar-collapsed');
+  await checkItems();
+  for (const label of labels) {
+    await expect(sidebar.getByRole(label === 'Coming Soon' ? 'button' : 'link', { name: label, exact: true })).toBeVisible();
+  }
+  await toggle.click();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await toggle.click();
+  await expect(sidebar).toBeInViewport();
+  await capture('sidebar-mobile');
+  await checkItems();
+  const checkBilling = async () => {
+    await sidebar.getByRole('link', { name: 'Plan & Billing' }).click();
+    await expect(page).toHaveURL(/\/settings#billing$/);
+    await expect(page.locator('#plan-name')).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => page.evaluate(() =>
+      document.querySelector('#plan-name').getBoundingClientRect().top >=
+      document.querySelector('.topbar').getBoundingClientRect().bottom
+    )).toBe(true);
+    await page.screenshot({ path: info.outputPath('billing-' + page.viewportSize().width + '.png'), animations: 'disabled' });
+  };
+  await checkBilling();
+  await page.setViewportSize({ width: 1440, height: 980 });
+  await page.goto('/services/analytics-dashboard');
+  await expect(sidebar.locator('[aria-current=page]')).toHaveAccessibleName('Analytics');
+  await checkBilling();
+});

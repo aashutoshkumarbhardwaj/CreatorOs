@@ -1,5 +1,10 @@
 # CreatorOS progress
 
+## Sidebar labels and icons
+
+- Consolidated three sidebar layouts around shared links, shorter names and outline icons. Analytics appears once in Workspace. Plan & Billing opens the existing Settings section. Settings preserves the fragment and keeps wide invoice tables inside their own scroll area.
+- The build, route inventory, 36 targeted Jest tests and six Chromium tests passed locally. Checked keyboard access, light and dark themes, collapsed labels and the active plan at 360 and 1440 px. See NAV-001 for the captures. No billing actions were performed.
+
 ## AutoDM conversations and results
 
 - The linked SuperProfile workspace redirected to sign-in. Public help and supplied screenshots informed the Instagram implementation. Agents drafts rules, Basics offers editable examples, and Audience displays explicitly shared addresses. No unattended AI replies or production changes.

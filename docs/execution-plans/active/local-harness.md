@@ -41,6 +41,8 @@ NAV-001 and INBOX-001 are ready for independent review. Compare the
 sidebar captures at six widths and the empty and populated Inbox at 390
 and 1440 px. See the [defect backlog](../../harness/defects.json) for paths.
 The temporary Task Manager visibility change was reversed.
+Review the updated sidebar labels, icons and Plan & Billing destination in
+`artifacts/harness/screenshots/sidebar-labels/` alongside the navigation tests.
 
 LOGIN-001 reproduced a shared MongoDB counter for general API calls and
 sign-in. Separating the API key restored the combined browser workflow.

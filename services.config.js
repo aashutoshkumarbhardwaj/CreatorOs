@@ -1,34 +1,34 @@
 module.exports = [
     {
         key: 'url-shortener',
-        name: 'Titli 🦋 - URL Shortener',
-        description: 'Create compact short links and redirect users reliably.',
+        name: 'Titli Link Shortener',
+        description: 'Create trackable short links and QR codes.',
         route: '/services/url-shortener',
         status: 'available',
-        // Link / chain icon
-        svgPath: '<path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.9"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L13 19.1"/>',
+        // Titli butterfly
+        svgPath: '<path d="M12 11C9 6 2 2 2 6c0 4 1 7 5 7-5 2-2 8 1 6 2-1 3-3 4-6 1 3 2 5 4 6 3 2 6-4 1-6 4 0 5-3 5-7 0-4-7 0-10 5Zm0 0v5"/>',
     },
     {
         key: 'file-upload',
-        name: 'Creator Pages & Files',
+        name: 'Pages & Files',
         description: 'Create public resource pages and manage creator files.',
         route: '/services/file-upload',
         status: 'available',
-        // Upload cloud icon
-        svgPath: '<polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>',
+        // Stacked documents
+        svgPath: '<path d="M8 3h8l4 4v12H8zM15 3v5h5M4 7v15h12M11 12h6m-6 3h4"/>',
     },
     {
         key: 'smart-bio',
-        name: '🔗 Smart Bio System',
-        description: 'A smart mobile-first bio platform with branding, analytics, and custom domains.',
+        name: 'Smart Bio',
+        description: 'Publish a mobile profile with links, social accounts, and visit analytics.',
         route: '/services/smart-bio',
         status: 'available',
-        // User / profile card icon
-        svgPath: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+        // Profile card
+        svgPath: '<path d="M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM7 17c1-4 9-4 10 0"/>',
     },
     {
         key: 'analytics-dashboard',
-        name: '📊 Analytics Dashboard',
+        name: 'Analytics',
         description: 'Track performance and engagement across your creator services.',
         route: '/services/analytics-dashboard',
         status: 'available',
@@ -37,12 +37,12 @@ module.exports = [
     },
     {
         key: 'dm-automation',
-        name: '🤖 DM Automation',
-        description: 'Automate replies and deliver lead magnets via keyword triggers.',
+        name: 'DM Automation',
+        description: 'Send approved Instagram replies to comments and messages.',
         route: '/services/dm-automation',
         status: 'available',
-        // Message / bot icon
-        svgPath: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+        // Message with a lightning bolt
+        svgPath: '<path d="M5 3h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V5a2 2 0 0 1 2-2ZM13 6l-4 5h6l-4 4"/>',
     },
     {
         key: 'qr-code-generator',
@@ -55,8 +55,8 @@ module.exports = [
     },
     {
         key: 'creator-crm',
-        name: '🤝 Creator CRM',
-        description: 'Invite collaborators, manage team access, and view pending invitations.',
+        name: 'Creator CRM',
+        description: 'Track contacts, brand deals, invoices, and follow-ups.',
         route: '/services/creator-crm',
         status: 'available',
         // People / users icon
@@ -64,7 +64,7 @@ module.exports = [
     },
     {
         key: 'content-os',
-        name: '🧠 Content OS',
+        name: 'Content OS',
         description: 'Organize ideas, scripts, and content planning workflows.',
         route: '/services/content-os',
         status: 'available',
@@ -73,7 +73,7 @@ module.exports = [
     },
     {
         key: 'content-calendar',
-        name: '📅 Content Calendar',
+        name: 'Content Calendar',
         description: 'Plan, schedule, and collaborate on content across multiple platforms.',
         route: '/services/content-os?tab=calendar',
         status: 'available',
@@ -82,16 +82,16 @@ module.exports = [
     },
     {
         key: 'suggestion-tool',
-        name: '🎨 Caption & Hashtag Tool',
+        name: 'Captions & Hashtags',
         description: 'Draft platform-aware captions, hooks, keywords and topic-relevant hashtags with clear data provenance.',
         status: 'available',
         route: '/services/suggestion-tool',
-        // Sparkles / pen icon
-        svgPath: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
+        // Hashtag
+        svgPath: '<path d="M10 3 6 21M18 3l-4 18M4 9h17M3 15h17"/>',
     },
     {
         key: 'task-manager',
-        name: '✅ Task Manager',
+        name: 'Task Manager',
         description: 'Organize, track, delegate tasks with Gantt timelines, Kanban boards, and subtask workflows.',
         route: '/services/task-manager',
         status: 'available',
@@ -100,16 +100,16 @@ module.exports = [
     },
     {
         key: 'sponsorship-calculator',
-        name: '💰 Sponsorship Calculator',
+        name: 'Sponsorship Rates',
         description: 'Calculate brand collaboration rates based on your metrics and campaign requirements.',
         route: '/services/sponsorship-calculator',
         status: 'available',
-        // Calculator/money icon
-        svgPath: '<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>',
+        // Rate tag
+        svgPath: '<path d="M3 4v8l9 9 9-9-9-9H4a1 1 0 0 0-1 1ZM10 8a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/>',
     },
     {
         key: 'ai-assistant',
-        name: '🤖 AI Creator Assistant',
+        name: 'AI Assistant',
         description: 'Intelligent conversational assistant, performance predictions, copy optimization, and SEO tools.',
         route: '/services/ai-assistant',
         status: 'available',
