@@ -51,7 +51,18 @@ function navigation(overrides = visibility) {
       visibility: overrides[id] || 'grouped',
       order: groupIndex * 100 + index,
     })));
+  // Analytics already has a workspace shortcut. Grouped tools are rendered
+  // through feature-links or the Coming Soon dialog, never in both places.
+  const serviceLinks = services
+    .filter(service => service.key !== 'analytics-dashboard' &&
+      !features.some(item => item.id === service.key || item.route === service.route))
+    .map(service => ({
+      ...service,
+      route: service.key === 'smart-bio' ? '/bio' : service.route,
+      aliases: { 'file-upload': ['vault'], 'creator-crm': ['crm'] }[service.key] || [],
+    }));
   return {
+    serviceLinks,
     features,
     primary: features.filter(item => item.visibility === 'primary'),
     categories: groups.map(([name]) => ({

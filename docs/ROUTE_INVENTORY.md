@@ -369,7 +369,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/partials/_icons.ejs | `/assets/branding/icon-dark.svg`, `/assets/branding/icon-light.svg` | — | 0 |
 | view/partials/dashboard/_link_actions.ejs | `#analytics`, `/services/url-shortener` | — | 0 |
 | view/partials/dashboard/_recent_links.ejs | `/services/url-shortener` | — | 0 |
-| view/partials/dashboard/_sidebar.ejs | `#analytics`, `#main-content`, `#recent-links`, `#settings`, `/dashboard`, `/logout` | — | 0 |
+| view/partials/dashboard/_sidebar.ejs | `#main-content`, `/dashboard` | — | 0 |
 | view/partials/dashboard/_topbar.ejs | `/logout`, `/profile` | — | 0 |
 | view/partials/dashboard/dashboard.ejs | `/services/url-shortener` | — | 0 |
 | view/partials/layout/back-to-top.ejs | `#` | — | 0 |
@@ -377,10 +377,11 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/partials/layout/feature-links.ejs | `/integrations` | — | 0 |
 | view/partials/layout/footer.ejs | `/css/global-assistant.css`, `/services/ai-assistant` | — | 1 |
 | view/partials/layout/header.ejs | `/css/dashboard-layout.css` | — | 0 |
-| view/partials/layout/sidebar.ejs | `#main-content`, `/bio`, `/dashboard`, `/logout`, `/my-links`, `/services/analytics-dashboard`, `/services/content-os`, `/services/creator-crm`, `/services/dm-automation`, `/services/file-upload`, `/services/sponsorship-calculator`, `/services/suggestion-tool`, `/services/url-shortener`, `/settings` | — | 0 |
+| view/partials/layout/sidebar-links.ejs | `/css/sidebar.css` | — | 0 |
+| view/partials/layout/sidebar.ejs | `#main-content`, `/dashboard` | — | 0 |
 | view/partials/layout/topbar.ejs | `/profile`, `/services/smart-notifications` | — | 0 |
 | view/partials/resource-reader.ejs | `/` | — | 0 |
-| view/partials/workspace-sidebar.ejs | `#`, `/dashboard`, `/dashboard#analytics`, `/logout`, `/my-links`, `/services/creator-crm`, `/settings` | — | 0 |
+| view/partials/workspace-sidebar.ejs | `/dashboard` | — | 0 |
 | view/privacy-policy.ejs | `/`, `/css/style.css` | — | 0 |
 | view/profile.ejs | `/dashboard`, `/logout`, `/settings` | — | 0 |
 | view/public-booking.ejs | `/css/booking.css` | — | 0 |

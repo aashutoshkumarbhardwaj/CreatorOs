@@ -96,7 +96,7 @@
     "priority": "P2",
     "status": "IN_REVIEW",
     "fixture": "Isolated MongoDB and local signed-in creator in Vercel Agent Browser",
-    "symptom": "The sidebar mixed individual planned tools, working tools and duplicate entries. Services were hard to find on smaller screens.",
+    "symptom": "The sidebar mixed individual planned tools, working tools and duplicate entries. Services were hard to find on smaller screens. Labels mixed emoji with icons and the Upgrade button had no action. Settings cleared the billing fragment and the invoice table widened the mobile layout.",
     "expected": "One Coming Soon button leads to four groups containing 23 distinct tools. Preserve existing routes and allow individual restoration through configuration.",
     "evidence": {
       "samples": [
@@ -148,7 +148,15 @@
         "artifacts/harness/screenshots/sidebar-after/dark.png",
         "artifacts/harness/screenshots/sidebar-restore/restored.png",
         "artifacts/harness/screenshots/sidebar-restore/tasks.png",
-        "artifacts/harness/screenshots/sidebar-links/assistant.png"
+        "artifacts/harness/screenshots/sidebar-links/assistant.png",
+        "artifacts/harness/screenshots/sidebar-labels/before-1440.png",
+        "artifacts/harness/screenshots/sidebar-labels/before-390.png",
+        "artifacts/harness/screenshots/sidebar-labels/billing-1440.png",
+        "artifacts/harness/screenshots/sidebar-labels/billing-360.png",
+        "artifacts/harness/screenshots/sidebar-labels/sidebar-collapsed.png",
+        "artifacts/harness/screenshots/sidebar-labels/sidebar-dark.png",
+        "artifacts/harness/screenshots/sidebar-labels/sidebar-light.png",
+        "artifacts/harness/screenshots/sidebar-labels/sidebar-mobile.png"
       ],
       "diagnostics": [
         "artifacts/harness/screenshots/sidebar-after/browser.json",
@@ -156,7 +164,7 @@
         "artifacts/harness/screenshots/sidebar-links/browser.json"
       ]
     },
-    "verification": "Six widths passed without horizontal overflow. Each group contained the requested features once. All 12 preview destinations opened with authentication and redirected visitors to login. Eleven planned entries have no action. Focus, Escape, close, scrolling, collapsed navigation and the assistant passed. Task Manager appeared once outside the dialog when restored and returned to the grouped configuration. Three EJS layouts passed individual restoration checks for all 23 entries.",
+    "verification": "Six widths passed without horizontal overflow. Each group contained the requested features once. All 12 preview destinations opened with authentication and redirected visitors to login. Eleven planned entries have no action. Focus, Escape, close, scrolling, collapsed navigation and the assistant passed. Task Manager appeared once outside the dialog when restored and returned to the grouped configuration. Three EJS layouts passed individual restoration checks for all 23 entries. Chromium also verified accessible names in collapsed mode, icon and target sizes and Plan & Billing navigation at 360 and 1440 px.",
     "nextAction": "Obtain independent visual and code review of the shared sidebar, preview destinations and restoration behavior."
   },
   {
