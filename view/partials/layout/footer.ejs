@@ -2,5 +2,57 @@
     </div>
     <%- include('./back-to-top') %>
     <%- include('./scripts') %>
+    <% if (typeof user !== 'undefined' && user) { %>
+    <link rel="stylesheet" href="/css/global-assistant.css">
+    <button class="global-assistant-launcher" id="globalAssistantLauncher" type="button" data-csrf="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>" aria-haspopup="dialog" aria-controls="globalAssistantPanel" aria-expanded="false" title="Open CreatorOS Assistant (Alt+A)">
+        <span aria-hidden="true">✦</span><span class="global-assistant-launcher-label">Ask CreatorOS</span>
+    </button>
+    <section class="global-assistant-panel" id="globalAssistantPanel" role="dialog" aria-modal="false" aria-labelledby="globalAssistantTitle" hidden>
+        <header class="global-assistant-header"><div><p class="global-assistant-kicker">CREATOROS</p><h2 id="globalAssistantTitle">Assistant</h2><p class="global-assistant-status" id="globalAssistantStatus">Checking AI provider…</p></div><button type="button" id="globalAssistantClose" class="global-assistant-close" aria-label="Close assistant">×</button></header>
+        <div class="global-assistant-messages" id="globalAssistantMessages" aria-live="polite"><p class="global-assistant-welcome">Ask for a real action across your connected CreatorOS services. Draft and read tools work only where their service is configured.</p></div>
+        <form class="global-assistant-form" id="globalAssistantForm"><label class="sr-only" for="globalAssistantPrompt">Message CreatorOS Assistant</label><textarea id="globalAssistantPrompt" rows="2" maxlength="4000" placeholder="Try: shorten https://example.com"></textarea><div class="global-assistant-form-footer"><span>Alt + A to open · Enter to send</span><div><button id="globalAssistantQueue" type="button">Run in background</button> <button id="globalAssistantSend" type="submit">Send</button></div></div></form>
+        <a class="global-assistant-workspace-link" href="/services/ai-assistant">Open assistant workspace →</a>
+    </section>
+    <script nonce="<%= nonce %>">
+        (() => {
+            const launcher = document.getElementById('globalAssistantLauncher');
+            if (!launcher) return;
+            let pendingLoad = null;
+            const loadAssistant = () => {
+                if (launcher.dataset.assistantLoaded === 'true') return Promise.resolve();
+                if (pendingLoad) return pendingLoad;
+                pendingLoad = new Promise((resolve, reject) => {
+                    const script = document.createElement('script');
+                    script.src = '/js/global-assistant.js';
+                    script.defer = true;
+                    script.onload = () => {
+                        launcher.dataset.assistantLoaded = 'true';
+                        resolve();
+                        launcher.click();
+                    };
+                    script.onerror = () => {
+                        pendingLoad = null;
+                        script.remove();
+                        reject(new Error('Assistant could not be loaded.'));
+                    };
+                    document.head.appendChild(script);
+                });
+                return pendingLoad;
+            };
+            launcher.addEventListener('click', event => {
+                if (launcher.dataset.assistantLoaded === 'true') return;
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                loadAssistant().catch(() => launcher.setAttribute('aria-label', 'Assistant unavailable. Try opening again.'));
+            });
+            document.addEventListener('keydown', event => {
+                if (event.altKey && event.key.toLowerCase() === 'a' && launcher.dataset.assistantLoaded !== 'true') {
+                    event.preventDefault();
+                    launcher.click();
+                }
+            });
+        })();
+    </script>
+    <% } %>
 </body>
 </html>

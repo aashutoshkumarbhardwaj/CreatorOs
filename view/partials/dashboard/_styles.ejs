@@ -81,6 +81,10 @@
     overflow: hidden;
     transition: max-height 0.28s ease, padding 0.28s ease, border-color 0.28s ease;
   }
+  .dashboard-layout:not(.sidebar-collapsed) .brand-mark { display: none; }
+  .brand-copy { min-width: 0; }
+  body:not(.light-mode) .brand-logo { content: url("<%= BRAND.logoDark %>"); }
+  body:not(.light-mode) .brand-mark img { content: url("<%= BRAND.iconDark %>"); }
   .brand {
     display: flex; align-items: center; gap: 0.75rem;
     padding: 0 0.55rem 1.2rem;

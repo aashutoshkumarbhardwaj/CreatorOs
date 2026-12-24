@@ -416,3 +416,47 @@
   margin-bottom: 1rem;
   font-size: 0.9rem;
 }
+
+/* Evidence-first valuation panel */
+.benchmark-kicker { margin: 0 0 .35rem; font: 600 .72rem 'Azeret Mono', monospace; letter-spacing: .08em; text-transform: uppercase; }
+.result-panel h2, .estimate-unavailable h2 { margin: 0; font-family: 'Petrona', Georgia, serif; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1; }
+.result-panel .rate-range { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 1.25rem 0; }
+.result-panel .rate-item { min-width: 0; align-items: flex-start; flex-direction: column; gap: .4rem; }
+.result-panel .rate-item strong { font-size: clamp(1.25rem, 2vw, 1.8rem); overflow-wrap: anywhere; }
+.result-panel .rate-recommended { background: var(--accent-teal); }
+.scenario-amount { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin: 1.25rem 0; padding: 1rem; border: 2px solid var(--border); background: var(--bg-secondary); }
+.scenario-amount strong { font-size: 1.7rem; }
+.estimate-disclaimer { padding: .8rem; border-left: 4px solid var(--accent-teal); background: var(--bg-secondary); font-size: .9rem; }
+.benchmark-source { margin-top: 1.25rem; padding: 1rem; background: var(--bg-secondary); border: 2px solid var(--border); overflow-wrap: anywhere; }
+.benchmark-source h3 { margin: 0 0 .5rem; }
+.benchmark-source p, .benchmark-source li { line-height: 1.5; font-size: .86rem; }
+.benchmark-source ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+.net-row { border-top: 2px solid var(--border); font-weight: 800; }
+.preference-row { color: var(--muted); font-size: .85rem; }
+.estimate-unavailable { border-left: 6px solid var(--accent-yellow, #f2c94c); }
+.results-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.2rem; }
+.results-actions button { min-height: 44px; }
+.saved-estimates-panel { margin-top: 2rem; }
+.saved-estimates-panel .panel-retro-title-row { align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.saved-estimates-panel .panel-retro-title-row p { color: var(--muted); }
+.saved-estimates-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .75rem; }
+.saved-estimates-list li { display: grid; gap: .35rem; min-width: 0; padding: .9rem; border: 2px solid var(--border); background: var(--bg-secondary); overflow-wrap: anywhere; }
+.saved-estimates-list time, .saved-estimates-list small { color: var(--muted); font-size: .78rem; }
+.saved-estimates-list strong { font-size: 1.1rem; }
+
+@media (max-width: 640px) {
+  .sponsorship-studio .main { min-width: 0; max-width: 100vw; overflow-x: clip; }
+  .sponsorship-studio .topbar { gap: .45rem; padding: .65rem; }
+  .sponsorship-studio .topbar-actions { gap: .25rem; flex-shrink: 0; }
+  .sponsorship-studio .topbar-actions .primary-action-btn { display: none; }
+  .sponsorship-studio .search-container { min-width: 0; }
+  .sponsorship-studio .search-input { min-width: 0; width: 100%; }
+  .sponsorship-studio .profile-chip { padding: .35rem; }
+  .sponsorship-studio .profile-name { display: none; }
+  .calculator-container { grid-template-columns: minmax(0, 1fr); gap: 1rem; width: 100%; max-width: 100%; min-width: 0; }
+  .calculator-input-section, .calculator-results-section, .calculator-container > *, .panel-retro { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .calculator-form-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .crm-form-group input, .crm-form-group select { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+  .result-panel .rate-range { grid-template-columns: 1fr; }
+  .calculator-actions { position: static; padding: .75rem 0; background: transparent; }
+}

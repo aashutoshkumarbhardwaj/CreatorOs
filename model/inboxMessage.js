@@ -2,6 +2,12 @@ const mongoose = require("mongoose");
 
 const inboxMessageSchema = new mongoose.Schema(
 {
+    userId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+        required: true,
+        index: true
+    },
     channel: {
         type: String,
         enum: ["Email", "Instagram", "SMS", "X"],
@@ -41,5 +47,7 @@ const inboxMessageSchema = new mongoose.Schema(
 {
     timestamps: true
 });
+
+inboxMessageSchema.index({ userId: 1, createdAt: -1 });
 
 module.exports = mongoose.model("InboxMessage", inboxMessageSchema);
