@@ -1,7 +1,6 @@
 const fs = require("fs/promises");
 const path = require("path");
 const mongoose = require("mongoose");
-const { deleteFiles: hfDeleteFiles } = require("@huggingface/hub");
 
 const User = require("../model/user");
 const Url = require("../model/url");
@@ -13,6 +12,8 @@ const Post = require("../model/post");
 const Task = require("../model/task");
 const DmTrigger = require("../model/dmTrigger");
 const Sponsor = require("../model/sponsor");
+const SponsorshipEstimate = require("../model/sponsorshipEstimate");
+const CreatorRateCard = require("../model/creatorRateCard");
 const CrmBrand = require("../model/crmBrand");
 const CrmDeal = require("../model/crmDeal");
 const CrmInvoice = require("../model/crmInvoice");
@@ -23,6 +24,12 @@ const Notification = require("../model/notification");
 const NotificationPreference = require("../model/notificationPreference");
 const AiInsight = require("../model/aiInsight");
 const AssistantChat = require("../model/assistantChat");
+const AssistantMemory = require("../model/assistantMemory");
+const AssistantTask = require("../model/assistantTask");
+const { AssistantApproval, AssistantExecution } = require("../model/assistantExecution");
+const AssistantUsageCounter = require("../model/assistantUsageCounter");
+const Mcp = require("../model/mcp");
+const AssistantIdempotency = require("../model/assistantIdempotency");
 const ContentOs = require("../model/contentOs");
 const ContentFolder = require("../model/contentFolder");
 const QrCode = require("../model/qrCode");
@@ -31,6 +38,10 @@ const PasswordResetToken = require("../model/passwordResetToken");
 const Upload = require("../model/upload");
 const VaultFile = require("../model/vaultFile");
 const ContributorSession = require("../model/contributorSession");
+const BioProfile = require('../model/bioProfile');
+const BioAnalyticsEvent = require('../model/bioAnalyticsEvent');
+const BioLead = require('../model/bioLead');
+const BioAbuseReport = require('../model/bioAbuseReport');
 
 const isMockDb = () => process.env.USE_MOCK_DB === "true";
 
@@ -39,12 +50,27 @@ function applySession(query, session) {
 }
 
 async function deleteDirectUserData(session, userId) {
+    const bioPages = await applySession(BioProfile.find({ userId }).select('_id').lean(), session);
+    const bioIds = bioPages.map(page => page._id);
+    for (const Model of [BioAnalyticsEvent, BioLead, BioAbuseReport]) {
+        await applySession(Model.deleteMany({ pageId: { $in: bioIds } }), session);
+    }
+    await applySession(BioProfile.deleteMany({ userId }), session);
+    const dmAccounts = await applySession(require('../model/dmConnectedAccount').find({ownerId:userId}).select('_id').lean(), session);
     const userIdModels = [
+        [require('../model/dmDelivery'), { creatorId: { $in: dmAccounts.map(account => account._id) } }],
+        ...Object.values(require('../model/dmConversation')).map(Model=>[Model,{ownerId:userId}]),
+        [require('../model/dmOAuthState'), { ownerId: userId }],
         [Url, { userId }],
         [Invite, { inviter: userId }],
         [Task, { creatorId: userId }],
         [DmTrigger, { creatorId: userId }],
+        [require('../model/dmCommentTrigger'), { ownerId: userId }],
+        [require('../model/dmSuppressedContact'), { ownerId: userId }],
+        [require('../model/dmConnectedAccount'), { ownerId: userId }],
         [Sponsor, { creatorId: userId }],
+        [SponsorshipEstimate, { creatorId: userId }],
+        [CreatorRateCard, { creatorId: userId }],
         [CrmBrand, { creatorId: userId }],
         [CrmDeal, { creatorId: userId }],
         [CrmInvoice, { creatorId: userId }],
@@ -55,6 +81,16 @@ async function deleteDirectUserData(session, userId) {
         [NotificationPreference, { userId }],
         [AiInsight, { userId }],
         [AssistantChat, { userId }],
+        [AssistantMemory, { actorId: userId }],
+        [AssistantTask, { actorId: userId }],
+        [AssistantApproval, { actorId: userId }],
+        [AssistantExecution, { actorId: userId }],
+        [AssistantUsageCounter, { actorId: userId }],
+        [AssistantIdempotency, { actorId: userId }],
+        [Mcp.Grant, { owner: userId }],
+        [Mcp.Operation, { owner: userId }],
+        [Mcp.Event, { owner: userId }],
+        [Mcp.Request, { consentOwner: userId }],
         [ContentOs, { userId }],
         [ContentFolder, { userId }],
         [QrCode, { userId }],
@@ -115,6 +151,13 @@ async function deleteHuggingFaceUploads(uploads) {
         return;
     }
 
+    const local = uploads.filter(upload => /^local-bio\/[a-f0-9-]+\.webp$/.test(upload.hfPath || ''));
+    for (const upload of local) {
+        const filename = upload.hfPath.slice('local-bio/'.length);
+        await fs.unlink(path.join(__dirname, '../uploads/bio', filename)).catch(error => { if (error.code !== 'ENOENT') throw error; });
+    }
+    uploads = uploads.filter(upload => !local.includes(upload));
+    if (!uploads.length) return;
     const accessToken = process.env.HF_TOKEN;
     const repository = process.env.HF_DATASET_REPO;
     if (!accessToken || !repository) {
@@ -125,6 +168,7 @@ async function deleteHuggingFaceUploads(uploads) {
         error.status = 500;
         throw error;
     }
+    const { deleteFiles: hfDeleteFiles } = require("@huggingface/hub");
 
     const paths = uploads.map((upload) => upload.hfPath).filter(Boolean);
     if (!paths.length) {
@@ -159,6 +203,12 @@ async function deleteMockAccountData(user) {
     await Invite.deleteMany({ inviter: userId });
     await ContentOs.deleteMany({ userId });
     await ContentFolder.deleteMany({ userId });
+    await AssistantMemory.deleteMany({ actorId: userId });
+    await AssistantTask.deleteMany({ actorId: userId });
+    await AssistantApproval.deleteMany({ actorId: userId });
+    await AssistantExecution.deleteMany({ actorId: userId });
+    await AssistantUsageCounter.deleteMany({ actorId: userId });
+    await AssistantIdempotency.deleteMany({ actorId: userId });
     await ContributorSession.deleteOne({ contributorId: userId.toString() });
 
     const creators = await Creator.find({ userId }).lean();

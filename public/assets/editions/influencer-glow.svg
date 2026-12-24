@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 820" preserveAspectRatio="none">
+<defs><radialGradient id="candy" cx=".32" cy=".22" r=".8"><stop offset="0.000" stop-color="#fff"/><stop offset="0.250" stop-color="#ff8bcc"/><stop offset="0.500" stop-color="#ff57bb"/><stop offset="0.750" stop-color="#cd227a"/><stop offset="1.000" stop-color="#ff8aa5"/></radialGradient>
+<linearGradient id="halo" x1="0" x2="0" y1="0" y2="1"><stop offset="0.000" stop-color="#f6b5ea"/><stop offset="0.333" stop-color="#ffe3ee"/><stop offset="0.667" stop-color="#d6b9f9"/><stop offset="1.000" stop-color="#ffaacf"/></linearGradient>
+</defs>
+<rect x="0" y="0" width="400" height="820" fill="url(#halo)" rx="0"/><g transform="translate(54 96) rotate(-19) scale(0.89)" opacity="1"><path d="M0 52C-130-40-27-84 0-36C35-86 121-29 0 52" fill="url(#candy)" stroke="none" stroke-width="1"/><path d="M-42-25Q-35-43-17-30" fill="none" stroke="white" stroke-width="6"/></g>
+<g transform="translate(372 132) rotate(14) scale(0.68)" opacity="1"><path d="M0 52C-130-40-27-84 0-36C35-86 121-29 0 52" fill="url(#candy)" stroke="none" stroke-width="1"/><path d="M-42-25Q-35-43-17-30" fill="none" stroke="white" stroke-width="6"/></g>
+<g transform="translate(360 759) rotate(19) scale(1.45)" opacity="1"><path d="M0 52C-130-40-27-84 0-36C35-86 121-29 0 52" fill="url(#candy)" stroke="none" stroke-width="1"/><path d="M-42-25Q-35-43-17-30" fill="none" stroke="white" stroke-width="6"/></g>
+<g transform="translate(69 726) rotate(-23) scale(0.86)" opacity="1"><path d="M0 52C-130-40-27-84 0-36C35-86 121-29 0 52" fill="url(#candy)" stroke="none" stroke-width="1"/><path d="M-42-25Q-35-43-17-30" fill="none" stroke="white" stroke-width="6"/></g>
+<g transform="translate(27 78) rotate(0) scale(0.46)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+<g transform="translate(190 295) rotate(0) scale(0.79)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+<g transform="translate(353 512) rotate(0) scale(1.12)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+<g transform="translate(116 729) rotate(0) scale(0.46)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+<g transform="translate(279 126) rotate(0) scale(0.79)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+<g transform="translate(42 343) rotate(0) scale(1.12)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+<g transform="translate(205 560) rotate(0) scale(0.46)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+<g transform="translate(368 777) rotate(0) scale(0.79)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+<g transform="translate(131 174) rotate(0) scale(1.12)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+<g transform="translate(294 391) rotate(0) scale(0.46)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+<g transform="translate(57 608) rotate(0) scale(0.79)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+<g transform="translate(220 5) rotate(0) scale(1.12)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+<g transform="translate(383 222) rotate(0) scale(0.46)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+<g transform="translate(146 439) rotate(0) scale(0.79)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 820" preserveAspectRatio="none">
+<defs><linearGradient id="stone" x1="0" x2="0" y1="0" y2="1"><stop offset="0.000" stop-color="#54555b"/><stop offset="0.500" stop-color="#252629"/><stop offset="1.000" stop-color="#09090b"/></linearGradient>
+</defs>
+<path d="M0 0H400L277 147 0 211Z" fill="url(#stone)" stroke="none" stroke-width="1"/><path d="M0 0H236L78 118Z" fill="#15161a" stroke="none" stroke-width="1"/><path d="M0 0L78 118 0 211Z" fill="#44454c" stroke="none" stroke-width="1"/><path d="M400 0L338 222 277 147Z" fill="#28292e" stroke="none" stroke-width="1"/><path d="M0 392L62 691 293 762 400 509V820H0Z" fill="url(#stone)" stroke="none" stroke-width="1"/><path d="M0 820L62 691 293 762 357 820Z" fill="#0b0b0e" stroke="none" stroke-width="1"/><path d="M400 820L258 738 400 630Z" fill="#505259" stroke="none" stroke-width="1"/>
+</svg>
