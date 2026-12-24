@@ -18,7 +18,10 @@ const protect = async (req, res, next) => {
         const token = req.cookies.token || bearerToken;
 
         if (!token) {
-            if (process.env.USE_MOCK_DB === "true" || !process.env.JWT_SECRET) {
+            // Mock identities are for explicit local mock-database development
+            // only. A missing signing secret must fail closed in every other
+            // environment; it must never grant a shared synthetic identity.
+            if (process.env.NODE_ENV !== "production" && process.env.USE_MOCK_DB === "true") {
                 req.user = { id: "60d5ecb8b5c9c62b3c7b3999", name: "Mock Creator", email: "mock@creator.os" };
                 return next();
             }

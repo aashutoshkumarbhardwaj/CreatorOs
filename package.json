@@ -6,13 +6,23 @@
   "scripts": {
     "dev": "nodemon index.js",
     "start": "node index.js",
-    "build": "npm run build:css && node scripts/check-syntax.js",
+    "worker:dm": "node workers/dmWorker.js",
+    "worker:assistant": "node workers/assistantAgentWorker.js",
+    "build": "npm run build:css && npm run build:creator-pages && npm run build:photo-qr && npm run check:syntax",
+    "build:photo-qr": "node scripts/buildTitliPhoto.js",
+    "build:creator-pages": "node scripts/buildCreatorPages.js",
+    "check:syntax": "node scripts/checkSyntax.js",
     "seed:test-user": "node scripts/seedTestUser.js",
     "build:css": "tailwindcss -i ./public/css/input.css -o ./public/css/style.css --minify",
     "watch:css": "tailwindcss -i ./public/css/input.css -o ./public/css/style.css --watch",
     "docker:dev": "docker compose -f docker-compose.dev.yml up --build",
     "docker:dev:down": "docker compose -f docker-compose.dev.yml down",
-    "test": "jest"
+    "test": "jest",
+    "test:bio": "jest --runInBand --runTestsByPath tests/routes/smartBio2.test.js",
+    "test:mcp": "jest --runInBand --runTestsByPath tests/routes/mcp.test.js",
+    "test:mcp:e2e": "TEST_CREATOROS_MCP=1 playwright test tests/e2e/mcp.spec.js --output=artifacts/harness/mcp-qa",
+    "test:bio:e2e": "playwright test",
+    "migrate:bio": "node scripts/migrateSmartBio.js"
   },
   "keywords": [],
   "author": "",
@@ -20,6 +30,15 @@
   "type": "commonjs",
   "dependencies": {
     "@huggingface/hub": "^2.15.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-image": "^3.35.2",
+    "@tiptap/extension-link": "^3.35.2",
+    "@tiptap/extension-table": "^3.35.2",
+    "@tiptap/extension-task-item": "^3.35.2",
+    "@tiptap/extension-task-list": "^3.35.2",
+    "@tiptap/extension-youtube": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
     "archiver": "^8.0.0",
     "bcryptjs": "^3.0.3",
     "brace-expansion": "^2.1.2",
@@ -28,6 +47,7 @@
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "ejs": "^3.1.10",
+    "esbuild": "^0.28.2",
     "express": "^5.1.0",
     "express-async-handler": "^1.2.0",
     "express-mongo-sanitize": "^2.2.0",
@@ -36,6 +56,7 @@
     "helmet": "^8.3.0",
     "ioredis": "^5.11.1",
     "jsonwebtoken": "^9.0.3",
+    "jsqr": "1.4.0",
     "mongoose": "^8.24.0",
     "multer": "^1.4.5-lts.1",
     "nanoid": "^3.3.8",
@@ -54,9 +75,12 @@
     "swagger-jsdoc": "^6.3.0",
     "swagger-ui-express": "^5.0.1",
     "ua-parser-js": "^2.0.10",
-    "zod": "^3.25.0"
+    "zod": "^3.25.0",
+    "zod-to-json-schema": "3.25.1"
   },
   "devDependencies": {
+    "@babel/parser": "7.29.19",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/cli": "^4.3.0",
     "jest": "^30.4.2",
     "mongodb-memory-server": "^11.2.0",
@@ -67,6 +91,10 @@
   "jest": {
     "setupFilesAfterEnv": [
       "<rootDir>/jest.setup.js"
+    ],
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/tests/e2e/"
     ]
   }
 }
