@@ -5,6 +5,12 @@
 - Consolidated three sidebar layouts around shared links, shorter names and outline icons. Analytics appears once in Workspace. Plan & Billing opens the existing Settings section. Settings preserves the fragment and keeps wide invoice tables inside their own scroll area.
 - The build, route inventory, 36 targeted Jest tests and six Chromium tests passed locally. Checked keyboard access, light and dark themes, collapsed labels and the active plan at 360 and 1440 px. See NAV-001 for the captures. No billing actions were performed.
 
+## README and template gallery
+
+- Replaced placeholder links with product walkthroughs, a local demo, contributor resources and three issue templates. The [gallery](docs/readme/gallery.md) uses all 48 Smart Bio registry samples. The [star chart](docs/readme/stars.svg) is a snapshot of public GitHub star dates. The refresh command is in [stars.cjs](docs/readme/stars.cjs).
+- Verified the local password login, dashboard, AutoDM draft and simulated Google sign-in to Integrations. The GFM preview loaded all images and fit seven browser widths from 360 to 1920 px. Checked 74 local links and anchors across README, the gallery and CONTRIBUTING. The Photo QR decoded to this repository at six image widths.
+- Maintainers still need to resolve the MIT and ISC discrepancy. No license terms were changed. GitHub issue templates become available from the default branch.
+
 ## AutoDM conversations and results
 
 - The linked SuperProfile workspace redirected to sign-in. Public help and supplied screenshots informed the Instagram implementation. Agents drafts rules, Basics offers editable examples, and Audience displays explicitly shared addresses. No unattended AI replies or production changes.

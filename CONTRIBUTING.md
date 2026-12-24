@@ -43,32 +43,18 @@ Thank you for wanting to contribute to CreatorOS! We're excited to have you help
 
 ## 💻 Development Setup
 
-### Requirements
-- **Node.js**: 18 or higher
-- **npm**: 9 or higher
-- **MongoDB**: Running locally (or use MongoDB Atlas)
+Use the [README quick start](README.md#quick-start) for the isolated demo, or follow the local development instructions there to keep your data between restarts. Run `npm ci` in your fork to install the locked dependencies.
 
-### Installation
-```bash
-# Install dependencies
-npm install
+### Running tests
 
-# Setup environment
-cp .env.example .env.local
-# Edit .env.local with your settings
+Use a clean shell with `MONGODB_URI` unset. Jest uses a disposable database in this mode. Stop the local demo before starting browser tests on the same port.
 
-# Option A: Start local development server
-npm run dev
-
-# Option B: Start using Docker Compose Development Environment
-npm run docker:dev
+```sh
+npm run build
+npm test -- --runInBand
 ```
 
-
-### Running Tests
-```bash
-npm test
-```
+See the [testing guide](docs/TESTING.md) for focused suites and browser prerequisites.
 
 ---
 
@@ -123,8 +109,7 @@ docs: update API documentation
 
 ### Code Formatting
 - Use **2 spaces** for indentation
-- Follow existing code style
-- Run formatter: `npm run format` (if available)
+- Follow the existing formatting in the files you edit.
 - Use meaningful variable names
 
 ### JavaScript Conventions
@@ -304,9 +289,8 @@ Real-world use cases:
 - [MongoDB Docs](https://docs.mongodb.com/)
 
 ### Community
-- 💬 GitHub Issues - Ask questions
-- 📞 Discord - Chat with team
-- 🐦 Twitter - Latest updates
+- [Open an issue or ask a question](https://github.com/aashutoshkumarbhardwaj/CreatorOs/issues/new/choose)
+- [Review recent work](https://github.com/aashutoshkumarbhardwaj/CreatorOs/pulls)
 
 ---
 
