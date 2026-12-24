@@ -1,6 +1,8 @@
 (function(){
   // Site-wide 3D background: lightweight particle field + slow parallax
   if(typeof window === 'undefined') return;
+  // This file is injected only after the visitor opts in.
+  if(localStorage.getItem('site3d_enabled') !== '1') return;
   // minimal feature detection
   if(!('WebGLRenderingContext' in window)) return;
 
@@ -24,12 +26,13 @@
   function loadThree(cb){
     if(window.THREE) return cb();
     const s = document.createElement('script');
-    s.src = 'https://unpkg.com/three@0.152.2/build/three.min.js';
+    s.src = 'https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js';
     s.onload = cb; s.async = true; s.defer = true;
     document.head.appendChild(s);
   }
 
   loadThree(()=>{
+    if(localStorage.getItem('site3d_enabled') !== '1') return;
     if(!window.THREE) return;
     const THREE = window.THREE;
 
@@ -37,8 +40,8 @@
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 1000);
     camera.position.set(0,0,80);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+    const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
     renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
     renderer.domElement.style.position = 'absolute';
     renderer.domElement.style.inset = '0';
@@ -91,14 +94,17 @@
 
     // mouse parallax
     let mx=0,my=0,tx=0,ty=0;
-    window.addEventListener('mousemove', (e)=>{
+    if(!prefersReduce && window.matchMedia('(hover: hover) and (pointer: fine)').matches) window.addEventListener('mousemove', (e)=>{
       const r = container.getBoundingClientRect();
       mx = (e.clientX - r.left)/r.width - 0.5;
       my = (e.clientY - r.top)/r.height - 0.5;
     });
 
     let last = performance.now();
+    let active = true;
+    let frameId = 0;
     function tick(now){
+      if(!active) return;
       const dt = Math.min(0.06, (now-last)/1000); last = now;
       tx += (mx - tx) * 0.06; ty += (my - ty) * 0.06;
       camera.position.x = tx * 18; camera.position.y = ty * -10;
@@ -111,14 +117,15 @@
       }
 
       renderer.render(scene, camera);
-      requestAnimationFrame(tick);
+      if(!prefersReduce) frameId = requestAnimationFrame(tick);
     }
-    requestAnimationFrame(tick);
+    if(prefersReduce) tick(performance.now());
+    else frameId = requestAnimationFrame(tick);
 
     // expose a toggle via localStorage
     window.Site3D = {
-      disable: ()=>{ renderer.domElement.style.display='none'; },
-      enable: ()=>{ renderer.domElement.style.display='block'; }
+      disable: ()=>{ active = false; cancelAnimationFrame(frameId); renderer.domElement.style.display='none'; },
+      enable: ()=>{ if(active)return; active = true; renderer.domElement.style.display='block'; if(!prefersReduce) frameId=requestAnimationFrame(tick); else tick(performance.now()); }
     };
   });
 })();

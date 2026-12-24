@@ -23,7 +23,7 @@ async function findLegacyScheduledContent(userId, previousItem) {
     return matches.length === 1 ? matches[0] : null;
 }
 
-async function syncScheduledContent({ userId, item, previousItem = null }) {
+async function syncScheduledContent({ userId, item, previousItem = null, calendarOnly = false, timezone }) {
     const contentOsId = item?._id;
     if (!contentOsId) return null;
 
@@ -32,7 +32,7 @@ async function syncScheduledContent({ userId, item, previousItem = null }) {
         contentOsId,
     });
 
-    if (!scheduledContent) {
+    if (!scheduledContent && !calendarOnly) {
         scheduledContent = await findLegacyScheduledContent(userId, previousItem);
     }
 
@@ -42,7 +42,8 @@ async function syncScheduledContent({ userId, item, previousItem = null }) {
             contentOsId,
             caption: buildCaption(item),
             platform: item.platform || "general",
-            timezone: scheduledContent?.timezone || "UTC",
+            timezone: timezone || scheduledContent?.timezone || "UTC",
+            ...(calendarOnly ? { calendarOnly: true } : {}),
             scheduledAt: item.scheduledAt,
             status: "scheduled",
         };

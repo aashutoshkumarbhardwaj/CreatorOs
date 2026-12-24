@@ -3,11 +3,6 @@ const path = require("path");
 const crypto = require("crypto");
 const multer = require("multer");
 const rateLimit = require("express-rate-limit");
-const sharp = require("sharp");
-const {
-  uploadFile: hfUploadFile,
-  deleteFiles: hfDeleteFiles,
-} = require("@huggingface/hub");
 const Upload = require("../model/upload");
 const asyncHandler = require("../utils/asyncHandler");
 
@@ -96,6 +91,7 @@ async function compressBuffer(buffer, mimetype) {
   }
 
   try {
+    const sharp = require("sharp");
     const pipeline = sharp(buffer).resize({
       width: 1920,
       height: 1920,
@@ -164,6 +160,7 @@ router.post(
       "-" +
       sanitizedFilename;
     const hfPath = `${req.user.id}/${storedFilename}`;
+    const { uploadFile: hfUploadFile } = require("@huggingface/hub");
 
     await hfUploadFile({
       repo: HF_REPO_DESIGNATION,
@@ -263,6 +260,7 @@ router.patch(
       "-" +
       sanitizedDisplayName;
     const newHfPath = `${req.user.id}/${newStoredFilename}`;
+    const { uploadFile: hfUploadFile, deleteFiles: hfDeleteFiles } = require("@huggingface/hub");
 
     await hfUploadFile({
       repo: HF_REPO_DESIGNATION,
@@ -311,6 +309,8 @@ router.delete(
         .status(404)
         .json({ success: false, message: "File not found" });
     }
+
+    const { deleteFiles: hfDeleteFiles } = require("@huggingface/hub");
 
     await hfDeleteFiles({
       repo: HF_REPO_DESIGNATION,

@@ -23,6 +23,7 @@ describe("smartNotificationController & API Integration", () => {
         app.set("view engine", "ejs");
         app.set("views", "./view");
         app.locals.BRAND = BRAND;
+        app.locals.featureNavigation = require("../../navigation.config")();
         app.use((req, res, next) => {
             res.locals.nonce = "test-nonce";
             next();
@@ -57,6 +58,7 @@ describe("smartNotificationController & API Integration", () => {
 
             expect(res.statusCode).toBe(200);
             expect(res.text).toContain("Smart Notifications");
+            expect(res.text).toContain('id="open-upcoming"');
         });
     });
 

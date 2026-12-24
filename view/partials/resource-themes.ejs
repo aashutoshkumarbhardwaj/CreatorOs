@@ -1,0 +1,11 @@
+<%# Only trusted Smart Bio registry values become CSS. %>
+<style nonce="<%= nonce %>">
+<% for (const t of templates) { %>
+[data-theme-id="<%= t.id %>"] {
+  --paper:<%= t.background %>; --end:<%= t.gradientEnd || t.background %>; --ink:<%= t.foreground %>;
+  --tint:<%= t.accent %>; --sheet:<%= t.card %>; --round:<%= t.radius %>px;
+  --measure:<%= Math.min(840, t.width + 90) %>px; --rhythm:<%= t.gap %>px;
+  --face:<%= t.font === 'serif' ? 'Georgia,serif' : t.font === 'mono' ? 'ui-monospace,monospace' : 'Arial,sans-serif' %>;
+}
+<% } %>
+</style>
