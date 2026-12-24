@@ -1,152 +1,38 @@
-<%- include('partials/layout/header', {
-    activeNav: 'inbox',
-    title: 'Unified Inbox',
-    extraHead: '<link rel="stylesheet" href="/css/inbox.css">'
-}) %>
-
-<section class="content">
-
-    <div class="dashboard-head">
-        <div>
-            <h1>📥 Unified Inbox</h1>
-            <p>Manage all your creator conversations in one place.</p>
-        </div>
-    </div>
-
-    <div class="panel-retro inbox-layout">
-
-    <aside class="inbox-sidebar">
-
-        <h3>Filters</h3>
-
-        <button class="badge-retro filter-btn" data-filter="all">All</button>
-        <button class="badge-retro filter-btn" data-filter="unread">Unread</button>
-        <button class="badge-retro filter-btn" data-filter="important">Important</button>
-        <button class="badge-retro filter-btn" data-filter="archived">Archived</button>
-
-        <hr>
-
-        <button class="badge-retro filter-btn" data-filter="email">📧 Email</button>
-        <button class="badge-retro filter-btn" data-filter="instagram">📱 Instagram</button>
-        <button class="badge-retro filter-btn" data-filter="sms">💬 SMS</button>
-        <button class="badge-retro filter-btn" data-filter="x">🐦 X</button>
-
-        <div class="panel-retro notification-panel">
-    <h4>Notification Preferences</h4>
-
-    <label>
-        <input type="checkbox" checked>
-        <span>Enable Inbox Notifications</span>
-    </label>
-
-    <label>
-        <input type="checkbox">
-        <span>Email Alerts</span>
-    </label>
-
-    <label>
-        <input type="checkbox">
-        <span>Push Notifications</span>
-    </label>
-</div>
-
-    </aside>
-
-
-    <section class="message-list">
-
-        <div class="panel-retro">
-
-            <div class="panel-retro-title-row">
-                <h2>Messages</h2>
-            </div>
-
-            <input id="messageSearch"
-                type="text"
-                placeholder="Search messages..."
-                class="inbox-search">
-
-            <% if (messages && messages.length) { %>
-                <% messages.forEach((message) => { %>
-                    <div class="message-card"
-                    data-channel="<%= message.channel %>"
-                    data-title="<%= message.subject || '' %>"
-                    data-sender="<%= message.sender %>"
-                    data-time="<%= message.createdAt ? new Date(message.createdAt).toLocaleString() : '' %>"
-                    data-body="<%= message.body || '' %>"
-                    data-read="<%= message.read %>"
-                    data-important="<%= message.important %>"
-                    data-archived="<%= message.archived %>">
-
-                        <h4><%= message.channel %> <%= message.subject || 'Message' %>
-                            <% if (message.important) { %><span class="badge-retro">⭐ Important</span><% } %>
-                        </h4>
-                        <p><%= message.sender %> <% if (!message.read) { %><span class="badge-retro">Unread</span><% } %></p>
-                        <small><%= message.createdAt ? new Date(message.createdAt).toLocaleString() : '' %></small>
-                    </div>
-                <% }); %>
-            <% } else { %>
-                <p class="inbox-empty-state">No messages yet.</p>
-            <% } %>
-
-        </div>
-
+<%- include('partials/layout/header', { activeNav: 'inbox', title: 'Unified Inbox', bodyClass: 'inbox-route', extraHead: '<link rel="stylesheet" href="/css/inbox.css">' }) %>
+<main class="inbox-page" data-csrf="<%= csrfToken %>">
+  <header class="inbox-heading"><div><p class="inbox-eyebrow">YOUR CONVERSATIONS</p><h1>Inbox</h1><p>Review and organize messages saved to your workspace.</p></div></header>
+  <p class="inbox-connection" role="status">Connected providers are unavailable. This inbox shows messages already saved to CreatorOS.</p>
+  <div class="inbox-layout">
+    <nav class="inbox-sidebar" aria-label="Filter messages">
+      <p class="inbox-label">VIEW</p>
+      <% [['all','All'],['unread','Unread'],['important','Important'],['archived','Archived']].forEach(([key,label], index) => { %>
+        <button class="filter-btn" data-filter="<%= key %>" aria-pressed="<%= index === 0 %>"><span><%= label %></span><% if(key === 'all') { %><span class="inbox-count"><%= messages.filter(message => !message.archived).length %></span><% } %></button>
+      <% }); %>
+      <p class="inbox-label inbox-channel-label">CHANNEL</p>
+      <% [['email','Email'],['instagram','Instagram'],['sms','SMS'],['x','X']].forEach(([key,label]) => { %><button class="filter-btn" data-filter="<%= key %>" aria-pressed="false"><%= label %></button><% }); %>
+    </nav>
+    <section class="message-list" aria-labelledby="message-list-title">
+      <div class="inbox-list-heading"><h2 id="message-list-title">Messages</h2><label class="sr-only" for="messageSearch">Search messages</label><input id="messageSearch" type="search" placeholder="Search messages" autocomplete="off"></div>
+      <p id="inboxStatus" class="inbox-status" role="status" aria-live="polite"></p>
+      <div id="messageCards" aria-label="Saved messages">
+        <% if (messages.length) { messages.forEach(message => { %>
+          <article class="message-card" role="button" tabindex="0" aria-label="Open <%= message.subject || 'message' %> from <%= message.sender %>" data-id="<%= message._id %>" data-channel="<%= message.channel %>" data-title="<%= message.subject || '' %>" data-sender="<%= message.sender %>" data-time="<%= message.createdAt ? new Date(message.createdAt).toLocaleString() : '' %>" data-body="<%= message.body || '' %>" data-read="<%= message.read %>" data-important="<%= message.important %>" data-archived="<%= message.archived %>">
+            <div class="message-card-top"><span class="message-channel"><%= message.channel %></span><span class="message-star" aria-label="Important" <%= message.important ? '' : 'hidden' %>>★</span></div>
+            <h3><%= message.subject || 'Message' %></h3><p class="message-sender"><%= message.sender %><span class="unread-dot" aria-label="Unread" <%= message.read ? 'hidden' : '' %>></span></p><time datetime="<%= message.createdAt ? new Date(message.createdAt).toISOString() : '' %>"><%= message.createdAt ? new Date(message.createdAt).toLocaleDateString() : '' %></time>
+          </article>
+        <% }); } else { %><div class="inbox-empty"><span aria-hidden="true">✉</span><h3>Your inbox is clear</h3><p>Messages saved to your CreatorOS workspace will appear here.</p></div><% } %>
+      </div>
+      <p id="noSearchResults" role="status" class="inbox-empty-search" hidden>No messages match this search.</p>
     </section>
-
-
-    <section class="message-view">
-
-        <div class="panel-retro">
-
-            <div class="panel-retro-title-row">
-                <h2>Conversation</h2>
-            </div>
-
-            <h3 id="conversationTitle">Brand Collaboration</h3>
-
-            <p>
-                <strong id="conversationSender">Nike</strong>
-            </p>
-
-            <p id="conversationTime">
-                2 hours ago
-            </p>
-
-            <p id="conversationBody">
-                Hi, We'd love to collaborate with you on our next campaign...
-            </p>
-
-            <div class="action-buttons">
-                <button
-                    id="readBtn"
-                    class="badge-retro">
-                    Mark Read
-                </button>
-
-                <button
-                    id="importantBtn"
-                    class="badge-retro">
-                    ⭐ Important
-                </button>
-
-                <button
-                    id="archiveBtn"
-                    class="badge-retro">
-                    Archive
-                </button>
-
-</div>
-
-        </div>
-
+    <section class="message-view" id="conversation" aria-labelledby="conversationTitle" hidden>
+      <div class="conversation-heading"><div><p class="inbox-label">CONVERSATION</p><span class="message-channel" id="conversationChannel"></span></div><time id="conversationTime"></time></div>
+      <button id="backToMessages" type="button">← Messages</button>
+      <h2 id="conversationTitle" tabindex="-1"></h2><p class="conversation-sender" id="conversationSender"></p><p id="conversationBody" class="conversation-body"></p>
+      <p id="actionStatus" role="status"></p>
+      <div class="action-buttons"><button id="readBtn" type="button">Mark read</button><button id="importantBtn" type="button">Mark important</button><button id="archiveBtn" type="button">Archive message</button></div>
     </section>
-
-</div>
-
-</section>
-
-
-<script src="/js/pages/inbox.js"></script>
-
-
+    <% if (!messages.length) { %><section class="message-view conversation-placeholder"><p class="inbox-label">CONVERSATION</p><p>Select a saved message to read its details.</p></section><% } %>
+  </div>
+</main>
+<script src="/js/pages/inbox.js" defer></script>
 <%- include('partials/layout/footer') %>

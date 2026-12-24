@@ -26,7 +26,7 @@ function mockRes() {
 }
 
 describe('exportCalendarForCreator', () => {
-  const originalReadyState = mongoose.connection.readyState;
+  const originalReadyStateDescriptor = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
   const originalMockDb = process.env.USE_MOCK_DB;
 
   beforeEach(() => {
@@ -40,10 +40,8 @@ describe('exportCalendarForCreator', () => {
 
   afterAll(() => {
     process.env.USE_MOCK_DB = originalMockDb;
-    Object.defineProperty(mongoose.connection, 'readyState', {
-      configurable: true,
-      value: originalReadyState,
-    });
+    if (originalReadyStateDescriptor) Object.defineProperty(mongoose.connection, 'readyState', originalReadyStateDescriptor);
+    else delete mongoose.connection.readyState;
   });
 
   it('exports only active tasks belonging to the authenticated creator', async () => {

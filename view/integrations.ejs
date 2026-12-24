@@ -1,0 +1,112 @@
+<%- include('partials/layout/header',{ activeNav:'integrations',title:'Integrations',extraHead:'<link rel="stylesheet" href="/css/integrations.css">' }) %>
+<% const displayDate = value => value.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})+' IST';
+const reviewLabels = {
+  publish_smart_bio:'Publish Smart Bio',unpublish_smart_bio:'Take Smart Bio offline',publish_resource_page:'Publish Creator Page',
+  shorten_url:'Create a public link',update_link:'Change a short link',schedule_content:'Schedule content',
+  invite_to_meeting:'Send a calendar invitation',cancel_meeting:'Cancel a local meeting',
+  activate_dm_workflow:'Activate automatic replies',pause_dm_workflow:'Pause automatic replies'
+}; %>
+<div class="agent-hub">
+  <% if (pending) { %>
+  <section class="agent-consent">
+    <span class="agent-kicker">CREATOROS / CONNECTION REQUEST</span>
+    <h1>Connect <%= pending.name %>?</h1>
+    <p><strong><%= user.name %></strong> · <%= user.email %></p>
+    <a href="/logout">Switch account</a>
+    <p>This local client provided its own name. Only continue if you started this sign-in. Selected data can be sent to the agent and its provider.</p>
+    <details><summary>Connection details</summary><p>Client ID <code><%= pending.clientId %></code></p><p>Callback <code><%= pending.redirect %></code></p></details>
+    <form method="post" action="/integrations/consent">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="account" value="<%= user.id %>">
+      <input type="hidden" name="requestId" value="<%= pending._id %>">
+      <fieldset><legend>Choose permissions</legend>
+      <% for(const key of pending.scopes) { %>
+        <label><input type="checkbox" name="scopes" value="<%= key %>" <%= key==='links:read'?'checked':'' %>><span><%= permissions[key] %></span></label>
+      <% } %>
+      </fieldset>
+      <p>Access lasts 15 minutes unless you allow ongoing access. Public changes require a separate review. You can disconnect at any time.</p>
+      <div class="agent-row"><button name="decision" value="allow" class="agent-primary">Allow selected</button><button name="decision" value="deny">Cancel</button></div>
+    </form>
+  </section>
+  <% } else { %>
+  <div class="agent-row"><h1>Integrations</h1><span class="agent-kicker">MCP BETA</span></div>
+  <p>Connect an AI agent to your personal CreatorOS workspace.</p>
+  <% if (notice) { %><p role="status" class="agent-notice"><%= notice %></p><% } %>
+  <% for (const op of reviews) { %>
+    <section id="review-<%= op._id %>" class="agent-review">
+      <span class="agent-kicker">REVIEW REQUEST</span>
+      <h2><%= reviewLabels[op.tool] || op.tool.replaceAll('_',' ') %></h2>
+      <p>Requested by <strong><%= op.name %></strong> · Expires <%= displayDate(op.reviewUntil) %></p>
+      <% if (op.data) { %>
+        <% if(op.tool==='publish_smart_bio'){ %>
+          <p>Anyone can see revision <%= op.data.revision %> at <strong>/b/<%= op.data.handle %></strong> after approval.</p>
+          <a href="/bio/preview" target="_blank" rel="noopener">Preview the draft in a new tab</a>
+          <ul><% for(const block of op.data.draft.blocks.filter(b=>b.enabled)){ %>
+            <li><strong><%= block.content.title || block.type %></strong> <%= block.content.url || '' %></li>
+          <% } %></ul>
+        <% } else if(op.tool==='publish_resource_page'){ %>
+          <p>Anyone with the link can read <strong><%= op.data.title %></strong> at /resources/<%= op.data.slug %> after approval.</p>
+          <a href="/services/creator-pages/pages/<%= op.input.pageId %>/edit" target="_blank" rel="noopener">Review the page in the editor</a>
+        <% } else if(op.tool==='invite_to_meeting'){ %>
+          <p>Google Calendar will invite <strong><%= op.data.attendeeEmail %></strong> to <%= op.data.slot.title %> on <%= displayDate(op.data.slot.startTime) %>.</p>
+        <% } else if(op.tool==='schedule_content'){ %>
+          <p>Schedule <strong><%= op.data.item.title %></strong> for <%= displayDate(new Date(op.data.scheduledAt)) %> on <%= op.data.item.platform %>. This updates your calendar only. No post will be sent.</p>
+        <% } else { %><p>Approving runs this action immediately. Check the details before continuing.</p><% } %>
+        <details <%= op.tool.startsWith('publish_')?'':'open' %>><summary>Full request details</summary>
+          <pre tabindex="0"><%= JSON.stringify(op.data,null,2) %></pre>
+        </details>
+      <% } else { %><p>The target changed or is unavailable. Request a new preview.</p><% } %>
+      <form class="agent-row" action="/integrations/decision" method="post">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="id" value="<%= op._id %>">
+        <% if(op.data){ %><button class="agent-primary" name="decision" value="approve">Approve once</button><% } %>
+        <button name="decision" value="reject">Decline</button>
+      </form>
+    </section>
+  <% } %>
+  <div class="agent-columns">
+    <section>
+      <h2>Connect an agent</h2>
+      <% if(endpoint){ %>
+        <p>Choose your client, then run the setup command in its terminal. Finish sign-in and choose permissions in your browser.</p>
+        <label for="agent-client">Client</label>
+        <select id="agent-client"><option>Codex CLI</option><option>Claude Code</option><option>Hermes Agent</option><option>Other MCP client</option></select>
+        <div id="agent-claude" hidden>
+          <p>Prepare a public client ID for a new connection on local port 39461. This grants no account access. Claude Code may need a fresh sign-in after the access token expires.</p>
+          <button type="button" id="agent-register">Prepare Claude Code</button>
+        </div>
+        <pre id="agent-command" data-endpoint="<%= endpoint %>" tabindex="0"><%= endpoint %></pre>
+        <div class="agent-row"><button id="agent-copy" class="agent-primary">Copy command</button><span id="agent-feedback" role="status"></span></div>
+        <details><summary>Server address</summary><code><%= endpoint %></code><p>Use Streamable HTTP with OAuth. A client needs a local callback and public registration.</p></details>
+      <% } else { %>
+        <p role="status">Agent connections are disabled on this server. Ask your administrator to enable MCP, then reload this page.</p>
+        <details>
+          <summary>Server setup</summary>
+          <p>Use a persistent MongoDB database. Set <code>MCP_ENABLED=true</code> and set <code>MCP_ORIGIN</code> to the exact HTTPS origin used to sign in, without the <code>/mcp</code> path. Restart the server after updating its settings.</p>
+        </details>
+      <% } %>
+    </section>
+    <section>
+      <div class="agent-row"><h2>Connected agents</h2><a href="/integrations">Check connection</a></div>
+      <% if(!grants.length){ %><p>No agents connected. Once you allow access, the client and its last activity will appear here.</p><% } %>
+      <% for(const g of grants){ %>
+        <article>
+          <h3><%= g.name %></h3>
+          <p><%= g.lastSeen?'Last request '+displayDate(g.lastSeen):'Waiting for the first request' %><br>Permission expires <%= displayDate(g.expiresAt) %></p>
+          <% if(g.accessUntil && g.accessUntil <= new Date()){ %>
+            <p>Access token expired. Your client can renew it with ongoing access. If tools are missing, disconnect and sign in again.</p>
+          <% } %>
+          <details><summary><%= g.scopes.length %> permissions</summary><ul><% for(const s of g.scopes){ %><li><%= permissions[s] %></li><% } %></ul></details>
+          <form method="post" action="/integrations/revoke"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button name="id" value="<%= g._id %>">Disconnect</button></form>
+        </article>
+      <% } %>
+      <% if(grants.length){ %><form action="/integrations/revoke" method="post" id="agent-all"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button name="id" value="all">Disconnect all</button></form><% } %>
+    </section>
+  </div>
+  <section><h2>Recent activity</h2>
+    <% if(!events.length){ %><p>No connection activity yet.</p><% } %>
+    <% for(const event of events){ %><div class="agent-entry"><strong><%= event.name %></strong><span><%= event.tool.replaceAll('_',' ') %></span><span><%= event.outcome %></span><time><%= displayDate(event.createdAt) %></time></div><% } %>
+  </section>
+  <script defer src="/js/pages/integrations.js"></script>
+  <% } %>
+</div>
+<%- include('partials/layout/footer') %>

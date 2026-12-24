@@ -2,6 +2,7 @@ const express = require('express');
 const request = require('supertest');
 const mongoose = require('mongoose');
 const CrmBrand = require('../../model/crmBrand');
+const CrmDeal = require('../../model/crmDeal');
 
 jest.mock('../../middleware/auth', () => ({
   protect: (req, res, next) => {
@@ -29,6 +30,7 @@ describe('CRM Mass Assignment Security Tests', () => {
 
   afterAll(async () => {
     await CrmBrand.deleteMany({ creatorId: { $in: [testUserId, adminUserId] } });
+    await CrmDeal.deleteMany({ creatorId: { $in: [testUserId, adminUserId] } });
     await mongoose.connection.close();
   });
 
@@ -43,6 +45,7 @@ describe('CRM Mass Assignment Security Tests', () => {
 
   afterEach(async () => {
     await CrmBrand.deleteMany({ creatorId: testUserId });
+    await CrmDeal.deleteMany({ creatorId: testUserId });
   });
 
   it('should prevent mass assignment of creatorId and contactHistory during brand update', async () => {
@@ -64,5 +67,24 @@ describe('CRM Mass Assignment Security Tests', () => {
     expect(dbBrand.creatorId.toString()).toBe(testUserId);
     expect(dbBrand.companyName).toBe('Updated Brand');
     expect(dbBrand.contactHistory.length).toBe(0);
+  });
+
+  it('allows an owner to move a deal with a stage-only update', async () => {
+    const deal = await CrmDeal.create({
+      creatorId: testUserId,
+      companyName: 'Pipeline Studio',
+      dealName: 'Content partnership',
+      stage: 'lead',
+    });
+
+    const response = await request(app)
+      .put(`/api/crm/deals/${deal._id}`)
+      .send({ stage: 'qualified' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.stage).toBe('qualified');
+    const updated = await CrmDeal.findById(deal._id);
+    expect(updated.stage).toBe('qualified');
+    expect(updated.stageHistory.map(entry => entry.stage)).toEqual(['lead', 'qualified']);
   });
 });

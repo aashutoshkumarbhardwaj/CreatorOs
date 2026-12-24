@@ -53,6 +53,26 @@ const crmDealSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "CrmBrand",
     },
+    contactId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "CrmContact",
+      default: null,
+      index: true,
+    },
+    pipelineType: {
+      type: String,
+      enum: ["agency", "sponsorship", "freelance", "collaboration", "general"],
+      default: "general",
+    },
+    expectedCloseDate: { type: Date, default: null },
+    priority: { type: String, enum: ["low", "medium", "high", "urgent"], default: "medium" },
+    stageHistory: [{
+      stage: { type: String, trim: true },
+      changedAt: { type: Date, default: Date.now },
+      changedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+      reason: { type: String, trim: true, maxlength: 500, default: "" },
+    }],
+    lostReason: { type: String, trim: true, maxlength: 500, default: "" },
     dealName: {
       type: String,
       required: true,
@@ -75,17 +95,22 @@ const crmDealSchema = new mongoose.Schema(
     contactEmail: {
       type: String,
       trim: true,
-      match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "A valid contact email is required"],
     },
     stage: {
       type: String,
-      enum: ["lead", "outreach", "negotiation", "contract", "closed_won", "closed_lost"],
+      enum: ["lead", "qualified", "contacted", "meeting_scheduled", "proposal_sent", "negotiation", "closed_won", "closed_lost", "outreach", "contract"],
       default: "lead",
     },
     amount: {
       type: Number,
       default: 0,
       min: [0, 'Deal amount cannot be negative'],
+    },
+    currency: {
+      type: String,
+      enum: ["INR", "USD", "EUR", "GBP", "AUD", "CAD"],
+      default: undefined,
     },
     deliverables: {
       type: String,

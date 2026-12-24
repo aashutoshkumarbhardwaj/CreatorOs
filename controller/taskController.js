@@ -4,6 +4,8 @@ const Invite = require("../model/invite");
 const asyncHandler = require("../utils/asyncHandler");
 const escapeRegex = require("../utils/escapeRegex");
 const mongoose = require("mongoose");
+const CrmContact = require("../model/crmContact");
+const CrmDeal = require("../model/crmDeal");
 
 let mockTasks = [
   {
@@ -243,10 +245,16 @@ const getTaskById = asyncHandler(async (req, res) => {
  */
 const createTask = asyncHandler(async (req, res) => {
   const creatorId = req.user?.id || "mock-user-123";
-  const { title, description, status, priority, category, tags, startDate, dueDate, estimatedHours, subtasks } = req.body;
+  const { title, description, status, priority, category, tags, startDate, dueDate, estimatedHours, subtasks, crmContactId, crmDealId } = req.body;
 
   if (!title || !title.trim()) {
     return res.status(400).json({ success: false, error: "Task title is required." });
+  }
+  if (crmContactId && (!mongoose.Types.ObjectId.isValid(crmContactId) || !(await CrmContact.exists({ _id: crmContactId, creatorId })))) {
+    return res.status(404).json({ success: false, error: "CRM contact not found." });
+  }
+  if (crmDealId && (!mongoose.Types.ObjectId.isValid(crmDealId) || !(await CrmDeal.exists({ _id: crmDealId, creatorId })))) {
+    return res.status(404).json({ success: false, error: "CRM deal not found." });
   }
 
   const formattedTags = Array.isArray(tags)
@@ -266,6 +274,8 @@ const createTask = asyncHandler(async (req, res) => {
     tags: formattedTags,
     startDate: startDate ? new Date(startDate) : undefined,
     dueDate: dueDate ? new Date(dueDate) : undefined,
+    crmContactId: crmContactId || null,
+    crmDealId: crmDealId || null,
     estimatedHours: Number(estimatedHours) || 0,
     spentHours: 0,
     subtasks: Array.isArray(subtasks) ? subtasks.map((s, idx) => ({ _id: `st_${Date.now()}_${idx}`, title: s.title, completed: !!s.completed })) : [],
@@ -290,6 +300,8 @@ const createTask = asyncHandler(async (req, res) => {
     tags: formattedTags,
     startDate: startDate ? new Date(startDate) : undefined,
     dueDate: dueDate ? new Date(dueDate) : undefined,
+    crmContactId: crmContactId || null,
+    crmDealId: crmDealId || null,
     estimatedHours: Number(estimatedHours) || 0,
     subtasks: Array.isArray(subtasks) ? subtasks : [],
   });

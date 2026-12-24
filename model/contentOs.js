@@ -36,7 +36,7 @@ const contentOsSchema = new mongoose.Schema(
         },
         platform: {
             type: String,
-            enum: ["instagram", "youtube", "twitter", "tiktok", "linkedin", "blog", "general"],
+            enum: ["instagram", "youtube", "youtube_shorts", "twitter", "x", "tiktok", "linkedin", "facebook", "reddit", "blog", "general"],
             default: "general",
             index: true,
         },
@@ -67,6 +67,7 @@ const contentOsSchema = new mongoose.Schema(
             body: { type: String, default: "" },
             cta: { type: String, default: "" },
             teleprompterNotes: { type: String, default: "" },
+            scenes: [{ seconds: { type: Number, default: 0, min: 0, max: 600 }, visual: { type: String, default: "", maxlength: 500 }, voiceover: { type: String, default: "", maxlength: 1000 }, onScreen: { type: String, default: "", maxlength: 300 } }],
             wordCount: { type: Number, default: 0 },
             estimatedReadTime: { type: Number, default: 0 }, // in seconds
         },
@@ -164,6 +165,7 @@ class MockContentOsModel {
             body: data.scriptDetails?.body || "",
             cta: data.scriptDetails?.cta || "",
             teleprompterNotes: data.scriptDetails?.teleprompterNotes || "",
+            scenes: Array.isArray(data.scriptDetails?.scenes) ? data.scriptDetails.scenes : [],
             wordCount: data.scriptDetails?.wordCount || 0,
             estimatedReadTime: data.scriptDetails?.estimatedReadTime || 0,
         };
@@ -425,6 +427,9 @@ ContentOsModel.find = (...args) => getActiveModel().find(...args);
 ContentOsModel.findOne = (...args) => getActiveModel().findOne(...args);
 ContentOsModel.findById = (...args) => getActiveModel().findById(...args);
 ContentOsModel.create = (...args) => getActiveModel().create(...args);
+ContentOsModel.findOneAndUpdate = (...args) => getActiveModel().findOneAndUpdate(...args);
+ContentOsModel.updateOne = (...args) => getActiveModel().updateOne(...args);
+ContentOsModel.exists = (...args) => getActiveModel().exists(...args);
 ContentOsModel.findByIdAndUpdate = (...args) => getActiveModel().findByIdAndUpdate(...args);
 ContentOsModel.findByIdAndDelete = (...args) => getActiveModel().findByIdAndDelete(...args);
 ContentOsModel.countDocuments = (...args) => getActiveModel().countDocuments(...args);

@@ -120,32 +120,34 @@
                                 </div>
                             </div>
                         </div>
-                        <table class="invoices-table" id="invoices-table">
-                            <thead>
-                                <tr>
-                                    <th>DATE</th>
-                                    <th>INVOICE ID</th>
-                                    <th>AMOUNT</th>
-                                    <th>STATUS</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% if (user.billing.invoices && user.billing.invoices.length > 0) { %>
-                                    <% user.billing.invoices.forEach(function(inv) { %>
-                                        <tr data-invoice-id="<%= inv.invoiceId %>" data-invoice-url="<%= inv.url || inv.receiptUrl || '' %>">
-                                            <td><%= inv.date %></td>
-                                            <td><%= inv.invoiceId %></td>
-                                            <td><%= inv.amount %></td>
-                                            <td><span class="badge-paid"><%= inv.status %></span></td>
-                                        </tr>
-                                    <% }); %>
-                                <% } else { %>
-                                    <tr class="no-invoices-row">
-                                        <td colspan="4" style="text-align: center; color: var(--color-text-muted, #666); padding: 1.5rem;">No invoices found.</td>
+                        <div class="invoice-history" role="region" aria-label="Invoice history" tabindex="0">
+                            <table class="invoices-table" id="invoices-table">
+                                <thead>
+                                    <tr>
+                                        <th>DATE</th>
+                                        <th>INVOICE ID</th>
+                                        <th>AMOUNT</th>
+                                        <th>STATUS</th>
                                     </tr>
-                                <% } %>
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    <% if (user.billing.invoices && user.billing.invoices.length > 0) { %>
+                                        <% user.billing.invoices.forEach(function(inv) { %>
+                                            <tr data-invoice-id="<%= inv.invoiceId %>" data-invoice-url="<%= inv.url || inv.receiptUrl || '' %>">
+                                                <td><%= inv.date %></td>
+                                                <td><%= inv.invoiceId %></td>
+                                                <td><%= inv.amount %></td>
+                                                <td><span class="badge-paid"><%= inv.status %></span></td>
+                                            </tr>
+                                        <% }); %>
+                                    <% } else { %>
+                                        <tr class="no-invoices-row">
+                                            <td colspan="4" style="text-align: center; color: var(--color-text-muted, #666); padding: 1.5rem;">No invoices found.</td>
+                                        </tr>
+                                    <% } %>
+                                </tbody>
+                            </table>
+                        </div>
                     </section>
 
                     <section id="global" class="section-card">

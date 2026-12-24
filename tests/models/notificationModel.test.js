@@ -61,6 +61,12 @@ describe("Smart Notification Models", () => {
 
         it("should enforce unique compound index on userId and deduplicationKey", async () => {
             await Notification.syncIndexes();
+            const indexes = await Notification.collection.indexes();
+            const deduplicationIndex = indexes.find(index =>
+                index.key.userId === 1 && index.key.deduplicationKey === 1
+            );
+            expect(deduplicationIndex?.unique).toBe(true);
+            expect(deduplicationIndex?.partialFilterExpression).toEqual({ deduplicationKey: { $type: "string" } });
             const userId = new mongoose.Types.ObjectId();
             await Notification.create({
                 userId,

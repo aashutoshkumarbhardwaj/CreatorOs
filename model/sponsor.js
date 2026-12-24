@@ -18,7 +18,7 @@ const sponsorSchema = new mongoose.Schema({
     contactEmail: {
         type: String,
         trim: true,
-        match: [/^\S+@\S+\.\S+$/, 'Please provide a valid email address'],
+        match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "A valid contact email is required"],
     },
     status: {
         type: String,

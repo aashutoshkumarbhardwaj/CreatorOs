@@ -42,7 +42,7 @@ router.post("/verify", protect, asyncHandler(async (req, res) => {
         
         // Mock verification: check if it points to our generic app domain
         // Or if in mock mode, just accept it
-        const mockVerification = process.env.MOCK_DOMAIN_VERIFICATION === "true";
+        const mockVerification = process.env.NODE_ENV !== "production" && process.env.MOCK_DOMAIN_VERIFICATION === "true";
         const isVerified =
             records.some(
                 (record) =>
@@ -59,7 +59,7 @@ router.post("/verify", protect, asyncHandler(async (req, res) => {
         }
     } catch (error) {
         // Tests may opt into mock verification explicitly; deployments must resolve DNS.
-        if (process.env.MOCK_DOMAIN_VERIFICATION === "true") {
+        if (process.env.NODE_ENV !== "production" && process.env.MOCK_DOMAIN_VERIFICATION === "true") {
             const userId = req.user.id || req.user._id;
             await User.findByIdAndUpdate(userId, { customDomain: domain, domainVerified: true });
             return res.json({ success: true, message: "Domain verified successfully (mock)" });

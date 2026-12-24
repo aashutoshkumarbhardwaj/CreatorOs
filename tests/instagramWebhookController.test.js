@@ -39,4 +39,20 @@ describe('Instagram webhook event IDs', () => {
     expect(buildEventId('sender-1', 'creator-1', message, 2000))
       .toBe(buildEventId('sender-1', 'creator-1', message, 9999));
   });
+
+  it('queues comment events separately with stable IDs and no outbound message payload', async () => {
+    const controller = require('../controller/instagramWebhookController');
+    const { dmQueue } = require('../services/dmQueueService');
+    await controller.enqueueInstagramCommentEvent('ig-account-1', {
+      id: 'comment-1',
+      text: 'ROADMAP',
+      from: { id: 'person-1' },
+      media: { id: 'media-1', media_product_type: 'FEED' },
+    }, 1234);
+    const [jobName, data, options] = dmQueue.add.mock.calls[0];
+    expect(jobName).toBe('process-comment');
+    expect(options.jobId).toBe(data.eventId);
+    expect(data).toMatchObject({ accountId: 'ig-account-1', commentId: 'comment-1', mediaId: 'media-1', provider: 'instagram' });
+    expect(data).not.toHaveProperty('responseText');
+  });
 });

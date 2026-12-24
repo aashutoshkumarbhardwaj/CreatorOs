@@ -5,6 +5,8 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!searchInput || !resultsContainer) return;
 
   let links = [];
+  let linksLoaded = false;
+  let linksLoadPromise = null;
 
   function getCsrfToken() {
     const match = document.cookie.match(/(?:^|;\s*)_csrf=([^;]*)/);
@@ -17,6 +19,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function loadLinks() {
+    if (linksLoaded) return;
+    if (linksLoadPromise) return linksLoadPromise;
+    linksLoadPromise = (async () => {
     try {
       const csrfToken = getCsrfToken();
 
@@ -35,9 +40,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const data = await response.json();
       links = Array.isArray(data.links) ? data.links : [];
+      linksLoaded = true;
     } catch (error) {
       console.error("Global search failed:", error);
       links = [];
+    }
+    })();
+    try {
+      await linksLoadPromise;
+    } finally {
+      linksLoadPromise = null;
     }
   }
 
@@ -92,15 +104,22 @@ document.addEventListener("DOMContentLoaded", () => {
       .replace(/'/g, "&#039;");
   }
 
-  searchInput.addEventListener("input", () => {
+  searchInput.addEventListener("input", async () => {
+    const query = searchInput.value.trim();
+    if (!query) {
+      renderResults("");
+      return;
+    }
+    await loadLinks();
     renderResults(searchInput.value.trim());
   });
 
-  searchInput.addEventListener("focus", () => {
+  searchInput.addEventListener("focus", async () => {
     const query = searchInput.value.trim();
 
     if (query) {
-      renderResults(query);
+      await loadLinks();
+      renderResults(searchInput.value.trim());
     }
   });
 
@@ -118,6 +137,4 @@ document.addEventListener("DOMContentLoaded", () => {
       resultsContainer.hidden = true;
     }
   });
-
-  loadLinks();
 });

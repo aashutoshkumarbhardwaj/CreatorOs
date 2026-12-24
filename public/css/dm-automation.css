@@ -540,8 +540,13 @@
     /* ── Grid Container (Workspace Grid) ── */
     .workspace-grid {
       display: grid;
-      grid-template-columns: 1.3fr 0.7fr;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
       gap: 1.5rem;
+    }
+
+    .workspace-grid > *,
+    .panel-retro {
+      min-width: 0;
     }
 
     @media (max-width: 1024px) {
@@ -833,6 +838,23 @@
       opacity: 0.9;
       transform: translate(-1px, -1px);
       box-shadow: 3px 3px 0px var(--border);
+    }
+
+    .btn-export-leads:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .simulation-disclosure {
+      margin-bottom: 0.75rem;
+      padding: 0.7rem 0.85rem;
+      border-left: 3px solid var(--accent-yellow);
+      background: var(--bg-secondary);
+      color: var(--gray-muted);
+      font-size: 0.78rem;
+      line-height: 1.5;
     }
 
     .quick-stats-list {
@@ -1731,6 +1753,14 @@
       .dashboard-layout {
         grid-template-columns: 1fr;
       }
+      .dashboard-layout,
+      .content-scroll,
+      .view-container,
+      .workspace-grid,
+      .workspace-grid > *,
+      .panel-retro {
+        min-width: 0;
+      }
       .sidebar {
         display: none;
       }
@@ -1744,5 +1774,48 @@
         left: 0 !important;
         padding: 0.75rem 1rem;
       }
+      .workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .panel-retro-title-row {
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+      .panel-retro-title-row input[type="search"] {
+        flex: 1 1 100%;
+        min-width: 0;
+      }
+      .workflows-list-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .workflow-card,
+      .create-card-dotted {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .topbar-actions {
+        min-width: 0;
+        flex-wrap: wrap;
+      }
+      .interactions-table-wrapper {
+        max-width: 100%;
+        overflow-x: auto;
+      }
     }
-  
+
+.dm-connected-accounts{margin:0 0 1.5rem;padding:1.15rem 1.25rem;border:1px solid var(--border,#dedede);border-radius:14px;background:var(--surface,#fff)}
+.dm-connected-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem}.dm-connected-heading h2{margin:0;font-size:1.05rem}.dm-connected-heading p,.dm-platform-note{margin:.3rem 0 0;color:var(--gray-muted,#737373);font-size:.78rem;line-height:1.5}
+.dm-connect-button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:.55rem .85rem;border-radius:8px;background:#18181b;color:#fff;text-decoration:none;font-weight:650;font-size:.82rem}.dm-connect-button:hover{background:#303036}
+.dm-account-empty{display:flex;flex-direction:column;gap:.2rem;margin-top:1rem;padding:.85rem 0;border-top:1px solid var(--border,#dedede);font-size:.83rem}.dm-account-empty span,.dm-account-identity span,.dm-account-health small{color:var(--gray-muted,#737373);font-size:.75rem}
+.dm-connected-list{display:grid;gap:.5rem;margin-top:1rem}.dm-account-row{display:flex;align-items:center;gap:.75rem;padding:.65rem 0;border-top:1px solid var(--border,#dedede)}.dm-account-row img,.dm-account-avatar{width:42px;height:42px;flex:none;border-radius:50%;object-fit:cover}.dm-account-avatar{display:grid;place-items:center;background:#f3f4f6;color:#111;font-size:.75rem;font-weight:700}.dm-account-identity{display:flex;flex:1;min-width:0;flex-direction:column;gap:.18rem}.dm-account-health{display:flex;align-items:flex-end;flex-direction:column;gap:.2rem;font-size:.75rem}.health-ok{color:#16794b}.health-pending{color:#966000}.dm-oauth-notice{margin:.8rem 0 0;padding:.65rem .75rem;border-radius:8px;background:#f4f7ff;color:#263c75;font-size:.8rem}.dm-platform-note{margin-top:.75rem}
+.dm-live-workflows{margin:0 0 1.25rem;padding:1.1rem 1.25rem;border:1px solid var(--border,#dedede);border-radius:14px;background:var(--surface,#fff)}.dm-live-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin:1rem 0}.dm-live-form label{display:grid;gap:.35rem;font-size:.78rem;font-weight:650}.dm-live-form label:nth-last-child(2){grid-column:1/-1}.dm-live-form input,.dm-live-form textarea,.dm-live-form select{width:100%;min-height:40px;padding:.55rem .65rem;border:1px solid var(--border,#d4d4d8);border-radius:7px;background:var(--surface,#fff);color:inherit;font:inherit;font-weight:400}.dm-live-form textarea{resize:vertical}.dm-live-form button{justify-self:start}.dm-live-list{display:grid;gap:.5rem}.dm-live-workflow{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.7rem 0;border-top:1px solid var(--border,#dedede)}.dm-live-workflow-copy{display:grid;gap:.2rem;min-width:0}.dm-live-workflow-copy span{color:var(--gray-muted,#737373);font-size:.75rem;overflow-wrap:anywhere}.dm-live-workflow-actions{display:flex;gap:.4rem;flex:none}.dm-live-workflow-actions button{padding:.4rem .55rem;border:1px solid var(--border,#d4d4d8);border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:.72rem;cursor:pointer}
+.dm-account-disconnect{padding:.4rem .55rem;border:1px solid var(--border,#d4d4d8);border-radius:6px;background:transparent;color:inherit;font:inherit;font-size:.72rem;cursor:pointer}
+@media(max-width:600px){.dm-connected-accounts,.dm-live-workflows{padding:.9rem}.dm-connected-heading{align-items:flex-start;flex-direction:column}.dm-connect-button{width:100%}.dm-account-health{max-width:42%;text-align:right}.dm-account-health small{line-height:1.35}.dm-live-form{grid-template-columns:1fr}.dm-live-form label:nth-last-child(2){grid-column:auto}.dm-live-form button{width:100%}.dm-live-workflow{align-items:flex-start;flex-direction:column}.dm-live-workflow-actions{width:100%}.dm-live-workflow-actions button{flex:1}}
+
+/* Keep the assistant launcher clear of simulator controls. */
+body:has(#edit-footer-bar:not(.hidden)) #globalAssistantLauncher { bottom: 96px; }
+@media(max-width: 700px) {
+  #edit-footer-bar .footer-left-info { display: none }
+  #edit-footer-bar .footer-actions { gap: 6px; width: 100% }
+  #edit-footer-bar button { flex: 1; font-size: 12px; padding: 7px; white-space: normal }
+}
