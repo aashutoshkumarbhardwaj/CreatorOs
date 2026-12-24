@@ -211,7 +211,7 @@ class GoogleCalendarService {
       }
 
       const res = await fetch(
-        `https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1`,
+        `https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1${bookingDetails.notifyAttendee ? "&sendUpdates=all" : ""}`,
         {
           method: "POST",
           headers: {
@@ -238,7 +238,7 @@ class GoogleCalendarService {
       }
 
       if (!meetLink && locationType === "google_meet") {
-        meetLink = data.hangoutLink || generateMockMeetLink();
+        meetLink = data.hangoutLink || "";
       }
 
       return {

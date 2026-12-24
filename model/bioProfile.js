@@ -6,9 +6,9 @@ const linkSchema = new mongoose.Schema({
     label: { type: String, required: true },
     url: { type: String, required: true },
     category: { type: String, default: 'other' },
-    clicks: { type: Number, default: 0 },
+    clicks: { type: Number, default: 0, min: [0, 'Link click count cannot be negative'] },
     isEnabled: { type: Boolean, default: true },
-    order: { type: Number, default: 0 },
+    order: { type: Number, default: 0, min: [0, 'Link order cannot be negative'] },
     featured: { type: Boolean, default: false }
 });
 
@@ -40,15 +40,25 @@ const bioProfileSchema = new mongoose.Schema(
       description: { type: String },
     },
     stats: {
-      links: { type: Number, default: 0 },
-      views: { type: Number, default: 0 },
-      clicks: { type: Number, default: 0 },
+      links: { type: Number, default: 0, min: [0, 'stats.links cannot be negative'] },
+      views: { type: Number, default: 0, min: [0, 'stats.views cannot be negative'] },
+      clicks: { type: Number, default: 0, min: [0, 'stats.clicks cannot be negative'] },
     },
     socials: [socialSchema],
     links: [linkSchema],
+    // Legacy fields remain intact. New writes use revisioned snapshots.
+    schemaVersion: { type: Number, default: 1 },
+    revision: { type: Number, default: 0, min: 0 },
+    publishingStatus: { type: String, enum: ['draft', 'published', 'unpublished'] },
+    draftContent: { type: mongoose.Schema.Types.Mixed },
+    publishedContent: { type: mongoose.Schema.Types.Mixed },
+    publishedRevision: { type: Number },
+    publishedAt: { type: Date },
   },
-  { timestamps: true },
+  { timestamps: true, minimize: false },
 );
+
+bioProfileSchema.index({ handle: 1 }, { unique: true, collation: { locale: 'en', strength: 2 }, name: 'bio_handle_case_insensitive' });
 
 module.exports =
   mongoose.models.BioProfile || mongoose.model("BioProfile", bioProfileSchema);

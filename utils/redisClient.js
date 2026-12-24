@@ -1,5 +1,3 @@
-const IORedis = require('ioredis');
-
 const redisUrl = process.env.REDIS_URI || process.env.REDIS_URL;
 const upstashRestUrl = process.env.UPSTASH_REDIS_REST_URL;
 const upstashRestToken = process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -44,6 +42,7 @@ function createUpstashRestClient(url, token) {
 
 function createRedisClient() {
     if (redisUrl) {
+        const IORedis = require('ioredis');
         return new IORedis(redisUrl, {
             maxRetriesPerRequest: null,
             connectTimeout: 5000,

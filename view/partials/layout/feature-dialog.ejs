@@ -1,0 +1,41 @@
+<% if (featureNavigation.categories.length) { %>
+<link rel="stylesheet" href="/css/upcoming-tools.css">
+<dialog id="upcoming-tools" aria-labelledby="upcoming-title" aria-describedby="upcoming-description">
+  <header>
+    <div>
+      <h2 id="upcoming-title">What's coming next</h2>
+      <p id="upcoming-description">Explore available previews and see which tools are planned.</p>
+    </div>
+    <button type="button" aria-label="Close coming soon" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </header>
+  <div class="upcoming-list" role="region" aria-label="Upcoming features" tabindex="0">
+    <% featureNavigation.categories.forEach(({name, items}, index) => { %>
+      <section aria-labelledby="upcoming-category-<%= index %>">
+        <h3 id="upcoming-category-<%= index %>"><%= name %></h3>
+        <ul>
+          <% for (const item of items) { %>
+            <li data-feature="<%= item.id %>" data-status="<%= item.status %>">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<%= item.icon %>"/></svg>
+              <div>
+                <span><%= item.name %></span>
+                <% if (item.context) { %><small><%= item.context %></small><% } %>
+              </div>
+              <% if (item.status === 'preview') { %>
+                <a href="<%= item.route %>" aria-label="Open preview of <%= item.name %><%= item.context ? ', ' + item.context : '' %>">
+                  Open preview
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+                </a>
+              <% } else { %>
+                <small>Coming soon</small>
+              <% } %>
+            </li>
+          <% } %>
+        </ul>
+      </section>
+    <% }) %>
+  </div>
+</dialog>
+<script defer src="/js/upcoming-tools.js"></script>
+<% } %>
