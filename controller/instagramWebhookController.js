@@ -6,34 +6,13 @@ const crypto = require("crypto");
 // Prefer exported dmQueue when present (#981 may add the export separately).
 const dmQueue = dmQueueService && dmQueueService.dmQueue;
 
-// In-memory deduplication set for processed webhook event IDs
-// TTL: 5 minutes to prevent unbounded memory growth
-const processedEvents = new Map();
-const EVENT_TTL_MS = 5 * 60 * 1000;
+function buildEventId(senderId, recipientId, message, timestamp) {
+  const messageId = message?.mid;
+  const stableIdentity = messageId
+    ? `${recipientId}:${senderId}:mid:${messageId}`
+    : `${recipientId}:${senderId}:message:${message?.text || ""}:timestamp:${timestamp || ""}`;
 
-// Periodic cleanup of expired event IDs
-const cleanupInterval = setInterval(() => {
-  const now = Date.now();
-  for (const [eventId, timestamp] of processedEvents) {
-    if (now - timestamp > EVENT_TTL_MS) {
-      processedEvents.delete(eventId);
-    }
-  }
-}, 60 * 1000);
-cleanupInterval.unref();
-
-function hasProcessed(eventId) {
-  if (!eventId) return false;
-  return processedEvents.has(eventId);
-}
-
-function markProcessed(eventId) {
-  if (!eventId) return;
-  processedEvents.set(eventId, Date.now());
-}
-
-function clearProcessedEvents() {
-  processedEvents.clear();
+  return crypto.createHash("sha256").update(stableIdentity).digest("hex");
 }
 
 // Verify the webhook from Meta
@@ -106,7 +85,7 @@ const verifyWebhookSignature = (req, res, next) => {
   return res.sendStatus(403);
 };
 
-async function enqueueDmEvent(eventId, senderId, messageText, recipientId) {
+async function enqueueDmEvent(eventId, senderId, messageText, recipientId, timestamp, story, context) {
   if (!dmQueue || typeof dmQueue.add !== "function") {
     throw new Error("DM queue unavailable");
   }
@@ -116,30 +95,57 @@ async function enqueueDmEvent(eventId, senderId, messageText, recipientId) {
     {
       senderId: senderId,
       recipientId: recipientId,
-      message: messageText,
-      triggerKeyword: messageText.toLowerCase(),
+      ...(/^email\s/i.test(messageText.trim()) ?
+        { protectedReply:require('../utils/dmTokenCrypto').encryptToken(JSON.stringify({message:messageText})) } :
+        { message:messageText, triggerKeyword:messageText.toLowerCase() }),
+      provider: "instagram",
       eventId: eventId,
+      timestamp,
+      ...context,
+      ...(story ? { story: true, ...(story.id ? { storyId:String(story.id) } : {}) } : {}),
     },
     {
       attempts: 5,
       backoff: {
         type: "exponential",
         delay: 2000,
+        jitter: 0.2,
       },
       jobId: eventId,
+      removeOnComplete: 5000,
     },
   );
+}
+
+async function enqueueInstagramCommentEvent(accountId, value, notificationTime, live) {
+  const commentId = value?.id;
+  if (!accountId || !commentId || !dmQueue || typeof dmQueue.add !== "function") {
+    throw new Error("Instagram comment event is incomplete or the DM queue is unavailable.");
+  }
+  const eventId = crypto.createHash("sha256").update(`instagram:${accountId}:comment:${commentId}`).digest("hex");
+  await dmQueue.add("process-comment", {
+    provider: "instagram",
+    accountId: String(accountId),
+    commentId: String(commentId),
+    eventId,
+    fromId: value.from?.id ? String(value.from.id) : null,
+    mediaId: value.media?.id ? String(value.media.id) : null,
+    mediaProductType: value.media?.media_product_type || null,
+    notificationTime,
+    ...(live ? { live: true, liveText: String(value.text || "") } : {}),
+  }, {
+    attempts: 5,
+    backoff: { type: "exponential", delay: 2000, jitter: 0.2 },
+    jobId: eventId,
+    removeOnComplete: 5000,
+  });
 }
 
 // Handle incoming webhook events
 const handleWebhook = asyncHandler(async (req, res, next) => {
   const body = req.body || {};
-
-  // Check for duplicate event using X-Event-ID header or payload-level deduplication
-  const headerEventId = req.headers["x-event-id"];
   let enqueueFailed = false;
 
-  // Check if it's a page or instagram event
   if (body.object === "instagram") {
     if (body.entry && body.entry.length > 0) {
       for (const entry of body.entry) {
@@ -147,38 +153,37 @@ const handleWebhook = asyncHandler(async (req, res, next) => {
         if (entry.messaging && entry.messaging.length > 0) {
           for (const webhookEvent of entry.messaging) {
             const senderId = webhookEvent?.sender?.id;
-            const message = webhookEvent?.message;
+            const postback=webhookEvent?.postback;
+            const action=/^creatoros:[a-f0-9]{32}$/.test(postback?.payload)?postback.payload:null;
+            const message = action?{mid:postback.mid,text:action}:webhookEvent?.message;
             const timestamp = webhookEvent?.timestamp;
 
-            if (senderId && message && message.text) {
-              // Build a unique event ID from sender + message + timestamp for deduplication
-              const eventId =
-                headerEventId ||
-                crypto
-                  .createHash("sha256")
-                  .update(
-                    `${senderId}:${message.mid || message.text}:${timestamp || Date.now()}`,
-                  )
-                  .digest("hex");
-
-              if (hasProcessed(eventId)) {
-                console.log(`[Webhook] Duplicate event ${eventId}, skipping`);
-                continue;
-              }
-
-              console.log(
-                `[Webhook] Received message from ${senderId}: ${message.text}`,
+            const parts=Array.isArray(message?.attachments)?message.attachments:[];
+            const share=parts.find(a=>['ig_reel','ig_post'].includes(a?.type))||parts.find(a=>a?.type==='share');
+            const sharedId=String(share?.payload?.media_id || share?.payload?.video_id || share?.payload?.id || '');
+            const context=action?{postback:action}:parts.some(a=>a?.type==='story_mention')?{mention:true}:share?{sharedId:/^\d{1,40}$/.test(sharedId)?sharedId:'unavailable'}:null;
+            if (senderId && String(senderId) !== String(recipientId) && message && (message.text || context) && !message.is_echo) {
+              // Deduplicate each platform message independently. A request-level
+              // X-Event-ID cannot safely identify multiple messages in one request.
+              const eventId = buildEventId(
+                senderId,
+                recipientId,
+                message,
+                timestamp,
               );
 
-              // Enqueue first; only mark processed after a successful add so Meta can retry on failure.
+              console.log(`[Webhook] Received Instagram message event ${eventId}`);
+
               try {
                 await enqueueDmEvent(
                   eventId,
                   senderId,
-                  message.text,
+                  message.text || "",
                   recipientId,
+                  timestamp,
+                  message.reply_to?.story,
+                  context,
                 );
-                markProcessed(eventId);
               } catch (error) {
                 enqueueFailed = true;
                 console.warn(
@@ -188,17 +193,26 @@ const handleWebhook = asyncHandler(async (req, res, next) => {
             }
           }
         }
+        if (Array.isArray(entry.changes)) {
+          for (const change of entry.changes) {
+            if (!["comments", "live_comments"].includes(change?.field) || !change.value?.id) continue;
+            try {
+              await enqueueInstagramCommentEvent(recipientId, change.value, entry.time, change.field === "live_comments");
+            } catch (error) {
+              enqueueFailed = true;
+              console.warn(`[Webhook] Comment event enqueue failed: ${error.message}`);
+            }
+          }
+        }
       }
     }
 
     if (enqueueFailed) {
-      // Ask Meta to retry; successfully enqueued events stay marked and will be skipped.
       return res.status(503).send("SERVICE_UNAVAILABLE");
     }
 
     return res.status(200).send("EVENT_RECEIVED");
   } else {
-    // Return a '404 Not Found' if event is not from a supported object
     return res.sendStatus(404);
   }
 });
@@ -207,7 +221,6 @@ module.exports = {
   verifyWebhook,
   verifyWebhookSignature,
   handleWebhook,
-  hasProcessed,
-  markProcessed,
-  clearProcessedEvents,
+  buildEventId,
+  enqueueInstagramCommentEvent,
 };

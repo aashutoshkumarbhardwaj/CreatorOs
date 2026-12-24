@@ -25,7 +25,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
     if (mongoose.connection.readyState !== 0) {
-        await mongoose.disconnect();
+        // Force-close the suite's MongoClient and its topology monitors before
+        // stopping MongoMemoryServer. Letting background heartbeats outlive the
+        // server teardown can mutate a Mongoose connection after it is closed.
+        await mongoose.disconnect(true);
     }
     if (mongod) {
         await mongod.stop();

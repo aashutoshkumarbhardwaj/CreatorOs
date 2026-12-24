@@ -1,312 +1,184 @@
 <%- include('partials/layout/header', {
-    activeNav: 'dashboard',
-    title: 'Dashboard',
-    
-    
-    extraHead: '<link rel="stylesheet" href="/css/dashboard.css">'
+  activeNav:'dashboard', title:'Dashboard',
+  extraHead:'<link rel="stylesheet" href="/css/dashboard.css?v=overview2">'
 }) %>
-
-            <section class="content">
-                <!-- Dashboard Head -->
-                <div class="dashboard-head">
-                    <div>
-                        <h1>Dashboard</h1>
-                        <p>Welcome back, <%= user.name %>.</p>
-                    </div>
-                </div>
-
-                <!-- Stats Grid -->
-                <div class="stats-grid" id="analytics">
-                    <article class="stat-card-retro">
-                        <span class="card-id">STAT_01</span>
-                        <span class="label">Total Links</span>
-                        <span class="value"><%= dashboardData.stats.totalLinks || 32 %></span>
-                        <span class="subtext"><span class="trend">+12%</span> from last month</span>
-                    </article>
-                    <article class="stat-card-retro accent-blue">
-                        <span class="card-id">STAT_02</span>
-                        <span class="label">Total Clicks</span>
-                        <span class="value"><%= dashboardData.stats.totalClicks || 1256 %></span>
-                        <span class="subtext"><span class="trend">+18%</span> from last month</span>
-                    </article>
-                    <article class="stat-card-retro">
-                        <span class="card-id">STAT_03</span>
-                        <span class="label">Top Performing</span>
-                        <span class="value"><%= dashboardData.stats.topPerforming || 423 %></span>
-                        <span class="subtext">Clicks accumulated</span>
-                    </article>
-                    <article class="stat-card-retro">
-                        <span class="card-id">STAT_04</span>
-                        <span class="label">Joined On</span>
-                        <span class="value" style="font-size:2.5rem; margin-top:1rem;"><%= dashboardData.stats.joinedOn || '24 May' %></span>
-                        <span class="subtext">Active Creator</span>
-                    </article>
-                </div>
-
-                <!-- Invite Status -->
-                <section class="panel-retro">
-                    <div class="panel-retro-title-row">
-                        <h2>Invite Status</h2>
-                        <span class="badge-retro">Team invites</span>
-                    </div>
-                    <div class="status-grid-retro">
-                        <div class="status-card-retro pending">
-                            <h3>Pending</h3>
-                            <p><%= inviteSummary ? inviteSummary.pending : 0 %></p>
-                        </div>
-                        <div class="status-card-retro accepted">
-                            <h3>Accepted</h3>
-                            <p><%= inviteSummary ? inviteSummary.accepted : 0 %></p>
-                        </div>
-                        <div class="status-card-retro expired">
-                            <h3>Expired</h3>
-                            <p><%= inviteSummary ? inviteSummary.expired : 0 %></p>
-                        </div>
-                    </div>
-                </section>
-
-                <div class="analytics-grid">
-                    <!-- Analytics Graph -->
-                    <section class="panel-retro">
-                        <div class="panel-retro-title-row">
-                            <h2>Clicks Overview</h2>
-                            <select class="badge-retro" style="cursor:pointer; border:2px solid var(--black); background:var(--white); padding:0.25rem; font-family:'Azeret Mono';">
-                                <option>Last 7 Days</option>
-                                <option>Last 30 Days</option>
-                            </select>
-                        </div>
-                        <div class="chart-wrap" style="height:280px; position:relative;">
-                            <canvas id="clicksChart"></canvas>
-                        </div>
-                    </section>
-
-                    <!-- Accept Invite -->
-                    <div style="display:flex; flex-direction:column; gap:2rem;">
-                        <section class="panel-retro bg-blue">
-                            <div class="panel-retro-title-row">
-                                <h2>Accept Invite</h2>
-                                <span class="badge-retro">Team</span>
-                            </div>
-                            <p style="margin-bottom:1rem;">Paste your token below.</p>
-                            <% if (typeof inviteAcceptMessage !== 'undefined' && inviteAcceptMessage) { %>
-                                <div style="background:var(--success-500); padding:1rem; border:2px solid var(--black); font-weight:bold; margin-bottom:1rem;"><%= inviteAcceptMessage %></div>
-                            <% } %>
-                            <% if (typeof inviteAcceptError !== 'undefined' && inviteAcceptError) { %>
-                                <div style="background:var(--danger-500); color:var(--white); padding:1rem; border:2px solid var(--black); font-weight:bold; margin-bottom:1rem;"><%= inviteAcceptError %></div>
-                            <% } %>
-                            <form class="invite-form" action="/dashboard/accept-invite" method="POST">
-                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                                <input type="text" name="inviteToken" placeholder="Invite token" required autocomplete="off" />
-                                <button type="submit">Accept</button>
-                            </form>
-                        </section>
-
-                        <section class="panel-retro bg-yellow">
-                            <div class="panel-retro-title-row">
-                                <h2>Top Referrers</h2>
-                            </div>
-                            <div class="chart-wrap" style="height:200px; position:relative;">
-                                <canvas id="referrersChart"></canvas>
-                            </div>
-                        </section>
-                    </div>
-                </div>
-
-                <!-- Recent Links Table -->
-                <section class="panel-retro" id="recent-links">
-                    <div class="panel-retro-title-row">
-                        <h2>Recent Links</h2>
-                        <a href="/services/url-shortener" class="badge-retro" style="text-decoration:none; color:var(--black);">View all links</a>
-                    </div>
-                    <div class="table-scroll">
-                        <table class="recent-links-table">
-                            <thead>
-                                <tr>
-                                    <th>Original URL</th>
-                                    <th>Short URL</th>
-                                    <th>Clicks</th>
-                                    <th>Status</th>
-                                    <th>Created At</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% if (dashboardData.recentLinks && dashboardData.recentLinks.length > 0) { %>
-                                    <% dashboardData.recentLinks.forEach(link => { %>
-                                        <tr>
-                                            <td><%= link.originalUrl %></td>
-                                            <td style="font-weight:bold;">creatoros.link/<%= link.shortUrl %></td>
-                                            <td style="font-family:'Azeret Mono'; font-weight:bold;"><%= link.clicks %></td>
-                                            <td><span class="qr-badge">Ready</span></td>
-                                            <td><%= link.date %></td>
-                                            <td>
-                                                <div class="row-actions">
-                                                    <a class="row-action" href="/services/url-shortener"><svg viewBox="0 0 24 24"><path d="M4 19V5M9 19v-6M14 19V9M19 19V3"></path></svg></a>
-                                                    <a class="row-action" href="/services/url-shortener"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></a>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    <% }) %>
-                                <% } else { %>
-                                    <tr>
-                                        <td>https://example.com/awesome-video</td>
-                                        <td style="font-weight:bold;">creatoros.link/abc123</td>
-                                        <td style="font-family:'Azeret Mono'; font-weight:bold;">342</td>
-                                        <td><span class="qr-badge">Ready</span></td>
-                                        <td>24 May 2025</td>
-                                        <td>
-                                            <div class="row-actions">
-                                                <a class="row-action" href="/services/url-shortener"><svg viewBox="0 0 24 24"><path d="M4 19V5M9 19v-6M14 19V9M19 19V3"></path></svg></a>
-                                                <a class="row-action" href="/services/url-shortener"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg></a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                <% } %>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-            </section>
-        
-
-
-    <!-- ── QR Modal ──────────────────────────────────────────────────────────── -->
-    <div class="qr-modal-wrap" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
-        <div class="qr-backdrop" id="qrBackdrop"></div>
-        <div class="qr-modal">
-            <div class="qr-modal-head">
-                <div>
-                    <h3 id="qrModalTitle">QR Code</h3>
-                    <p id="qrModalUrl"></p>
-                </div>
-                <button type="button" class="qr-close" id="qrClose" aria-label="Close QR modal">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                        <path d="M18 6 6 18"></path>
-                        <path d="m6 6 12 12"></path>
-                    </svg>
-                </button>
-            </div>
-
-            <!-- QR preview -->
-            <div class="qr-preview" id="qrPreview">
-                <div class="qr-preview-placeholder" id="qrPlaceholder">
-                    <div class="qr-spinner"></div>
-                    <span>Generating QR…</span>
-                </div>
-                <!-- SVG from server is injected here as <img> -->
-            </div>
-
-            <!-- Color pickers -->
-            <div class="qr-colors">
-                <div class="qr-color-field">
-                    <label for="qrFg">Foreground</label>
-                    <div class="qr-color-row">
-                        <input type="color" id="qrFgPicker" value="#000000" title="Foreground color">
-                        <input type="text"  id="qrFg" value="#000000" maxlength="7" placeholder="#000000">
-                    </div>
-                </div>
-                <div class="qr-color-field">
-                    <label for="qrBg">Background</label>
-                    <div class="qr-color-row">
-                        <input type="color" id="qrBgPicker" value="#ffffff" title="Background color">
-                        <input type="text"  id="qrBg" value="#ffffff" maxlength="7" placeholder="#ffffff">
-                    </div>
-                </div>
-            </div>
-
-            <!-- Actions -->
-            <div class="qr-actions">
-                <a class="qr-btn qr-btn-primary" id="qrDownload" href="#" download>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                        <polyline points="7 10 12 15 17 10"></polyline>
-                        <line x1="12" y1="15" x2="12" y2="3"></line>
-                    </svg>
-                    Download PNG
-                </a>
-                <button type="button" class="qr-btn qr-btn-secondary" id="qrApplyColors">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-                        <path d="M12 20h9"></path>
-                        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
-                    </svg>
-                    Apply Colors
-                </button>
-            </div>
-        </div>
+<%
+  const { days, labels, metrics, stats, services: s, sources, recentLinks, guest } = dashboardData;
+  const analyticsUrl = '/services/analytics-dashboard?range=' + days;
+  const bioUrl = '/bio/analytics?range=' + days;
+  const fmt = n => n == null ? '—' : n.toLocaleString('en-IN',{maximumFractionDigits:1});
+  const signed = n => n == null ? '—' : (n > 0 ? '+' : '') + fmt(n);
+  const arrow = '<svg class="ov-arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg>';
+  const cards = [
+    ['links','Link clicks','/my-links','M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2 M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2'],
+    ['pages','Page views','/file-upload','M5 2h9l5 5v15H5z M14 2v6h5 M8 12h8 M8 16h6'],
+    ['views','Bio views',bioUrl,'M2 12Q12 -4 22 12Q12 28 2 12Z M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0'],
+    ['clicks','Bio clicks',bioUrl,'M9 9l13 5-6 2-2 6z M8 2v3 M2 8h3 M3 3l2 2 M14 3l-2 2 M3 14l2-2'],
+  ];
+  const workspace = [
+    ['tasks','Open tasks','/services/task-manager'], ['inbox','Unread messages','/inbox'],
+    ['meetings','Upcoming meetings','/services/meetings'], ['deals','Open CRM deals','/services/creator-crm'],
+    ['content','Scheduled content','/services/content-os?tab=calendar'], ['ideas','Content ideas','/services/content-os?tab=ideas'],
+    ['files','Saved files','/file-upload'], ['downloads','Vault downloads','/file-upload'],
+    ['qr','QR codes','/services/qr-code-generator'], ['scans','QR scans','/services/qr-code-generator'],
+    ['notifications','Unread notifications','/services/smart-notifications'], ['estimates','Saved estimates','/services/sponsorship-calculator'],
+    ['chats','Assistant chats','/services/ai-assistant'], ['approvals','Agent approvals due','/integrations'],
+  ];
+  const { dm, audience } = s;
+%>
+<div class="overview">
+  <div class="ov-heading">
+    <div><h1>Dashboard</h1><p><%= labels[0] %> – <%= labels.at(-1) %> · UTC, including today · vs prior <%= days %> days</p></div>
+    <div class="ov-actions">
+      <nav aria-label="Reporting period">
+        <% for (const n of [7,30]) { %>
+          <a href="/dashboard?days=<%= n %>" <%- n===days?'aria-current="page"':'' %>><%= n %> days</a>
+        <% } %>
+      </nav>
+      <a class="ov-action" href="<%= analyticsUrl %>">Analytics <%- arrow %></a>
     </div>
+  </div>
+  <% if (inviteAcceptMessage || inviteAcceptError) { %>
+    <p class="ov-notice" role="status"><%= inviteAcceptMessage || inviteAcceptError %></p>
+  <% } %>
+  <% if (guest) { %>
+    <p class="ov-notice">Creator metrics are private to the account owner.</p>
+  <% } else { %>
+  <div class="ov-cards" id="analytics">
+    <% for (const [key,title,href,icon] of cards) {
+      const m = metrics[key];
+      const peak = Math.max(1,...(m?.data || []));
+    %>
+    <a class="ov-box ov-metric ov-<%= key %>" href="<%= href %>">
+      <span class="ov-line"><svg class="ov-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="<%= icon %>"/></svg><%= title %><%- arrow %></span>
+      <span class="ov-line"><strong><%= fmt(m?.incomplete && !m.total ? null : m?.total) %></strong>
+        <% if (m?.total) { %>
+          <svg class="ov-spark" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+            <polyline points="<%= m.data.map((v,i)=>[100*i/(days-1),30-28*v/peak].join(',')).join(' ') %>"/>
+          </svg>
+        <% } %>
+      </span>
+      <span class="ov-hint">
+        <% if (!m) { %>Data unavailable
+        <% } else if (m.incomplete) { %><%= fmt(key==='pages'?s.pages.views:stats.totalClicks) %> lifetime · Partial history
+        <% } else if (m.growth != null) { %>
+          <b class="<%= m.growth<0?'ov-down':'ov-up' %>"><%= signed(m.growth) %>%</b> from <%= fmt(m.previous) %>
+        <% } else { %><%= m.total ? 'Up from 0' : 'No activity yet' %><% } %>
+      </span>
+    </a>
+    <% } %>
+  </div>
+  <div class="ov-grid">
+    <section class="ov-box ov-traffic">
+      <div class="ov-line">
+        <h2>Daily activity</h2>
+        <select aria-label="Chart metric" id="ov-picker">
+          <% for (const [key,title] of cards) { %><option value="<%= key %>" <%= metrics[key]?'':'disabled' %>><%= title %></option><% } %>
+        </select>
+      </div>
+      <% for (const [key,title,href] of cards) {
+        const m = metrics[key]; if (!m) continue;
+        const peak = Math.max(...m.data);
+      %>
+      <div data-plot="<%= key %>" class="ov-plot ov-<%= key %>" <%= key==='links'?'':'hidden' %>>
+        <% if (peak) { %>
+          <div class="ov-readout" aria-live="polite">Peak · <%= labels[m.data.indexOf(peak)] %> · <%= fmt(peak) %> <%= title.toLowerCase() %></div>
+          <div class="ov-chart" role="group" aria-label="<%= title %> by date. Use arrow keys to inspect each day.">
+            <% m.data.forEach((v,i)=>{ %>
+            <button type="button" tabindex="<%= i===m.data.indexOf(peak)?0:-1 %>" aria-label="<%= labels[i] %> · <%= fmt(v) %> <%= title.toLowerCase() %>">
+              <span style="height:<%= v*100/peak %>%"></span>
+            </button>
+            <% }) %>
+          </div>
+          <div class="ov-dates"><% for(const i of [0,Math.floor(days/2),days-1]) { %><span><%= labels[i] %></span><% } %></div>
+        <% } else { %>
+          <div class="ov-blank">
+            <p><%= m.incomplete ? 'View history is still being collected.' : key==='links' ? 'No click events recorded in the last '+days+' days yet.' : 'No '+title.toLowerCase()+' recorded in this period.' %></p>
+            <a href="<%= key==='links'?'/services/url-shortener':href %>"><%= key==='links'?'Create a short link':key==='pages'?'Open Creator Pages':'Open Smart Bio' %> <%- arrow %></a>
+          </div>
+        <% } %>
+        <div class="ov-note">
+          <% if (key==='links') { %>
+            <% if (m.total) { %>Retained visits · Direct <%= fmt(sources.direct) %> · QR <%= fmt(sources.qr) %> · Unknown <%= fmt(sources.unknown) %>
+            <% } else { %>Source breakdown appears after recorded visits.<% } %>
+          <% } else if (key==='pages') { %>
+            <%= fmt(s.pages.published) %> published · <%= fmt(s.pages.views) %> lifetime views<%= m.incomplete?' · Earlier daily data unavailable':'' %>
+          <% } else { %>
+            <%= fmt(metrics.views.total) %> profile views · <%= fmt(metrics.clicks.total) %> clicks · <%= metrics.views.total ? fmt(100*metrics.clicks.total/metrics.views.total)+' clicks per 100 views' : 'No views yet' %>
+          <% } %>
+        </div>
+      </div>
+      <% } %>
+    </section>
 
-    <script src="/js/pages/dashboard.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script nonce="<%= nonce %>">
-        document.addEventListener('DOMContentLoaded', () => {
-            // Charts initialization with neo-brutalist styling
-            const ctxClicks = document.getElementById('clicksChart');
-            const clicksLabels = JSON.parse('<%- JSON.stringify(dashboardData.charts.clicksOverview.labels) %>');
-            const clicksData = JSON.parse('<%- JSON.stringify(dashboardData.charts.clicksOverview.data) %>');
-            
-            if (ctxClicks) {
-                new Chart(ctxClicks, {
-                    type: 'line',
-                    data: {
-                        labels: clicksLabels,
-                        datasets: [{
-                            label: 'Clicks',
-                            data: clicksData,
-                            borderColor: '#000000',
-                            backgroundColor: '#4338CA',
-                            borderWidth: 4,
-                            pointBackgroundColor: '#F59E0B',
-                            pointBorderColor: '#000000',
-                            pointBorderWidth: 2,
-                            pointRadius: 6,
-                            pointHoverRadius: 8,
-                            tension: 0
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: {
-                            y: { grid: { color: '#000000', lineWidth: 1 }, border: { color: '#000' } },
-                            x: { grid: { display: false }, border: { color: '#000' } }
-                        },
-                        plugins: { legend: { display: false } }
-                    }
-                });
-            }
+    <div class="ov-stack">
+      <a class="ov-box ov-dm" href="/services/dm-automation">
+        <div class="ov-line"><h2>DM automation</h2><%- arrow %></div>
+        <% if (!dm) { %><p>Automation data unavailable</p><% } else { %>
+          <div class="ov-pair">
+            <span><strong><%= fmt(dm.active) %></strong>Enabled rules</span>
+            <span><strong><%= fmt(dm.sent) %></strong>DMs sent · <%= days %>d</span>
+          </div>
+          <% if (dm.rules.length) { %>
+            <div class="ov-rules"><% for (const rule of dm.rules.slice(0,3)) { %><span><%= rule.type %> · <%= rule.name %></span><% } %>
+            <% if(dm.active>3){ %><span>+<%= dm.active-3 %></span><% } %></div>
+          <% } %>
+          <% if (dm.reconnect) { %><p>Reconnect Instagram</p><% } %>
+          <p <%- dm.active && dm.queue?'id="ov-worker"':'' %>><%= !dm.connected?(dm.reconnect?'No connected accounts':'Connect Instagram to automate replies'):!dm.active?'No eligible rules enabled':!dm.queue?'Sending queue unavailable':'Checking delivery worker…' %></p>
+          <% if (dm.unknown || dm.pending) { %><p><%= dm.pending %> pending · <%= dm.unknown %> unconfirmed</p><% } %>
+        <% } %>
+      </a>
+      <a class="ov-box ov-audience" href="<%= analyticsUrl %>">
+        <div class="ov-line"><h2>Audience growth</h2><%- arrow %></div>
+        <% if (audience?.followers != null) { %>
+          <div class="ov-pair">
+            <span><strong><%= fmt(audience.followers) %></strong>Followers</span>
+            <span><strong><%= signed(audience.change) %></strong>Net change</span>
+          </div>
+          <p><%= audience.platform === "instagram" ? "Instagram" : audience.platform %> · <%= audience.asOf %><%= audience.since?' vs '+audience.since:' · No comparison available' %><%= audience.engagement!=null?' · '+fmt(audience.engagement)+'% engagement':'' %></p>
+        <% } else { %>
+          <p><%= audience?'Save analytics snapshots before and during a period to see follower changes.':'Audience data unavailable' %></p>
+        <% } %>
+      </a>
+    </div>
+  </div>
 
-            const ctxRef = document.getElementById('referrersChart');
-            const refLabels = JSON.parse('<%- JSON.stringify(dashboardData.charts.topReferrers.labels) %>');
-            const refData = JSON.parse('<%- JSON.stringify(dashboardData.charts.topReferrers.data) %>');
-            
-            if (ctxRef) {
-                new Chart(ctxRef, {
-                    type: 'doughnut',
-                    data: {
-                        labels: refLabels,
-                        datasets: [{
-                            data: refData,
-                            backgroundColor: ['#4338CA', '#F59E0B', '#10B981'],
-                            borderColor: '#000000',
-                            borderWidth: 2,
-                            hoverOffset: 4
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: {
-                                position: 'right',
-                                labels: { color: '#000000', font: { family: 'Azeret Mono', weight: 'bold' } }
-                            }
-                        }
-                    }
-                });
-            }
-        });
-    </script>
-    
+  <section class="ov-box ov-work">
+    <div class="ov-line"><h2>Workspace</h2><span class="ov-hint">Current totals<%= workspace.some(([key])=>s[key]==null) ? " · — Unavailable":"" %></span></div>
+    <div class="ov-items">
+      <% for(const [key,title,href] of [
+        ['published','Published pages','/file-upload'],['leads','Saved Bio leads',bioUrl],...workspace]) {
+          const count = key==='published'?s.pages?.published:key==='leads'?s.bio?.leads:s[key];
+      %>
+        <a href="<%= href %>"><strong><%= fmt(count) %></strong><span><%= title %></span><%- arrow %></a>
+      <% } %>
+    </div>
+  </section>
 
-
+  <section class="ov-box" id="recent-links">
+    <div class="ov-line"><h2>Recent links</h2><a href="/my-links">My Links <%- arrow %></a></div>
+    <div class="ov-totals">
+      <span><b><%= fmt(stats.totalLinks) %></b> Active links in your account</span>
+      <span><b><%= fmt(stats.totalClicks) %></b> All-time recorded link clicks</span>
+      <span><b><%= fmt(stats.topPerforming) %></b> Top link clicks</span>
+      <span><b><%= fmt(s.pages?.views) %></b> Lifetime page views</span>
+    </div>
+    <% if (!recentLinks.length) { %><p>No links yet.</p><% } %>
+    <% for (const link of recentLinks) { %>
+      <a class="ov-recent" href="/services/analytics-dashboard?link=<%= encodeURIComponent(link.shortUrl) %>&amp;range=<%= days %>">
+        <b>/u/<%= link.shortUrl %></b><span><%= link.originalUrl %></span><time><%= link.date %></time><b><%= fmt(link.clicks) %> clicks</b><%- arrow %>
+      </a>
+    <% } %>
+  </section>
+  <% } %>
+  <section class="ov-box ov-team">
+    <div><h2>Team invites</h2><p><%= inviteSummary.pending %> pending · <%= inviteSummary.accepted %> accepted · <%= inviteSummary.expired %> expired</p></div>
+    <form action="/dashboard/accept-invite" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="text" name="inviteToken" aria-label="Invite token" placeholder="Invite token" required autocomplete="off">
+      <button type="submit">Accept invite</button>
+    </form>
+  </section>
+</div>
+<script src="/js/pages/dashboard.js?v=overview2" defer></script>
 <%- include('partials/layout/footer') %>

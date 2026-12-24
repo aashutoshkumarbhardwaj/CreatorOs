@@ -429,7 +429,7 @@ const login = asyncHandler(async (req, res, next) => {
     const { token } = await issueAuthenticatedSession(res, user, { remember });
 
     if (wantsHtml(req)) {
-        return res.redirect(allowUnverifiedBypass ? "/dashboard?login=unverified" : "/dashboard");
+        return res.redirect(req.cookies?.mcpFlow ? "/integrations/consent" : allowUnverifiedBypass ? "/dashboard?login=unverified" : "/dashboard");
     }
     return res.status(200).json({ success: true, token, user: serializeUser(user) });
 });
@@ -490,7 +490,7 @@ const verifyLogin2FA = asyncHandler(async (req, res) => {
     const remember = !!payload.remember;
     const { token } = await issueAuthenticatedSession(res, user, { remember });
 
-    if (wantsHtml(req)) return res.redirect("/dashboard");
+    if (wantsHtml(req)) return res.redirect(req.cookies?.mcpFlow ? "/integrations/consent" : "/dashboard");
     return res.status(200).json({ success: true, token, user: serializeUser(user) });
 });
 
@@ -524,7 +524,7 @@ const handleGoogleCallback = asyncHandler(async (req, res, next) => {
             remember: false,
             redirectTo: "/dashboard?login=google",
         });
-        return res.redirect("/dashboard?login=google");
+        return res.redirect(req.cookies?.mcpFlow ? "/integrations/consent" : "/dashboard?login=google");
     } catch (error) {
         console.error("Google login error:", error);
         return redirectWithLoginError(res, "Google sign-in failed. Please try again.");

@@ -1,5 +1,5 @@
 const express = require("express");
-const { calculateSponsorshipRate } = require("../controller/sponsorshipCalculator");
+const { calculateSponsorshipRate, saveEstimate, listEstimates } = require("../controller/sponsorshipCalculator");
 const { protect } = require("../middleware/auth");
 
 const router = express.Router();
@@ -67,5 +67,7 @@ router.use(protect);
  *         description: Server error
  */
 router.post("/calculate", calculateSponsorshipRate);
+router.get("/estimates", listEstimates);
+router.post("/estimates", saveEstimate);
 
 module.exports = router;
