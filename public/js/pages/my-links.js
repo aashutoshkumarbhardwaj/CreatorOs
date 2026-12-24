@@ -1,5 +1,4 @@
 (async function () {
-  let currentQr = null;
   const body = document.body;
   const userData = JSON.parse(body.getAttribute("data-user") || "{}");
   const isGuest = !!userData.isGuestContributor;
@@ -20,9 +19,11 @@
     sortMode: "date",
     viewMode: "active", // 'active' | 'favorites' | 'archived'
     lastCreatedUrl: "",
+    pagination: { hasMore: false, nextCursor: null },
   }));
 
   let pendingDuplicateLink = null; // set when the create form gets a duplicate response
+  let isShortening = false;
 
   // Subscribe to store changes to trigger UI updates
   useStore.subscribe((state, prevState) => {
@@ -117,20 +118,8 @@
   }
 
   function filterAndSortLinks() {
-    const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
     const { allLinks, sortMode } = useStore.getState();
     let links = [...allLinks];
-
-    if (query) {
-      links = links.filter(
-        (l) =>
-          l.title.toLowerCase().includes(query) ||
-          l.shortUrl.toLowerCase().includes(query) ||
-          l.redirectUrl.toLowerCase().includes(query) ||
-          l.shortId.toLowerCase().includes(query) ||
-          (l.tags || []).some((t) => t.toLowerCase().includes(query)),
-      );
-    }
 
     if (sortMode === "clicks") {
       links.sort((a, b) => b.totalClicks - a.totalClicks);
@@ -139,58 +128,6 @@
     }
 
     return links;
-  }
-
-  function openQrModal(url) {
-      const modal = document.getElementById('qrModal');
-      const preview = document.getElementById('qrModalPreview');
-      const modalUrl = document.getElementById('qrModalUrl');
-      const status = document.getElementById('qrModalStatus');
-      const downloadBtn = document.getElementById('downloadQrPng');
-
-      if (!modal || !preview) return;
-
-      modal.hidden = false;
-      preview.innerHTML = '';
-      modalUrl.textContent = url;
-      status.textContent = 'Generating QR code...';
-      downloadBtn.disabled = true;
-
-      try {
-        currentQr = new QRCodeStyling({
-            width: 300,
-            height: 300,
-            type: 'canvas',
-            data: url,
-            margin: 20,
-            dotsOptions: {
-                color: '#000000',
-                type: 'square',
-            },
-            backgroundOptions: {
-                color: '#ffffff',
-            },
-            cornersSquareOptions: {
-                type: 'square',
-                color: '#000000',
-            },
-            cornersDotOptions: {
-                type: 'square',
-                color: '#000000',
-            },
-            qrOptions: {
-                errorCorrectionLevel: 'M',
-            },
-        });
-
-          currentQr.append(preview);
-          status.textContent = 'QR code ready.';
-          downloadBtn.disabled = false;
-      } catch (error) {
-          console.error('QR generation error:', error);
-          status.textContent = 'Unable to generate QR code.';
-          downloadBtn.disabled = true;
-      }
   }
 
 
@@ -271,6 +208,8 @@ document.addEventListener('DOMContentLoaded', () => {
         badges.push(
           '<span class="badge-retro" title="Password protected">🔒</span>',
         );
+      if (link.securitySettingsReviewRequired)
+        badges.push('<span class="badge-retro security-review-badge" title="Review security settings for this older link">Review security</span>');
       if (link.expiresAt) {
         badges.push(
           `<span class="badge-retro" style="${link.isExpired ? "background:#F8D7DA;" : ""}" title="Expires">${link.isExpired ? "Expired" : "Expires " + new Date(link.expiresAt).toLocaleDateString()}</span>`,
@@ -302,9 +241,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     </p>
                     <div class="link-actions">
                         <button type="button" class="link-action-btn copy-btn" data-url="${escapeAttr(link.shortUrl)}">Copy</button>
+                        <button type="button" class="link-action-btn share-btn" data-url="${escapeAttr(link.shortUrl)}" data-title="${escapeAttr(link.title)}">Share</button>
                         <a href="${escapeAttr(link.shortUrl)}" target="_blank" rel="noopener" class="link-action-btn open-btn" data-id="${escapeAttr(link.shortId)}">Open</a>
-                        <button type="button" class="link-action-btn qr-btn" data-url="${escapeAttr(link.shortUrl)}">QR Code</button>
                         <button type="button" class="link-action-btn analytics-btn" data-id="${escapeAttr(link.shortId)}">Analytics</button>
+                        <button type="button" class="link-action-btn qr-btn-link" data-id="${escapeAttr(link.shortId)}" data-url="${escapeAttr(link.shortUrl)}">QR</button>
                         <button type="button" class="link-action-btn edit-btn" data-id="${escapeAttr(link.shortId)}">Edit</button>
                         <button type="button" class="link-action-btn archive-btn" data-id="${escapeAttr(link.shortId)}">${link.archived ? "Unarchive" : "Archive"}</button>
                         <button type="button" class="link-action-btn delete-btn" data-id="${escapeAttr(link.shortId)}" style="color:var(--accent-red, #E13B3B);border-color:var(--accent-red, #E13B3B);">Delete</button>
@@ -324,14 +264,19 @@ document.addEventListener('DOMContentLoaded', () => {
       );
     });
 
-    document.querySelectorAll('.qr-btn').forEach((button) => {
-        button.addEventListener('click', () => {
-            const url = button.dataset.url;
-
-            if (!url) return;
-
-            openQrModal(url);
-        });
+    feedEl.querySelectorAll(".share-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        try {
+          if (navigator.share) {
+            await navigator.share({ title: btn.dataset.title, url: btn.dataset.url });
+            showToast("Link shared!");
+          } else {
+            await copyText(btn.dataset.url, "Link copied — ready to share!");
+          }
+        } catch (err) {
+          if (err.name !== "AbortError") showToast("Could not share this link", true);
+        }
+      });
     });
 
     feedEl.querySelectorAll(".open-btn").forEach((btn) => {
@@ -479,17 +424,47 @@ document.addEventListener('DOMContentLoaded', () => {
         : "—";
   }
 
-  function queryForViewMode(mode) {
-    if (mode === "archived") return "/api/urls?archived=only&limit=100";
-    if (mode === "favorites") return "/api/urls?favorite=true&limit=100";
-    return "/api/urls";
+  function updateTagSuggestions(links) {
+    const datalist = document.getElementById("link-tag-suggestions");
+    if (!datalist) return;
+    const existing = new Set(Array.from(datalist.options, (option) => option.value));
+    for (const tag of (links || []).flatMap((link) => link.tags || [])) {
+      if (!existing.has(tag)) {
+        const option = document.createElement("option");
+        option.value = tag;
+        datalist.appendChild(option);
+        existing.add(tag);
+      }
+    }
   }
 
-  async function loadLinks() {
+  function queryForViewMode(mode, cursor) {
+    const params = new URLSearchParams({ limit: "50" });
+    if (mode === "archived") params.set("archived", "only");
+    if (mode === "favorites") params.set("favorite", "true");
+    const search = searchInput?.value.trim();
+    const tag = document.getElementById("link-tag-filter")?.value;
+    if (search) params.set("search", search);
+    if (tag) params.set("tag", tag);
+    if (cursor) params.set("cursor", cursor);
+    return `/api/urls?${params.toString()}`;
+  }
+
+  let listRequestId = 0;
+  async function loadLinks({ append = false } = {}) {
     const mode = useStore.getState().viewMode;
+    const previous = useStore.getState().pagination;
+    const requestId = ++listRequestId;
     try {
-      const data = await apiRequest(queryForViewMode(mode));
-      useStore.setState({ allLinks: data.links || [] });
+      const data = await apiRequest(queryForViewMode(mode, append ? previous.nextCursor : null));
+      if (requestId !== listRequestId) return;
+      updateTagSuggestions(data.links);
+      useStore.setState({
+        allLinks: append ? [...useStore.getState().allLinks, ...(data.links || [])] : (data.links || []),
+        pagination: data.pagination || { hasMore: false, nextCursor: null },
+      });
+      const moreButton = document.getElementById("load-more-links");
+      if (moreButton) moreButton.hidden = !data.pagination?.hasMore;
       updateStats(
         data.stats || {
           totalLinks: 0,
@@ -498,7 +473,7 @@ document.addEventListener('DOMContentLoaded', () => {
         },
       );
       if (data.domain) {
-        document.getElementById("domain-label").textContent = data.domain + "/";
+        document.getElementById("domain-label").textContent = data.domain + "/u/";
       }
     } catch (err) {
       showToast(err.message, true);
@@ -513,8 +488,23 @@ document.addEventListener('DOMContentLoaded', () => {
       tabBtn.classList.toggle("active", m === mode);
       tabBtn.style.background = m === mode ? "" : "var(--bg-secondary)";
     });
+    useStore.setState({ allLinks: [], pagination: { hasMore: false, nextCursor: null } });
     loadLinks();
   }
+
+  let searchTimer;
+  searchInput?.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      useStore.setState({ pagination: { hasMore: false, nextCursor: null } });
+      loadLinks();
+    }, 220);
+  });
+  document.getElementById("link-tag-filter")?.addEventListener("change", () => {
+    useStore.setState({ pagination: { hasMore: false, nextCursor: null } });
+    loadLinks();
+  });
+  document.getElementById("load-more-links")?.addEventListener("click", () => loadLinks({ append: true }));
 
   // ── Edit Modal ──────────────────────────────────────────────────────────
   const editModalOverlay = document.getElementById("edit-modal-overlay");
@@ -538,6 +528,7 @@ document.addEventListener('DOMContentLoaded', () => {
     );
     document.getElementById("edit-password").value = "";
     document.getElementById("edit-remove-password").checked = false;
+    document.getElementById("security-review-note").hidden = !link.securitySettingsReviewRequired;
     editModalOverlay.style.display = "flex";
   }
 
@@ -609,6 +600,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const tags = parseTagsInput(document.getElementById("link-tags").value);
     const expiryVal = document.getElementById("link-expiry").value;
     const passwordVal = document.getElementById("link-password").value;
+    const utmSource = document.getElementById("link-utm-source").value.trim();
+    const utmMedium = document.getElementById("link-utm-medium").value.trim();
+    const utmCampaign = document.getElementById("link-utm-campaign").value.trim();
 
     const data = await apiRequest("/api/urls", {
       method: "POST",
@@ -620,6 +614,9 @@ document.addEventListener('DOMContentLoaded', () => {
         tags,
         expiresAt: expiryVal ? new Date(expiryVal).toISOString() : undefined,
         password: passwordVal || undefined,
+        utmSource: utmSource || undefined,
+        utmMedium: utmMedium || undefined,
+        utmCampaign: utmCampaign || undefined,
         force: !!force,
       }),
     });
@@ -658,6 +655,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById("link-tags").value = "";
     document.getElementById("link-expiry").value = "";
     document.getElementById("link-password").value = "";
+    ["link-utm-source", "link-utm-medium", "link-utm-campaign"].forEach((id) => { document.getElementById(id).value = ""; });
 
     showToast("Short link created successfully!");
   }
@@ -665,13 +663,37 @@ document.addEventListener('DOMContentLoaded', () => {
   if (shortenForm) {
     shortenForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      resetDuplicateBanner();
-      try {
-        await submitShortenForm(false);
-      } catch (err) {
-        showToast(err.message, true);
-      }
+      await createLink(false);
     });
+  }
+
+  async function createLink(force) {
+    if (isShortening || isGuest || !shortenForm.reportValidity()) return;
+    isShortening = true;
+    const errorEl = document.getElementById("shorten-error");
+    const shortenBtn = document.getElementById("shorten-btn");
+    const forceBtn = document.getElementById("duplicate-force-btn");
+    resetDuplicateBanner();
+    errorEl.hidden = true;
+    toastEl.classList.remove("visible");
+    useStore.setState({ lastCreatedUrl: "" });
+    shortenForm.setAttribute("aria-busy", "true");
+    shortenBtn.disabled = true;
+    forceBtn.disabled = true;
+    shortenBtn.textContent = "Shortening…";
+    try {
+      await submitShortenForm(force);
+    } catch (err) {
+      errorEl.textContent = err.message;
+      errorEl.hidden = false;
+      errorEl.focus();
+    } finally {
+      isShortening = false;
+      shortenForm.setAttribute("aria-busy", "false");
+      shortenBtn.disabled = isGuest;
+      forceBtn.disabled = isGuest;
+      shortenBtn.textContent = "SHORTEN NOW";
+    }
   }
 
   document
@@ -687,11 +709,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document
     .getElementById("duplicate-force-btn")
     ?.addEventListener("click", async () => {
-      try {
-        await submitShortenForm(true);
-      } catch (err) {
-        showToast(err.message, true);
-      }
+      await createLink(true);
     });
 
   document.getElementById("copy-result-btn")?.addEventListener("click", () => {
@@ -699,8 +717,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (lastCreatedUrl) copyText(lastCreatedUrl, "Short link copied!");
   });
 
-  document.getElementById("slug-toggle")?.addEventListener("click", () => {
-    document.getElementById("slug-panel")?.classList.toggle("open");
+  document.getElementById("slug-toggle")?.addEventListener("click", (event) => {
+    const expanded = document.getElementById("slug-panel")?.classList.toggle("open");
+    event.currentTarget.setAttribute("aria-expanded", String(!!expanded));
   });
 
   if (searchInput) searchInput.addEventListener("input", renderLinks);
@@ -812,4 +831,97 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById("redirect-url")?.focus();
     });
   }
+
+  // ── QR Code Modal ────────────────────────────────────────────────────────
+  const qrModal = document.getElementById("qrModal");
+  const qrBackdrop = document.getElementById("qrBackdrop");
+  const qrClose = document.getElementById("qrClose");
+  const qrCloseMobile = document.getElementById("qrCloseMobile");
+  const qrPreview = document.getElementById("qrPreview");
+  const qrPlaceholder = document.getElementById("qrPlaceholder");
+  const qrModalTitle = document.getElementById("qrModalTitle");
+  const qrModalUrl = document.getElementById("qrModalUrl");
+  const qrDownload = document.getElementById("qrDownload");
+  let currentQrShortId = null;
+
+  function closeQrModal() {
+    if (qrModal) qrModal.style.display = "none";
+    currentQrShortId = null;
+  }
+
+  function openQrModal(shortId, shortUrl) {
+    currentQrShortId = shortId;
+    if (qrModalTitle) qrModalTitle.textContent = "QR Code";
+    if (qrModalUrl) qrModalUrl.textContent = shortUrl;
+    if (qrDownload) {
+      qrDownload.href = `/api/urls/qr/${shortId}/download`;
+      qrDownload.download = `qr-${shortId}.png`;
+    }
+    if (qrModal) qrModal.style.display = "flex";
+    loadQrPreview(shortId);
+  }
+
+  async function loadQrPreview(shortId) {
+    if (!qrPreview) return;
+    qrPreview.innerHTML = "";
+    const placeholder = document.createElement("div");
+    placeholder.className = "qr-preview-placeholder";
+    placeholder.innerHTML = '<div class="qr-spinner"></div><span>Generating QR…</span>';
+    qrPreview.appendChild(placeholder);
+
+    try {
+      const res = await fetch(`/api/urls/qr/${shortId}`, {
+        headers: { Accept: "image/svg+xml" },
+        credentials: "same-origin",
+      });
+      if (!res.ok) {
+        throw new Error(res.status === 401 ? "Please log in to generate QR codes" : "Failed to generate QR code");
+      }
+      const svgText = await res.text();
+      // Inject SVG directly into the DOM for reliable rendering
+      qrPreview.innerHTML = "";
+      const svgContainer = document.createElement("div");
+      svgContainer.style.display = "flex";
+      svgContainer.style.alignItems = "center";
+      svgContainer.style.justifyContent = "center";
+      svgContainer.style.width = "100%";
+      svgContainer.style.maxWidth = "320px";
+      svgContainer.style.margin = "0 auto";
+      svgContainer.innerHTML = svgText;
+      const svgEl = svgContainer.querySelector("svg");
+      if (svgEl) {
+        svgEl.setAttribute("width", "100%");
+        svgEl.setAttribute("height", "auto");
+        svgEl.style.display = "block";
+      }
+      qrPreview.appendChild(svgContainer);
+    } catch (err) {
+      qrPreview.innerHTML = "";
+      const errBox = document.createElement("div");
+      errBox.className = "qr-preview-placeholder";
+      errBox.style.color = "var(--accent-red, #E13B3B)";
+      errBox.innerHTML = '<svg viewBox="0 0 24 24" width="2rem" height="2rem" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4M12 16h.01" stroke-width="2"></path></svg><span>Failed to load QR</span>';
+      qrPreview.appendChild(errBox);
+      showToast(err.message || "Failed to load QR code", true);
+    }
+  }
+
+  if (qrBackdrop) qrBackdrop.addEventListener("click", closeQrModal);
+  if (qrClose) qrClose.addEventListener("click", closeQrModal);
+  if (qrCloseMobile) qrCloseMobile.addEventListener("click", closeQrModal);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && qrModal && qrModal.style.display === "flex") {
+      closeQrModal();
+    }
+  });
+
+  feedEl?.addEventListener("click", (e) => {
+    const btn = e.target.closest(".qr-btn-link");
+    if (!btn) return;
+    const shortId = btn.dataset.id;
+    const shortUrl = btn.dataset.url;
+    if (!shortId) return;
+    e.preventDefault();
+    openQrModal(shortId, shortUrl);
+  });
 })();

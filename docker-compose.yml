@@ -1,64 +1,118 @@
+# Standalone container stack. Set every required value in an untracked .env file.
+# For local development use docker-compose.dev.yml instead.
 services:
-  # MongoDB database service
   mongodb:
     image: mongo:6.0
-    container_name: creatoros_mongodb
-    ports:
-      - "27017:27017"
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?Set MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD}
     volumes:
       - mongodb_data:/data/db
-    networks:
-      - app-network
+    networks: [app-network]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
-  # Redis caching & rate-limiting service
   redis:
     image: redis:7.0-alpine
-    container_name: creatoros_redis
-    ports:
-      - "6379:6379"
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD}"]
     volumes:
       - redis_data:/data
-    networks:
-      - app-network
+    networks: [app-network]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
 
-  # Node.js application service
   web:
     build:
       context: .
       dockerfile: Dockerfile
-    image: creatoros_web:latest
+    restart: unless-stopped
     environment:
-      - NODE_ENV=development
-      - PORT=3000
-      - MONGODB_URI=mongodb://mongodb:27017/creatoros
-      - REDIS_URI=redis://redis:6379
-      - JWT_SECRET=super_secret_jwt_key_for_production_testing
-      - APP_URL=http://localhost
-      - OPENAI_API_KEY=${OPENAI_API_KEY:-dummy_key_for_build}
+      NODE_ENV: production
+      PORT: 3000
+      MONGODB_URI: ${MONGODB_URI:?Set an authenticated MONGODB_URI}
+      REDIS_URI: ${REDIS_URI:?Set an authenticated REDIS_URI}
+      JWT_SECRET: ${JWT_SECRET:?Set a strong JWT_SECRET}
+      APP_URL: ${APP_URL:?Set APP_URL}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-${APP_URL}}
+      CREATOROS_AI_PROVIDER: ${CREATOROS_AI_PROVIDER:-}
+      CREATOROS_AI_MODEL: ${CREATOROS_AI_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
     depends_on:
-      - mongodb
-      - redis
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1"]
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/health').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 10s
-    networks:
-      - app-network
+      start_period: 20s
+    networks: [app-network]
 
-  # Nginx Reverse Proxy and Load Balancer
+  dm-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["npm", "run", "worker:dm"]
+    environment: &app-worker-env
+      NODE_ENV: production
+      MONGODB_URI: ${MONGODB_URI:?Set an authenticated MONGODB_URI}
+      REDIS_URI: ${REDIS_URI:?Set an authenticated REDIS_URI}
+      JWT_SECRET: ${JWT_SECRET:?Set a strong JWT_SECRET}
+      CREATOROS_AI_PROVIDER: ${CREATOROS_AI_PROVIDER:-}
+      CREATOROS_AI_MODEL: ${CREATOROS_AI_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      DM_WORKER_CONCURRENCY: ${DM_WORKER_CONCURRENCY:-5}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [app-network]
+
+  assistant-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: ["npm", "run", "worker:assistant"]
+    environment: *app-worker-env
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [app-network]
+
   nginx:
     image: nginx:alpine
-    container_name: creatoros_nginx
+    restart: unless-stopped
     ports:
-      - "80:80"
+      - "${HTTP_BIND_ADDRESS:-127.0.0.1}:80:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
-      - web
-    networks:
-      - app-network
+      web:
+        condition: service_healthy
+    networks: [app-network]
 
 volumes:
   mongodb_data:
@@ -67,3 +121,4 @@ volumes:
 networks:
   app-network:
     driver: bridge
+    internal: false

@@ -54,8 +54,8 @@ body.workspace-page {
 
 .workspace-brand-logo {
     display: block;
-    height: 44px;
-    width: auto;
+    height: auto;
+    width: 205px;
     max-width: 100%;
 }
 

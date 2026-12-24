@@ -196,7 +196,8 @@ async function sendNotification(userId, payload) {
                 priority,
                 channels: [],
                 status: "suppressed",
-                deduplicationKey,
+                // The first notification owns this unique key. A suppressed
+                // duplicate is history, not a new reservation for that key.
                 metadata: { ...metadata, suppressionReason: "duplicate_suppressed" },
                 deliveryLogs: [
                     {
@@ -395,6 +396,13 @@ async function getNotificationHistory(userId, filters = {}) {
         page,
         pages: Math.ceil(total / limit),
     };
+}
+
+async function getUnreadCount(userId) {
+    return Notification.countDocuments({
+        userId,
+        status: { $nin: ["read", "archived", "suppressed"] },
+    });
 }
 
 /**
@@ -646,6 +654,7 @@ module.exports = {
     sendNotification,
     deliverToChannels,
     getNotificationHistory,
+    getUnreadCount,
     markAsRead,
     markAllAsRead,
     trackEngagement,

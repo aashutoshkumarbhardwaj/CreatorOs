@@ -187,12 +187,21 @@ router.post("/api/auth/contributor-login", loginLimiter, contributorLoginValidat
  *       500:
  *         description: Internal server error
  */
-router.get("/auth/google", (req, res, next) => {
+router.get("/auth/google", async (req, res, next) => {
     if (!googleAuthConfigured) {
         return res.redirect("/login?error=Google%20sign-in%20is%20not%20configured%20yet.");
     }
 
+    let state;
+    if (req.cookies?.mcpFlow) {
+        const { random, hash } = require("../services/mcp/access");
+        state = random();
+        const pending = await require("../model/mcp").Request.findOneAndUpdate(
+            require("./mcp").flow(req), { googleState: hash(state) });
+        if (!pending) return res.redirect("/integrations?notice=expired");
+    }
     return passport.authenticate("google", {
+        ...(state ? { state } : {}),
         scope: ["profile", "email"],
         session: false,
         prompt: "select_account",
@@ -216,7 +225,13 @@ router.get("/auth/google", (req, res, next) => {
  *       500:
  *         description: Internal server error
  */
-router.get("/auth/google/callback", (req, res, next) => {
+router.get("/auth/google/callback", async (req, res, next) => {
+    if (req.cookies?.mcpFlow || req.query.state) {
+        const { hash } = require("../services/mcp/access");
+        const pending = typeof req.query.state === "string" && await require("../model/mcp").Request.findOneAndUpdate(
+            { ...require("./mcp").flow(req), googleState: hash(req.query.state) }, { $unset: { googleState: 1 } });
+        if (!pending) return res.redirect("/login?error=google_failed");
+    }
     if (req.query.error) {
         const errorCode = req.query.error === "access_denied" ? "google_cancelled" : "google_failed";
         return res.redirect(`/login?error=${errorCode}`);

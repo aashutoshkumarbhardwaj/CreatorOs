@@ -1,0 +1,149 @@
+const express = require("express");
+const multer = require("multer");
+const fs = require("fs/promises");
+const path = require("path");
+const crypto = require("crypto");
+const mongoose = require("mongoose");
+const { protect, preventContributorWrites } = require("../middleware/auth");
+const ResourcePage = require("../model/resourcePage");
+const VaultFile = require("../model/vaultFile");
+const Upload = require("../model/upload");
+const User = require("../model/user");
+const { aiGenerationLimiter, uploadLimiter } = require("../middleware/rateLimiters");
+const { createPage, saveDraft, pageSnapshot, templates } = require("../services/creatorPageService");
+const { generateResourcePageDraft } = require("../services/aiAssistantService");
+
+const router = express.Router();
+const publicRouter = express.Router();
+const storageRoot = () => path.resolve(process.env.VAULT_STORAGE_PATH || path.join(process.cwd(), "uploads", "vault"));
+const USER_STORAGE_QUOTA = 200 * 1024 * 1024;
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024, files: 1 } }).single("file");
+const run = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+function jsonError(res, status, message) { return res.status(status).json({ success: false, error: { message } }); }
+function storedPath(file) {
+  const root = storageRoot();
+  const destination = path.resolve(root, file.storedFilename);
+  if (!destination.startsWith(`${root}${path.sep}`)) { const error = new Error("File path is invalid."); error.status = 404; throw error; }
+  return destination;
+}
+function validFileSignature(file) {
+  const b = file.buffer;
+  const type = file.mimetype;
+  if (type === "audio/wav") return b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WAVE';
+  if (type === "audio/mp4" || type === "video/mp4") return b.subarray(4,8).toString()==='ftyp'&&['M4A ','isom','mp41','mp42','iso2','avc1'].includes(b.subarray(8,12).toString());
+  if (type === "video/webm") return b.subarray(0,4).equals(Buffer.from([26,69,223,163]))&&b.subarray(4,128).includes('webm');
+  if (type === "image/gif") return ['GIF87a','GIF89a'].includes(b.subarray(0,6).toString());
+  if (type === "application/pdf") return b.subarray(0, 5).toString() === "%PDF-";
+  if (type === "image/png") return b.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+  if (type === "image/jpeg") return b[0] === 255 && b[1] === 216 && b[2] === 255;
+  if (type === "image/webp") return b.subarray(0, 4).toString() === "RIFF" && b.subarray(8, 12).toString() === "WEBP";
+  if (type === "application/zip" || type.startsWith("application/vnd.openxmlformats-officedocument.")) return ["PK\u0003\u0004", "PK\u0005\u0006", "PK\u0007\u0008"].includes(b.subarray(0, 4).toString());
+  return false;
+}
+
+router.get("/pages/:id/edit", protect, run(async (req, res) => {
+  const page = await ResourcePage.findOne({ _id: req.params.id, userId: req.user.id }).lean();
+  if (!page) return res.status(404).render("bio-message", { title: "Page not found", message: "This resource page is unavailable.", back: "/file-upload", csrfToken: res.locals.csrfToken });
+  return res.render("creator-page-editor", { title: page.title, page, templates, user: req.user, csrfToken: res.locals.csrfToken });
+}));
+router.get("/pages", protect, run(async (req, res) => {
+  const pages = await ResourcePage.find({ userId: req.user.id }).sort({ updatedAt: -1 }).limit(100).lean();
+  const files = await VaultFile.find({ userId: req.user.id }).sort({ createdAt: -1 }).limit(100).lean();
+  const legacyFiles = await Upload.find({ userId: req.user.id, folder: { $ne: "smart-bio" } }).select("filename url mimetype size createdAt").sort({ createdAt: -1 }).limit(100).lean();
+  const usage = await VaultFile.aggregate([{ $match: { userId: new mongoose.Types.ObjectId(req.user.id) } }, { $group: { _id: null, bytes: { $sum: "$size" } } }]);
+  return res.json({ success: true, pages, files, legacyFiles, storage: { used: usage[0]?.bytes || 0, quota: USER_STORAGE_QUOTA } });
+}));
+router.post("/pages", protect, preventContributorWrites, run(async (req, res) => {
+  const page = await createPage(req.user.id, req.body?.title);
+  return res.status(201).json({ success: true, page });
+}));
+router.post("/ai/draft", protect, preventContributorWrites, aiGenerationLimiter, run(async (req, res) => {
+  const draft = await generateResourcePageDraft({ prompt: req.body?.prompt, language: ["English", "Hindi", "Hinglish"].includes(req.body?.language) ? req.body.language : "English", actorId: String(req.user.id) });
+  const page = await createPage(req.user.id, draft.title);
+  const saved = await saveDraft(req.user.id, page._id, draft);
+  return res.status(201).json({ success: true, page: saved });
+}));
+router.patch("/pages/:id", protect, preventContributorWrites, run(async (req, res) => {
+  const page = await saveDraft(req.user.id, req.params.id, req.body || {});
+  if (!page) return jsonError(res, 404, "Resource page not found.");
+  return res.json({ success: true, page });
+}));
+router.post("/pages/:id/publish", protect, preventContributorWrites, run(async (req, res) => {
+  const page = await ResourcePage.findOne({ _id: req.params.id, userId: req.user.id });
+  if (!page) return jsonError(res, 404, "Resource page not found.");
+  const published = await require("../services/creatorPageService").publishPage(page);
+  return res.json({ success: true, url: `/resources/${published.slug}`, page: published });
+}));
+router.delete("/pages/:id", protect, preventContributorWrites, run(async (req, res) => {
+  const deleted = await ResourcePage.deleteOne({ _id: req.params.id, userId: req.user.id });
+  if (!deleted.deletedCount) return jsonError(res, 404, "Resource page not found.");
+  return res.json({ success: true });
+}));
+router.post("/files/upload", protect, preventContributorWrites, uploadLimiter, (req, res, next) => {
+  if (process.env.NODE_ENV === "production") return jsonError(res, 503, "Persistent object storage is not configured for Creator Pages. No upload was saved.");
+  return upload(req, res, error => {
+    if (error) return jsonError(res, error.code === "LIMIT_FILE_SIZE" ? 413 : 400, error.code === "LIMIT_FILE_SIZE" ? "Choose a file smaller than 25 MB." : "The upload request could not be read.");
+    return next();
+  });
+}, run(async (req, res) => {
+  if (!req.file) return jsonError(res, 400, "Choose one supported PDF, image, audio, video, ZIP, or Office file up to 25 MB.");
+  if (!validFileSignature(req.file)) return jsonError(res, 415, "This file type is not supported or its contents do not match its extension.");
+  const used = await VaultFile.aggregate([{ $match: { userId: new mongoose.Types.ObjectId(req.user.id) } }, { $group: { _id: null, bytes: { $sum: "$size" } } }]);
+  if ((used[0]?.bytes || 0) + req.file.size > USER_STORAGE_QUOTA) return jsonError(res, 413, "Your 200 MB workspace storage limit has been reached. Remove a file to continue.");
+  const userDir = String(req.user.id).replace(/[^a-f0-9]/gi, "");
+  const extension = path.extname(req.file.originalname).toLowerCase().slice(0, 12);
+  const storedFilename = `${userDir}/${crypto.randomUUID()}${extension}`;
+  const destination = path.resolve(storageRoot(), storedFilename);
+  await fs.mkdir(path.dirname(destination), { recursive: true });
+  await fs.writeFile(destination, req.file.buffer, { flag: "wx", mode: 0o600 });
+  try {
+    const file = await VaultFile.create({ userId: req.user.id, originalName: path.basename(req.file.originalname).slice(0, 180), storedFilename, size: req.file.size, mimetype: req.file.mimetype, shareToken: crypto.randomBytes(24).toString("base64url"), visibility: "private" });
+    return res.status(201).json({ success: true, file });
+  } catch (error) { await fs.rm(destination, { force: true }); throw error; }
+}));
+router.patch("/files/:id", protect, preventContributorWrites, run(async (req, res) => {
+  const update = {};
+  if (typeof req.body?.originalName === "string") {
+    update.originalName = path.basename(req.body.originalName).trim().slice(0, 180);
+    if (!update.originalName) return jsonError(res, 400, "File name cannot be empty.");
+  }
+  if (["public", "private"].includes(req.body?.visibility)) update.visibility = req.body.visibility;
+  const file = await VaultFile.findOneAndUpdate({ _id: req.params.id, userId: req.user.id }, { $set: update }, { new: true, runValidators: true });
+  if (!file) return jsonError(res, 404, "File not found.");
+  return res.json({ success: true, file, shareUrl: file.visibility === "public" ? `/resources/files/${file.shareToken}` : null });
+}));
+router.delete("/files/:id", protect, preventContributorWrites, run(async (req, res) => {
+  const file = await VaultFile.findOne({ _id: req.params.id, userId: req.user.id });
+  if (!file) return jsonError(res, 404, "File not found.");
+  await fs.rm(storedPath(file), { force: true }); await file.deleteOne();
+  return res.json({ success: true });
+}));
+router.get("/files/:id/download", protect, run(async (req, res) => {
+  const file = await VaultFile.findOne({ _id: req.params.id, userId: req.user.id });
+  if (!file) return res.status(404).send("File not found.");
+  await VaultFile.updateOne({ _id: file._id }, { $inc: { downloads: 1 } });
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(file.originalName)}`);
+  return res.sendFile(storedPath(file), { dotfiles: "deny" });
+}));
+
+publicRouter.get("/:slug", run(async (req, res) => {
+  const page = await ResourcePage.findOne({ slug: req.params.slug, status: "published" }).lean();
+  if (!page?.publishedContent) return res.status(404).render("bio-message", { title: "Resource not found", message: "This creator resource is not published or is no longer available.", back: "/" });
+  if (req.method === "GET") await ResourcePage.recordView(page._id);
+  const theme = templates.find(t => t.id === page.publishedContent.templateId) || templates.find(t => t.id === "aurora");
+  return res.render("creator-resource-public", { page: page.publishedContent, templates: [theme], slug: page.slug });
+}));
+publicRouter.get("/files/:token", run(async (req, res) => {
+  const file = await VaultFile.findOne({ shareToken: req.params.token, visibility: "public" }).lean();
+  if (!file) return res.status(404).send("This shared file is unavailable.");
+  res.set("X-Content-Type-Options", "nosniff");
+  await VaultFile.updateOne({ _id: file._id }, { $inc: { downloads: 1 } });
+  const inline = ["image/jpeg", "image/png", "image/webp"].includes(file.mimetype);
+  res.set("Content-Disposition", `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(file.originalName)}`);
+  res.type(file.mimetype);
+  return res.sendFile(storedPath(file), { dotfiles: "deny", acceptRanges: true }, error => error && !res.headersSent && res.status(404).end());
+}));
+
+module.exports = { router, publicRouter };

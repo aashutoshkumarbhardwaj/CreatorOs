@@ -15,9 +15,11 @@ describe('suggestionSchema', () => {
         expect(result.data).toEqual({
             topic: 'tech news',
             platform: 'instagram',
-            tone: 'energetic',
+            tone: 'conversational',
             length: 'medium',
             language: 'english',
+            contentType: 'post',
+            objective: 'engagement',
             includeEmojis: true,
             includeCta: true
         });

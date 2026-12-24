@@ -5,7 +5,8 @@ const app = require('../../index');
 const User = require('../../model/user');
 
 jest.mock('../../utils/email', () => ({
-    sendInvitationEmail: jest.fn().mockResolvedValue(true)
+    sendInvitationEmail: jest.fn().mockResolvedValue(true),
+    isEmailTransportConfigured: jest.fn().mockReturnValue(true),
 }));
 
 describe('Collaboration Controller Endpoints', () => {

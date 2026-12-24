@@ -1,0 +1,123 @@
+const { test, expect } = require('@playwright/test');
+
+test('creator short-link management is complete on mobile and desktop', async ({ page, context }, info) => {
+  await page.goto('/login');
+  await page.locator('input[name="email"]').fill('creator@bio.test');
+  await page.locator('input[name="password"]').fill('BioBrowserTest123!');
+  await Promise.all([
+    page.waitForURL(/dashboard/),
+    page.locator('form[action="/login"] button[type="submit"]').click(),
+  ]);
+
+  const failures = [];
+  page.on('pageerror', error => failures.push(error.message));
+  await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }));
+  const shortId = `titi-${Date.now().toString(36)}`;
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/my-links');
+  await expect(page.getByRole('heading', { name: /Titli URL Shortener/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Link options' }).click();
+  await page.locator('#redirect-url').fill('https://example.org/resource?ref=creator#download');
+  await page.getByLabel('Custom slug (optional)').fill(shortId);
+  await page.getByLabel('Tags (comma-separated, optional)').fill('Launch, resource');
+  await page.locator('.utm-options summary').click();
+  await page.locator('#link-utm-source').fill('instagram');
+  await page.locator('#link-utm-medium').fill('story');
+  await page.locator('#link-utm-campaign').fill('creator toolkit');
+  await page.getByLabel('Expires (optional)', { exact: true }).fill('2099-12-31T12:00');
+  await page.getByLabel('Password (optional)', { exact: true }).fill('resource-pass');
+  const createResponse = page.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/urls');
+  await page.getByRole('button', { name: 'SHORTEN NOW' }).click();
+  expect((await createResponse).status()).toBe(201);
+  const shortUrl = await page.locator('#result-text').textContent();
+  const created = await page.request.get(`/api/urls?search=${encodeURIComponent(shortId)}`);
+  const createdBody = await created.json();
+  expect(createdBody.links).toHaveLength(1);
+  expect(createdBody.links[0]).toMatchObject({ shortId, hasPassword: true, tags: ['launch', 'resource'] });
+  const target = new URL(createdBody.links[0].redirectUrl);
+  expect(target.searchParams.get('ref')).toBe('creator');
+  expect(target.searchParams.get('utm_source')).toBe('instagram');
+  expect(target.searchParams.get('utm_medium')).toBe('story');
+  expect(target.searchParams.get('utm_campaign')).toBe('creator toolkit');
+  expect(target.hash).toBe('#download');
+
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.locator('#copy-result-btn').click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(shortUrl);
+  await page.locator('.link-card .share-btn').click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(shortUrl);
+  await expect(page.locator('#toast')).toContainText('ready to share');
+  await page.locator('.link-card .qr-btn-link').click();
+  await expect(page.locator('#qrPreview svg')).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.locator('#qrDownload').click();
+  expect((await download).suggestedFilename()).toMatch(/\.png$/);
+  const analytics = await page.request.get(`/api/urls/analytics/${shortId}`);
+  expect(analytics.status()).toBe(200);
+  expect((await analytics.json()).totalClicks).toBe(0);
+  await page.locator('#qrClose').click();
+
+  await page.locator('#link-search').fill(shortId);
+  await expect(page.locator('.link-card')).toHaveCount(1);
+  const filteredLinks = page.waitForResponse(response => response.request().method() === 'GET' && new URL(response.url()).pathname === '/api/urls' && new URL(response.url()).searchParams.get('tag') === 'resource');
+  await page.locator('#link-tag-filter').fill('resource');
+  expect((await filteredLinks).status()).toBe(200);
+  await expect(page.locator('.link-card')).toHaveCount(1);
+  await page.locator('.link-card .edit-btn').click();
+  await expect(page.locator('#edit-modal-overlay')).toBeVisible();
+  await page.locator('#edit-title').fill('Updated creator resource');
+  await page.locator('#edit-tags').fill('launch, updated');
+  await page.locator('#edit-password').fill('updated-pass');
+  const updateResponse = page.waitForResponse(response => response.request().method() === 'PATCH' && new URL(response.url()).pathname === `/api/urls/${shortId}`);
+  await page.getByRole('button', { name: 'Save Changes' }).click();
+  expect((await updateResponse).status()).toBe(200);
+  await expect(page.locator('.link-title')).toContainText('Updated creator resource');
+
+  const anonymous = await context.browser().newContext();
+  const visitor = await anonymous.newPage();
+  await visitor.route('https://example.org/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Public resource</title>' }));
+  await visitor.goto(shortUrl);
+  await expect(visitor.locator('input[type="password"]')).toBeVisible();
+  const csrfValue = await visitor.locator('input[name="_csrf"]').inputValue();
+  const csrfCookie = (await anonymous.cookies()).find(cookie => cookie.name === '_csrf');
+  expect(csrfValue).toBeTruthy();
+  expect(csrfValue).toBe(csrfCookie?.value);
+  const missingCsrf = await anonymous.request.post(shortUrl, { form: { password: 'updated-pass' }, maxRedirects: 0 });
+  expect(missingCsrf.status()).toBe(403);
+  await visitor.locator('input[type="password"]').fill('wrong-password');
+  const wrongUnlock = visitor.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === `/u/${shortId}`);
+  await visitor.locator('button[type="submit"]').click();
+  expect((await wrongUnlock).status()).toBe(401);
+  await expect(visitor.locator('.error')).toContainText('Incorrect password');
+  expect((await (await page.request.get(`/api/urls/analytics/${shortId}`)).json()).totalClicks).toBe(0);
+  await visitor.locator('input[type="password"]').fill('updated-pass');
+  const unlockResponse = visitor.waitForResponse(response => response.request().method() === 'POST' && new URL(response.url()).pathname === `/u/${shortId}`);
+  await visitor.locator('button[type="submit"]').click();
+  expect((await unlockResponse).status()).toBe(302);
+  await expect(visitor).toHaveURL(/example\.org\/resource/);
+  expect((await (await page.request.get(`/api/urls/analytics/${shortId}`)).json()).totalClicks).toBe(1);
+  await anonymous.close();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(page.locator('#link-search')).toBeVisible();
+  await expect(page.locator('#main-content')).toHaveCSS('opacity', '1');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, 0); });
+  await expect(page.locator('#backToTop')).not.toHaveClass(/visible/);
+  await expect(page.locator('#backToTop')).toHaveCSS('opacity', '0');
+  await page.screenshot({ path: info.outputPath('titi-mobile.png'), fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await expect(page.locator('#main-content')).toHaveCSS('opacity', '1');
+  await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; window.scrollTo(0, 0); });
+  await page.screenshot({ path: info.outputPath('titi-desktop.png'), fullPage: true });
+
+  page.once('dialog', dialog => dialog.accept());
+  const card = page.locator('.link-card').filter({ hasText: shortId });
+  const deleteResponse = page.waitForResponse(response => response.request().method() === 'DELETE' && new URL(response.url()).pathname === `/api/urls/${shortId}`);
+  await card.locator('.delete-btn').click();
+  expect((await deleteResponse).status()).toBe(200);
+  const afterDelete = await page.request.get(`/api/urls?search=${shortId}`);
+  expect((await afterDelete.json()).links).toEqual([]);
+  expect(failures).toEqual([]);
+});
