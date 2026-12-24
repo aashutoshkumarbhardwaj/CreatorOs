@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title><%= content.seo.title || content.profile.name + ' · CreatorOS' %></title>
+<meta name="description" content="<%= content.seo.description || content.profile.bio %>"><meta name="robots" content="<%= robots %>">
+<meta property="og:type" content="profile"><meta property="og:title" content="<%= content.seo.title || content.profile.name %>"><meta property="og:description" content="<%= content.seo.description || content.profile.bio %>">
+<meta name="twitter:card" content="<%= content.seo.imageUrl || content.profile.coverImageUrl || content.profile.avatarUrl ? 'summary_large_image' : 'summary' %>"><meta name="twitter:title" content="<%= content.seo.title || content.profile.name %>"><meta name="twitter:description" content="<%= content.seo.description || content.profile.bio %>">
+<% const shareImage = content.seo.imageUrl || content.profile.coverImageUrl || content.profile.avatarUrl; if (shareImage) { %><meta property="og:image" content="<%= shareImage.startsWith('/') && canonical ? new URL(shareImage, canonical).href : shareImage %>"><meta name="twitter:image" content="<%= shareImage.startsWith('/') && canonical ? new URL(shareImage, canonical).href : shareImage %>"><% } %>
+<% if (canonical) { %><link rel="canonical" href="<%= canonical %>"><meta property="og:url" content="<%= canonical %>"><% } %>
+<%- include('./partials/_icons') %><link href="https://fonts.googleapis.com/css2?family=Petrona:wght@400;600;700&family=Source+Sans+3:wght@400;500;600;700&family=Azeret+Mono:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/smart-bio-public.css"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css"><% if (!preview) { %><script src="/js/bio-public.js" defer></script><% } %>
+</head><body><%- markup %></body></html>

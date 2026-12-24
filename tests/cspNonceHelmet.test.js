@@ -8,13 +8,15 @@ describe('CSP nonce Helmet ordering', () => {
         const nonceIdx = source.indexOf('res.locals.nonce = crypto.randomBytes');
         const helmetIdx = source.indexOf('helmet({');
         const cspFalseIdx = source.indexOf('contentSecurityPolicy: false');
-        const manualCspIdx = source.indexOf("res.setHeader(\n    \"Content-Security-Policy\"");
+        const scopedCspHelperIdx = source.indexOf("function allowCsrfProtectedPasswordForm(res)");
 
         expect(nonceIdx).toBeGreaterThan(-1);
         expect(helmetIdx).toBeGreaterThan(-1);
         expect(nonceIdx).toBeLessThan(helmetIdx);
         expect(cspFalseIdx).toBe(-1);
-        expect(manualCspIdx).toBe(-1);
+        expect(scopedCspHelperIdx).toBeGreaterThan(helmetIdx);
+        expect(source.match(/allowCsrfProtectedPasswordForm\(res\)/g)).toHaveLength(3);
+        expect(source).toContain("policy.replace(/;\\s*form-action\\s+[^;]+/i, \"\")");
         expect(source).toContain("(req, res) => `'nonce-${res.locals.nonce}'`");
     });
 });
