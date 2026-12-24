@@ -27,6 +27,7 @@ const { urlShortenerApiLimiter } = require("../middleware/rateLimiters");
 const {
   shortenUrlValidator,
   updateQrColorsValidator,
+  urlUpdateValidator,
 } = require("../middleware/validators");
 
 /**
@@ -97,6 +98,7 @@ router.patch(
   "/:shortId",
   protect,
   preventContributorWrites,
+  urlUpdateValidator,
   handleUpdateShortURL,
 );
 

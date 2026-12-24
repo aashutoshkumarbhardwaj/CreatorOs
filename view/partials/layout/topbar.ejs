@@ -1,5 +1,5 @@
 <header class="topbar">
-    <button class="menu-btn" type="button" aria-label="Toggle sidebar" id="sidebarToggle">
+    <button class="menu-btn" type="button" aria-label="Toggle navigation" aria-controls="sidebar" aria-expanded="false" id="sidebarToggle">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M3 6h18M3 18h18"></path></svg>
     </button>
 
@@ -28,9 +28,9 @@
             <span class="profile-name"><%= typeof user !== 'undefined' ? user.name : 'User' %></span>
         </a>
         <% if (typeof hideCta === 'undefined' || !hideCta) { %>
-        <a class="primary-action-btn" href="<%= typeof ctaLink !== 'undefined' ? ctaLink : '/services/url-shortener' %>">
+        <a class="primary-action-btn" aria-label="<%= typeof ctaText !== 'undefined' ? ctaText : 'Create Link' %>" href="<%= typeof ctaLink !== 'undefined' ? ctaLink : '/services/url-shortener' %>">
             <svg viewBox="0 0 24 24" style="width:1.25rem; height:1.25rem; stroke:currentColor; stroke-width:2.5; fill:none;" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-            <%= typeof ctaText !== 'undefined' ? ctaText : 'Create Link' %>
+            <span class="primary-action-label"><%= typeof ctaText !== 'undefined' ? ctaText : 'Create Link' %></span>
         </a>
         <% } %>
     </div>

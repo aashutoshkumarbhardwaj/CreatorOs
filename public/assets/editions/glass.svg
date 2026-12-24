@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 820" preserveAspectRatio="none">
+<defs><radialGradient id="sphere" cx=".32" cy=".22" r=".8"><stop offset="0.000" stop-color="#fff"/><stop offset="0.200" stop-color="#a7cdff"/><stop offset="0.400" stop-color="#9eafff"/><stop offset="0.600" stop-color="#f6c8ff"/><stop offset="0.800" stop-color="#fff"/><stop offset="1.000" stop-color="#9adaff"/></radialGradient>
+</defs>
+<circle cx="25" cy="95" r="104" fill="url(#sphere)" stroke="#fff" stroke-width="1.5"/><circle cx="345" cy="39" r="82" fill="url(#sphere)" stroke="none" stroke-width="1"/><circle cx="348" cy="170" r="26" fill="url(#sphere)" stroke="none" stroke-width="1"/><circle cx="57" cy="752" r="121" fill="url(#sphere)" stroke="none" stroke-width="1"/><circle cx="344" cy="700" r="67" fill="url(#sphere)" stroke="none" stroke-width="1"/><circle cx="245" cy="793" r="35" fill="url(#sphere)" stroke="none" stroke-width="1"/><g transform="translate(64 46) rotate(0) scale(1.4)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+<g transform="translate(339 133) rotate(0) scale(0.75)" opacity="1"><path d="M0-20Q2-2 16 0Q2 2 0 20Q-2 2-16 0Q-2-2 0-20" fill="white" stroke="none" stroke-width="1"/></g>
+
+</svg>

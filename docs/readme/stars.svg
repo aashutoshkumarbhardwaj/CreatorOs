@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 334" role="img" aria-labelledby="title desc">
+  <title id="title">CreatorOS on GitHub · 41 stars</title>
+  <desc id="desc">Cumulative monthly count of accounts still starring the repository on 2026-12-23.</desc>
+  <rect width="1040" height="334" fill="#f8f4ea"/>
+  <g font-family="Arial, sans-serif" font-weight="bold" fill="#161616" font-size="17">
+  <text x="38" y="55" font-size="30" letter-spacing="-1">GitHub stars</text>
+  <text x="995" y="53" text-anchor="end">41 stars · Dec 2026</text>
+  <path d="M65 277H995" stroke="#c6c0b8"/><text x="52" y="283" text-anchor="end">0</text>
+  <path d="M65 186H995" stroke="#c6c0b8"/><text x="52" y="192" text-anchor="end">25</text>
+  <path d="M65 95H995" stroke="#c6c0b8"/><text x="52" y="101" text-anchor="end">50</text>
+  <rect x="74.5" y="273" width="39" height="4" fill="#37d6c8" stroke="#111" stroke-width="2"><title>Sep 2025 · 1</title></rect>
+  <text x="94" y="308" text-anchor="middle">Sep 2025</text>
+  <rect x="132.5" y="273" width="39" height="4" fill="#37d6c8" stroke="#111" stroke-width="2"><title>Oct 2025 · 1</title></rect>
+  <rect x="190.5" y="273" width="39" height="4" fill="#37d6c8" stroke="#111" stroke-width="2"><title>Nov 2025 · 1</title></rect>
+  <rect x="248.5" y="273" width="39" height="4" fill="#37d6c8" stroke="#111" stroke-width="2"><title>Dec 2025 · 1</title></rect>
+  <text x="268" y="308" text-anchor="middle">Dec 2025</text>
+  <rect x="307.5" y="273" width="39" height="4" fill="#37d6c8" stroke="#111" stroke-width="2"><title>Jan 2026 · 1</title></rect>
+  <rect x="365.5" y="273" width="39" height="4" fill="#37d6c8" stroke="#111" stroke-width="2"><title>Feb 2026 · 1</title></rect>
+  <rect x="423.5" y="273" width="39" height="4" fill="#37d6c8" stroke="#111" stroke-width="2"><title>Mar 2026 · 1</title></rect>
+  <text x="443" y="308" text-anchor="middle">Mar 2026</text>
+  <rect x="481.5" y="273" width="39" height="4" fill="#37d6c8" stroke="#111" stroke-width="2"><title>Apr 2026 · 1</title></rect>
+  <rect x="539.5" y="237" width="39" height="40" fill="#37d6c8" stroke="#111" stroke-width="2"><title>May 2026 · 11</title></rect>
+  <rect x="597.5" y="222" width="39" height="55" fill="#37d6c8" stroke="#111" stroke-width="2"><title>Jun 2026 · 15</title></rect>
+  <text x="617" y="308" text-anchor="middle">Jun 2026</text>
+  <rect x="655.5" y="201" width="39" height="76" fill="#37d6c8" stroke="#111" stroke-width="2"><title>Jul 2026 · 21</title></rect>
+  <rect x="713.5" y="193" width="39" height="84" fill="#37d6c8" stroke="#111" stroke-width="2"><title>Aug 2026 · 23</title></rect>
+  <rect x="772.5" y="146" width="39" height="131" fill="#37d6c8" stroke="#111" stroke-width="2"><title>Sep 2026 · 36</title></rect>
+  <text x="792" y="308" text-anchor="middle">Sep 2026</text>
+  <rect x="830.5" y="142" width="39" height="135" fill="#37d6c8" stroke="#111" stroke-width="2"><title>Oct 2026 · 37</title></rect>
+  <rect x="888.5" y="135" width="39" height="142" fill="#37d6c8" stroke="#111" stroke-width="2"><title>Nov 2026 · 39</title></rect>
+  <rect x="946.5" y="128" width="39" height="149" fill="#ffda72" stroke="#111" stroke-width="2"><title>Dec 2026 · 41</title></rect>
+  <text x="966" y="308" text-anchor="middle">Dec 2026</text>
+  </g>
+</svg>
