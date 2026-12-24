@@ -1,7 +1,7 @@
 <%- include('partials/layout/header', {
     activeNav: 'content-os',
     title: '🧠 Content OS - CreatorOS',
-    extraHead: '<link rel="stylesheet" href="/css/content-os.css">'
+    extraHead: '<meta name="csrf-token" content="' + (typeof csrfToken === 'string' ? csrfToken : '') + '"><link rel="stylesheet" href="/css/content-os.css">'
 }) %>
 
 <div class="content">
@@ -278,8 +278,28 @@
             <div class="ai-studio-container neo-box">
                 <div class="ai-studio-header">
                     <h2 class="font-display">🤖 AI Content Generator</h2>
-                    <p class="font-sans">Prompt CreatorOS AI to brainstorm ideas, write viral hooks, structure script outlines, or craft optimized captions.</p>
+                    <p class="font-sans">Create editable ideas, hooks, scripts and captions using your topic and brand voice. Suggestions are drafts, not performance predictions.</p>
                 </div>
+
+                <details class="brand-profile-manager" id="brand-profile-manager">
+                    <summary class="font-label">Brand voice profiles <span>Optional context for generation</span></summary>
+                    <div class="brand-profile-controls">
+                        <label class="font-label" for="content-brand-profile-select">Use a saved profile</label>
+                        <select class="neo-select" id="content-brand-profile-select"><option value="">No profile selected</option></select>
+                        <button type="button" class="neo-btn sm secondary" id="edit-content-brand-profile" disabled>Edit selected profile</button>
+                        <form id="content-brand-profile-form" class="brand-profile-form">
+                            <input type="hidden" name="profileId" />
+                            <input class="neo-input" name="name" maxlength="80" placeholder="Profile name, e.g. Creator education" required />
+                            <input class="neo-input" name="niche" maxlength="100" placeholder="Niche" />
+                            <input class="neo-input" name="targetAudience" maxlength="500" placeholder="Audience you want to reach (optional)" />
+                            <input class="neo-input" name="tone" maxlength="120" placeholder="Voice, e.g. practical, warm, direct" />
+                            <textarea class="neo-textarea" name="voiceDescription" maxlength="1000" placeholder="Brand voice notes"></textarea>
+                            <textarea class="neo-textarea" name="sampleCaption" maxlength="2000" placeholder="One sample caption (optional)"></textarea>
+                            <button class="neo-btn sm secondary" type="submit">Save brand profile</button>
+                        </form>
+                        <p id="content-profile-status" role="status" aria-live="polite"></p>
+                    </div>
+                </details>
 
                 <form id="ai-generate-form" class="ai-form">
                     <div class="form-row">
@@ -291,7 +311,7 @@
                             <label class="font-label">GENERATION MODE</label>
                             <select id="ai-mode-select" class="neo-select">
                                 <option value="idea">💡 Brainstorm Ideas</option>
-                                <option value="hook">🎣 Viral Video Hooks</option>
+                                <option value="hook">🎣 Opening Hooks</option>
                                 <option value="script">✍️ Script Outline</option>
                                 <option value="caption">🎨 Caption & Hashtags</option>
                             </select>
@@ -302,7 +322,10 @@
                                 <option value="general">General</option>
                                 <option value="instagram">Instagram Reel</option>
                                 <option value="youtube">YouTube Short / Video</option>
-                                <option value="twitter">Twitter / X Thread</option>
+                                <option value="twitter">X Post / Thread</option>
+                                <option value="linkedin">LinkedIn</option>
+                                <option value="facebook">Facebook</option>
+                                <option value="reddit">Reddit</option>
                                 <option value="tiktok">TikTok</option>
                             </select>
                         </div>
@@ -317,12 +340,22 @@
                     </div>
                     <div class="ai-output-body" id="ai-output-content"></div>
                 </div>
+                <p class="ai-generation-error" id="ai-generation-error" role="alert" hidden></p>
             </div>
         </section>
 
         <!-- VIEW 7: INTEGRATIONS HUB -->
         <section class="os-view-section" id="view-integrations">
             <div class="integrations-grid">
+                <div class="integration-card neo-box">
+                    <div class="int-card-header">
+                        <span class="int-logo font-display">AI agents</span>
+                        <span class="int-badge font-label">MCP BETA</span>
+                    </div>
+                    <p class="font-sans">Connect an MCP client, choose what it can access and review requested changes.</p>
+                    <a class="neo-btn sm secondary" href="/integrations">Set up an AI agent →</a>
+                </div>
+
                 <!-- Notion Card -->
                 <div class="integration-card neo-box">
                     <div class="int-card-header">
@@ -509,8 +542,8 @@
         </div>
         <div class="templates-list">
             <div class="template-item neo-box" data-tpl="viral_reel">
-                <h4>🔥 Viral Reel / Short Outline</h4>
-                <p>3s Pattern Interrupt Hook ➔ 15s Core Value / Demonstration ➔ Strong CTA.</p>
+                <h4>Short-form Reel / Short Structure</h4>
+                <p>Opening hook ➔ core value or demonstration ➔ clear CTA. Results are not guaranteed.</p>
                 <button type="button" class="neo-btn sm warning btn-apply-tpl">Apply Template</button>
             </div>
             <div class="template-item neo-box" data-tpl="tutorial">

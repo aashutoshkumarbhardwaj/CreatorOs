@@ -1,0 +1,165 @@
+process.env.USE_MOCK_DB = "false";
+process.env.JWT_SECRET = "creator-pages-isolated-secret";
+delete process.env.MONGODB_URI;
+for (const key of ["REDIS_URI", "REDIS_URL", "OPENAI_API_KEY"]) delete process.env[key];
+
+const request = require("supertest");
+const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
+const fs = require("fs/promises");
+const os = require("os");
+const path = require("path");
+const User = require("../../model/user");
+const ResourcePage = require("../../model/resourcePage");
+const VaultFile = require("../../model/vaultFile");
+const { normalizeDocument } = require("../../services/creatorPageService");
+const app = require("../../index");
+
+describe("Creator Pages and Files", () => {
+  let user; let cookie; let root; let csrf;
+  const auth = () => request(app).get("/services/creator-pages/pages").set("Cookie", cookie);
+  const call = (method, route) => request(app)[method](route).set("Cookie", cookie).set("x-csrf-token", csrf).set("Accept", "application/json");
+
+  beforeAll(async () => {
+    expect(mongoose.connection.readyState).toBe(1);
+    root = await fs.mkdtemp(path.join(os.tmpdir(), "creator-pages-test-"));
+    process.env.VAULT_STORAGE_PATH = root;
+    user = await User.create({ name: "Page Creator", email: "creator-pages@test.invalid", password: "not-a-login-password", isVerified: true });
+    csrf = "creator-pages-csrf";
+    cookie = [`token=${jwt.sign({ id: String(user._id), email: user.email, name: user.name, role: user.role }, process.env.JWT_SECRET)}`, `_csrf=${csrf}`];
+  });
+
+  beforeEach(async () => { await ResourcePage.deleteMany({}); await VaultFile.deleteMany({}); });
+
+  it("keeps published editor JSON inside the supported block and URL allowlists", () => {
+    const content = normalizeDocument({ type: "doc", content: [
+      { type: "paragraph", content: [{ type: "text", text: "safe", marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }] }] },
+      { type: "youtube", attrs: { src: "https://www.youtube-nocookie.com/embed/abcdefghijk" } },
+      { type: "script", attrs: { src: "https://evil.example/attack.js" } },
+    ] });
+    expect(content.content[0].content[0].marks[0]).toEqual({ type: "link" });
+    expect(content.content[1].attrs.src).toBe("https://www.youtube-nocookie.com/embed/abcdefghijk");
+    expect(content.content).toHaveLength(2);
+  });
+
+  afterAll(async () => {
+    await ResourcePage.deleteMany({}); await VaultFile.deleteMany({});
+    await User.deleteOne({ _id: user?._id }); await fs.rm(root, { recursive: true, force: true });
+  });
+
+  it("keeps edits private until publish and serves the published snapshot without login", async () => {
+    const created = await call("post", "/services/creator-pages/pages").send({ title: "Coding roadmap" });
+    expect(created.status).toBe(201);
+    const page = created.body.page;
+    const content = { type: "doc", content: [{ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Start here" }] }, { type: "paragraph", content: [{ type: "text", text: "An honest learning path." }] }] };
+    expect((await call("patch", `/services/creator-pages/pages/${page._id}`).send({ title: "Coding roadmap", content })).status).toBe(200);
+    const published = await call("post", `/services/creator-pages/pages/${page._id}/publish`);
+    expect(published.status).toBe(200);
+    expect(published.body.url).toBe(`/resources/${page.slug}`);
+    expect((await request(app).get(published.body.url)).status).toBe(200);
+    expect((await request(app).get(published.body.url)).text).toContain("Coding roadmap");
+    await call("patch", `/services/creator-pages/pages/${page._id}`).send({ title: "Private next draft" });
+    const publicPage = await request(app).get(published.body.url);
+    expect(publicPage.text).toContain("Coding roadmap");
+    expect(publicPage.text).not.toContain("Private next draft");
+    await request(app).head(published.body.url).expect(200);
+    const counted = await ResourcePage.findById(page._id).select("+dailyViews").lean();
+    expect(counted.viewCount).toBe(3);
+    expect(Object.values(counted.dailyViews).reduce((total, n) => total + n, 0)).toBe(3);
+  });
+
+  it("persists a validated PDF outside Mongo, keeps it private, then serves and tracks its public download", async () => {
+    const pdf = Buffer.from("%PDF-1.4\ncreator resource\n%%EOF");
+    const uploaded = await call("post", "/services/creator-pages/files/upload").attach("file", pdf, { filename: "guide.pdf", contentType: "application/pdf" });
+    expect(uploaded.status).toBe(201);
+    const file = uploaded.body.file;
+    const storedPath = path.join(root, file.storedFilename);
+    expect((await fs.readFile(storedPath)).equals(pdf)).toBe(true);
+    expect((await request(app).get(`/resources/files/${file.shareToken}`)).status).toBe(404);
+    expect((await request(app).get(`/services/creator-pages/files/${file._id}/download`).set("Cookie", cookie)).status).toBe(200);
+    expect((await request(app).get("/services/creator-pages/pages").set("Cookie", cookie)).body.files).toHaveLength(1);
+    const shared = await call("patch", `/services/creator-pages/files/${file._id}`).send({ visibility: "public" });
+    expect(shared.status).toBe(200);
+    const download = await request(app).get(`/resources/files/${file.shareToken}`);
+    expect(download.status).toBe(200);
+    expect(download.headers["content-type"]).toContain("application/pdf");
+    expect(download.body.equals(pdf)).toBe(true);
+    expect((await VaultFile.findById(file._id)).downloads).toBe(2);
+  });
+
+  it("saves only known designs and freezes highlights and design at publication", async () => {
+    const page = (await call("post", "/services/creator-pages/pages").send({ title: "Field notes" })).body.page;
+    const endpoint = "/services/creator-pages/pages/" + page._id;
+    expect((await call("patch", endpoint).send({ templateId: "unknown" })).status).toBe(400);
+    const content = { type: "doc", content: [
+      { type: "paragraph", content: [{ type: "text", text: "Hi", marks: [{ type: "highlight", attrs: { style: "unsafe" } }] }] },
+      { type: "codeBlock", content: [{ type: "text", text: "print(1)" }] },
+    ] };
+    const saved = await call("patch", endpoint).send({ templateId: "developer", content });
+    expect(saved.body.page.content.content[0].content[0].marks).toEqual([{ type: "highlight" }]);
+    expect(saved.body.page.content.content[1].type).toBe("codeBlock");
+    const published = await call("post", endpoint + "/publish");
+    expect(published.body.page.publishedContent.templateId).toBe("developer");
+    await call("patch", endpoint).send({ templateId: "sunset" });
+    const live = await request(app).get(published.body.url);
+    expect(live.text).toContain('data-theme-id="developer"');
+    expect(live.text).not.toContain('data-theme-id="sunset"');
+  });
+
+  it("previews an owner-scoped AI edit without changing the draft or trusting unexpected actions", async () => {
+    const page = (await call("post", "/services/creator-pages/pages").send({ title: "Field notes" })).body.page;
+    const tool = "suggest_resource_edit";
+    const input = { pageId: page._id, target: "selection", text: "Go out early", instruction: "Make this friendlier." };
+    const { executeTool } = require("../../services/assistantToolRegistry");
+    const suggest = overrides => executeTool(tool, { ...input, ...overrides }, { id: String(user._id), role: "creator" });
+    const gateway = jest.spyOn(require("../../services/aiGateway"), "completeJson");
+    try {
+      gateway.mockResolvedValue({ content: JSON.stringify({ text: "Try an early start.", publish: true }) });
+      await expect(suggest({ pageId: String(new mongoose.Types.ObjectId()) })).rejects.toMatchObject({ status: 404 });
+      await expect(suggest({ text: "a".repeat(9001) })).rejects.toMatchObject({ status: 400 });
+      expect(gateway).not.toHaveBeenCalled();
+      const response = await call("post", "/services/ai-assistant/api/tools/execute").send({ tool, input });
+      expect(response.body.data.result).toEqual({ text: "Try an early start." });
+      gateway.mockResolvedValue({ content: '{"publish":true}' });
+      await expect(suggest({})).rejects.toMatchObject({ status: 502 });
+      const original = await ResourcePage.findById(page._id);
+      expect(original.content).toEqual(page.content);
+      expect(original.publishedContent).toBeNull();
+    } finally { gateway.mockRestore(); }
+  });
+
+  it("checks audio and video signatures and keeps new DM assets private", async()=>{
+    for(const [filename,contentType,header] of [["clip.mp4","video/mp4","0000ftypisom"],["voice.wav","audio/wav","RIFF0000WAVE"]]){
+      const file={filename,contentType};
+      await call("post","/services/creator-pages/files/upload").attach("file",Buffer.from("invalid"),file).expect(415);
+      const saved=await call("post","/services/creator-pages/files/upload").attach("file",Buffer.from(header),file).expect(201);
+      expect(saved.body.file.visibility).toBe("private");
+      await request(app).get("/resources/files/"+saved.body.file.shareToken).expect(404);
+    }
+  });
+
+  it("rejects missing CSRF, cross-account edits and mismatched file signatures", async () => {
+    const page = (await call("post", "/services/creator-pages/pages").send({ title: "Owner only" })).body.page;
+    expect((await request(app).patch(`/services/creator-pages/pages/${page._id}`).set("Cookie", cookie).send({ title: "No CSRF" })).status).toBe(403);
+    const other = await User.create({ name: "Other Creator", email: "creator-pages-other@test.invalid", password: "not-a-login-password", isVerified: true });
+    const otherCookie = [`token=${jwt.sign({ id: String(other._id), email: other.email, role: other.role }, process.env.JWT_SECRET)}`, `_csrf=${csrf}`];
+    const denied = await request(app).patch(`/services/creator-pages/pages/${page._id}`).set("Cookie", otherCookie).set("x-csrf-token", csrf).send({ title: "stolen" });
+    expect(denied.status).toBe(404);
+    await User.deleteOne({ _id: other._id });
+    const invalid = await call("post", "/services/creator-pages/files/upload").attach("file", Buffer.from("not a pdf"), { filename: "fake.pdf", contentType: "application/pdf" });
+    expect(invalid.status).toBe(415);
+  });
+
+  it("exposes owner-scoped draft tools through the shared assistant registry and reports missing AI credentials", async () => {
+    const created = await call("post", "/services/ai-assistant/api/tools/execute").send({ tool: "create_resource_page", input: { title: "Assistant draft" } });
+    expect(created.status).toBe(200);
+    expect(created.body.data.result.status).toBe("draft");
+    const pageId = created.body.data.result.id;
+    const updated = await call("post", "/services/ai-assistant/api/tools/execute").send({ tool: "edit_resource_page", input: { pageId, title: "Assistant edited draft" } });
+    expect(updated.status).toBe(200);
+    expect((await ResourcePage.findById(pageId)).title).toBe("Assistant edited draft");
+    const unavailable = await call("post", "/services/creator-pages/ai/draft").send({ prompt: "A study guide" });
+    expect(unavailable.status).toBe(503);
+    expect(unavailable.body.error).toMatch(/No AI provider is configured/);
+  });
+});
