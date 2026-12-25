@@ -1,4 +1,5 @@
 const { wantsHtml } = require('../utils/requestType');
+const { logger } = require('../utils/logger');
 
 function getSafeErrorMessage(err, isProduction) {
   if (!err) return isProduction ? 'An internal error occurred.' : 'Unknown error';
@@ -52,15 +53,21 @@ function errorHandler(err, req, res, next) {
     err.message = 'Duplicate field value entered';
   }
 
-  console.error('[ERROR]', {
+  const logPayload = {
     status: err.status || 500,
     message: err.message,
-    stack: err.stack,
     method: req.method,
     path: req.path,
     ip: req.ip,
-    timestamp: new Date().toISOString(),
-  });
+    requestId: req.requestId,
+    traceId: req.traceContext?.traceId,
+    err,
+  };
+  if (req.log && typeof req.log.error === 'function') {
+    req.log.error('http_error', logPayload);
+  } else {
+    logger.error('http_error', logPayload);
+  }
 
   if (res.headersSent) return next(err);
 

@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const bcrypt = require('bcryptjs');
+const { hashPassword, verifyPassword } = require('../utils/passwordHash');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const User = require('../model/user');
@@ -138,7 +138,7 @@ router.put('/security/2fa', preventContributorWrites, asyncHandler(async (req, r
             return res.status(401).json({ error: 'Password is required to update 2FA settings' });
         }
 
-        const isMatch = await bcrypt.compare(password, user.password);
+        const isMatch = await verifyPassword(password, user.password);
         if (!isMatch) {
             return res.status(401).json({ error: 'Incorrect password' });
         }
@@ -205,7 +205,7 @@ router.put('/security/password', preventContributorWrites, asyncHandler(async (r
         return res.status(400).json({ error: 'Cannot change password for third-party authenticated accounts.' });
     }
     
-    const isMatch = await bcrypt.compare(oldPassword, user.password);
+    const isMatch = await verifyPassword(oldPassword, user.password);
     if (!isMatch) {
         return res.status(400).json({ error: 'Incorrect old password' });
     }
@@ -214,8 +214,7 @@ router.put('/security/password', preventContributorWrites, asyncHandler(async (r
         return res.status(400).json({ error: 'New password must be at least 8 characters.' });
     }
 
-    const salt = await bcrypt.genSalt(12);
-    user.password = await bcrypt.hash(newPassword, salt);
+    user.password = await hashPassword(newPassword);
     user.passwordChangedAt = new Date();
     await user.save();
 
@@ -292,7 +291,7 @@ router.post('/account/request-deletion', preventContributorWrites, asyncHandler(
     }
     
     if (user.authProvider === 'local') {
-        const isMatch = await bcrypt.compare(password, user.password);
+        const isMatch = await verifyPassword(password, user.password);
         if (!isMatch) {
             return res.status(401).json({ error: 'Incorrect password' });
         }

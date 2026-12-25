@@ -15,8 +15,8 @@
             <div class="assistant-header-main">
                 <div class="assistant-header-title">
                     <span class="assistant-badge">v2.0 AI CREATOR STUDIO</span>
-                    <h1 class="font-display">🤖 AI Creator Assistant</h1>
-                    <p class="font-sans">Intelligent co-pilot for content ideas, copywriting, SEO discoverability, performance predictions, and personalized creator growth insights.</p>
+                    <h1 class="font-display">CreatorOS Assistant</h1>
+                    <p class="font-sans">A tool-enabled assistant for real CreatorOS actions. Your connected services and provider availability determine what it can do.</p>
                 </div>
             </div>
         </header>
@@ -112,7 +112,7 @@
                         <div class="chips-container">
                             <button type="button" class="chip-btn" data-prompt="Brainstorm 5 viral Reel hooks for tech content.">💡 5 Reel Hooks</button>
                             <button type="button" class="chip-btn" data-prompt="Optimize my caption for SEO discoverability and engagement.">🔍 Optimize Caption SEO</button>
-                            <button type="button" class="chip-btn" data-prompt="Predict the virality and performance of my upcoming YouTube video.">📈 Predict Virality</button>
+                            <button type="button" class="chip-btn" data-prompt="Review this YouTube draft for clarity and audience fit. Do not predict reach.">📝 Review a Draft</button>
                             <button type="button" class="chip-btn" data-prompt="Generate high-converting CTAs for digital products.">🎯 High-Converting CTAs</button>
                             <button type="button" class="chip-btn" data-prompt="Give me personalized growth tips for my channel.">✨ Creator Insights</button>
                         </div>
@@ -131,13 +131,28 @@
                 <!-- TAB 2: AI Power Tools Studio -->
                 <div class="tab-content" id="tab-tools" style="display: none;">
                     <div class="studio-tools-grid">
+                        <section class="tool-card" style="grid-column: 1 / -1;">
+                            <div class="tool-card-title"><span>Agent controls & approved memory</span></div>
+                            <p id="agent-provider-status" style="font-size:.85rem;color:#64748b">Checking provider configuration…</p><p id="agent-usage-summary" style="font-size:.8rem;color:#64748b"></p>
+                            <p style="font-size:.85rem;color:#64748b">Memory is saved only when you add it here. Review or delete it at any time.</p>
+                            <form id="assistant-memory-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.65rem">
+                                <select name="category" aria-label="Memory type" class="control-select"><option value="preference">Preference</option><option value="brand_voice">Brand voice</option><option value="approved_business_info">Approved business info</option><option value="workflow">Reusable workflow</option></select>
+                                <input name="key" maxlength="80" required placeholder="Name, e.g. Writing tone" class="control-select">
+                                <input name="value" maxlength="2000" required placeholder="What should the assistant remember?" class="control-select">
+                                <button class="btn-action-sm primary" type="submit">Save memory</button>
+                            </form>
+                            <p id="assistant-memory-status" role="status" style="font-size:.8rem;color:#64748b"></p>
+                            <div id="assistant-memory-list" aria-live="polite"></div>
+                            <h4>Background tasks</h4><div id="assistant-task-list" aria-live="polite"><p style="color:#64748b;font-size:.85rem">Loading…</p></div>
+                            <h4>Recent tool execution history</h4><div id="assistant-execution-list" aria-live="polite"><p style="color:#64748b;font-size:.85rem">Loading…</p></div>
+                        </section>
 
-                        <!-- Tool 1: SEO Discoverability Radar -->
+                        <!-- Tool 1: Copy structure checks -->
                         <div class="tool-card">
                             <div class="tool-card-title">
-                                <span>🔍 SEO & Discoverability Radar</span>
+                                <span>🔍 Copy Structure Checks</span>
                             </div>
-                            <p style="font-size: 0.85rem; color: #64748b; margin: 0;">Analyze your title or caption text to get real-time SEO discoverability scoring, keyword density, and search title recommendations.</p>
+                            <p style="font-size: 0.85rem; color: #64748b; margin: 0;">Check visible text structure and topic terms. Search ranking and audience performance are not measured here.</p>
                             <textarea id="seo-input-text" class="tool-input-textarea" placeholder="Paste your caption or video description here..."></textarea>
                             <button type="button" id="btn-run-seo" class="btn-action-sm primary" style="align-self: flex-start;">Run SEO Analysis ✨</button>
                             <div id="seo-output" class="tool-output-box">
@@ -145,12 +160,12 @@
                             </div>
                         </div>
 
-                        <!-- Tool 2: Content Performance Predictor -->
+                        <!-- Tool 2: Content review -->
                         <div class="tool-card">
                             <div class="tool-card-title">
-                                <span>📈 Virality & Performance Predictor</span>
+                                <span>📈 Text-only Content Review</span>
                             </div>
-                            <p style="font-size: 0.85rem; color: #64748b; margin: 0;">Algorithmic predictor estimating virality potential, readability index, engagement level, and peak posting windows.</p>
+                            <p style="font-size: 0.85rem; color: #64748b; margin: 0;">Review concrete elements in the draft. Views, virality, posting-time advantage and retention require real account data.</p>
                             <textarea id="predictor-input-text" class="tool-input-textarea" placeholder="Paste planned post copy or script draft..."></textarea>
                             <button type="button" id="btn-run-predictor" class="btn-action-sm primary" style="align-self: flex-start;">Calculate Performance ✨</button>
                             <div id="predictor-output" class="tool-output-box">
@@ -169,9 +184,10 @@
                                         <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.5rem; padding: 1rem; display: flex; flex-direction: column; gap: 0.5rem;">
                                             <div style="display: flex; justify-content: space-between; align-items: center;">
                                                 <span style="font-weight: 700; font-size: 0.75rem; text-transform: uppercase; color: #6366f1; background: #e0e7ff; padding: 0.15rem 0.5rem; border-radius: 0.25rem;"><%= item.category %></span>
-                                                <span style="font-weight: 700; font-size: 0.8rem; color: #10b981;">Impact: <%= item.impactScore %>/100</span>
+                                                <span style="font-weight: 700; font-size: 0.8rem; color: #64748b;">General guidance</span>
                                             </div>
                                             <p style="font-size: 0.875rem; color: #334155; margin: 0; line-height: 1.5;"><%= item.tip %></p>
+                                            <p style="font-size:0.75rem;color:#64748b;margin:0"><%= item.evidence || 'General guidance; not based on connected account data.' %></p>
                                             <div style="font-size: 0.8rem; font-weight: 600; color: #475569; margin-top: 0.25rem;"><strong>Action:</strong> <%= item.actionItem %></div>
                                         </div>
                                     <% }); %>
@@ -189,5 +205,5 @@
     </div>
 </div>
 
-<script src="/js/ai-assistant.js"></script>
+<script src="/js/ai-assistant.js" defer></script>
 <%- include('partials/layout/footer') %>

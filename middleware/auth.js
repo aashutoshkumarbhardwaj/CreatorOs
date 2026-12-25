@@ -18,7 +18,10 @@ const protect = async (req, res, next) => {
         const token = req.cookies.token || bearerToken;
 
         if (!token) {
-            if (process.env.USE_MOCK_DB === "true" || !process.env.JWT_SECRET) {
+            // Mock identities are for explicit local mock-database development
+            // only. A missing signing secret must fail closed in every other
+            // environment; it must never grant a shared synthetic identity.
+            if (process.env.NODE_ENV !== "production" && process.env.USE_MOCK_DB === "true") {
                 req.user = { id: "60d5ecb8b5c9c62b3c7b3999", name: "Mock Creator", email: "mock@creator.os" };
                 return next();
             }
@@ -48,7 +51,9 @@ const protect = async (req, res, next) => {
             }
         } else {
             const User = require("../model/user");
-            const user = await User.findOne({ email: decoded.email });
+            const user = await User.findOne({ email: decoded.email },
+                "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt createdAt subscription scheduledDeletionAt deletionConfirmed isVerified authProvider",
+                { lean: true });
 
             if (!user) {
                 if (wantsHtml(req)) return res.redirect("/login");
@@ -84,6 +89,9 @@ const protect = async (req, res, next) => {
 
                 return res.status(403).redirect(`/resend-verification?${query.toString()}`);
             }
+            // Reuse this request's verified account only when both identifiers
+            // agree. Never substitute an account that recycled the same email.
+            if (user._id && String(user._id) === decoded.id) req.verifiedAccount = user;
         }
 
         req.user = decoded;
@@ -97,6 +105,33 @@ const protect = async (req, res, next) => {
             error: "Invalid or expired token",
         });
     }
+};
+
+/**
+ * @function requireRole
+ * @description Role-based access control middleware allowing only specified roles.
+ * @param {...string} allowedRoles - Permitted role names (e.g., "admin", "creator")
+ */
+const requireRole = (...allowedRoles) => {
+    const allowed = new Set(allowedRoles.flat().filter(Boolean));
+    return (req, res, next) => {
+        if (!req.user) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required",
+                error: "Authentication required",
+            });
+        }
+        const role = req.user.role || "creator";
+        if (!allowed.has(role)) {
+            return res.status(403).json({
+                success: false,
+                message: "Insufficient permissions",
+                error: "Insufficient permissions",
+            });
+        }
+        return next();
+    };
 };
 
 /**
@@ -199,6 +234,7 @@ const redirectIfAuthenticated = async (req, res, next) => {
 
 module.exports = {
     protect,
+    requireRole,
     requireAdmin,
     preventContributorWrites,
     redirectIfAuthenticated,

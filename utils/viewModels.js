@@ -17,6 +17,7 @@ function findServiceByKey(key) {
 function buildShortenerViewModel(req, shortId = null, error = null) {
     return {
         service: findServiceByKey('url-shortener'),
+        readOnly: ['contributor', 'guest_contributor'].includes(req.user?.role),
         shortUrl: shortId ? `${req.protocol}://${req.get('host')}/u/${shortId}` : null,
         error,
     };

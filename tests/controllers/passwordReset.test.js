@@ -7,7 +7,7 @@ jest.mock("../../model/passwordResetToken", () => ({
   findOne: jest.fn(),
 }));
 
-const bcrypt = require("bcryptjs");
+const passwordHash = require("../../utils/passwordHash");
 const User = require("../../model/user");
 const PasswordResetToken = require("../../model/passwordResetToken");
 const { resetPassword } = require("../../controller/auth");
@@ -54,7 +54,6 @@ describe("Password reset", () => {
     };
     PasswordResetToken.findOneAndUpdate.mockResolvedValue({ userId: "user-id" });
     User.findById.mockResolvedValue(user);
-    jest.spyOn(bcrypt, "hash").mockResolvedValue("hashed-password");
 
     await resetPassword(req, res, next);
 
@@ -63,7 +62,10 @@ describe("Password reset", () => {
       { $set: { used: true, usedAt: expect.any(Date) } },
       { new: true }
     );
-    expect(user.password).toBe("hashed-password");
+    if (passwordHash.isArgon2Supported()) {
+      expect(user.password.startsWith("$argon2id$v=19$")).toBe(true);
+    }
+    expect(await passwordHash.verifyPassword("NewPassword123!", user.password)).toBe(true);
     expect(user.passwordChangedAt).toBeInstanceOf(Date);
     expect(user.save).toHaveBeenCalled();
     expect(res.json).toHaveBeenCalledWith({

@@ -17,6 +17,18 @@
 <%# Single combined request — browsers de-duplicate identical URLs, so
     one consolidated link is always better than several separate ones. %>
 <link
-  href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700&family=Space+Grotesk:wght@300;400;500;600;700;800&display=swap"
+  id="creatoros-web-fonts"
+  href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&display=swap"
   rel="stylesheet"
+  media="print"
 >
+<noscript><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+<script nonce="<%= nonce %>">
+  (() => {
+    const fontStylesheet = document.getElementById('creatoros-web-fonts');
+    if (!fontStylesheet) return;
+    const applyFonts = () => { fontStylesheet.media = 'all'; };
+    fontStylesheet.addEventListener('load', applyFonts, { once: true });
+    if (fontStylesheet.sheet) applyFonts();
+  })();
+</script>

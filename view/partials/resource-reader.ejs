@@ -1,0 +1,27 @@
+<% const theme = templates.find(t => t.id === page.templateId) || templates.find(t => t.id === 'aurora') || templates[0];
+   const creator = page.creator || {}; %>
+<div class="reader" data-look="<%= theme.id %>" <% if (theme.category !== 'Signature') { %>data-edition<% } %> data-theme-id="<%= theme.id %>" data-layout="<%= theme.layout %>" data-header="<%= theme.header %>">
+  <div class="reader-inner">
+    <header class="author">
+      <div class="author-info">
+        <div class="portrait">
+          <span aria-hidden="true"><%= Array.from(creator.name || 'C')[0].toUpperCase() %></span>
+          <img alt="" width="80" height="80" decoding="async" referrerpolicy="no-referrer" <% if (creator.avatarUrl) { %>src="<%= creator.avatarUrl %>"<% } else { %>hidden<% } %>>
+        </div>
+        <div class="byline">
+          <strong><%= creator.name || 'Creator' %></strong>
+          <span><%= creator.username ? '@' + creator.username : '' %></span>
+          <p><%= creator.description || '' %></p>
+        </div>
+        <nav class="author-socials" aria-label="Social accounts" data-links="<%= JSON.stringify(creator.socials || []) %>"></nav>
+        <a class="author-site" target="_blank" rel="noopener noreferrer" <% if (creator.website) { %>href="<%= creator.website %>"<% } else { %>hidden<% } %>>Visit website ↗</a>
+      </div>
+    </header>
+    <article>
+      <h1 class="reader-title"><%= page.title %></h1>
+      <p class="reader-intro"><%= page.description %></p>
+      <div class="reader-content" <% if (isPublic) { %>id="published-content"<% } %>></div>
+    </article>
+    <footer>Made with <a href="/">CreatorOS</a></footer>
+  </div>
+</div>

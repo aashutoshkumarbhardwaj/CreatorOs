@@ -16,7 +16,11 @@
   <!-- Google Fonts: common fonts via shared partial -->
   <%- include('./partials/_fonts') %>
   <!-- Page-specific font: DM Mono (bio profile only) -->
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link id="bio-profile-fonts" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" media="print">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
+  <script nonce="<%= nonce %>">(()=>{const l=document.getElementById('bio-profile-fonts');if(!l)return;const a=()=>{l.media='all';};l.addEventListener('load',a,{once:true});if(l.sheet)a();})();</script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -501,7 +505,7 @@
     <div class="avatar-wrap">
       <div class="avatar">
         <% if (profile.avatarUrl) { %>
-          <img src="<%= profile.avatarUrl %>" alt="<%= profile.name %>" />
+          <img src="<%= profile.avatarUrl %>" width="80" height="80" decoding="async" alt="<%= profile.name %>" />
         <% } else { %>
           <%= profile.initials || profile.name.charAt(0).toUpperCase() %>
         <% } %>
