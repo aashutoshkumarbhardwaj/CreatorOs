@@ -1,5 +1,6 @@
 const asyncHandler = require("../utils/asyncHandler");
 const User = require("../model/user");
+const IdempotencyKey = require("../model/idempotencyKey");
 
 // Initialize Stripe (use mock if key is missing)
 let stripe;
@@ -76,7 +77,25 @@ const handleWebhook = asyncHandler(async (req, res) => {
         return res.status(400).send(`Webhook Error: ${err.message}`);
     }
 
-    switch (event.type) {
+    // Deduplicate retried Stripe webhook deliveries using event.id
+    if (event.id) {
+        try {
+            await IdempotencyKey.create({
+                scope: "stripe:webhook",
+                key: String(event.id),
+                status: "processing",
+                expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+            });
+        } catch (err) {
+            if (err && err.code === 11000) {
+                return res.json({ received: true, duplicate: true });
+            }
+            throw err;
+        }
+    }
+
+    try {
+        switch (event.type) {
         case "checkout.session.completed": {
             const session = event.data.object;
             const userId = session.client_reference_id;
@@ -131,6 +150,19 @@ const handleWebhook = asyncHandler(async (req, res) => {
 
         default:
             break;
+        }
+    } catch (err) {
+        if (event.id) {
+            await IdempotencyKey.deleteOne({ scope: "stripe:webhook", key: String(event.id) }).catch(() => {});
+        }
+        throw err;
+    }
+
+    if (event.id) {
+        await IdempotencyKey.updateOne(
+            { scope: "stripe:webhook", key: String(event.id) },
+            { $set: { status: "completed", statusCode: 200 } },
+        ).catch(() => {});
     }
 
     res.json({ received: true });

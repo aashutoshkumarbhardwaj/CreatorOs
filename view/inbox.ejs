@@ -23,6 +23,13 @@
         <% }); } else { %><div class="inbox-empty"><span aria-hidden="true">✉</span><h3>Your inbox is clear</h3><p>Messages saved to your CreatorOS workspace will appear here.</p></div><% } %>
       </div>
       <p id="noSearchResults" role="status" class="inbox-empty-search" hidden>No messages match this search.</p>
+      <% if (typeof pagination !== 'undefined' && (pagination.page > 1 || pagination.hasMore)) { %>
+      <nav class="inbox-pagination" aria-label="Message pages">
+        <% if (pagination.page > 1) { %><a href="/inbox?page=<%= pagination.page - 1 %>&amp;limit=<%= pagination.limit %>">← Previous</a><% } %>
+        <span>Page <%= pagination.page %></span>
+        <% if (pagination.hasMore) { %><a href="/inbox?page=<%= pagination.page + 1 %>&amp;limit=<%= pagination.limit %>">Next →</a><% } %>
+      </nav>
+      <% } %>
     </section>
     <section class="message-view" id="conversation" aria-labelledby="conversationTitle" hidden>
       <div class="conversation-heading"><div><p class="inbox-label">CONVERSATION</p><span class="message-channel" id="conversationChannel"></span></div><time id="conversationTime"></time></div>

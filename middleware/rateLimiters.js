@@ -5,8 +5,8 @@ const { getInstagramLookupCooldownSeconds } = require('../utils/instagramCooldow
 
 function createMongoStore(expireTimeMs) {
     if (!shouldUseMongoStore()) return undefined;
-    const MongoStore = require('rate-limit-mongo');
-    return new MongoStore({ uri: process.env.MONGODB_URI, expireTimeMs });
+    const { SharedMongoRateLimitStore } = require('../utils/mongoRateLimitStore');
+    return new SharedMongoRateLimitStore(expireTimeMs);
 }
 
 function shouldUseMongoStore() {
@@ -41,6 +41,8 @@ const loginLimiter = authLimiter;
 const uploadLimiter = rateLimit({
     windowMs: 60 * 60 * 1000,
     max: 10,
+    keyGenerator: (req) => `upload:${keyByUserOrIp(req)}`,
+    store: createMongoStore(60 * 60 * 1000),
     handler: (req, res) => {
         const message = 'Upload limit reached, please try again later.';
         return res.status(429).json({ success: false, message, error: message });
@@ -50,6 +52,8 @@ const uploadLimiter = rateLimit({
 const urlShortenerPageLimiter = rateLimit({
     windowMs: 60 * 60 * 1000,
     max: 30,
+    keyGenerator: (req) => `shortener-page:${keyByUserOrIp(req)}`,
+    store: createMongoStore(60 * 60 * 1000),
     handler: (req, res) => {
         const message = 'Too many URLs generated, please try again later.';
         return res.status(429).render('home', buildShortenerViewModel(req, null, message));
@@ -59,6 +63,8 @@ const urlShortenerPageLimiter = rateLimit({
 const urlShortenerApiLimiter = rateLimit({
     windowMs: 60 * 60 * 1000,
     max: 30,
+    keyGenerator: (req) => `shortener-api:${keyByUserOrIp(req)}`,
+    store: createMongoStore(60 * 60 * 1000),
     handler: (req, res) => {
         const message = 'Too many URLs generated, please try again later.';
         return res.status(429).json({ success: false, message, error: message });
@@ -84,6 +90,8 @@ const signupLimiter = rateLimit({
 const emailVerificationLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 5,
+    keyGenerator: (req) => `verify:${ipKeyGenerator(req.ip)}`,
+    store: createMongoStore(15 * 60 * 1000),
     handler: (req, res) => {
         const message = 'Too many requests. Please wait before trying again.';
         if (wantsHtml(req)) {
@@ -96,6 +104,8 @@ const emailVerificationLimiter = rateLimit({
 const forgotPasswordLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 3, // Allow max 3 forgot password attempts per 15 mins
+    keyGenerator: (req) => `forgot:${ipKeyGenerator(req.ip)}`,
+    store: createMongoStore(15 * 60 * 1000),
     handler: (req, res) => {
         const message = 'Too many password reset requests. Please try again later.';
         return res.status(429).json({ success: false, message, error: message });
@@ -105,6 +115,8 @@ const forgotPasswordLimiter = rateLimit({
 const resetPasswordLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 5,
+    keyGenerator: (req) => `reset:${ipKeyGenerator(req.ip)}`,
+    store: createMongoStore(15 * 60 * 1000),
     handler: (req, res) => {
         const message = 'Too many password reset attempts. Please try again later.';
         return res.status(429).json({ success: false, message, error: message });

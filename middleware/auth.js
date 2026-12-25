@@ -108,6 +108,33 @@ const protect = async (req, res, next) => {
 };
 
 /**
+ * @function requireRole
+ * @description Role-based access control middleware allowing only specified roles.
+ * @param {...string} allowedRoles - Permitted role names (e.g., "admin", "creator")
+ */
+const requireRole = (...allowedRoles) => {
+    const allowed = new Set(allowedRoles.flat().filter(Boolean));
+    return (req, res, next) => {
+        if (!req.user) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required",
+                error: "Authentication required",
+            });
+        }
+        const role = req.user.role || "creator";
+        if (!allowed.has(role)) {
+            return res.status(403).json({
+                success: false,
+                message: "Insufficient permissions",
+                error: "Insufficient permissions",
+            });
+        }
+        return next();
+    };
+};
+
+/**
  * @function requireAdmin
  * @description Middleware to ensure the authenticated user has administrative privileges.
  * @param {Object} req - Express request object
@@ -207,6 +234,7 @@ const redirectIfAuthenticated = async (req, res, next) => {
 
 module.exports = {
     protect,
+    requireRole,
     requireAdmin,
     preventContributorWrites,
     redirectIfAuthenticated,

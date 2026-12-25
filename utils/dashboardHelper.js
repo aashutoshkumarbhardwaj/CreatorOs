@@ -1,5 +1,13 @@
 const Url = require('../model/url');
 const { overview } = require('../services/dashboardOverview');
+const redisCache = require('./redisCache');
+
+const DASHBOARD_CACHE_TTL_SECONDS = 30;
+const dashboardCacheKey = (userId, days) => `dashboard:v1:${String(userId)}:${days}`;
+async function invalidateDashboardCache(userId) {
+  if (!userId) return;
+  await redisCache.del(dashboardCacheKey(userId, 7), dashboardCacheKey(userId, 30));
+}
 
 const DAY_MS = 86400000;
 const dayKey = (date) => date.toISOString().slice(0, 10);
@@ -26,7 +34,7 @@ function series(keys, rows, field, days, incomplete = false) {
   };
 }
 
-async function getDashboardData(userDoc, range) {
+async function getDashboardDataInner(userDoc, range) {
   const userId = userDoc?._id;
   const days = range === '7' ? 7 : 30;
   const now = new Date();
@@ -92,4 +100,19 @@ async function getDashboardData(userDoc, range) {
     })),
   };
 }
-module.exports = { getDashboardData };
+
+async function getDashboardDataCached(userDoc, range) {
+  const userId = userDoc?._id;
+  const days = range === '7' ? 7 : 30;
+  const cacheKey = userId ? dashboardCacheKey(userId, days) : null;
+  if (cacheKey) {
+    const cached = await redisCache.getJson(cacheKey);
+    if (cached) return cached;
+  }
+  const result = await getDashboardDataInner(userDoc, range);
+  if (cacheKey) {
+    await redisCache.setJson(cacheKey, result, DASHBOARD_CACHE_TTL_SECONDS);
+  }
+  return result;
+}
+module.exports = { getDashboardData: getDashboardDataCached, invalidateDashboardCache, dashboardCacheKey };
