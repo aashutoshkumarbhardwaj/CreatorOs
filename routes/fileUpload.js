@@ -5,6 +5,7 @@ const multer = require("multer");
 const rateLimit = require("express-rate-limit");
 const Upload = require("../model/upload");
 const asyncHandler = require("../utils/asyncHandler");
+const { isR2Configured, putObject: r2PutObject } = require("../utils/cloudflareR2");
 
 const router = express.Router();
 
@@ -144,7 +145,10 @@ router.post(
   uploadLimiter,
   upload.single("file"),
   asyncHandler(async (req, res) => {
-    assertHfConfigured();
+    const useR2 = isR2Configured();
+    if (!useR2) {
+      assertHfConfigured();
+    }
 
     if (!req.file) {
       return res.status(400).json({ error: "No file uploaded" });
@@ -165,25 +169,39 @@ router.post(
       crypto.randomBytes(4).toString("hex") +
       "-" +
       baseName;
-    const hfPath = `${req.user.id}/${storedFilename}`;
-    const { uploadFile: hfUploadFile } = require("@huggingface/hub");
+    const objectPath = `${req.user.id}/${storedFilename}`;
+    let storageKey = objectPath;
+    let publicUrl;
 
-    await hfUploadFile({
-      repo: HF_REPO_DESIGNATION,
-      accessToken: HF_TOKEN,
-      file: {
-        path: hfPath,
-        content: new Blob([compressionResult.buffer], {
-          type: compressionResult.mimetype,
-        }),
-      },
-    });
+    if (useR2) {
+      const stored = await r2PutObject({
+        key: objectPath,
+        body: compressionResult.buffer,
+        contentType: compressionResult.mimetype,
+      });
+      storageKey = `r2:${stored.key}`;
+      publicUrl = stored.url;
+    } else {
+      const { uploadFile: hfUploadFile } = require("@huggingface/hub");
+
+      await hfUploadFile({
+        repo: HF_REPO_DESIGNATION,
+        accessToken: HF_TOKEN,
+        file: {
+          path: objectPath,
+          content: new Blob([compressionResult.buffer], {
+            type: compressionResult.mimetype,
+          }),
+        },
+      });
+      publicUrl = hfPublicUrl(objectPath);
+    }
 
     const uploadDoc = await Upload.create({
       userId: req.user.id,
       filename: req.file.originalname,
-      hfPath,
-      url: hfPublicUrl(hfPath),
+      hfPath: storageKey,
+      url: publicUrl,
       mimetype: compressionResult.mimetype,
       size: compressionResult.newSize,
     });
