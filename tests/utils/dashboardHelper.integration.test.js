@@ -214,3 +214,39 @@ describe('Creator overview', () => {
     }
   });
 });
+
+test('public link projections retain cursor ids and omit histories and private fields', async () => {
+  const userId = new mongoose.Types.ObjectId();
+  try {
+    await Url.create({ userId, shortId: 'projection-' + userId, redirectUrl: 'https://example.org',
+      title: 'Preview', password: 'fixture', totalClicks: 1, visitHistory: [{ timestamp: new Date() }] });
+    const [link] = await Url.listForUser(userId, { publicFieldsOnly: true });
+    expect(link).toMatchObject({ title: 'Preview', _id: expect.anything() });
+    expect(Object.keys(link).every(k => ['_id','title','shortId','archived','expiresAt'].includes(k))).toBe(true);
+    const stats = await Url.getStatsForUser(String(userId));
+    expect(stats).toMatchObject({ totalLinks: 1, totalClicks: 1 });
+  } finally {
+    await Url.deleteMany({ userId });
+  }
+});
+
+test('activity filters before expansion without losing UTC boundaries or confusing retained history with a partial period', async () => {
+  const userId = new mongoose.Types.ObjectId();
+  const start = new Date('2026-04-01T00:00:00.000Z');
+  const link = { userId, redirectUrl: 'https://example.org' };
+  try {
+    await Url.create({ ...link, shortId: 'boundary-' + userId, totalClicks: 1200, visitHistory: [
+      { timestamp: new Date(start.getTime() - 1), source: 'direct' },
+      { timestamp: start, source: 'qr' },
+      { timestamp: new Date(start.getTime() + 86400000), source: 'direct' },
+    ] });
+    await Url.create({ ...link, shortId: 'archived-' + userId, archived: true, visitHistory: [{ timestamp: start }] });
+    const records = await Url.getVisitActivityForUser(userId, start);
+    expect(records.sort((a, b) => a.day.localeCompare(b.day))).toEqual([
+      { day: '2026-04-01', source: 'qr', count: 1, partial: false },
+      { day: '2026-04-02', source: 'direct', count: 1, partial: false },
+    ]);
+  } finally {
+    await Url.deleteMany({ userId });
+  }
+});

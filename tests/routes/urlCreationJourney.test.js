@@ -267,3 +267,25 @@ describe('Short-link creation and public redirect journey', () => {
     expect(await Url.countDocuments({ userId: ownerId })).toBe(0);
   });
 });
+
+test('parallel public redirects count every click and keep only the latest 1000 events', async () => {
+  const userId = new mongoose.Types.ObjectId();
+  const shortId = 'parallel-' + userId;
+  const redirectUrl = 'https://example.org/parallel';
+  try {
+    await Url.create({ userId, shortId, redirectUrl, totalClicks: 995,
+      visitHistory: Array.from({ length: 995 }, (_, n) => ({ source: 'qr', timestamp: new Date(1000 + n) })) });
+    const responses = await Promise.all(Array.from({ length: 12 }, () => request(app).get('/u/' + shortId)));
+    for (const res of responses) {
+      expect(res.status).toBe(302);
+      expect(res.headers.location).toBe(redirectUrl);
+    }
+    const link = await Url.findOne({ shortId });
+    expect(link.totalClicks).toBe(1007);
+    expect(link.visitHistory).toHaveLength(1000);
+    expect(link.visitHistory.filter(v => v.source === 'direct')).toHaveLength(12);
+    expect(link.visitHistory.at(-1).timestamp.getTime()).toBe(1007);
+  } finally {
+    await Url.deleteMany({ userId });
+  }
+});
