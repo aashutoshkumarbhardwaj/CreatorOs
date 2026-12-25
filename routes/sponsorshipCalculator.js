@@ -1,5 +1,5 @@
 const express = require("express");
-const { calculateSponsorshipRate, saveEstimate, listEstimates } = require("../controller/sponsorshipCalculator");
+const { calculateSponsorshipRate, saveEstimate, listEstimates, listPlatformModels } = require("../controller/sponsorshipCalculator");
 const { protect } = require("../middleware/auth");
 
 const router = express.Router();
@@ -66,6 +66,7 @@ router.use(protect);
  *       500:
  *         description: Server error
  */
+router.get("/platforms", listPlatformModels);
 router.post("/calculate", calculateSponsorshipRate);
 router.get("/estimates", listEstimates);
 router.post("/estimates", saveEstimate);

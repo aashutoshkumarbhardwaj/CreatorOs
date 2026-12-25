@@ -388,6 +388,49 @@
             </div>
         </section>
     </div>
+
+    <section id="smart-bio" class="panel-retro" style="margin-top:1.75rem; padding:1.4rem; border:2px solid var(--border,#111); box-shadow:3px 3px 0 var(--border,#111); background:var(--card-bg,#fff);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.75rem;">
+            <div>
+                <h2 style="margin:0; font-size:1.25rem; font-weight:800;">Smart Bio Analytics &amp; Leads</h2>
+                <p id="ua-bio-status" role="status" aria-live="polite" style="margin:0.2rem 0 0; font-size:0.86rem; color:var(--muted);">Loading Smart Bio pages…</p>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
+                <select id="ua-bio-page" aria-label="Select Smart Bio page" class="badge-retro" style="border:2px solid var(--border,#111); background:var(--bg,#F5F1EA); color:var(--text,#111); padding:0.45rem 0.7rem; font-weight:700;"></select>
+                <select id="ua-bio-range" aria-label="Smart Bio date range" class="badge-retro" style="border:2px solid var(--border,#111); background:var(--accent-yellow,#E4C13B); color:#111; padding:0.45rem 0.7rem; font-weight:700;">
+                    <option value="today">Today</option>
+                    <option value="7">Last 7 Days</option>
+                    <option value="30" selected>Last 30 Days</option>
+                    <option value="90">Last 90 Days</option>
+                </select>
+                <a id="ua-bio-export" href="/bio/api/analytics.csv" class="btn-retro" style="border:2px solid var(--border,#111); box-shadow:2px 2px 0 var(--border,#111); background:var(--card-bg,#fff); color:var(--text,#111); padding:0.45rem 0.85rem; font-weight:700; text-decoration:none;">Export CSV</a>
+                <a href="/bio" class="btn-retro" style="border:2px solid var(--border,#111); box-shadow:2px 2px 0 var(--border,#111); background:var(--accent-teal,#37D6C8); color:#111; padding:0.45rem 0.85rem; font-weight:700; text-decoration:none;">Open Smart Bio →</a>
+            </div>
+        </div>
+        <div id="ua-bio-empty" hidden>
+            <p style="margin:0.5rem 0 0;">No Smart Bio pages created yet. Create one in <a href="/bio" style="text-decoration:underline; font-weight:700;">Smart Bio Studio</a> to track views, clicks, and leads here.</p>
+        </div>
+        <div id="ua-bio-content" hidden>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:0.85rem; margin:1rem 0;">
+                <div style="padding:0.9rem; border:2px solid var(--border,#111); background:var(--bg,#F5F1EA);">
+                    <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--muted);">Page Views</div>
+                    <div id="ua-bio-views" style="font-size:1.65rem; font-weight:900; margin-top:0.2rem;">0</div>
+                </div>
+                <div style="padding:0.9rem; border:2px solid var(--border,#111); background:var(--bg,#F5F1EA);">
+                    <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--muted);">Link Clicks</div>
+                    <div id="ua-bio-clicks" style="font-size:1.65rem; font-weight:900; margin-top:0.2rem;">0</div>
+                </div>
+                <div style="padding:0.9rem; border:2px solid var(--border,#111); background:var(--bg,#F5F1EA);">
+                    <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--muted);">Click-Through Rate</div>
+                    <div id="ua-bio-ctr" style="font-size:1.65rem; font-weight:900; margin-top:0.2rem;">—</div>
+                </div>
+            </div>
+            <div>
+                <button type="button" id="ua-bio-load-leads" class="btn-retro" style="border:2px solid var(--border,#111); box-shadow:2px 2px 0 var(--border,#111); background:var(--bg-secondary,#EFE8DC); color:var(--text,#111); padding:0.5rem 0.9rem; font-weight:700; cursor:pointer;">Load Messages &amp; Subscribers</button>
+                <div id="ua-bio-leads" style="margin-top:0.65rem; font-size:0.9rem;"></div>
+            </div>
+        </div>
+    </section>
 </section>
 
 <!-- Analytics page interactions and native SVG trend rendering -->
@@ -655,4 +698,5 @@
     }
 </script>
 
+<script src="/js/pages/smart-bio-analytics.js" defer></script>
 <%- include('partials/layout/footer') %>

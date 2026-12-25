@@ -4,7 +4,7 @@
   const registry = window.BioRegistry, renderer = window.BioRenderer;
   const { el, button } = window.BioBlockEditor;
   const $ = id => document.getElementById(id);
-  let page = config.page, draft = structuredClone(config.draft);
+  let page = config.page, pages = Array.isArray(config.pages) ? config.pages : (page ? [page] : []), draft = structuredClone(config.draft);
   let saved = JSON.stringify(draft), saving = null, timer, toastTimer, conflict = false, publishing = false;
   let device = 390, section, templatePreview = null, previewSample = false, leadCursor = null, uploadCallback = null;
   const undo = [], redo = [];
@@ -125,36 +125,69 @@
     if (!dirty()) return;
     const submitted = JSON.stringify(draft);
     $('save-status').textContent = 'Saving draft…';
-    saving = api('draft', 'PUT', { revision: page.revision, content: JSON.parse(submitted) }).then(result => {
+    saving = api('draft', 'PUT', { ...(page?.id ? { pageId: page.id } : {}), revision: page.revision, content: JSON.parse(submitted) }).then(result => {
       page = result;
+      pages = pages.some(p => p.id === result.id) ? pages.map(p => p.id === result.id ? result : p) : [...pages, result];
+      renderPageSwitcher();
       if (JSON.stringify(draft) === submitted) { draft = structuredClone(result.draft); saved = JSON.stringify(draft); } else saved = submitted;
       alert(); updateMeta();
     }).catch(error => { if (error.status === 409) conflict = true; throw error; }).finally(() => { saving = null; updateMeta(); });
     await saving;
     if (dirty()) return save();
   }
+  function renderPageSwitcher() {
+    const select = $('bio-page-switcher');
+    if (!select) return;
+    select.replaceChildren();
+    pages.forEach(item => {
+      const opt = el('option', `@${item.username} · ${item.status === 'published' ? 'Published' : 'Draft'}`);
+      opt.value = item.id;
+      if (page && item.id === page.id) opt.selected = true;
+      select.append(opt);
+    });
+    const draftOpt = el('option', page ? '— New unsaved draft —' : 'New draft (claim username below)');
+    draftOpt.value = '__new__';
+    if (!page) draftOpt.selected = true;
+    select.append(draftOpt);
+  }
+  $('bio-page-switcher')?.addEventListener('change', event => {
+    const val = event.target.value;
+    if (val === '__new__') { location.href = '/bio?new=1'; return; }
+    location.href = `/bio?page=${encodeURIComponent(val)}`;
+  });
+  $('bio-new-page')?.addEventListener('click', () => {
+    location.href = '/bio?new=1';
+  });
   function updateMeta() {
     const status = page?.status || 'draft';
-    $('claim-panel').hidden = !!page; $('page-panels').hidden = !page;
-    $('save-status').textContent = conflict ? 'Edit conflict · backup and reload' : !navigator.onLine && dirty() ? 'Offline · edits not saved' : publishing ? 'Publishing…' : saving ? 'Saving draft…' : dirty() ? 'Unsaved changes' : page ? 'All changes saved' : 'Ready to create';
+    // Always keep profile, social links, blocks, and templates visible first;
+    // show the username claim card below them when building a new page.
+    $('page-panels').hidden = false;
+    $('claim-panel').hidden = !!page;
+    renderPageSwitcher();
+    $('save-status').textContent = conflict ? 'Edit conflict · backup and reload' : !navigator.onLine && dirty() ? 'Offline · edits not saved' : publishing ? 'Publishing…' : saving ? 'Saving draft…' : dirty() ? 'Unsaved changes' : page ? 'All changes saved' : 'Draft ready · claim username below';
     $('publishing-status').textContent = status === 'published' ? 'Published' : status === 'unpublished' ? 'Unpublished' : 'Draft';
     $('publishing-status').classList.toggle('published', status === 'published');
-    $('public-url').textContent = page ? page.publicUrl || 'Sharing needs a public domain configured by the site operator.' : 'Claim a username to get your permanent URL';
+    $('public-url').textContent = page ? page.publicUrl || 'Sharing needs a public domain configured by the site operator.' : 'Build your socials & links first — claim a username below when ready to publish';
     const shareable = status === 'published' && !!page?.publicUrl;
     $('copy-url').disabled = !shareable; $('open-public').hidden = !shareable;
     if (shareable) $('open-public').href = page.publicUrl;
-    $('publish').disabled = !page || publishing || conflict; $('save').disabled = !page || conflict || publishing;
-    $('publish').textContent = publishing ? 'Publishing…' : status === 'published' ? 'Update published page' : 'Publish page';
-    $('unpublish').disabled = status !== 'published' || publishing || conflict;
+    $('publish').disabled = publishing || conflict; $('save').disabled = !page || conflict || publishing;
+    $('publish').textContent = publishing ? 'Publishing…' : !page ? 'Claim & publish' : status === 'published' ? 'Update published page' : 'Publish page';
+    const unpubBtn = $('unpublish');
+    if (unpubBtn) unpubBtn.disabled = status !== 'published' || publishing || conflict;
     $('share').disabled = !page; $('undo').disabled = !undo.length; $('redo').disabled = !redo.length;
     $('block-count').textContent = draft.blocks.length;
     const tasks = [[!!draft.profile.name.trim(), 'display name'], [!!draft.profile.bio.trim(), 'a short bio'], [!!draft.profile.avatarUrl, 'profile picture'], [draft.blocks.some(b => b.enabled), 'a link or block'], [status === 'published', 'publish your page']];
     const done = tasks.filter(t => t[0]).length; $('completion').value = done;
     $('completion-label').textContent = done === 5 ? 'Your page is out in the world.' : `${done} of 5 steps complete`;
     $('completion-detail').textContent = tasks.find(t => !t[0]) ? `Next: add ${tasks.find(t => !t[0])[1]}` : 'Keep creating. Your links are ready.';
-    $('published-detail').textContent = status === 'published' ? `Published at ${new Date(page.publishedAt).toLocaleString()}. ${page.hasUnpublishedChanges || dirty() ? 'You have draft changes to publish.' : 'Your published page is up to date.'}` : 'Your page is not public yet.';
+    const pubDetail = $('published-detail');
+    if (pubDetail) pubDetail.textContent = status === 'published' ? `Published at ${new Date(page.publishedAt).toLocaleString()}. ${page.hasUnpublishedChanges || dirty() ? 'You have draft changes to publish.' : 'Your published page is up to date.'}` : 'Your page is not public yet.';
     const thumb = $('avatar-thumb'); thumb.replaceChildren();
-    if (draft.profile.avatarUrl && /^(https?:\/\/|\/bio-media\/|\/bio\/legacy-avatar\/)/.test(draft.profile.avatarUrl)) { const img = el('img'); img.src = draft.profile.avatarUrl; img.alt = ''; thumb.append(img); } else thumb.textContent = draft.profile.name.slice(0, 2).toUpperCase();
+    if (draft.profile.avatarUrl && /^(https?:\/\/|\/bio-media\/|\/bio\/legacy-avatar\/)/.test(draft.profile.avatarUrl)) { const img = el('img'); img.src = draft.profile.avatarUrl; img.alt = ''; thumb.append(img); } else thumb.textContent = (draft.profile.name || 'CR').slice(0, 2).toUpperCase();
+    const bioCounter = $('bio-char-counter');
+    if (bioCounter) bioCounter.textContent = `${(draft.profile.bio || '').length} / 500`;
     const t = renderer.tokens(draft);
     if (registry.contrast) { const ratio = registry.contrast(t.foreground, t.card); $('contrast-status').textContent = `Card text contrast: ${ratio.toFixed(1)}:1. ${ratio >= 4.5 ? 'Meets the AA body-text target.' : 'Choose a stronger text/card contrast before publishing.'}`; }
   }
@@ -276,6 +309,10 @@
     const search = $('template-search').value.trim().toLowerCase(), category = $('template-category').value;
     const templates = registry.templates.filter(t => (category === 'all' || t.category === category) && `${t.name} ${t.description}`.toLowerCase().includes(search));
     templates.sort((a, b) => Number(b.category === 'Signature') - Number(a.category === 'Signature'));
+    const countEl = $('template-count');
+    if (countEl) {
+      countEl.textContent = `Showing ${templates.length} of ${registry.templates.length} templates`;
+    }
     $('template-gallery').replaceChildren();
     templates.forEach(t => {
       const current = t.id === draft.templateId, card = el('article', undefined, `bio-template-card${current ? ' is-current' : ''}`); card.dataset.templateId = t.id;
@@ -283,19 +320,37 @@
       const sample = el('div', undefined, 'bio-template-sample'), frame = el('iframe'); frame.title = `${t.name} template preview`; frame.setAttribute('sandbox', 'allow-same-origin'); frame.loading = 'lazy'; frame.tabIndex = -1; frame.srcdoc = renderer.previewDocument({ ...sampleForTemplate(t), templateId: t.id, appearance: {} }, { sample: true, thumbnail: true }); sample.append(frame);
       sample.addEventListener('click', () => openPreview(t.id, true));
       const info = el('div', undefined, 'bio-template-info'), title = el('div', undefined, 'bio-template-title'); title.append(el('h2', t.name)); if (current) title.append(el('span', 'Current', 'bio-template-current'));
-      info.append(title, el('p', t.description)); const actions = el('div', undefined, 'bio-actions'); actions.append(button('Preview template', () => openPreview(t.id, true)), button('Preview with my content', () => openPreview(t.id))); info.append(actions); card.append(sample, info);
-      if (!current) { const apply = button('Apply template', () => openPreview(t.id)); apply.classList.add('bio-template-apply'); info.append(apply); }
+      info.append(title, el('p', t.description)); const actions = el('div', undefined, 'bio-actions'); actions.append(button('Preview', () => openPreview(t.id, true)), button('My content', () => openPreview(t.id))); info.append(actions); card.append(sample, info);
+      if (!current) { const apply = button('Use template', () => applyTemplate(t.id)); apply.classList.add('bio-button', 'primary', 'bio-template-apply'); info.append(apply); }
       $('template-gallery').append(card);
     });
     if (!templates.length) $('template-gallery').append(el('p', 'No templates match those filters.', 'bio-empty-state'));
   }
-  $('template-search').addEventListener('input', debounce(templateGallery, 150)); $('template-category').addEventListener('change', templateGallery);
+  document.querySelectorAll('[data-category-chip]').forEach(chip => chip.addEventListener('click', () => {
+    const val = chip.dataset.categoryChip;
+    $('template-category').value = val;
+    document.querySelectorAll('[data-category-chip]').forEach(c => { const active = c === chip; c.classList.toggle('is-active', active); c.setAttribute('aria-pressed', String(active)); });
+    templateGallery();
+  }));
+  $('template-search').addEventListener('input', debounce(templateGallery, 150));
+  $('template-category').addEventListener('change', () => {
+    const val = $('template-category').value;
+    document.querySelectorAll('[data-category-chip]').forEach(c => { const active = c.dataset.categoryChip === val; c.classList.toggle('is-active', active); c.setAttribute('aria-pressed', String(active)); });
+    templateGallery();
+  });
   function showSection(next, push = false) {
     section = ['editor', 'blocks', 'appearance', 'templates', 'analytics', 'settings'].includes(next) ? next : 'editor';
     document.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== section; });
     document.querySelectorAll('#bio-nav a').forEach(link => { if (link.dataset.section === section) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); });
-    if (section === 'templates') templateGallery(); if (section === 'analytics' && page) loadAnalytics();
-    if (push) { const href = document.querySelector(`#bio-nav a[data-section="${section}"]`).getAttribute('href'); history.pushState({ section }, '', href); }
+    if (section === 'templates') templateGallery();
+    if (push) {
+      const targetLink = document.querySelector(`#bio-nav a[data-section="${section}"]`);
+      if (targetLink) {
+        const href = new URL(targetLink.getAttribute('href'), location.origin);
+        if (page?.id) href.searchParams.set('page', page.id);
+        history.pushState({ section }, '', href.pathname + href.search);
+      }
+    }
   }
   document.querySelectorAll('#bio-nav a').forEach(a => a.addEventListener('click', event => { event.preventDefault(); showSection(a.dataset.section, true); }));
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => showSection(b.dataset.go, true)));
@@ -304,21 +359,55 @@
   $('fullscreen-preview').addEventListener('click', () => openPreview()); $('mobile-preview').addEventListener('click', () => openPreview());
   document.querySelectorAll('[data-device]').forEach(b => b.addEventListener('click', () => { device = Number(b.dataset.device); document.querySelectorAll('[data-device]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); resizePreview(); }));
   window.addEventListener('resize', resizePreview);
-  $('open-preview-page').addEventListener('click', async () => { if (!page) return notify('Claim your username first.'); const popup = window.open('', '_blank'); if (popup) popup.opener = null; try { await save(); if (popup) popup.location.href = '/bio/preview'; else notify('Allow popups to open the saved preview.'); } catch (error) { popup?.close(); showError(error); } });
+  $('open-preview-page').addEventListener('click', async () => { if (!page) { $('claim-panel').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('claim-username').focus(); return notify('Claim your username below first to open a saved preview.'); } const popup = window.open('', '_blank'); if (popup) popup.opener = null; try { await save(); if (popup) popup.location.href = `/bio/preview?page=${encodeURIComponent(page.id)}`; else notify('Allow popups to open the saved preview.'); } catch (error) { popup?.close(); showError(error); } });
   function historyStep(from, to) { if (!from.length) return; to.push(structuredClone(draft)); draft = from.pop(); fillFields(); blockEditor.render(); renderSocials(); renderAppearance(); changed(); }
   $('undo').addEventListener('click', () => historyStep(undo, redo)); $('redo').addEventListener('click', () => historyStep(redo, undo));
   document.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !['INPUT', 'TEXTAREA'].includes(event.target.tagName)) { event.preventDefault(); if (event.shiftKey) historyStep(redo, undo); else historyStep(undo, redo); } });
   $('save').addEventListener('click', () => save().then(() => { updateMeta(); notify('Draft saved.'); }).catch(showError));
-  $('publish').addEventListener('click', async () => { publishing = true; updateMeta(); try { await save(); page = await api('publish', 'POST', { revision: page.revision }); alert(); notify('Your page is published. Copy your link and share it.'); } catch (error) { if (error.status === 409) conflict = true; showError(error); } finally { publishing = false; updateMeta(); } });
-  $('unpublish').addEventListener('click', async () => { if (!confirm('Unpublish your page? Visitors will see a page-not-found message. Your draft will be preserved.')) return; try { await save(); page = await api('unpublish', 'POST', { revision: page.revision }); updateMeta(); notify('Page unpublished. Your draft is safe.'); } catch (error) { showError(error); } });
+  $('publish').addEventListener('click', async () => {
+    if (!page) {
+      $('claim-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('claim-username').focus();
+      return notify('Add your links & socials, then claim a username below to publish.');
+    }
+    publishing = true; updateMeta();
+    try { await save(); page = await api('publish', 'POST', { pageId: page.id, revision: page.revision }); pages = pages.map(p => p.id === page.id ? page : p); alert(); notify('Your page is published. Copy your link and share it.'); }
+    catch (error) { if (error.status === 409) conflict = true; showError(error); }
+    finally { publishing = false; updateMeta(); }
+  });
+  $('unpublish')?.addEventListener('click', async () => { if (!page || !confirm('Unpublish your page? Visitors will see a page-not-found message. Your draft will be preserved.')) return; try { await save(); page = await api('unpublish', 'POST', { pageId: page.id, revision: page.revision }); pages = pages.map(p => p.id === page.id ? page : p); updateMeta(); notify('Page unpublished. Your draft is safe.'); } catch (error) { showError(error); } });
   async function copyUrl() { if (page?.status !== 'published' || !page.publicUrl) return notify('Publish your page first.'); try { await navigator.clipboard.writeText(page.publicUrl); notify('Public link copied.'); } catch { notify(`Copy this URL: ${page.publicUrl}`); } }
   $('copy-url').addEventListener('click', copyUrl);
-  $('share').addEventListener('click', () => { const ready = page?.status === 'published' && page.publicUrl; $('share-status').textContent = ready ? page.publicUrl : 'Publish your page with a configured public domain to enable sharing and QR downloads.'; $('share-content').hidden = !ready; if (ready) $('share-qr').src = '/bio/api/qr?format=png'; $('share-dialog').showModal(); });
+  $('share').addEventListener('click', () => {
+    const ready = page?.status === 'published' && page.publicUrl;
+    $('share-status').textContent = ready ? page.publicUrl : 'Publish your page with a configured public domain to enable sharing and QR downloads.';
+    $('share-content').hidden = !ready;
+    if (ready) {
+      const q = `?pageId=${encodeURIComponent(page.id)}`;
+      $('share-qr').src = `/bio/api/qr${q}&format=png`;
+      const pngLink = $('share-qr-png'), svgLink = $('share-qr-svg');
+      if (pngLink) pngLink.href = `/bio/api/qr${q}&format=png`;
+      if (svgLink) svgLink.href = `/bio/api/qr${q}&format=svg`;
+    }
+    $('share-dialog').showModal();
+  });
   $('native-share').addEventListener('click', async () => { if (!page?.publicUrl) return; if (navigator.share) { try { await navigator.share({ title: draft.profile.name, url: page.publicUrl }); } catch (e) { if (e.name !== 'AbortError') notify('Sharing failed. Use Copy link.'); } } else copyUrl(); });
-  $('download-draft').addEventListener('click', () => { const blob = new Blob([JSON.stringify({ username: page?.username, revision: page?.revision, content: draft }, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), link = el('a'); link.href = url; link.download = `bio-draft-${page?.username || 'backup'}.json`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); });
+  $('download-draft')?.addEventListener('click', () => { const blob = new Blob([JSON.stringify({ username: page?.username, revision: page?.revision, content: draft }, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), link = el('a'); link.href = url; link.download = `bio-draft-${page?.username || 'backup'}.json`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); });
   let checkTimer, checkCounter = 0;
   $('claim-username').addEventListener('input', () => { clearTimeout(checkTimer); const count = ++checkCounter, value = $('claim-username').value.trim(); $('username-feedback').textContent = 'Checking availability…'; checkTimer = setTimeout(async () => { try { const response = await fetch(`/bio/api/username/${encodeURIComponent(value || '_')}`, { headers: { Accept: 'application/json' } }); const data = await response.json(); if (count === checkCounter) $('username-feedback').textContent = data.available ? 'Available. Make it yours.' : data.reason || data.error?.message || 'Could not check availability.'; } catch { if (count === checkCounter) $('username-feedback').textContent = 'Check unavailable. You can still try claiming this username.'; } }, 400); });
-  $('claim-form').addEventListener('submit', async event => { event.preventDefault(); const b = event.submitter; b.disabled = true; try { page = await api('page', 'POST', { username: $('claim-username').value }); draft = structuredClone(page.draft); saved = JSON.stringify(draft); fillFields(); updateMeta(); preview(); alert(); notify('Your username is yours. Add a little about yourself.'); } catch (error) { showError(error); } finally { b.disabled = false; } });
+  $('claim-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const b = event.submitter; b.disabled = true;
+    try {
+      page = await api('page', 'POST', { username: $('claim-username').value, content: draft });
+      pages = [...pages, page];
+      draft = structuredClone(page.draft);
+      saved = JSON.stringify(draft);
+      history.replaceState({ section }, '', `/bio?page=${encodeURIComponent(page.id)}`);
+      fillFields(); renderSocials(); blockEditor.render(); updateMeta(); preview(); alert();
+      notify(`@${page.username} created with all your links & template!`);
+    } catch (error) { showError(error); } finally { b.disabled = false; }
+  });
   function picker() {
     const search = $('block-search').value.toLowerCase(); $('block-options').replaceChildren();
     for (const group of ['Essential', 'Creator', 'Advanced']) { const section = el('section', undefined, 'bio-block-group'), grid = el('div', undefined, 'bio-block-options-grid'); section.append(el('h3', group)); Object.entries(registry.blocks).filter(([, value]) => value.group === group && value.label.toLowerCase().includes(search)).forEach(([key, value]) => grid.append(button(value.label, () => { $('block-picker').close(); blockEditor.add(key); }))); if (grid.children.length) { section.append(grid); $('block-options').append(section); } }
@@ -346,17 +435,6 @@
       target.append(el('p', 'Visitor counts are estimates based on a random first-party cookie, not fingerprinting. Known bots, HEAD requests, and previews are excluded. No raw IP addresses are stored.', 'bio-hint'));
     } catch (error) { target.replaceChildren(el('p', error.message), button('Retry analytics', loadAnalytics)); } finally { target.removeAttribute('aria-busy'); }
   }
-  const initialRange = new URLSearchParams(location.search).get('range');
-  if (document.body.dataset.section === 'analytics' && ['7', '30'].includes(initialRange)) {
-    $('analytics-range').value = initialRange;
-  }
-  $('analytics-range').addEventListener('change', () => { const custom = $('analytics-range').value === 'custom'; $('custom-start-label').hidden = !custom; $('custom-end-label').hidden = !custom; });
-  $('analytics-filter').addEventListener('submit', event => { event.preventDefault(); loadAnalytics(); });
-  async function loadLeads(more = false) {
-    const trigger = more ? $('more-leads') : $('load-leads'); trigger.disabled = true;
-    try { const data = await api(`leads${more && leadCursor ? `?before=${encodeURIComponent(leadCursor)}` : ''}`); if (!more) $('lead-results').replaceChildren(); if (!data.items.length && !more) $('lead-results').append(el('p', 'No submissions yet. Add a newsletter, lead, or collaboration block to your page.')); data.items.forEach(lead => { const row = el('article', undefined, 'bio-lead-entry'); row.append(el('h3', lead.name || 'Newsletter subscriber'), el('p', lead.email), el('p', lead.message), el('p', `Consent: ${lead.consentText} · ${new Date(lead.createdAt).toLocaleString()}`)); row.append(button('Delete submission', async () => { if (!confirm('Permanently delete this submission?')) return; try { await api(`leads/${lead._id}`, 'DELETE'); row.remove(); notify('Submission deleted.'); } catch (error) { showError(error); } })); $('lead-results').append(row); }); leadCursor = data.next; $('more-leads').hidden = !leadCursor; } catch (error) { showError(error); } finally { trigger.disabled = false; }
-  }
-  $('load-leads').addEventListener('click', () => loadLeads()); $('more-leads').addEventListener('click', () => loadLeads(true));
   window.addEventListener('beforeunload', event => { if (dirty() || !$('upload-progress').hidden) { event.preventDefault(); event.returnValue = ''; } });
   window.addEventListener('online', () => { if (dirty() && !conflict) save().catch(showError); });
   window.addEventListener('offline', updateMeta);
