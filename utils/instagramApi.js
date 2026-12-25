@@ -1,9 +1,15 @@
+const { fetchWithTimeout } = require('./httpClient');
+
 const PROFILE_FIELDS = 'followers_count,follows_count,media_count,id,username';
 const MEDIA_PAGE_SIZE = 50;
 const MAX_MEDIA_PAGES = 40; // safety cap: up to 2000 media items
 
 async function fetchJson(url) {
-    const response = await fetch(url);
+    const response = await fetchWithTimeout(url, {
+        timeoutMs: 10000,
+        breakerName: 'instagram-graph-api',
+        breakerOptions: { failureThreshold: 5, resetTimeoutMs: 30000 },
+    });
     if (!response.ok) {
         const errBody = await response.text();
         const error = new Error(`Instagram API Error: ${response.status} - ${errBody}`);

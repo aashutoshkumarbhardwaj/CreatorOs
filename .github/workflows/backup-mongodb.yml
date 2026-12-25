@@ -1,0 +1,33 @@
+name: MongoDB Backup
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    if: ${{ secrets.MONGODB_URI != '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install MongoDB Database Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mongodb-database-tools || true
+
+      - name: Run backup script
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          BACKUP_DIR: ./backups/mongodb
+          RETENTION_DAYS: "14"
+        run: bash scripts/backup-mongodb.sh
+
+      - name: Upload encrypted backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mongodb-backup-${{ github.run_id }}
+          path: backups/mongodb/
+          retention-days: 14

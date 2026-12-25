@@ -26,6 +26,7 @@ const rateLimit = require("express-rate-limit");
 const { generalLimiter } = require("./middleware/rateLimiters");
 const cacheHeadersMiddleware = require("./middleware/cacheHeaders");
 const serverTimingMiddleware = require("./middleware/serverTiming");
+const { requestContext } = require("./middleware/requestContext");
 const { originCallback } = require("./utils/corsPolicy");
 const {
   getProfileFromCache,
@@ -134,7 +135,10 @@ app.use(cors({ origin: originCallback }));
 // serve/cache CSS, JavaScript, fonts and images without invoking MongoDB.
 // Only compress files served by express.static, never authenticated responses
 // that happen to share a path prefix. Byte ranges retain their original offsets.
+// Prefer Brotli (built-in zlib) with gzip fallback for public CSS/JS assets.
+const { createPublicAssetCompression } = require("./middleware/publicAssetCompression");
 const compression = require("compression");
+app.use(createPublicAssetCompression(path.join(__dirname, "public")));
 app.use(["/css", "/js"], compression({
   filter: (req, res) => res.locals.publicAsset === true && res.statusCode === 200 && compression.filter(req, res),
 }));
@@ -144,12 +148,13 @@ app.use(express.static(path.join(__dirname, "public"), {
   maxAge: "1h",
   setHeaders: (res) => {
     res.locals.publicAsset = true;
-    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
+    res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400");
   },
 }));
 
 // Dynamic response instrumentation stays off static assets so a per-request
 // timing header is never cached alongside immutable public files.
+app.use(requestContext);
 app.use(serverTimingMiddleware);
 app.use(cacheHeadersMiddleware);
 app.use(cookieParser());
@@ -890,6 +895,33 @@ async function startServer() {
       const url = process.env.APP_URL || `http://localhost:${port}`;
       console.log(`🚀 Server is running on ${url}`);
     });
+
+    // Server timeouts prevent slowloris/hung sockets from exhausting workers.
+    server.keepAliveTimeout = 65_000;
+    server.headersTimeout = 66_000;
+    server.requestTimeout = 30_000;
+
+    let shuttingDown = false;
+    const shutdown = (signal) => {
+      if (shuttingDown) return;
+      shuttingDown = true;
+      console.log(`Received ${signal}; shutting down gracefully...`);
+      const forceTimer = setTimeout(() => process.exit(1), 10_000);
+      if (typeof forceTimer.unref === "function") forceTimer.unref();
+      server.close(async () => {
+        try {
+          const mongoose = require("mongoose");
+          if (mongoose.connection.readyState !== 0) {
+            await mongoose.connection.close();
+          }
+        } catch (err) {
+          console.error("Error closing MongoDB during shutdown:", err);
+        }
+        process.exit(0);
+      });
+    };
+    process.once("SIGTERM", () => shutdown("SIGTERM"));
+    process.once("SIGINT", () => shutdown("SIGINT"));
 
     console.log("✅ Database connected successfully.");
 
