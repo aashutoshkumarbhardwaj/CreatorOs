@@ -19,6 +19,53 @@
   margin-top: 1.5rem;
 }
 
+.platform-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.platform-pill {
+  padding: 0.55rem 0.95rem;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: var(--bg);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 0;
+  cursor: pointer;
+  box-shadow: 2px 2px 0px var(--border);
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.platform-pill:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0px var(--border);
+}
+
+.platform-pill.is-active {
+  background: var(--accent-teal, #37D6C8);
+  color: #111111;
+}
+
+.estimate-mode-group {
+  grid-column: 1 / -1;
+}
+
+.badge-heuristic {
+  background: var(--accent-yellow, #E4C13B);
+  color: #111111;
+}
+
+.heuristic-model-box .heuristic-formula {
+  font-family: 'Azeret Mono', ui-monospace, monospace;
+  font-size: 0.78rem;
+  margin-top: 0.45rem;
+  word-break: break-word;
+}
+
 .calculator-section-header {
   grid-column: 1 / -1;
   margin-top: 1.5rem;

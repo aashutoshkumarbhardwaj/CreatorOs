@@ -36,6 +36,7 @@
         <span id="publishing-status" class="bio-badge">Draft</span>
       </div>
       <div class="bio-actions">
+        <button type="button" class="bio-button" data-go="templates">Templates</button>
         <button type="button" class="bio-button" id="undo" title="Undo (Ctrl/⌘ Z)">Undo</button>
         <button type="button" class="bio-button" id="redo" title="Redo (Ctrl/⌘ Shift Z)">Redo</button>
         <button type="button" class="bio-button" id="save">Save</button>
@@ -113,8 +114,11 @@
             </section>
             <div class="bio-next-step">
               <h2>Now, make it yours.</h2>
-              <p>Add your best work, a useful resource, or a simple hello.</p>
-              <button type="button" class="bio-button primary" data-go="blocks">Add links &amp; blocks</button>
+              <p>Add your best work, a useful resource, or pick from all 48 Edition &amp; Signature templates.</p>
+              <div class="bio-actions">
+                <button type="button" class="bio-button primary" data-go="blocks">Add links &amp; blocks</button>
+                <button type="button" class="bio-button" data-go="templates">Browse 48 templates</button>
+              </div>
             </div>
           </section>
           <section class="bio-section" data-panel="blocks" hidden>
@@ -144,20 +148,24 @@
           </section>
           <section class="bio-section" data-panel="templates" hidden>
             <div class="bio-section-heading">
-              <div><h1>A starting point with personality.</h1><p>Distinct layouts. Your content, always intact.</p></div>
+              <div>
+                <h1>A starting point with personality.</h1>
+                <p>All 48 shared Pages &amp; Smart Bio layouts (39 Editions + 9 Signature). Your content stays intact.</p>
+                <p id="template-count" class="bio-hint" aria-live="polite"></p>
+              </div>
             </div>
             <div class="bio-template-filters">
-              <label>Find a template<input id="template-search" type="search" placeholder="Search templates…"></label>
+              <label>Find a template<input id="template-search" type="search" placeholder="Search 48 templates…"></label>
               <label>Category
                 <select id="template-category">
-                  <option value="all">All templates</option>
-                  <option>Signature</option>
-                  <option>Minimal</option>
-                  <option>Creator</option>
-                  <option>Portfolio</option>
-                  <option>Aesthetic</option>
-                  <option>Dark</option>
-                  <option>Business</option>
+                  <option value="all">All templates (48)</option>
+                  <option value="Signature">Signature (9)</option>
+                  <option value="Minimal">Minimal (4)</option>
+                  <option value="Creator">Creator (10)</option>
+                  <option value="Portfolio">Portfolio (5)</option>
+                  <option value="Aesthetic">Aesthetic (12)</option>
+                  <option value="Dark">Dark (4)</option>
+                  <option value="Business">Business (4)</option>
                 </select>
               </label>
             </div>

@@ -3,6 +3,16 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!form) return;
   const platformSelect = form.elements.platform;
   const formatSelect = form.elements.contentType;
+  const modeSelect = form.elements.estimateMode;
+  const platformPills = Array.from(form.querySelectorAll('[data-platform-pick]'));
+  const metricFields = Array.from(form.querySelectorAll('[data-for-platforms]'));
+  const viewsLabels = {
+    instagram: 'Median views per reel/post',
+    facebook: 'Avg reach / views per post',
+    threads: 'Avg views per post',
+    x: 'Avg impressions per post',
+    reddit: 'Avg post impressions',
+  };
   document.querySelector('.calculator-results-section')?.addEventListener('click', (event) => {
     const action = event.target.closest('[data-sponsorship-action]')?.dataset.sponsorshipAction;
     if (action === 'reset') resetCalculator();
@@ -10,23 +20,58 @@ document.addEventListener('DOMContentLoaded', () => {
     if (action === 'crm') addToCrm();
     if (action === 'save') saveEstimate();
   });
-  const updateFormats = () => {
+  const syncPlatformUi = () => {
+    const active = platformSelect.value;
     Array.from(formatSelect.options).forEach((option) => {
       if (!option.value) return;
-      option.hidden = option.dataset.platform !== platformSelect.value;
+      option.hidden = option.dataset.platform !== active;
     });
     const selected = formatSelect.selectedOptions[0];
-    if (!selected || selected.dataset.platform !== platformSelect.value) {
-      formatSelect.value = formatSelect.querySelector(`option[data-platform="${platformSelect.value}"]`)?.value || '';
+    if (!selected || selected.dataset.platform !== active) {
+      formatSelect.value = formatSelect.querySelector(`option[data-platform="${active}"]`)?.value || '';
+    }
+    platformPills.forEach((pill) => {
+      const isMatch = pill.dataset.platformPick === active;
+      pill.classList.toggle('is-active', isMatch);
+      pill.setAttribute('aria-pressed', String(isMatch));
+    });
+    metricFields.forEach((field) => {
+      const allowed = (field.dataset.forPlatforms || '').split(',').map((item) => item.trim());
+      field.hidden = !allowed.includes(active);
+    });
+    const viewsLabel = document.getElementById('views-label');
+    if (viewsLabel) {
+      viewsLabel.textContent = viewsLabels[active] || 'Median views (optional)';
+    }
+    const modeHint = document.getElementById('estimate-mode-hint');
+    if (modeHint && modeSelect) {
+      modeHint.textContent = modeSelect.value === 'platform_heuristic'
+        ? `Heuristic mode active for ${active.toUpperCase()}: calculates a transparent rate range from your entered metrics. Not a verified market benchmark.`
+        : 'Published benchmark applies to Instagram Reel (India/INR, 10k+ followers). Switch to heuristic mode to price from Instagram, Facebook, Threads, X, or Reddit metrics.';
     }
   };
-  platformSelect.addEventListener('change', updateFormats);
-  updateFormats();
+  platformPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      platformSelect.value = pill.dataset.platformPick;
+      if (modeSelect && ['facebook', 'threads', 'x', 'reddit'].includes(platformSelect.value)) {
+        modeSelect.value = 'platform_heuristic';
+      }
+      syncPlatformUi();
+    });
+  });
+  platformSelect.addEventListener('change', syncPlatformUi);
+  modeSelect?.addEventListener('change', syncPlatformUi);
+  syncPlatformUi();
   loadSavedEstimates();
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const formData = Object.fromEntries(new FormData(form).entries());
-    ['followers', 'avgViews', 'engagementRate', 'deliverables', 'productionCost', 'usageRightsFee', 'exclusivityFee', 'agencyCommissionPercent', 'manualRate', 'minimumAcceptableRate'].forEach((key) => {
+    [
+      'followers', 'subredditSize', 'avgViews', 'engagementRate',
+      'avgShares', 'avgReplies', 'avgBookmarks', 'avgUpvotes', 'avgComments',
+      'deliverables', 'productionCost', 'usageRightsFee', 'exclusivityFee',
+      'agencyCommissionPercent', 'manualRate', 'minimumAcceptableRate',
+    ].forEach((key) => {
       if (formData[key] === '') delete formData[key];
       else if (formData[key] !== undefined) formData[key] = Number(formData[key]);
     });
@@ -74,23 +119,31 @@ function displayResults(result) {
 
   const range = result.range;
   const benchmark = result.benchmark;
+  const platformModel = result.platformModel;
+  const isHeuristic = result.mode === 'platform_heuristic' && Boolean(platformModel);
   const sourceInfo = benchmark
     ? `<aside class="benchmark-source"><h3>Evidence & limits</h3><p><a href="${escapeHTML(benchmark.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHTML(benchmark.source)}</a> · ${escapeHTML(benchmark.tier)} cohort · n=${escapeHTML(benchmark.sampleSize)} · ${escapeHTML(benchmark.observedPeriod || '')}</p><p>${escapeHTML(benchmark.methodology)}</p><ul>${(benchmark.limitations || []).map((item) => `<li>${escapeHTML(item)}</li>`).join('')}</ul></aside>`
-    : '<aside class="benchmark-source"><h3>Scenario only</h3><p>All pricing inputs came from you. This is not a market benchmark.</p></aside>';
+    : isHeuristic
+      ? `<aside class="benchmark-source heuristic-model-box"><h3>${escapeHTML(platformModel.label)} Metric Model (Heuristic)</h3><p><strong>Basis:</strong> ${escapeHTML(platformModel.pricingBasis)} · <strong>Engagement tier:</strong> ${escapeHTML(platformModel.engagementTier)}</p><p class="heuristic-formula">${escapeHTML(platformModel.formulaSummary)}</p></aside>`
+      : '<aside class="benchmark-source"><h3>Scenario only</h3><p>All pricing inputs came from you. This is not a market benchmark.</p></aside>';
 
   const rows = (result.breakdown || []).map((line) => `<div class="breakdown-row"><span>${escapeHTML(line.label)}</span><strong>${formatMoney(line.target, currency)}</strong></div>`).join('');
   const preferenceRow = result.assumptions.minimumAcceptableRate === null || result.assumptions.minimumAcceptableRate === undefined
     ? '' : `<div class="breakdown-row preference-row"><span>Your private minimum acceptable rate (preference only)</span><strong>${formatMoney(result.assumptions.minimumAcceptableRate, currency)}</strong></div>`;
   const benchmarkAmounts = result.mode === 'user_scenario'
     ? `<div class="scenario-amount"><span>Your entered scenario total</span><strong>${formatMoney(result.suggestedQuote, currency)}</strong></div>`
-    : `<div class="rate-range"><div class="rate-item"><span>Typical low</span><strong>${formatMoney(range.low, currency)}</strong></div><div class="rate-item rate-recommended"><span>Published median reference</span><strong>${formatMoney(result.suggestedQuote, currency)}</strong></div><div class="rate-item"><span>Typical high</span><strong>${formatMoney(range.high, currency)}</strong></div></div>`;
+    : `<div class="rate-range"><div class="rate-item"><span>${isHeuristic ? 'Conservative (0.75×)' : 'Typical low'}</span><strong>${formatMoney(range.low, currency)}</strong></div><div class="rate-item rate-recommended"><span>${isHeuristic ? 'Recommended estimate' : 'Published median reference'}</span><strong>${formatMoney(result.suggestedQuote, currency)}</strong></div><div class="rate-item"><span>${isHeuristic ? 'Premium (1.35×)' : 'Typical high'}</span><strong>${formatMoney(range.high, currency)}</strong></div></div>`;
+  const badgeText = benchmark ? 'SOURCE-BASED' : isHeuristic ? 'HEURISTIC ESTIMATE' : 'USER INPUT';
+  const kickerText = benchmark ? 'PUBLISHED ASKING-RATE COMPARISON' : isHeuristic ? `${escapeHTML(platformModel.label.toUpperCase())} METRIC-BASED ESTIMATE` : 'YOUR PRICING SCENARIO';
+  const headingText = benchmark ? 'Market reference' : isHeuristic ? `${escapeHTML(platformModel.label)} sponsorship estimate` : 'Scenario result';
+  const canCreateCrm = Boolean(benchmark || isHeuristic);
   section.innerHTML = `<div class="panel-retro result-panel" id="results-panel" aria-live="polite">
-    <div class="panel-retro-title-row"><div><p class="benchmark-kicker">${benchmark ? 'PUBLISHED ASKING-RATE COMPARISON' : 'YOUR PRICING SCENARIO'}</p><h2>${benchmark ? 'Market reference' : 'Scenario result'}</h2></div><span class="badge-retro">${benchmark ? 'SOURCE-BASED' : 'USER INPUT'}</span></div>
+    <div class="panel-retro-title-row"><div><p class="benchmark-kicker">${kickerText}</p><h2>${headingText}</h2></div><span class="badge-retro ${isHeuristic ? 'badge-heuristic' : ''}">${badgeText}</span></div>
     ${benchmarkAmounts}
     <p class="estimate-disclaimer">${escapeHTML(result.disclaimer)}</p>
     <div class="breakdown-section"><h3>How this total was formed</h3><div class="breakdown-table">${rows}<div class="breakdown-row"><span>Production expenses</span><strong>${formatMoney(result.estimatedProductionExpenses, currency)}</strong></div><div class="breakdown-row net-row"><span>Estimated net after entered costs and agency commission</span><strong>${formatMoney(result.estimatedNetEarnings, currency)}</strong></div>${preferenceRow}</div></div>
     ${sourceInfo}
-    <div class="results-actions"><button type="button" class="crm-btn-secondary" data-sponsorship-action="export">Download estimate</button><button type="button" class="crm-btn-secondary" data-sponsorship-action="save">Save this estimate</button>${benchmark ? '<button type="button" class="crm-btn-primary" data-sponsorship-action="crm">Create sponsorship deal</button>' : ''}</div>
+    <div class="results-actions"><button type="button" class="crm-btn-secondary" data-sponsorship-action="export">Download estimate</button><button type="button" class="crm-btn-secondary" data-sponsorship-action="save">Save this estimate</button>${canCreateCrm ? '<button type="button" class="crm-btn-primary" data-sponsorship-action="crm">Create sponsorship deal</button>' : ''}</div>
     <p id="estimate-save-status" role="status" aria-live="polite"></p>
   </div>`;
 }
@@ -154,16 +207,19 @@ function exportResults() {
 async function addToCrm() {
   const result = window.currentCalculationResult;
   const input = window.currentCalculationInput || {};
-  if (!result || result.mode !== 'evidence_benchmark') return;
+  if (!result || !['evidence_benchmark', 'platform_heuristic'].includes(result.mode)) return;
   const companyName = window.prompt('Brand or company name for the CRM deal:');
   if (!companyName?.trim()) return;
+  const notes = result.mode === 'evidence_benchmark'
+    ? `Evidence comparison only. Published asking-rate range: ${result.currency} ${result.range.low}–${result.range.high}. Benchmark: ${result.benchmark.source} (${result.benchmark.sourceUrl}). This is not an agreed deal value.`
+    : `Heuristic platform metric estimate (${result.platformModel?.label || input.platform}). Range: ${result.currency} ${result.range.low}–${result.range.high}. Formula: ${result.platformModel?.formulaSummary || 'Metric-based heuristic'}. Not a verified market benchmark.`;
   const payload = {
     companyName: companyName.trim(),
     dealName: `${input.platform} ${input.contentType} sponsorship · ${input.deliverables} deliverable(s)`,
     category: 'Sponsorship', stage: 'lead', pipelineType: 'sponsorship',
     amount: result.suggestedQuote, currency: result.currency,
     deliverables: `${input.deliverables} × ${input.contentType}`,
-    notes: `Evidence comparison only. Published asking-rate range: ${result.currency} ${result.range.low}–${result.range.high}. Benchmark: ${result.benchmark.source} (${result.benchmark.sourceUrl}). This is not an agreed deal value.`
+    notes,
   };
   try {
     const response = await fetch('/api/crm/deals', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]')?.content || '' }, body: JSON.stringify(payload) });
