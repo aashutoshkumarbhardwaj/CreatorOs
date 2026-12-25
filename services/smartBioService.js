@@ -47,9 +47,22 @@ async function migrateLegacy(doc) {
   const content = legacyContent(doc);
   return await BioProfile.findOneAndUpdate({ _id: doc._id, schemaVersion: { $ne: 2 } }, { $set: { schemaVersion: 2, draftContent: content, publishedContent: content, publishingStatus: 'published', revision: 0, publishedRevision: 0, publishedAt: doc.updatedAt || new Date() } }, { new: true }).lean() || await BioProfile.findById(doc._id).lean();
 }
-async function owned(ownerId) {
+const MAX_PAGES_PER_USER = 25;
+
+async function listOwned(ownerId) {
   requirePersistence();
-  return migrateLegacy(await BioProfile.findOne({ userId: ownerId }).lean());
+  const docs = await BioProfile.find({ userId: ownerId }).sort({ createdAt: 1, _id: 1 }).lean();
+  const migrated = [];
+  for (const doc of docs) migrated.push(await migrateLegacy(doc));
+  return migrated.filter(Boolean);
+}
+async function owned(ownerId, pageId) {
+  requirePersistence();
+  if (pageId) {
+    if (!mongoose.isValidObjectId(pageId)) fail(400, 'INVALID_PAGE_ID', 'Invalid Smart Bio page ID.');
+    return migrateLegacy(await BioProfile.findOne({ _id: pageId, userId: ownerId }).lean());
+  }
+  return migrateLegacy(await BioProfile.findOne({ userId: ownerId }).sort({ createdAt: 1, _id: 1 }).lean());
 }
 function state(doc) {
   if (!doc) return null;
@@ -57,28 +70,36 @@ function state(doc) {
   doc.draftContent = parse(snapshot, doc.draftContent);
   return { id: String(doc._id), username: doc.handle, revision: doc.revision, publishedRevision: doc.publishedRevision, hasUnpublishedChanges: JSON.stringify(doc.draftContent) !== JSON.stringify(doc.publishedContent), status: doc.publishingStatus, publishedAt: doc.publishedAt || null, updatedAt: doc.updatedAt, draft: doc.draftContent, publicUrl: origin ? `${origin}/b/${encodeURIComponent(doc.handle)}` : null };
 }
-async function create(ownerId, rawUsername) {
+async function create(ownerId, rawUsername, initialDraft) {
   requirePersistence();
   try { await BioProfile.init(); } catch { fail(503, 'USERNAME_INDEX_UNAVAILABLE', 'Username registration is unavailable until the site operator repairs the database indexes.'); }
   const check = validateHandle(rawUsername);
   if (!check.valid) fail(400, 'INVALID_USERNAME', check.message);
-  if (await BioProfile.exists({ userId: ownerId })) fail(409, 'PAGE_EXISTS', 'You already have a Smart Bio page.');
+  const count = await BioProfile.countDocuments({ userId: ownerId });
+  if (count >= MAX_PAGES_PER_USER) fail(409, 'PAGE_LIMIT_REACHED', `You can create up to ${MAX_PAGES_PER_USER} Smart Bio pages per account.`);
   const user = await User.findById(ownerId).select('name bio').lean();
   if (!user) fail(401, 'UNAUTHORIZED', 'Your account was not found. Please sign in again.');
+  const content = initialDraft ? parse(snapshot, initialDraft) : blankContent(user.name, user.bio || '');
   try {
-    const doc = await BioProfile.create({ userId: ownerId, handle: check.clean, name: user.name, schemaVersion: 2, revision: 0, publishingStatus: 'draft', draftContent: blankContent(user.name, user.bio || '') });
+    const doc = await BioProfile.create({ userId: ownerId, handle: check.clean, name: content.profile.name || user.name, schemaVersion: 2, revision: 0, publishingStatus: 'draft', draftContent: content });
     return doc.toObject();
   } catch (error) {
-    if (error.code === 11000) fail(409, 'USERNAME_TAKEN', 'This username is already claimed, or your page has already been created.');
+    if (error.code === 11000) fail(409, 'USERNAME_TAKEN', 'This username is already claimed. Choose another handle.');
     throw error;
   }
 }
-async function mutate(ownerId, revision, updates) {
+async function mutate(ownerId, revision, updates, pageId) {
   requirePersistence();
   if (!Number.isSafeInteger(revision) || revision < 0) fail(400, 'REVISION_REQUIRED', 'A valid page revision is required.');
-  const doc = await BioProfile.findOneAndUpdate({ userId: ownerId, schemaVersion: 2, revision }, { $set: updates, $inc: { revision: 1 } }, { new: true, runValidators: true }).lean();
+  const filter = { userId: ownerId, schemaVersion: 2, revision };
+  if (pageId) {
+    if (!mongoose.isValidObjectId(pageId)) fail(400, 'INVALID_PAGE_ID', 'Invalid Smart Bio page ID.');
+    filter._id = pageId;
+  }
+  const doc = await BioProfile.findOneAndUpdate(filter, { $set: updates, $inc: { revision: 1 } }, { new: true, runValidators: true }).lean();
   if (!doc) {
-    if (!await BioProfile.exists({ userId: ownerId })) fail(404, 'NOT_FOUND', 'Create your page first.');
+    const existsFilter = pageId ? { _id: pageId, userId: ownerId } : { userId: ownerId };
+    if (!await BioProfile.exists(existsFilter)) fail(404, 'NOT_FOUND', 'Create your page first.');
     fail(409, 'REVISION_CONFLICT', 'This page changed in another tab. Download your draft, then reload the latest version.');
   }
   return doc;
@@ -108,14 +129,14 @@ function checkPublish(content) {
   }
   if (errors.length) fail(400, 'INCOMPLETE_BLOCKS', 'Complete or hide the highlighted blocks before publishing.', errors);
 }
-async function publish(ownerId, revision) {
-  const doc = await owned(ownerId);
+async function publish(ownerId, revision, pageId) {
+  const doc = await owned(ownerId, pageId);
   if (!doc) fail(404, 'NOT_FOUND', 'Create your page first.');
   if (doc.revision !== revision) fail(409, 'REVISION_CONFLICT', 'The saved version changed. Reload before publishing.');
   if (!publicOrigin()) fail(503, 'PUBLIC_ORIGIN_REQUIRED', 'Publishing is unavailable until the site operator configures a real public HTTPS domain.');
   if (process.env.NODE_ENV === 'production' && !process.env.BIO_ANALYTICS_SECRET && !process.env.JWT_SECRET) fail(503, 'ANALYTICS_CONFIG_REQUIRED', 'An analytics secret is required before publishing.');
   checkPublish(doc.draftContent);
-  return mutate(ownerId, revision, { publishedContent: doc.draftContent, publishedRevision: revision, publishedAt: new Date(), publishingStatus: 'published' });
+  return mutate(ownerId, revision, { publishedContent: doc.draftContent, publishedRevision: revision, publishedAt: new Date(), publishingStatus: 'published' }, pageId);
 }
 async function publicPage(handle) {
   requirePersistence();
@@ -140,4 +161,4 @@ function destination(doc, token) {
   if (block.type === 'whatsapp') return `https://wa.me/${block.content.phone.replace(/\D/g, '')}?text=${encodeURIComponent(block.content.text || '')}`;
   return block.content.url || null;
 }
-module.exports = { fail, requirePersistence, publicOrigin, blankContent, legacyContent, migrateLegacy, owned, state, create, mutate, checkPublish, publish, publicPage, destination };
+module.exports = { fail, requirePersistence, publicOrigin, blankContent, legacyContent, migrateLegacy, listOwned, owned, state, create, mutate, checkPublish, publish, publicPage, destination, MAX_PAGES_PER_USER };
