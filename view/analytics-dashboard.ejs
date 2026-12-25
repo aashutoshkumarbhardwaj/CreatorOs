@@ -613,16 +613,24 @@
         showAnalyticsToast(`Analytics range updated: last ${data.selectedRange} days`);
     }
 
-    // Poll live click counter every 15s
+    // Avoid overlapping requests on slow connections or polling hidden tabs.
+    let updatingCount = false;
     setInterval(async () => {
+        if (document.hidden || updatingCount) return;
+        updatingCount = true;
         try {
             const res = await fetch('/api/analytics/live-count');
+            if (!res.ok) return;
             const data = await res.json();
             if (data.totalClicks !== undefined) {
                 const liveEl = document.getElementById('liveClicksVal');
                 if (liveEl) liveEl.textContent = data.totalClicks;
             }
-        } catch (e) {}
+        } catch {
+            // Keep the last observed value until the next successful refresh.
+        } finally {
+            updatingCount = false;
+        }
     }, 15000);
 
     // Refresh button listener

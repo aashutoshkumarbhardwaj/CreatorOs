@@ -48,10 +48,12 @@ router.get("/pages/:id/edit", protect, run(async (req, res) => {
   return res.render("creator-page-editor", { title: page.title, page, templates, user: req.user, csrfToken: res.locals.csrfToken });
 }));
 router.get("/pages", protect, run(async (req, res) => {
-  const pages = await ResourcePage.find({ userId: req.user.id }).sort({ updatedAt: -1 }).limit(100).lean();
-  const files = await VaultFile.find({ userId: req.user.id }).sort({ createdAt: -1 }).limit(100).lean();
-  const legacyFiles = await Upload.find({ userId: req.user.id, folder: { $ne: "smart-bio" } }).select("filename url mimetype size createdAt").sort({ createdAt: -1 }).limit(100).lean();
-  const usage = await VaultFile.aggregate([{ $match: { userId: new mongoose.Types.ObjectId(req.user.id) } }, { $group: { _id: null, bytes: { $sum: "$size" } } }]);
+  const [pages, files, legacyFiles, usage] = await Promise.all([
+    ResourcePage.find({ userId: req.user.id }).sort({ updatedAt: -1 }).limit(100).lean(),
+    VaultFile.find({ userId: req.user.id }).sort({ createdAt: -1 }).limit(100).lean(),
+    Upload.find({ userId: req.user.id, folder: { $ne: "smart-bio" } }).select("filename url mimetype size createdAt").sort({ createdAt: -1 }).limit(100).lean(),
+    VaultFile.aggregate([{ $match: { userId: new mongoose.Types.ObjectId(req.user.id) } }, { $group: { _id: null, bytes: { $sum: "$size" } } }]),
+  ]);
   return res.json({ success: true, pages, files, legacyFiles, storage: { used: usage[0]?.bytes || 0, quota: USER_STORAGE_QUOTA } });
 }));
 router.post("/pages", protect, preventContributorWrites, run(async (req, res) => {

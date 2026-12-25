@@ -332,20 +332,23 @@ async function handleListUserLinks(req, res) {
   const includeArchived =
     req.query?.archived === "true" || req.query?.archived === "only";
 
-  const entries = await Url.listForUser(userId, {
-    limit: limit + 1,
-    cursor,
-    includeArchived,
-    archivedOnly: req.query?.archived === "only",
-    favoriteOnly: req.query?.favorite === "true",
-    search: String(req.query?.search || "").slice(0, 100),
-    tag: String(req.query?.tag || "").slice(0, 30),
-  });
+  const [entries, userStats] = await Promise.all([
+    Url.listForUser(userId, {
+      omitVisits: true,
+      limit: limit + 1,
+      cursor,
+      includeArchived,
+      archivedOnly: req.query?.archived === "only",
+      favoriteOnly: req.query?.favorite === "true",
+      search: String(req.query?.search || "").slice(0, 100),
+      tag: String(req.query?.tag || "").slice(0, 30),
+    }),
+    Url.getStatsForUser(userId),
+  ]);
   const hasMore = entries.length > limit;
   const pageEntries = hasMore ? entries.slice(0, limit) : entries;
 
   const links = pageEntries.map((entry) => serializeLink(entry, hostBase));
-  const userStats = await Url.getStatsForUser(userId);
 
   return res.json({
     links,

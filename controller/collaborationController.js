@@ -167,20 +167,10 @@ const sendCollaboratorInvite = asyncHandler(async (req, res, next) => {
 const renderDashboard = async (req, res, options = {}) => {
   const userDoc = await User.findById(req.user.id).select('name email createdAt').lean();
   
-  const [pending, accepted, expired] = await Promise.all([
-    Invite.countDocuments({ inviter: req.user.id, status: 'pending' }),
-    Invite.countDocuments({ inviter: req.user.id, status: 'accepted' }),
-    Invite.countDocuments({ inviter: req.user.id, status: 'expired' })
+  const [inviteSummary, dashboardData] = await Promise.all([
+    Invite.summaryFor(req.user.id),
+    getDashboardData(userDoc),
   ]);
-  
-  const inviteSummary = {
-    total: pending + accepted + expired,
-    pending,
-    accepted,
-    expired,
-  };
-
-  const dashboardData = await getDashboardData(userDoc);
 
   return res.render('dashboard', {
     user: buildAccountViewModel(userDoc, req.user),

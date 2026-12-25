@@ -51,7 +51,9 @@ const protect = async (req, res, next) => {
             }
         } else {
             const User = require("../model/user");
-            const user = await User.findOne({ email: decoded.email });
+            const user = await User.findOne({ email: decoded.email },
+                "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt createdAt subscription scheduledDeletionAt deletionConfirmed isVerified authProvider",
+                { lean: true });
 
             if (!user) {
                 if (wantsHtml(req)) return res.redirect("/login");
@@ -87,6 +89,9 @@ const protect = async (req, res, next) => {
 
                 return res.status(403).redirect(`/resend-verification?${query.toString()}`);
             }
+            // Reuse this request's verified account only when both identifiers
+            // agree. Never substitute an account that recycled the same email.
+            if (user._id && String(user._id) === decoded.id) req.verifiedAccount = user;
         }
 
         req.user = decoded;

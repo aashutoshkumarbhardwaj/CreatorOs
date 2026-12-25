@@ -88,6 +88,19 @@ function getActiveInviteModel() {
 }
 
 const InviteModel = {
+  async summaryFor(inviter) {
+    const summary = { pending: 0, accepted: 0, expired: 0, total: 0 };
+    if (getActiveInviteModel() === MockInviteModel) return summary;
+    const rows = await MongooseInviteModel.aggregate([
+      { $match: { inviter: new mongoose.Types.ObjectId(inviter), status: { $in: ['pending', 'accepted', 'expired'] } } },
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]);
+    for (const row of rows) {
+      summary[row._id] = row.count;
+      summary.total += row.count;
+    }
+    return summary;
+  },
   countDocuments: (...args) => getActiveInviteModel().countDocuments(...args),
   findOne: (...args) => getActiveInviteModel().findOne(...args),
   findByIdAndDelete: (...args) => getActiveInviteModel().findByIdAndDelete(...args),

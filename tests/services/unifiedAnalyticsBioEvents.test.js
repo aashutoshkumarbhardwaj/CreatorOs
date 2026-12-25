@@ -32,12 +32,13 @@ describe('unified Smart Bio event analytics', () => {
     const today = new Date();
     const midnight = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
     const twoDaysAgo = new Date(midnight.getTime() - 2 * 86400000 + 12 * 3600000);
-    const todayMorning = new Date(midnight.getTime() + 10 * 3600000);
+    // Use an observed timestamp even when the suite runs before 10:00 UTC.
     await BioAnalyticsEvent.create([
       { pageId, type: 'view', visitorId: 'visitor-a', timestamp: twoDaysAgo },
-      { pageId, type: 'view', visitorId: 'visitor-b', timestamp: todayMorning },
-      { pageId, type: 'view', visitorId: 'visitor-c', timestamp: todayMorning },
-      { pageId, type: 'click', visitorId: 'visitor-a', blockId: 'block-12345678', timestamp: todayMorning },
+      { pageId, type: 'view', visitorId: 'visitor-b', timestamp: today },
+      { pageId, type: 'view', visitorId: 'future', timestamp: new Date(today.getTime() + 86400000) },
+      { pageId, type: 'view', visitorId: 'visitor-c', timestamp: today },
+      { pageId, type: 'click', visitorId: 'visitor-a', blockId: 'block-12345678', timestamp: today },
     ]);
 
     const result = await buildUnifiedAnalyticsData(userId, { range: '7' });
@@ -49,4 +50,28 @@ describe('unified Smart Bio event analytics', () => {
     expect(result.charts.bioViews.slice(-3)).toEqual([1, 0, 2]);
     expect(result.charts.bioClicks.slice(-3)).toEqual([0, 0, 1]);
   });
+});
+
+test('the lightweight poll matches full totals without scanning visit histories or other owners', async () => {
+  const { getLiveCounts } = require('../../utils/analyticsHelper');
+  const Url = require('../../model/url');
+  const userId = new mongoose.Types.ObjectId();
+  const other = new mongoose.Types.ObjectId();
+  try {
+    for (const owner of [userId, other]) {
+      await Url.create({ userId: owner, shortId: 'live-' + owner, redirectUrl: 'https://example.org', totalClicks: 11 });
+    }
+    const summary = await buildUnifiedAnalyticsData(userId);
+    const counts = await getLiveCounts(userId);
+    expect(counts.totalClicks).toBe(11);
+    expect(counts).toEqual({
+      totalClicks: summary.summaryCards.clicks.value,
+      totalViews: summary.summaryCards.views.value,
+      totalRevenue: summary.summaryCards.revenue.value,
+      totalDownloads: summary.summaryCards.downloads.value,
+      activeTriggers: summary.moduleMetrics.dmAutomation.activeTriggers,
+    });
+  } finally {
+    await Url.deleteMany({ userId: { $in: [userId, other] } });
+  }
 });

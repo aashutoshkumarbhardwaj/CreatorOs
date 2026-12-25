@@ -15,12 +15,16 @@
         "artifacts/harness/screenshots/dm/studio-360.png",
         "artifacts/harness/screenshots/dm/editor-1440.png",
         "artifacts/harness/screenshots/dm/editor-390.png",
-        "artifacts/harness/screenshots/dm/conversation-1440.png"
+        "artifacts/harness/screenshots/dm/conversation-1440.png",
+        "artifacts/harness/screenshots/dm/agents-360.png",
+        "artifacts/harness/screenshots/dm/basics-390.png",
+        "artifacts/harness/screenshots/dm/card-1440.png",
+        "artifacts/harness/screenshots/dm/card-390.png"
       ],
       "tests": ["tests/e2e/dm-automation.spec.js", "tests/routes/dmStudio.test.js"]
     },
-    "verification": "Local guided and simulation paths passed. A delayed queue test confirmed opt-out suppression.",
-    "nextAction": "Review the capture set and verify Meta permissions on an authorized test deployment."
+    "verification": "Isolated Chromium covered the dashboard from 360 to 1920 pixels, the guided editor, account tools and simulation. Jest checked approval, recipient isolation, consent and conditional delivery. A loopback Redis worker honored STOP with a simulated provider.",
+    "nextAction": "Obtain independent visual review and verify signed share events, profile publishing, moderation and delivery with authorized test accounts."
   },
   {
     "id": "DASH-OVERVIEW-001",
@@ -48,17 +52,17 @@
     "id": "PERF-001",
     "route": "/",
     "priority": "P2",
-    "status": "OPEN",
+    "status": "IN_REVIEW",
     "feature": "Application startup",
     "fixture": "100 local public HTML and CSS requests with compiled view caching",
     "symptom": "The user model starts a mock password hash on every import, including real database mode. The first burst overlaps this work.",
     "expected": "Only mock database initialization should seed a synthetic account.",
     "evidence": {
       "screenshots": [],
-      "tests": ["scripts/performance/load-test.js", "scripts/performance/route-p99.js"]
+      "tests": ["scripts/performance/load-test.js", "scripts/performance/route-p99.js", "tests/model/userStartup.test.js", "tests/e2e/performance-profile.spec.js"]
     },
-    "verification": "See docs/execution-plans/active/p99-latency.md for the CPU profile and immediate versus settled first-burst timings.",
-    "nextAction": "Separate mock seeding, test the local database fallback and mock sign-in, then repeat cold and warm runs."
+    "verification": "Immediate 100-request local public burst p99 fell from 331.2 to 56.4 ms with no failures. User model import performed no hash and the local mock password verified. See docs/execution-plans/active/p99-latency.md.",
+    "nextAction": "Review cold and warm measurements independently and compare with hosted traffic after release."
   },
   {
     "id": "MCP-001",

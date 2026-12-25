@@ -1,11 +1,93 @@
 # CreatorOS p99 latency investigation
 
-Measured locally on 2026-12-22. Production p99 remains unknown. The app emits
+Measured locally on 2026-12-22 and 2026-12-24. Production p99 remains unknown. The app emits
 individual Server-Timing headers, but no hosted request distribution was available.
 Use the [existing performance budgets](../../PERFORMANCE_ENGINEERING.md) for their
 specified metrics. The targets below are proposed local regression checks.
 
-## Measurements
+## December 24 performance changes
+
+The goal is p99 below 20 ms for each measured operation. The local mixed
+workload reached it. Individual heavy operations, cold starts and browser
+loads still need separate attention. No production requests were made.
+
+The baseline was the working checkout of `5a22a66` with the sidebar and
+documentation changes. Each comparison used the same loopback script,
+Node 25.2.1 on macOS arm64, disposable MongoDB 8.2.0, compiled views, 32
+owners, 48 links per owner, 20 warmups per target and four clients. Each
+run has 500 responses per target, 5,000 total. The table shows nearest-rank
+p99 in ms for two baseline runs and three optimized runs with 500 retained
+events per link. The last run included public asset compression. No requests failed.
+
+| Target | Before | After |
+| --- | ---: | ---: |
+| Mixed | 29.97–30.30 | 18.02–18.68 |
+| Home | 7.22–7.67 | 4.70–4.97 |
+| Dashboard | 33.64–33.92 | 19.34–20.69 |
+| My Links | 11.61–11.72 | 7.15–7.74 |
+| Integrations | 16.54–16.92 | 11.59–12.51 |
+| Redirect | 18.68–19.18 | 12.02–12.70 |
+| MCP tools/list | 17.65–18.15 | 11.56–11.98 |
+| MCP list_links | 25.53–26.10 | 14.36–14.90 |
+| MCP get_smart_bio | 23.42–24.03 | 14.84–15.80 |
+| MCP rank_links | 27.75–32.10 | 20.03–21.05 |
+| MCP generate_qr_code | 27.98–29.26 | 16.41–17.85 |
+
+With 100 events per link the single matched run improved from 22.84 to
+14.90 ms. The script checks responses, redirects and MCP errors. It now
+reports full and projected BSON sizes separately. At 500 events the 16-link
+MCP page dropped from 524,656 to 1,360 bytes before wire compression.
+The synthetic workload repeats QR URLs. New URLs still pay encoding cost.
+A bounded process-local cache stores only PNGs for exact public URLs.
+Ownership, password status, expiry, approval and quota checks still run.
+
+The immediate 100-request public HTML and CSS burst with cached views
+improved from 331.2 to 56.4 ms. Two warm repeats measured 37.0 and 35.8 ms.
+There were no errors. The mock account now initializes only in mock mode
+and uses a fixed test hash. This burst excludes process start before listen.
+
+### Changes and rejected experiments
+
+- Combined invite counts and link totals, reused the verified account within
+  the same request, projected list and redirect fields and kept redirect
+  increments and event retention in one atomic write.
+- Filtered retained visits before expansion and grouped on a numeric UTC day.
+  The partial-history test still inspects the complete retained array. The
+  dashboard keeps lifetime totals separate from the two reporting windows.
+- Compared three other 2,000-request probes. Revalidating a summary cache
+  cost 49.88 ms dashboard p99 on a cold miss workload. Streaming timestamp
+  and source columns cost 22.38 ms but transferred raw histories and could
+  lose alignment for legacy events. Date truncation cost 39.21 ms. None
+  shipped. Four ranking query shapes had similar timings in isolation.
+- Overlapped independent reads in Analytics, Link Library and Creator Pages.
+  The analytics poll skips hidden tabs and in-flight requests, and queries
+  current counters without charts. Dependent reads still wait for ownership
+  and identifiers. Billing, approvals and provider delivery remain unchanged.
+
+### Browser diagnostics
+
+A cold Chromium profile at 390 × 844 with 4× CPU slowdown, 150 ms network
+latency, 1.6 Mbps down and 750 Kbps up used one navigation per route before
+and after enabling public CSS and JS compression. Both profiles already
+included the removal of delayed page and panel fades. Values are single
+observations, not percentiles. The full Dashboard load event moved from
+1,063 to 1,082 ms even as first content appeared earlier.
+
+| Page | First content before → after (ms) | CSS and JS transfer before → after (bytes) |
+| --- | ---: | ---: |
+| Dashboard | 1,012 → 648 | 96,677 → 24,648 |
+| Link Library | 1,540 → 760 | 181,547 → 41,496 |
+| Creator CRM | 1,600 → 696 | 177,376 → 39,159 |
+| AI Assistant | 1,196 → 680 | 121,909 → 29,806 |
+
+Reproduce with the commands below and `tests/e2e/performance-profile.spec.js`.
+Local logs live in `artifacts/harness/performance/fast/`. The mixed workload
+does not fetch page assets. Next measure hosted traffic and database round
+trips, then profile retained-event ranking and dashboard grouping with real
+history distributions. Confirm parity on evictions and archived links before
+using any persistent rollup.
+
+## December 22 measurements
 
 All 40,000 measured requests across eight mixed runs succeeded. Each run
 included 500 requests per route. At four concurrent clients and 100 initial
