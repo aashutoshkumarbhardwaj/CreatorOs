@@ -276,6 +276,10 @@
     const search = $('template-search').value.trim().toLowerCase(), category = $('template-category').value;
     const templates = registry.templates.filter(t => (category === 'all' || t.category === category) && `${t.name} ${t.description}`.toLowerCase().includes(search));
     templates.sort((a, b) => Number(b.category === 'Signature') - Number(a.category === 'Signature'));
+    const countEl = $('template-count');
+    if (countEl) {
+      countEl.textContent = `Showing ${templates.length} of ${registry.templates.length} templates`;
+    }
     $('template-gallery').replaceChildren();
     templates.forEach(t => {
       const current = t.id === draft.templateId, card = el('article', undefined, `bio-template-card${current ? ' is-current' : ''}`); card.dataset.templateId = t.id;
