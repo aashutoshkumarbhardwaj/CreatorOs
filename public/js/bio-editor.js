@@ -205,6 +205,10 @@
     if (['Discord', 'Spotify', 'Substack', 'Personal website', 'Custom platform'].includes(platform)) return value.includes('.') ? `https://${value}` : '';
     const base = socialDomains[platform]; return base && value ? base + encodeURIComponent(value.replace(/^@/, '')) : '';
   }
+  const debounce = (fn, ms = 150) => {
+    let timer;
+    return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), ms); };
+  };
   function renderSocialPicker() {
     const search = $('social-search').value.trim().toLowerCase(); $('social-platforms').replaceChildren();
     socialPlatforms.filter(([name]) => name.toLowerCase().includes(search)).forEach(([name, kind, placeholder]) => {
@@ -217,7 +221,7 @@
       choice.classList.add('bio-social-platform-choice'); $('social-platforms').append(choice);
     });
   }
-  $('social-search').addEventListener('input', renderSocialPicker);
+  $('social-search').addEventListener('input', debounce(renderSocialPicker, 150));
   $('social-picker-back').addEventListener('click', () => { selectedSocial = null; $('social-handle-label').replaceChildren(); $('social-handle-label').hidden = true; $('social-picker-add').hidden = true; $('social-picker-back').hidden = true; $('social-platforms').hidden = false; $('social-search').closest('label').hidden = false; renderSocialPicker(); });
   $('social-picker-add').addEventListener('click', () => {
     if (selectedSocial?.name === 'Email') {
@@ -285,7 +289,7 @@
     });
     if (!templates.length) $('template-gallery').append(el('p', 'No templates match those filters.', 'bio-empty-state'));
   }
-  $('template-search').addEventListener('input', templateGallery); $('template-category').addEventListener('change', templateGallery);
+  $('template-search').addEventListener('input', debounce(templateGallery, 150)); $('template-category').addEventListener('change', templateGallery);
   function showSection(next, push = false) {
     section = ['editor', 'blocks', 'appearance', 'templates', 'analytics', 'settings'].includes(next) ? next : 'editor';
     document.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== section; });
@@ -321,7 +325,7 @@
     if (!$('block-options').children.length) $('block-options').append(el('p', 'No matching blocks. Try a different search.'));
   }
   function openPicker() { $('block-search').value = ''; picker(); $('block-picker').showModal(); $('block-search').focus(); }
-  $('add-block').addEventListener('click', openPicker); $('first-block').addEventListener('click', openPicker); $('block-search').addEventListener('input', picker);
+  $('add-block').addEventListener('click', openPicker); $('first-block').addEventListener('click', openPicker); $('block-search').addEventListener('input', debounce(picker, 150));
   function table(headers, rows) { const scroll = el('div', undefined, 'bio-table-scroll'), table = el('table', undefined, 'bio-data-table'), head = el('thead'), tr = el('tr'); headers.forEach(h => { const th = el('th', h); th.scope = 'col'; tr.append(th); }); head.append(tr); table.append(head); const body = el('tbody'); rows.forEach(row => { const tr = el('tr'); row.forEach(v => tr.append(el('td', String(v)))); body.append(tr); }); table.append(body); scroll.append(table); return scroll; }
   function panel(title) { const node = el('section', undefined, 'bio-panel'); node.append(el('h2', title)); return node; }
   async function loadAnalytics() {

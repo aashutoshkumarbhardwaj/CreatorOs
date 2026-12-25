@@ -55,9 +55,15 @@ document.addEventListener("DOMContentLoaded", () => {
   async function update(field, value) {
     if (!selected || saving) return;
     const target = selected;
+    const previousValue = target.dataset[field];
     saving = true;
     status.textContent = "";
     actionStatus.textContent = "Saving…";
+    // Optimistically reflect reversible toggle state immediately, rolling back on failure.
+    target.dataset[field] = String(value);
+    target.querySelector(".message-star").hidden = target.dataset.important !== "true";
+    target.querySelector(".unread-dot").hidden = target.dataset.read === "true";
+    refresh();
     for (const button of document.querySelectorAll("#conversation button")) button.disabled = true;
     try {
       const response = await fetch(`/inbox/${encodeURIComponent(target.dataset.id)}`, {
@@ -74,6 +80,10 @@ document.addEventListener("DOMContentLoaded", () => {
       if (selected === target) actionStatus.textContent = "Saved";
       else status.textContent = "Saved";
     } catch (error) {
+      target.dataset[field] = previousValue;
+      target.querySelector(".message-star").hidden = target.dataset.important !== "true";
+      target.querySelector(".unread-dot").hidden = target.dataset.read === "true";
+      refresh();
       actionStatus.textContent = "";
       const feedback = target === selected ? actionStatus : status;
       feedback.textContent = error.message || "Could not save this change. Try again.";
@@ -87,7 +97,20 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!saving) status.textContent = actionStatus.textContent = "";
     refresh();
   }
-  search.addEventListener("input", () => { query = search.value.trim().toLowerCase(); changeView(); });
+  let searchTimer = null;
+  search.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    const next = search.value.trim().toLowerCase();
+    if (!next) {
+      query = "";
+      changeView();
+      return;
+    }
+    searchTimer = setTimeout(() => {
+      query = next;
+      changeView();
+    }, 200);
+  });
   filters.forEach(button => button.addEventListener("click", () => {
     filter = button.dataset.filter;
     filters.forEach(item => item.setAttribute("aria-pressed", String(item === button)));

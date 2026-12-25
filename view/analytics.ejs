@@ -16,9 +16,19 @@
   <!-- Google Fonts: loaded once from shared partial -->
   <%- include('./partials/_fonts') %>
 
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link id="leaflet-css" rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" />
+  <noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" /></noscript>
+  <script nonce="<%= nonce %>">
+    (() => {
+      const link = document.getElementById('leaflet-css');
+      if (!link) return;
+      const activate = () => { link.media = 'all'; };
+      link.addEventListener('load', activate, { once: true });
+      if (link.sheet) activate();
+    })();
+  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -674,6 +684,7 @@
 </div>
 
 <script nonce="<%= nonce %>">
+  document.addEventListener('DOMContentLoaded', () => {
   // Engagement bar chart
   const ctx = document.getElementById('engagementChart');
   const engagementData = {
@@ -722,26 +733,27 @@
     }
   });
 
-  function setPeriod(btn, period) {
+  window.setPeriod = function setPeriod(btn, period) {
     document.querySelectorAll('.period-tab').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     chart.data.labels = engagementData[period].labels;
     chart.data.datasets[0].data = engagementData[period].data;
     chart.update();
-  }
+  };
   // Leaflet Map
-const map = L.map('map', {
-  zoomControl: false,
-  scrollWheelZoom: false
-}).setView([20, 0], 2);
+  const map = L.map('map', {
+    zoomControl: false,
+    scrollWheelZoom: false
+  }).setView([20, 0], 2);
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution: '© OpenStreetMap'
-}).addTo(map);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap'
+  }).addTo(map);
 
-// Geographic analytics data is not available yet, so the map remains marker-free.
+  // Geographic analytics data is not available yet, so the map remains marker-free.
 
-L.control.zoom({ position: 'bottomright' }).addTo(map);
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  });
 </script>
 
     <%- include('partials/layout/scripts') %>

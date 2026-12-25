@@ -6,7 +6,7 @@
       <div class="author-info">
         <div class="portrait">
           <span aria-hidden="true"><%= Array.from(creator.name || 'C')[0].toUpperCase() %></span>
-          <img alt="" referrerpolicy="no-referrer" <% if (creator.avatarUrl) { %>src="<%= creator.avatarUrl %>"<% } else { %>hidden<% } %>>
+          <img alt="" width="80" height="80" decoding="async" referrerpolicy="no-referrer" <% if (creator.avatarUrl) { %>src="<%= creator.avatarUrl %>"<% } else { %>hidden<% } %>>
         </div>
         <div class="byline">
           <strong><%= creator.name || 'Creator' %></strong>

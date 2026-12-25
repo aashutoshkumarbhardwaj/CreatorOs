@@ -48,13 +48,31 @@ router.get("/pages/:id/edit", protect, run(async (req, res) => {
   return res.render("creator-page-editor", { title: page.title, page, templates, user: req.user, csrfToken: res.locals.csrfToken });
 }));
 router.get("/pages", protect, run(async (req, res) => {
-  const [pages, files, legacyFiles, usage] = await Promise.all([
-    ResourcePage.find({ userId: req.user.id }).sort({ updatedAt: -1 }).limit(100).lean(),
-    VaultFile.find({ userId: req.user.id }).sort({ createdAt: -1 }).limit(100).lean(),
-    Upload.find({ userId: req.user.id, folder: { $ne: "smart-bio" } }).select("filename url mimetype size createdAt").sort({ createdAt: -1 }).limit(100).lean(),
+  const rawLimit = Number.parseInt(req.query?.limit, 10);
+  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 100) : 50;
+  const rawPage = Number.parseInt(req.query?.page, 10);
+  const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+  const skip = (page - 1) * limit;
+  const [pageRows, fileRows, legacyRows, usage] = await Promise.all([
+    ResourcePage.find({ userId: req.user.id }).sort({ updatedAt: -1 }).skip(skip).limit(limit + 1).lean(),
+    VaultFile.find({ userId: req.user.id }).sort({ createdAt: -1 }).skip(skip).limit(limit + 1).lean(),
+    Upload.find({ userId: req.user.id, folder: { $ne: "smart-bio" } }).select("filename url mimetype size createdAt").sort({ createdAt: -1 }).skip(skip).limit(limit + 1).lean(),
     VaultFile.aggregate([{ $match: { userId: new mongoose.Types.ObjectId(req.user.id) } }, { $group: { _id: null, bytes: { $sum: "$size" } } }]),
   ]);
-  return res.json({ success: true, pages, files, legacyFiles, storage: { used: usage[0]?.bytes || 0, quota: USER_STORAGE_QUOTA } });
+  const hasMorePages = pageRows.length > limit;
+  const hasMoreFiles = fileRows.length > limit;
+  const hasMoreLegacyFiles = legacyRows.length > limit;
+  const pages = hasMorePages ? pageRows.slice(0, limit) : pageRows;
+  const files = hasMoreFiles ? fileRows.slice(0, limit) : fileRows;
+  const legacyFiles = hasMoreLegacyFiles ? legacyRows.slice(0, limit) : legacyRows;
+  return res.json({
+    success: true,
+    pages,
+    files,
+    legacyFiles,
+    storage: { used: usage[0]?.bytes || 0, quota: USER_STORAGE_QUOTA },
+    pagination: { page, limit, hasMorePages, hasMoreFiles, hasMoreLegacyFiles },
+  });
 }));
 router.post("/pages", protect, preventContributorWrites, run(async (req, res) => {
   const page = await createPage(req.user.id, req.body?.title);
