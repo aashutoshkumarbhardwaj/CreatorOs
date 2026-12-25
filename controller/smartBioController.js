@@ -47,7 +47,7 @@ async function editor(req, res) {
       customDomainsAvailable: false,
       maxPages: service.MAX_PAGES_PER_USER,
     }),
-    section: req.path.split('/')[2] || 'editor',
+    section: ['editor', 'blocks', 'templates'].includes(req.path.split('/')[2]) ? req.path.split('/')[2] : 'editor',
     user: { id: req.user.id, name: displayName, email: user.email || '', bio: user.bio || '', avatar: user.avatar || '', initials },
     csrfToken: res.locals.csrfToken,
     activeNav: 'smart-bio',

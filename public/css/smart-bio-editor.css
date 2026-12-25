@@ -23,52 +23,52 @@
 .bio-admin [hidden] {
   display:none!important
 }
-.bio-admin button,.bio-admin input,.bio-admin textarea,.bio-admin select {
+.bio-admin :where(.bio-studio, .bio-message, dialog) button,.bio-admin :where(.bio-studio, .bio-message, dialog) input,.bio-admin :where(.bio-studio, .bio-message, dialog) textarea,.bio-admin :where(.bio-studio, .bio-message, dialog) select {
   font:inherit;
   border-radius:0
 }
-.bio-admin a {
+.bio-admin :where(.bio-studio, .bio-message, dialog) a {
   color:inherit;
   text-underline-offset:3px
 }
-.bio-admin button,.bio-admin a,.bio-admin input,.bio-admin textarea,.bio-admin select {
+.bio-admin :where(.bio-studio, .bio-message, dialog) button,.bio-admin :where(.bio-studio, .bio-message, dialog) a,.bio-admin :where(.bio-studio, .bio-message, dialog) input,.bio-admin :where(.bio-studio, .bio-message, dialog) textarea,.bio-admin :where(.bio-studio, .bio-message, dialog) select {
   touch-action:manipulation
 }
-.bio-admin :focus-visible {
+.bio-admin :where(.bio-studio, .bio-message, dialog) :focus-visible {
   outline:3px solid var(--accent-500);
   outline-offset:3px
 }
-.bio-admin ::selection {
+.bio-admin :where(.bio-studio, .bio-message, dialog)::selection, .bio-admin :where(.bio-studio, .bio-message, dialog) ::selection {
   background:#dcd9fa
 }
-.bio-admin h1,.bio-admin h2,.bio-admin h3,.bio-admin p {
+.bio-admin :where(.bio-studio, .bio-message, dialog) h1,.bio-admin :where(.bio-studio, .bio-message, dialog) h2,.bio-admin :where(.bio-studio, .bio-message, dialog) h3,.bio-admin :where(.bio-studio, .bio-message, dialog) p {
   margin-top:0
 }
-.bio-admin h1 {
+.bio-admin :where(.bio-studio, .bio-message, dialog) h1 {
   font:600 2.1rem/1.15 'Petrona',Georgia,serif;
   letter-spacing:-.03em;
   margin-bottom:10px
 }
-.bio-admin h2 {
+.bio-admin :where(.bio-studio, .bio-message, dialog) h2 {
   font-size:1.2rem;
   line-height:1.3;
   margin-bottom:16px
 }
-.bio-admin h3 {
+.bio-admin :where(.bio-studio, .bio-message, dialog) h3 {
   font-size:1rem
 }
-.bio-admin p {
+.bio-admin :where(.bio-studio, .bio-message, dialog) p {
   color:var(--base-600);
   margin-bottom:16px
 }
-.bio-admin label {
+.bio-admin :where(.bio-studio, .bio-message, dialog) label {
   display:grid;
   gap:6px;
   font-size:.9rem;
   font-weight:600;
   margin-bottom:16px
 }
-.bio-admin input:not([type=checkbox],[type=color]),.bio-admin textarea,.bio-admin select {
+.bio-admin :where(.bio-studio, .bio-message, dialog) input:not([type=checkbox],[type=color]),.bio-admin :where(.bio-studio, .bio-message, dialog) textarea,.bio-admin :where(.bio-studio, .bio-message, dialog) select {
   background:var(--white);
   border:var(--border-base);
   padding:10px 12px;
@@ -78,14 +78,14 @@
   color:var(--base-900);
   caret-color:var(--accent-500)
 }
-.bio-admin input::placeholder,.bio-admin textarea::placeholder {
+.bio-admin :where(.bio-studio, .bio-message, dialog) input::placeholder,.bio-admin :where(.bio-studio, .bio-message, dialog) textarea::placeholder {
   color:var(--base-600)
 }
-.bio-admin textarea {
+.bio-admin :where(.bio-studio, .bio-message, dialog) textarea {
   resize:vertical;
   min-height:88px
 }
-.bio-admin input[type=color] {
+.bio-admin :where(.bio-studio, .bio-message, dialog) input[type=color] {
   width:100%;
   min-height:44px;
   padding:4px;
@@ -883,7 +883,7 @@
   .bio-workspace {
     padding:28px 16px 48px
   }
-  .bio-admin h1 {
+  .bio-admin :where(.bio-studio, .bio-message, dialog) h1 {
     font-size:1.85rem
   }
   .bio-panel {
@@ -985,20 +985,20 @@
   color:var(--ui-ink);
   font-family:'Source Sans 3',system-ui,sans-serif;
 }
-.bio-admin h1,.bio-admin h2,.bio-admin h3 { font-family:'Source Sans 3',system-ui,sans-serif; letter-spacing:-.025em; }
-.bio-admin h1 { font-size:1.85rem; line-height:1.2; font-weight:700; }
-.bio-admin h2 { font-size:1.1rem; font-weight:650; }
-.bio-admin p,.bio-admin .bio-hint { color:var(--ui-muted); }
-.bio-admin button,.bio-admin input,.bio-admin textarea,.bio-admin select { border-radius:8px; }
-.bio-admin input:not([type=checkbox],[type=color]),.bio-admin textarea,.bio-admin select {
+.bio-admin :where(.bio-studio, .bio-message, dialog) h1,.bio-admin :where(.bio-studio, .bio-message, dialog) h2,.bio-admin :where(.bio-studio, .bio-message, dialog) h3 { font-family:'Source Sans 3',system-ui,sans-serif; letter-spacing:-.025em; }
+.bio-admin :where(.bio-studio, .bio-message, dialog) h1 { font-size:1.85rem; line-height:1.2; font-weight:700; }
+.bio-admin :where(.bio-studio, .bio-message, dialog) h2 { font-size:1.1rem; font-weight:650; }
+.bio-admin :where(.bio-studio, .bio-message, dialog) p,.bio-admin .bio-hint { color:var(--ui-muted); }
+.bio-admin :where(.bio-studio, .bio-message, dialog) button,.bio-admin :where(.bio-studio, .bio-message, dialog) input,.bio-admin :where(.bio-studio, .bio-message, dialog) textarea,.bio-admin :where(.bio-studio, .bio-message, dialog) select { border-radius:8px; }
+.bio-admin :where(.bio-studio, .bio-message, dialog) input:not([type=checkbox],[type=color]),.bio-admin :where(.bio-studio, .bio-message, dialog) textarea,.bio-admin :where(.bio-studio, .bio-message, dialog) select {
   border:1px solid var(--ui-line); background:#fff; color:var(--ui-ink); box-shadow:0 1px 2px rgb(18 42 35 / 4%);
 }
-.bio-admin input:not([type=checkbox],[type=color]):focus,.bio-admin textarea:focus,.bio-admin select:focus {
+.bio-admin :where(.bio-studio, .bio-message, dialog) input:not([type=checkbox],[type=color]):focus,.bio-admin :where(.bio-studio, .bio-message, dialog) textarea:focus,.bio-admin :where(.bio-studio, .bio-message, dialog) select:focus {
   border-color:var(--ui-accent); box-shadow:0 0 0 3px rgb(23 107 91 / 14%); outline:0;
 }
-.bio-admin input::placeholder,.bio-admin textarea::placeholder { color:#73817c; }
-.bio-admin :focus-visible { outline:3px solid #176b5b; outline-offset:3px; }
-.bio-admin ::selection { background:#bfe5d9; }
+.bio-admin :where(.bio-studio, .bio-message, dialog) input::placeholder,.bio-admin :where(.bio-studio, .bio-message, dialog) textarea::placeholder { color:#73817c; }
+.bio-admin :where(.bio-studio, .bio-message, dialog) :focus-visible { outline:3px solid #176b5b; outline-offset:3px; }
+.bio-admin :where(.bio-studio, .bio-message, dialog)::selection, .bio-admin :where(.bio-studio, .bio-message, dialog) ::selection { background:#bfe5d9; }
 .bio-studio { grid-template-columns:224px minmax(0,1fr); background:var(--ui-bg); }
 .bio-sidebar { background:#fff; border-right:1px solid var(--ui-line); padding:24px 16px; }
 .bio-admin .bio-product-name { margin:5px 0 32px; color:var(--ui-muted); }
@@ -1171,22 +1171,22 @@
   color: var(--ui-ink);
   font-family: 'Inter', system-ui, sans-serif;
 }
-.bio-admin h1,
-.bio-admin h2,
-.bio-admin h3 {
+.bio-admin :where(.bio-studio, .bio-message, dialog) h1,
+.bio-admin :where(.bio-studio, .bio-message, dialog) h2,
+.bio-admin :where(.bio-studio, .bio-message, dialog) h3 {
   font-family: 'Space Grotesk', system-ui, sans-serif;
   color: var(--ui-ink);
   letter-spacing: -0.02em;
 }
-.bio-admin p,
+.bio-admin :where(.bio-studio, .bio-message, dialog) p,
 .bio-admin .bio-hint {
   color: var(--ui-muted);
 }
-.bio-admin :focus-visible {
+.bio-admin :where(.bio-studio, .bio-message, dialog) :focus-visible {
   outline: 2px solid var(--ui-ink);
   outline-offset: 2px;
 }
-.bio-admin ::selection {
+.bio-admin :where(.bio-studio, .bio-message, dialog)::selection, .bio-admin :where(.bio-studio, .bio-message, dialog) ::selection {
   background: var(--ui-accent);
   color: #111111;
 }
@@ -1291,29 +1291,29 @@
   border-color: var(--ui-line);
   color: #111111;
 }
-.bio-admin button,
-.bio-admin input,
-.bio-admin textarea,
-.bio-admin select {
+.bio-admin :where(.bio-studio, .bio-message, dialog) button,
+.bio-admin :where(.bio-studio, .bio-message, dialog) input,
+.bio-admin :where(.bio-studio, .bio-message, dialog) textarea,
+.bio-admin :where(.bio-studio, .bio-message, dialog) select {
   border-radius: 0;
 }
-.bio-admin input:not([type=checkbox],[type=color]),
-.bio-admin textarea,
-.bio-admin select {
+.bio-admin :where(.bio-studio, .bio-message, dialog) input:not([type=checkbox],[type=color]),
+.bio-admin :where(.bio-studio, .bio-message, dialog) textarea,
+.bio-admin :where(.bio-studio, .bio-message, dialog) select {
   background: var(--ui-surface);
   color: var(--ui-ink);
   border: var(--border-thick, 2px solid var(--ui-line));
   box-shadow: none;
 }
-.bio-admin input:not([type=checkbox],[type=color]):focus,
-.bio-admin textarea:focus,
-.bio-admin select:focus {
+.bio-admin :where(.bio-studio, .bio-message, dialog) input:not([type=checkbox],[type=color]):focus,
+.bio-admin :where(.bio-studio, .bio-message, dialog) textarea:focus,
+.bio-admin :where(.bio-studio, .bio-message, dialog) select:focus {
   border-color: var(--ui-line);
   box-shadow: var(--shadow-retro-btn, 2px 2px 0 var(--ui-line));
   outline: 0;
 }
-.bio-admin input::placeholder,
-.bio-admin textarea::placeholder {
+.bio-admin :where(.bio-studio, .bio-message, dialog) input::placeholder,
+.bio-admin :where(.bio-studio, .bio-message, dialog) textarea::placeholder {
   color: var(--ui-muted);
 }
 .bio-button {
@@ -1503,11 +1503,12 @@
   align-items: center;
   gap: 8px;
 }
-.bio-admin select.bio-page-select {
+.bio-admin :where(.bio-studio, .bio-message, dialog) select.bio-page-select {
   min-height: 36px;
-  padding: 5px 10px;
+  padding: 5px 28px 5px 10px;
   width: auto;
-  max-width: 240px;
+  max-width: 220px;
+  text-overflow: ellipsis;
   font-family: 'Space Grotesk', system-ui, sans-serif;
   font-weight: 700;
   font-size: 0.82rem;
@@ -1618,7 +1619,7 @@
   .bio-page-controls {
     width: 100%;
   }
-  .bio-admin select.bio-page-select {
+  .bio-admin :where(.bio-studio, .bio-message, dialog) select.bio-page-select {
     flex: 1;
     max-width: none;
   }
@@ -1718,7 +1719,7 @@
 .bio-admin .bio-form-grid label {
   margin-bottom: 0;
 }
-.bio-admin label {
+.bio-admin :where(.bio-studio, .bio-message, dialog) label {
   display: block;
   font-family: 'Space Grotesk', system-ui, sans-serif;
   font-size: 0.78rem;
@@ -1728,12 +1729,12 @@
   color: var(--ui-ink);
   margin-bottom: 16px;
 }
-.bio-admin label > input:not([type=checkbox]),
-.bio-admin label > textarea,
-.bio-admin label > select {
+.bio-admin :where(.bio-studio, .bio-message, dialog) label > input:not([type=checkbox]),
+.bio-admin :where(.bio-studio, .bio-message, dialog) label > textarea,
+.bio-admin :where(.bio-studio, .bio-message, dialog) label > select {
   margin-top: 6px;
 }
-.bio-admin label.bio-checkbox {
+.bio-admin :where(.bio-studio, .bio-message, dialog) label.bio-checkbox {
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -1750,9 +1751,9 @@
   font-size: 0.66rem;
   color: var(--ui-muted);
 }
-.bio-admin input:not([type=checkbox],[type=color]),
-.bio-admin textarea,
-.bio-admin select {
+.bio-admin :where(.bio-studio, .bio-message, dialog) input:not([type=checkbox],[type=color]),
+.bio-admin :where(.bio-studio, .bio-message, dialog) textarea,
+.bio-admin :where(.bio-studio, .bio-message, dialog) select {
   background: var(--ui-bg);
   color: var(--ui-ink);
   font-family: 'Inter', system-ui, sans-serif;
@@ -1764,9 +1765,9 @@
   padding: 10px 13px;
   transition: box-shadow 0.14s ease, transform 0.14s ease, border-color 0.14s ease;
 }
-.bio-admin input:not([type=checkbox],[type=color]):focus,
-.bio-admin textarea:focus,
-.bio-admin select:focus {
+.bio-admin :where(.bio-studio, .bio-message, dialog) input:not([type=checkbox],[type=color]):focus,
+.bio-admin :where(.bio-studio, .bio-message, dialog) textarea:focus,
+.bio-admin :where(.bio-studio, .bio-message, dialog) select:focus {
   background: var(--ui-surface);
   transform: translate(-1px, -1px);
   box-shadow: var(--shadow-retro-btn, 2px 2px 0 var(--ui-line));
@@ -1861,5 +1862,694 @@
   .bio-advanced-body .bio-input-action {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+/* ── Smart Bio Studio v3: Defensive full-width layout, clean 3-tab subbar & focused UX ── */
+.bio-studio.bio-studio-unified {
+  display: block;
+  grid-template-columns: none;
+  width: 100%;
+  min-width: 0;
+  min-height: calc(100svh - 72px);
+}
+.bio-studio.bio-studio-unified > .bio-studio-body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+}
+.bio-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 12px 24px;
+  min-height: 60px;
+  background: var(--ui-surface);
+  border-bottom: var(--border-thick, 2px solid var(--ui-line));
+}
+.bio-toolbar-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  min-width: 0;
+}
+.bio-toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.bio-save-status {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ui-muted);
+  white-space: nowrap;
+}
+.bio-studio-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 10px 24px;
+  background: var(--ui-surface-2);
+  border-bottom: var(--border-thick, 2px solid var(--ui-line));
+}
+.bio-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.bio-tabs::-webkit-scrollbar {
+  display: none;
+}
+.bio-tabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 14px;
+  white-space: nowrap;
+  text-decoration: none;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ui-ink);
+  border: 2px solid transparent;
+  background: transparent;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, transform 0.14s ease;
+}
+.bio-tabs a:hover {
+  background: var(--ui-surface);
+  border-color: var(--ui-line);
+}
+.bio-tabs a[aria-current="page"] {
+  background: var(--ui-accent);
+  color: #111111;
+  border-color: var(--ui-line);
+  box-shadow: var(--shadow-retro-btn, 2px 2px 0 var(--ui-line));
+}
+.bio-tabs a[aria-current="page"] #block-count {
+  background: rgba(17, 17, 17, 0.12);
+  color: #111111;
+}
+#block-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  color: var(--ui-ink);
+}
+.bio-studio-subbar .bio-urlbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  min-width: 0;
+  flex: 1 1 260px;
+  justify-content: flex-end;
+}
+.bio-studio-subbar #public-url {
+  font-family: 'Azeret Mono', ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--ui-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 340px;
+}
+.bio-mobile-preview-btn {
+  display: none;
+}
+.bio-template-search-row {
+  margin-bottom: 14px;
+}
+.bio-template-search-row input[type="search"] {
+  max-width: 420px;
+}
+.bio-admin :where(.bio-studio) .bio-template-gallery {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 215px), 1fr));
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+.bio-admin :where(.bio-studio) .bio-template-card.phone-card {
+  min-width: 0;
+  max-width: 100%;
+  padding: 14px 12px 16px;
+}
+.bio-admin :where(.bio-studio) .bio-template-card.phone-card .bio-template-sample {
+  width: 100%;
+  max-width: 204px;
+}
+.bio-admin :where(.bio-studio) .bio-template-info .bio-actions {
+  gap: 6px;
+}
+.bio-admin :where(.bio-studio) .bio-template-info .bio-button {
+  font-size: 0.78rem;
+  padding: 6px 8px;
+}
+.bio-admin :where(.bio-studio) .bio-section-heading {
+  align-items: center;
+  margin-bottom: 20px;
+}
+.bio-admin :where(.bio-studio) .bio-section-heading h1 {
+  font-size: 1.55rem;
+  margin-bottom: 4px;
+}
+.bio-admin :where(.bio-studio) .bio-section-heading p {
+  font-size: 0.9rem;
+  margin-bottom: 0;
+}
+.bio-admin :where(.bio-studio) .bio-next-step {
+  padding: 16px 20px;
+  background: var(--ui-surface);
+  border: var(--border-thick, 2px solid var(--ui-line));
+  box-shadow: var(--shadow-retro-btn, 2px 2px 0 var(--ui-line));
+}
+.bio-admin :where(.bio-studio) .bio-completion {
+  padding: 12px 18px;
+  margin-bottom: 16px;
+}
+.bio-admin :where(.bio-studio) .bio-panel {
+  padding: 20px 22px;
+  margin-bottom: 16px;
+}
+.bio-admin :where(.bio-studio) .bio-panel-heading {
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+}
+.bio-admin :where(.bio-studio) .bio-live-preview {
+  position: sticky;
+  top: 60px;
+  max-height: calc(100svh - 60px);
+  padding: 18px 16px 22px;
+}
+.bio-admin :where(.bio-studio) .bio-preview-note {
+  margin: 12px 0;
+  font-size: 0.74rem;
+}
+@media (max-width: 1100px) {
+  .bio-studio-subbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .bio-studio-subbar .bio-urlbar {
+    flex: 0 0 auto;
+    justify-content: space-between;
+  }
+  .bio-studio-subbar #public-url {
+    max-width: none;
+  }
+}
+@media (max-width: 960px) {
+  .bio-mobile-preview-btn {
+    display: inline-flex;
+  }
+  .bio-toolbar {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+  .bio-toolbar-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .bio-toolbar-actions .bio-button {
+    flex: 1 1 auto;
+  }
+  .bio-studio-subbar {
+    padding: 10px 16px;
+  }
+}
+@media (max-width: 680px) {
+  .bio-template-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+  .bio-template-chips .bio-chip {
+    flex-shrink: 0;
+  }
+  .bio-studio-subbar .bio-urlbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .bio-studio-subbar #public-url {
+    white-space: normal;
+  }
+  .bio-admin :where(.bio-studio) .bio-panel {
+    padding: 16px;
+  }
+}
+
+/* ── Smart Bio Studio v4: Premium CreatorOS tactile form system (Light & Dark) ── */
+.bio-admin :where(.bio-studio) .bio-workspace {
+  max-width: 780px;
+  padding: 28px clamp(16px, 3vw, 36px) 64px;
+}
+.bio-admin :where(.bio-studio) .bio-completion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 14px 20px;
+  margin-bottom: 18px;
+  background: var(--ui-surface);
+  border: var(--border-thick, 2px solid var(--ui-line));
+  box-shadow: var(--shadow-retro-btn, 2px 2px 0 var(--ui-line));
+}
+.bio-completion-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.bio-admin :where(.bio-studio) .bio-completion > .bio-steps-track {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.bio-step-seg {
+  width: 28px;
+  height: 8px;
+  border: 2px solid var(--ui-line);
+  background: var(--ui-surface-2);
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+.bio-step-seg.is-done {
+  background: var(--ui-accent);
+}
+.bio-panel-meta {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--ui-muted);
+}
+.bio-admin :where(.bio-studio) .bio-panel {
+  padding: 24px 26px;
+  margin-bottom: 18px;
+  background: var(--ui-surface);
+  border: var(--border-thick, 2px solid var(--ui-line));
+  box-shadow: var(--shadow-retro, 3px 3px 0 var(--ui-line));
+}
+.bio-profile-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-bottom: 18px;
+}
+.bio-avatar-uploader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.bio-admin :where(.bio-studio) button.bio-avatar-trigger {
+  width: 84px;
+  height: 84px;
+  padding: 0;
+  border: var(--border-thick, 2px solid var(--ui-line));
+  background: var(--ui-accent);
+  color: #111111;
+  box-shadow: var(--shadow-retro, 3px 3px 0 var(--ui-line));
+  display: grid;
+  place-items: center;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 1.55rem;
+  font-weight: 800;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.bio-admin :where(.bio-studio) button.bio-avatar-trigger:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-retro-hover, 5px 5px 0 var(--ui-line));
+}
+.bio-admin :where(.bio-studio) button.bio-avatar-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+.bio-admin :where(.bio-studio) button.bio-avatar-trigger img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.bio-admin :where(.bio-studio) button.bio-avatar-caption {
+  border: 0;
+  background: transparent;
+  padding: 2px 4px;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ui-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.bio-admin :where(.bio-studio) button.bio-avatar-caption:disabled {
+  opacity: 0.55;
+  text-decoration: none;
+  cursor: not-allowed;
+}
+.bio-profile-hero-fields {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.bio-profile-hero-fields label {
+  margin-bottom: 0 !important;
+}
+.bio-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.bio-admin :where(.bio-studio) .bio-label-row label {
+  margin-bottom: 0;
+}
+.bio-admin :where(.bio-studio) .bio-field-stack {
+  margin-bottom: 18px;
+}
+.bio-admin :where(.bio-studio) .bio-field-stack textarea {
+  min-height: 92px;
+  line-height: 1.5;
+}
+.bio-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.bio-admin :where(.bio-studio) .bio-field-group label {
+  margin-bottom: 0;
+}
+.bio-input-group {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  background: var(--ui-bg);
+  border: var(--border-thick, 2px solid var(--ui-line));
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+.bio-input-group:focus-within {
+  background: var(--ui-surface);
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-retro-btn, 2px 2px 0 var(--ui-line));
+}
+.bio-input-prefix {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  flex-shrink: 0;
+  background: var(--ui-surface-2);
+  border-right: var(--border-thick, 2px solid var(--ui-line));
+  color: var(--ui-ink);
+}
+.bio-input-prefix svg {
+  width: 18px;
+  height: 18px;
+}
+.bio-input-prefix.bio-url-prefix {
+  width: auto;
+  padding: 0 12px;
+  font-family: 'Azeret Mono', ui-monospace, monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ui-muted);
+  white-space: nowrap;
+}
+.bio-admin :where(.bio-studio) .bio-input-group input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  border: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  background: transparent !important;
+  min-height: 42px;
+  padding: 9px 13px;
+}
+.bio-admin :where(.bio-studio) .bio-advanced-media {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: var(--ui-bg);
+  border: 2px dashed var(--ui-line);
+}
+.bio-admin :where(.bio-studio) .bio-advanced-media[open] {
+  border-style: solid;
+  background: var(--ui-surface-2);
+}
+
+/* ── Socials Card (reference-inspired inline brand-icon rows in CreatorOS theme) ── */
+.bio-socials-card {
+  padding: 26px 26px 24px !important;
+}
+.bio-socials-head {
+  text-align: center;
+  margin-bottom: 18px;
+}
+.bio-admin :where(.bio-studio) .bio-socials-head h2 {
+  font-size: 1.2rem;
+  margin: 0 0 4px;
+}
+.bio-admin :where(.bio-studio) .bio-socials-head .bio-hint {
+  margin: 0;
+  font-size: 0.82rem;
+}
+.bio-socials-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 480px;
+  margin: 0 auto;
+}
+.bio-social-group {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  background: var(--ui-surface);
+  border: var(--border-thick, 2px solid var(--ui-line));
+  box-shadow: var(--shadow-retro-btn, 2px 2px 0 var(--ui-line));
+  transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+.bio-social-group.is-starter {
+  background: var(--ui-bg);
+  box-shadow: none;
+}
+.bio-social-group:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-retro-btn, 2px 2px 0 var(--ui-line));
+}
+.bio-social-group:focus-within {
+  background: var(--ui-surface);
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-retro, 3px 3px 0 var(--ui-line));
+}
+.bio-social-prefix {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  flex-shrink: 0;
+  background: var(--ui-surface-2);
+  border-right: var(--border-thick, 2px solid var(--ui-line));
+  color: var(--ui-ink);
+}
+.bio-social-prefix svg {
+  width: 21px;
+  height: 21px;
+}
+.bio-social-group[data-brand="instagram"] .bio-social-prefix { color: #E1306C; }
+.bio-social-group[data-brand="youtube"] .bio-social-prefix { color: #FF0000; }
+.bio-social-group[data-brand="tiktok"] .bio-social-prefix { color: var(--ui-ink); }
+.bio-social-group[data-brand="x"] .bio-social-prefix { color: var(--ui-ink); }
+.bio-social-group[data-brand="linkedin"] .bio-social-prefix { color: #0A66C2; }
+.bio-social-group[data-brand="whatsapp"] .bio-social-prefix { color: #16A34A; }
+.bio-social-group[data-brand="spotify"] .bio-social-prefix { color: #1DB954; }
+.bio-social-group[data-brand="telegram"] .bio-social-prefix { color: #229ED9; }
+.bio-social-group[data-brand="facebook"] .bio-social-prefix { color: #1877F2; }
+.bio-social-group[data-brand="discord"] .bio-social-prefix { color: #5865F2; }
+.bio-social-group[data-brand="twitch"] .bio-social-prefix { color: #9146FF; }
+.bio-social-group[data-brand="pinterest"] .bio-social-prefix { color: #E60023; }
+.bio-social-group[data-brand="reddit"] .bio-social-prefix { color: #FF4500; }
+.bio-admin :where(.bio-studio) .bio-social-group input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  border: 0 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  background: transparent !important;
+  min-height: 46px;
+  padding: 10px 14px;
+  font-size: 0.92rem;
+}
+.bio-social-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px;
+  flex-shrink: 0;
+}
+.bio-admin :where(.bio-studio) button.bio-social-act {
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ui-muted);
+  box-shadow: none;
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.bio-admin :where(.bio-studio) button.bio-social-act:hover:not(:disabled) {
+  background: var(--ui-surface-2);
+  border-color: var(--ui-line);
+  color: var(--ui-ink);
+  transform: none;
+  box-shadow: none;
+}
+.bio-admin :where(.bio-studio) button.bio-social-act.is-remove:hover:not(:disabled) {
+  color: var(--ui-danger);
+  border-color: var(--ui-danger);
+}
+.bio-admin :where(.bio-studio) button.bio-social-act:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.bio-socials-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+.bio-admin :where(.bio-studio) button.bio-add-pill {
+  background: var(--ui-surface-2);
+  color: var(--ui-ink);
+  border: var(--border-thick, 2px solid var(--ui-line));
+  padding: 8px 20px;
+  min-height: 40px;
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  box-shadow: var(--shadow-retro-btn, 2px 2px 0 var(--ui-line));
+}
+.bio-admin :where(.bio-studio) button.bio-add-pill:hover:not(:disabled) {
+  background: var(--ui-accent);
+  color: #111111;
+}
+
+/* ── Next Step Bar & Claim Username Card ── */
+.bio-admin :where(.bio-studio) .bio-next-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px 22px;
+  background: var(--ui-surface);
+  border: var(--border-thick, 2px solid var(--ui-line));
+  box-shadow: var(--shadow-retro, 3px 3px 0 var(--ui-line));
+}
+.bio-next-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bio-next-copy strong {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 0.96rem;
+  color: var(--ui-ink);
+}
+.bio-next-copy span {
+  font-size: 0.82rem;
+  color: var(--ui-muted);
+}
+.bio-claim-card {
+  background: var(--ui-surface-2) !important;
+}
+.bio-claim-head h2 {
+  font-size: 1.15rem;
+  margin: 0 0 4px;
+}
+.bio-claim-head p {
+  font-size: 0.85rem;
+  margin: 0 0 14px;
+}
+.bio-claim-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.bio-claim-input-group {
+  flex: 1 1 240px;
+  background: var(--ui-surface);
+}
+.bio-claim-row .bio-button.primary {
+  min-height: 46px;
+  padding: 0 22px;
+}
+.bio-admin :where(.bio-studio) #username-feedback {
+  margin: 8px 0 0;
+}
+
+/* ── Dark theme subtle brand icon contrast safeguard ── */
+[data-theme="dark"] .bio-social-group[data-brand="instagram"] .bio-social-prefix { color: #FF5C93; }
+[data-theme="dark"] .bio-social-group[data-brand="youtube"] .bio-social-prefix { color: #FF4D4D; }
+[data-theme="dark"] .bio-social-group[data-brand="linkedin"] .bio-social-prefix { color: #5CA4FF; }
+[data-theme="dark"] .bio-social-group[data-brand="facebook"] .bio-social-prefix { color: #5C9DFF; }
+[data-theme="dark"] .bio-social-group[data-brand="whatsapp"] .bio-social-prefix { color: #38D373; }
+[data-theme="dark"] .bio-social-group[data-brand="discord"] .bio-social-prefix { color: #8A95FF; }
+
+@media (max-width: 680px) {
+  .bio-profile-hero {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+  .bio-profile-hero-fields {
+    width: 100%;
+  }
+  .bio-admin :where(.bio-studio) .bio-completion > .bio-steps-track {
+    width: 100%;
+  }
+  .bio-step-seg {
+    flex: 1;
+    width: auto;
+  }
+  .bio-claim-row {
+    flex-direction: column;
+  }
+  .bio-claim-input-group {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+  .bio-claim-row .bio-button.primary {
+    width: 100%;
   }
 }

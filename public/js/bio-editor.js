@@ -6,7 +6,7 @@
   const $ = id => document.getElementById(id);
   let page = config.page, pages = Array.isArray(config.pages) ? config.pages : (page ? [page] : []), draft = structuredClone(config.draft);
   let saved = JSON.stringify(draft), saving = null, timer, toastTimer, conflict = false, publishing = false;
-  let device = 390, section, templatePreview = null, previewSample = false, leadCursor = null, uploadCallback = null;
+  let device = 390, section, templatePreview = null, previewSample = false, templateCategory = 'all', uploadCallback = null;
   const undo = [], redo = [];
   const dirty = () => JSON.stringify(draft) !== saved;
   function notify(message) { $('bio-toast').textContent = message; $('bio-toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('bio-toast').hidden = true; }, 4500); }
@@ -59,7 +59,7 @@
   async function api(path, method = 'GET', data) {
     let response;
     try { response = await fetch(`/bio/api/${path}`, { method, credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'x-csrf-token': config.csrfToken }, ...(data === undefined ? {} : { body: JSON.stringify(data) }), signal: AbortSignal.timeout(20000) }); }
-    catch { throw new Error('Network interrupted. Your draft is still here. Retry Save, or download a backup in Settings.'); }
+    catch { throw new Error('Network interrupted. Your draft is still here. Please retry Save.'); }
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.success) {
       const details = result.error?.fields?.map(f => `${fieldLabel(f.path)}: ${f.message}`).join('\n');
@@ -119,7 +119,7 @@
   }
   async function save() {
     if (!page) throw new Error('Claim your username first.');
-    if (conflict) throw new Error('Another tab changed this page. Download your draft in Settings before reloading.');
+    if (conflict) throw new Error('Another tab changed this page. Reload to get the latest version.');
     clearTimeout(timer);
     if (saving) { await saving; if (dirty()) return save(); return; }
     if (!dirty()) return;
@@ -145,7 +145,7 @@
       if (page && item.id === page.id) opt.selected = true;
       select.append(opt);
     });
-    const draftOpt = el('option', page ? '— New unsaved draft —' : 'New draft (claim username below)');
+    const draftOpt = el('option', page ? '— New draft —' : 'New draft');
     draftOpt.value = '__new__';
     if (!page) draftOpt.selected = true;
     select.append(draftOpt);
@@ -165,31 +165,28 @@
     $('page-panels').hidden = false;
     $('claim-panel').hidden = !!page;
     renderPageSwitcher();
-    $('save-status').textContent = conflict ? 'Edit conflict · backup and reload' : !navigator.onLine && dirty() ? 'Offline · edits not saved' : publishing ? 'Publishing…' : saving ? 'Saving draft…' : dirty() ? 'Unsaved changes' : page ? 'All changes saved' : 'Draft ready · claim username below';
+    $('save-status').textContent = conflict ? 'Edit conflict · reload' : !navigator.onLine && dirty() ? 'Offline · unsaved' : publishing ? 'Publishing…' : saving ? 'Saving…' : dirty() ? 'Unsaved changes' : page ? 'Saved' : 'Draft ready';
     $('publishing-status').textContent = status === 'published' ? 'Published' : status === 'unpublished' ? 'Unpublished' : 'Draft';
     $('publishing-status').classList.toggle('published', status === 'published');
-    $('public-url').textContent = page ? page.publicUrl || 'Sharing needs a public domain configured by the site operator.' : 'Build your socials & links first — claim a username below when ready to publish';
+    $('public-url').textContent = page ? page.publicUrl || 'Publish with a public domain to enable sharing.' : 'Claim a username below when ready to publish';
     const shareable = status === 'published' && !!page?.publicUrl;
     $('copy-url').disabled = !shareable; $('open-public').hidden = !shareable;
     if (shareable) $('open-public').href = page.publicUrl;
     $('publish').disabled = publishing || conflict; $('save').disabled = !page || conflict || publishing;
-    $('publish').textContent = publishing ? 'Publishing…' : !page ? 'Claim & publish' : status === 'published' ? 'Update published page' : 'Publish page';
-    const unpubBtn = $('unpublish');
-    if (unpubBtn) unpubBtn.disabled = status !== 'published' || publishing || conflict;
+    $('publish').textContent = publishing ? 'Publishing…' : !page ? 'Claim & publish' : status === 'published' ? 'Update' : 'Publish';
     $('share').disabled = !page; $('undo').disabled = !undo.length; $('redo').disabled = !redo.length;
     $('block-count').textContent = draft.blocks.length;
     const tasks = [[!!draft.profile.name.trim(), 'display name'], [!!draft.profile.bio.trim(), 'a short bio'], [!!draft.profile.avatarUrl, 'profile picture'], [draft.blocks.some(b => b.enabled), 'a link or block'], [status === 'published', 'publish your page']];
     const done = tasks.filter(t => t[0]).length; $('completion').value = done;
-    $('completion-label').textContent = done === 5 ? 'Your page is out in the world.' : `${done} of 5 steps complete`;
+    document.querySelectorAll('#completion-steps .bio-step-seg').forEach((seg, idx) => seg.classList.toggle('is-done', idx < done));
+    $('completion-label').textContent = done === 5 ? 'Your page is live.' : `${done} of 5 steps complete`;
     $('completion-detail').textContent = tasks.find(t => !t[0]) ? `Next: add ${tasks.find(t => !t[0])[1]}` : 'Keep creating. Your links are ready.';
-    const pubDetail = $('published-detail');
-    if (pubDetail) pubDetail.textContent = status === 'published' ? `Published at ${new Date(page.publishedAt).toLocaleString()}. ${page.hasUnpublishedChanges || dirty() ? 'You have draft changes to publish.' : 'Your published page is up to date.'}` : 'Your page is not public yet.';
     const thumb = $('avatar-thumb'); thumb.replaceChildren();
     if (draft.profile.avatarUrl && /^(https?:\/\/|\/bio-media\/|\/bio\/legacy-avatar\/)/.test(draft.profile.avatarUrl)) { const img = el('img'); img.src = draft.profile.avatarUrl; img.alt = ''; thumb.append(img); } else thumb.textContent = (draft.profile.name || 'CR').slice(0, 2).toUpperCase();
     const bioCounter = $('bio-char-counter');
     if (bioCounter) bioCounter.textContent = `${(draft.profile.bio || '').length} / 500`;
-    const t = renderer.tokens(draft);
-    if (registry.contrast) { const ratio = registry.contrast(t.foreground, t.card); $('contrast-status').textContent = `Card text contrast: ${ratio.toFixed(1)}:1. ${ratio >= 4.5 ? 'Meets the AA body-text target.' : 'Choose a stronger text/card contrast before publishing.'}`; }
+    const socialHint = $('social-empty-hint');
+    if (socialHint) socialHint.textContent = draft.profile.socials.length ? 'Paste a URL or @handle — changes update your preview live.' : 'Paste a URL or @handle right below — icons update live.';
   }
   function preview() {
     const ctx = { pageId: page?.id || '', username: page?.username || '', csrfToken: config.csrfToken };
@@ -209,7 +206,7 @@
   }
   document.querySelectorAll('[data-path]').forEach(input => input.addEventListener('input', () => change(d => setPath(d, input.dataset.path, input.type === 'checkbox' ? input.checked : input.value))));
   function upload(callback) {
-    if (!config.mediaAvailable) return notify('Image storage is not configured. Use an existing public image URL, or configure storage as described in Settings.');
+    if (!config.mediaAvailable) return notify('Image storage is not configured. Paste an existing public image URL instead.');
     uploadCallback = callback; $('media-file').value = ''; $('media-file').click();
   }
   $('media-file').addEventListener('change', () => {
@@ -267,37 +264,117 @@
     change(d => d.profile.socials.push({ id: crypto.randomUUID(), url })); renderSocials(); $('social-picker').close();
   });
   $('add-social').addEventListener('click', () => { selectedSocial = null; $('social-search').value = ''; $('social-picker-back').click(); $('social-picker').showModal(); renderSocialPicker(); });
+  const starterSocials = [
+    ['Instagram', 'https://instagram.com/yourhandle'],
+    ['YouTube', 'https://youtube.com/@yourchannel'],
+    ['X', 'https://x.com/yourhandle'],
+  ];
+  function brandIconNode(platformName) {
+    const raw = registry.socialGlyph(platformName).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+    const doc = new DOMParser().parseFromString(raw, 'image/svg+xml');
+    const svg = doc.documentElement;
+    return svg && svg.nodeName.toLowerCase() === 'svg' && !doc.querySelector('parsererror')
+      ? document.importNode(svg, true)
+      : el('span', platformName.slice(0, 1));
+  }
+  function normalizeInlineSocial(platformName, raw) {
+    const value = raw.trim();
+    if (!value) return '';
+    if (/^https?:\/\//i.test(value)) return value;
+    if (value.includes('.') && !value.startsWith('@')) return `https://${value}`;
+    return socialDestination(platformName, value) || value;
+  }
   function renderSocials() {
-    $('social-accounts').replaceChildren();
+    const container = $('social-accounts');
+    container.replaceChildren();
+    const existingPlatforms = new Set();
     draft.profile.socials.forEach((social, index) => {
-      const platformName = registry.recognizeSocial(social.url), row = el('div', undefined, 'bio-social-row'), label = el('label', `${platformName} profile URL`), input = el('input'); input.type = 'url'; input.value = social.url; input.placeholder = 'https://…';
+      const platformName = registry.recognizeSocial(social.url);
+      existingPlatforms.add(platformName);
+      const row = el('div', undefined, 'bio-social-group');
+      row.dataset.brand = platformName.toLowerCase().replace(/[^a-z]/g, '');
+      const prefix = el('span', undefined, 'bio-social-prefix');
+      prefix.title = platformName;
+      prefix.setAttribute('aria-hidden', 'true');
+      prefix.append(brandIconNode(platformName));
+      const input = el('input');
+      input.type = 'text';
+      input.value = social.url;
+      input.placeholder = `${platformName} URL or @handle`;
+      input.setAttribute('aria-label', `${platformName} profile URL`);
       input.dataset.path = `profile.socials.${index}.url`;
-      const platform = el('span', platformName, 'bio-social-platform');
-      input.addEventListener('input', () => change(d => { d.profile.socials.find(s => s.id === social.id).url = input.value; }));
-      label.append(input); const reorder = el('div', undefined, 'bio-actions'); const up = button('Move up', () => { change(d => { [d.profile.socials[index - 1], d.profile.socials[index]] = [d.profile.socials[index], d.profile.socials[index - 1]]; }); renderSocials(); }); up.disabled = index === 0; const down = button('Move down', () => { change(d => { [d.profile.socials[index + 1], d.profile.socials[index]] = [d.profile.socials[index], d.profile.socials[index + 1]]; }); renderSocials(); }); down.disabled = index === draft.profile.socials.length - 1;
-      reorder.append(up, down, button('Remove', () => { change(d => { d.profile.socials.splice(index, 1); }); renderSocials(); }, `Remove ${platformName} account`)); row.append(label, platform, reorder); $('social-accounts').append(row);
+      input.addEventListener('input', () => {
+        const nextVal = input.value.trim();
+        if (!nextVal) {
+          change(d => { const pos = d.profile.socials.findIndex(s => s.id === social.id); if (pos >= 0) d.profile.socials.splice(pos, 1); });
+          return;
+        }
+        const normalized = normalizeInlineSocial(platformName, nextVal);
+        change(d => { const target = d.profile.socials.find(s => s.id === social.id); if (target) target.url = normalized; });
+        const detected = registry.recognizeSocial(normalized);
+        row.dataset.brand = detected.toLowerCase().replace(/[^a-z]/g, '');
+        prefix.title = detected;
+        prefix.replaceChildren(brandIconNode(detected));
+      });
+      const actions = el('div', undefined, 'bio-social-actions');
+      const up = button('↑', () => { change(d => { [d.profile.socials[index - 1], d.profile.socials[index]] = [d.profile.socials[index], d.profile.socials[index - 1]]; }); renderSocials(); }, `Move ${platformName} up`);
+      up.disabled = index === 0;
+      up.className = 'bio-social-act';
+      const down = button('↓', () => { change(d => { [d.profile.socials[index + 1], d.profile.socials[index]] = [d.profile.socials[index], d.profile.socials[index + 1]]; }); renderSocials(); }, `Move ${platformName} down`);
+      down.disabled = index === draft.profile.socials.length - 1;
+      down.className = 'bio-social-act';
+      const remove = button('×', () => { change(d => { d.profile.socials.splice(index, 1); }); renderSocials(); }, `Remove ${platformName}`);
+      remove.className = 'bio-social-act is-remove';
+      actions.append(up, down, remove);
+      row.append(prefix, input, actions);
+      container.append(row);
     });
+    // Show inline quick-fill starter rows for core platforms not yet added (like the clean reference layout).
+    if (draft.profile.socials.length < 15) {
+      starterSocials.forEach(([platformName, placeholder]) => {
+        if (existingPlatforms.has(platformName)) return;
+        const row = el('div', undefined, 'bio-social-group is-starter');
+        row.dataset.brand = platformName.toLowerCase().replace(/[^a-z]/g, '');
+        const prefix = el('span', undefined, 'bio-social-prefix');
+        prefix.title = platformName;
+        prefix.setAttribute('aria-hidden', 'true');
+        prefix.append(brandIconNode(platformName));
+        const input = el('input');
+        input.type = 'text';
+        input.placeholder = placeholder;
+        input.setAttribute('aria-label', `${platformName} profile URL or handle`);
+        let boundId = null;
+        input.addEventListener('input', () => {
+          const raw = input.value.trim();
+          if (!raw) {
+            if (boundId) {
+              change(d => { const pos = d.profile.socials.findIndex(s => s.id === boundId); if (pos >= 0) d.profile.socials.splice(pos, 1); });
+              boundId = null;
+              row.classList.add('is-starter');
+            }
+            return;
+          }
+          const url = normalizeInlineSocial(platformName, raw);
+          if (!boundId) {
+            if (draft.profile.socials.length >= 15) return notify('A page can contain up to 15 social accounts.');
+            boundId = crypto.randomUUID();
+            change(d => { d.profile.socials.push({ id: boundId, url }); });
+            row.classList.remove('is-starter');
+          } else {
+            change(d => { const target = d.profile.socials.find(s => s.id === boundId); if (target) target.url = url; });
+          }
+          const detected = registry.recognizeSocial(url);
+          row.dataset.brand = detected.toLowerCase().replace(/[^a-z]/g, '');
+          prefix.title = detected;
+          prefix.replaceChildren(brandIconNode(detected));
+        });
+        row.append(prefix, input);
+        container.append(row);
+      });
+    }
     $('add-social').disabled = draft.profile.socials.length >= 15;
   }
-  function renderAppearance() {
-    const defs = [
-      ['backgroundType', 'Background style', ['solid', 'gradient', 'image', 'animated']], ['background', 'Background color', 'color'], ['gradientEnd', 'Gradient end color', 'color'], ['backgroundImage', 'Background image URL', 'url'], ['overlay', 'Image overlay opacity', 'number', 0, .85, .05],
-      ['foreground', 'Text color', 'color'], ['accent', 'Accent color', 'color'], ['card', 'Button & card color', 'color'], ['font', 'Font family', ['sans', 'serif', 'mono']], ['fontSize', 'Base font size (px)', 'number', 14, 24],
-      ['radius', 'Button corner radius (px)', 'number', 0, 40], ['border', 'Show button borders', 'checkbox'], ['shadow', 'Button shadows', ['none', 'hard', 'soft']], ['glass', 'Glass effect', 'checkbox'], ['gap', 'Block spacing (px)', 'number', 4, 48], ['padding', 'Card padding (px)', 'number', 12, 48], ['width', 'Page width (px)', 'number', 320, 1100], ['layout', 'Page layout', ['list', 'grid', 'cards', 'bento', 'editorial']], ['header', 'Header alignment & layout', ['center', 'left', 'split']], ['avatarShape', 'Profile picture shape', ['circle', 'square', 'rounded']], ['iconStyle', 'Social icon style', ['label', 'outline', 'filled']],
-    ];
-    const defaults = renderer.tokens(draft); $('appearance-fields').replaceChildren();
-    for (const [key, title, kind, min, max, step] of defs) {
-      const label = el('label', title), input = el(Array.isArray(kind) ? 'select' : 'input');
-      if (Array.isArray(kind)) kind.forEach(v => { const option = el('option', v[0].toUpperCase() + v.slice(1)); option.value = v; input.append(option); }); else input.type = kind;
-      input.dataset.path = `appearance.${key}`;
-      if (kind === 'checkbox') { label.className = 'bio-checkbox'; input.checked = Boolean(defaults[key]); } else input.value = defaults[key] ?? (kind === 'color' ? '#ffffff' : key === 'overlay' ? 0 : '');
-      if (kind === 'number') { input.min = min; input.max = max; input.step = step || 1; }
-      input.addEventListener('input', () => change(d => { d.appearance[key] = kind === 'checkbox' ? input.checked : kind === 'number' ? Number(input.value) : input.value; }));
-      label.append(input); $('appearance-fields').append(label);
-    }
-  }
-  $('reset-appearance').addEventListener('click', () => { change(d => { d.appearance = {}; }); renderAppearance(); notify('Appearance reset to your template defaults.'); });
-  function applyTemplate(id) { change(d => { d.templateId = id; d.appearance = {}; }); renderAppearance(); templateGallery(); notify(`${registry.templates.find(t => t.id === id).name} applied. Your content is unchanged.`); }
+  function applyTemplate(id) { change(d => { d.templateId = id; d.appearance = {}; }); templateGallery(); notify(`${registry.templates.find(t => t.id === id).name} applied. Your content is unchanged.`); }
   function sampleForTemplate(template) {
     const { name, bio, urls, links } = registry.templateSample(template);
     return { profile: { name, bio, socials: urls.map((url, i) => ({ id: 'sample-social-' + i, url })) },
@@ -306,12 +383,12 @@
   function openPreview(template = null, sample = false) { templatePreview = template; previewSample = sample; $('apply-preview-template').hidden = !template; $('preview-title').textContent = template ? `${registry.templates.find(t => t.id === template).name} preview` : 'Your draft preview'; $('preview-dialog').showModal(); preview(); }
   $('apply-preview-template').addEventListener('click', () => { if (templatePreview) applyTemplate(templatePreview); templatePreview = null; previewSample = false; $('preview-dialog').close(); });
   function templateGallery() {
-    const search = $('template-search').value.trim().toLowerCase(), category = $('template-category').value;
+    const search = $('template-search').value.trim().toLowerCase(), category = templateCategory;
     const templates = registry.templates.filter(t => (category === 'all' || t.category === category) && `${t.name} ${t.description}`.toLowerCase().includes(search));
     templates.sort((a, b) => Number(b.category === 'Signature') - Number(a.category === 'Signature'));
     const countEl = $('template-count');
     if (countEl) {
-      countEl.textContent = `Showing ${templates.length} of ${registry.templates.length} templates`;
+      countEl.textContent = `${templates.length} of ${registry.templates.length} templates`;
     }
     $('template-gallery').replaceChildren();
     templates.forEach(t => {
@@ -327,19 +404,13 @@
     if (!templates.length) $('template-gallery').append(el('p', 'No templates match those filters.', 'bio-empty-state'));
   }
   document.querySelectorAll('[data-category-chip]').forEach(chip => chip.addEventListener('click', () => {
-    const val = chip.dataset.categoryChip;
-    $('template-category').value = val;
+    templateCategory = chip.dataset.categoryChip;
     document.querySelectorAll('[data-category-chip]').forEach(c => { const active = c === chip; c.classList.toggle('is-active', active); c.setAttribute('aria-pressed', String(active)); });
     templateGallery();
   }));
   $('template-search').addEventListener('input', debounce(templateGallery, 150));
-  $('template-category').addEventListener('change', () => {
-    const val = $('template-category').value;
-    document.querySelectorAll('[data-category-chip]').forEach(c => { const active = c.dataset.categoryChip === val; c.classList.toggle('is-active', active); c.setAttribute('aria-pressed', String(active)); });
-    templateGallery();
-  });
   function showSection(next, push = false) {
-    section = ['editor', 'blocks', 'appearance', 'templates', 'analytics', 'settings'].includes(next) ? next : 'editor';
+    section = ['editor', 'blocks', 'templates'].includes(next) ? next : 'editor';
     document.querySelectorAll('[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== section; });
     document.querySelectorAll('#bio-nav a').forEach(link => { if (link.dataset.section === section) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); });
     if (section === 'templates') templateGallery();
@@ -360,7 +431,7 @@
   document.querySelectorAll('[data-device]').forEach(b => b.addEventListener('click', () => { device = Number(b.dataset.device); document.querySelectorAll('[data-device]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); resizePreview(); }));
   window.addEventListener('resize', resizePreview);
   $('open-preview-page').addEventListener('click', async () => { if (!page) { $('claim-panel').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('claim-username').focus(); return notify('Claim your username below first to open a saved preview.'); } const popup = window.open('', '_blank'); if (popup) popup.opener = null; try { await save(); if (popup) popup.location.href = `/bio/preview?page=${encodeURIComponent(page.id)}`; else notify('Allow popups to open the saved preview.'); } catch (error) { popup?.close(); showError(error); } });
-  function historyStep(from, to) { if (!from.length) return; to.push(structuredClone(draft)); draft = from.pop(); fillFields(); blockEditor.render(); renderSocials(); renderAppearance(); changed(); }
+  function historyStep(from, to) { if (!from.length) return; to.push(structuredClone(draft)); draft = from.pop(); fillFields(); blockEditor.render(); renderSocials(); changed(); }
   $('undo').addEventListener('click', () => historyStep(undo, redo)); $('redo').addEventListener('click', () => historyStep(redo, undo));
   document.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !['INPUT', 'TEXTAREA'].includes(event.target.tagName)) { event.preventDefault(); if (event.shiftKey) historyStep(redo, undo); else historyStep(undo, redo); } });
   $('save').addEventListener('click', () => save().then(() => { updateMeta(); notify('Draft saved.'); }).catch(showError));
@@ -375,7 +446,6 @@
     catch (error) { if (error.status === 409) conflict = true; showError(error); }
     finally { publishing = false; updateMeta(); }
   });
-  $('unpublish')?.addEventListener('click', async () => { if (!page || !confirm('Unpublish your page? Visitors will see a page-not-found message. Your draft will be preserved.')) return; try { await save(); page = await api('unpublish', 'POST', { pageId: page.id, revision: page.revision }); pages = pages.map(p => p.id === page.id ? page : p); updateMeta(); notify('Page unpublished. Your draft is safe.'); } catch (error) { showError(error); } });
   async function copyUrl() { if (page?.status !== 'published' || !page.publicUrl) return notify('Publish your page first.'); try { await navigator.clipboard.writeText(page.publicUrl); notify('Public link copied.'); } catch { notify(`Copy this URL: ${page.publicUrl}`); } }
   $('copy-url').addEventListener('click', copyUrl);
   $('share').addEventListener('click', () => {
@@ -392,7 +462,6 @@
     $('share-dialog').showModal();
   });
   $('native-share').addEventListener('click', async () => { if (!page?.publicUrl) return; if (navigator.share) { try { await navigator.share({ title: draft.profile.name, url: page.publicUrl }); } catch (e) { if (e.name !== 'AbortError') notify('Sharing failed. Use Copy link.'); } } else copyUrl(); });
-  $('download-draft')?.addEventListener('click', () => { const blob = new Blob([JSON.stringify({ username: page?.username, revision: page?.revision, content: draft }, null, 2)], { type: 'application/json' }), url = URL.createObjectURL(blob), link = el('a'); link.href = url; link.download = `bio-draft-${page?.username || 'backup'}.json`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); });
   let checkTimer, checkCounter = 0;
   $('claim-username').addEventListener('input', () => { clearTimeout(checkTimer); const count = ++checkCounter, value = $('claim-username').value.trim(); $('username-feedback').textContent = 'Checking availability…'; checkTimer = setTimeout(async () => { try { const response = await fetch(`/bio/api/username/${encodeURIComponent(value || '_')}`, { headers: { Accept: 'application/json' } }); const data = await response.json(); if (count === checkCounter) $('username-feedback').textContent = data.available ? 'Available. Make it yours.' : data.reason || data.error?.message || 'Could not check availability.'; } catch { if (count === checkCounter) $('username-feedback').textContent = 'Check unavailable. You can still try claiming this username.'; } }, 400); });
   $('claim-form').addEventListener('submit', async event => {
@@ -415,28 +484,8 @@
   }
   function openPicker() { $('block-search').value = ''; picker(); $('block-picker').showModal(); $('block-search').focus(); }
   $('add-block').addEventListener('click', openPicker); $('first-block').addEventListener('click', openPicker); $('block-search').addEventListener('input', debounce(picker, 150));
-  function table(headers, rows) { const scroll = el('div', undefined, 'bio-table-scroll'), table = el('table', undefined, 'bio-data-table'), head = el('thead'), tr = el('tr'); headers.forEach(h => { const th = el('th', h); th.scope = 'col'; tr.append(th); }); head.append(tr); table.append(head); const body = el('tbody'); rows.forEach(row => { const tr = el('tr'); row.forEach(v => tr.append(el('td', String(v)))); body.append(tr); }); table.append(body); scroll.append(table); return scroll; }
-  function panel(title) { const node = el('section', undefined, 'bio-panel'); node.append(el('h2', title)); return node; }
-  async function loadAnalytics() {
-    const target = $('analytics-results'); target.replaceChildren(el('div', undefined, 'bio-skeleton')); target.setAttribute('aria-busy', 'true');
-    const q = new URLSearchParams({ range: $('analytics-range').value }); if (q.get('range') === 'custom') { q.set('start', $('analytics-start').value); q.set('end', $('analytics-end').value); }
-    $('export-analytics').href = `/bio/api/analytics.csv?${q}`;
-    try {
-      const data = await api(`analytics?${q}`); target.replaceChildren();
-      const metrics = el('div', undefined, 'bio-metric-grid'); [['Page views', data.views], ['Estimated unique visitors', data.visitors], ['Link clicks', data.clicks], ['Clicks / views', `${data.ctr}%`]].forEach(([label, number]) => { const box = el('div', undefined, 'bio-metric'); box.append(el('strong', String(number)), el('span', label)); metrics.append(box); }); target.append(metrics);
-      const trend = panel('Visits & clicks over time');
-      if (!data.views && !data.clicks) trend.append(el('p', 'No activity in this range yet. Share your published URL to start seeing real visits.'));
-      const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('viewBox', '0 0 600 180'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Daily page views and link clicks. Exact values are available in the table below.'); svg.classList.add('bio-chart'); const max = Math.max(1, ...data.daily.map(d => Math.max(d.views, d.clicks)));
-      ['views', 'clicks'].forEach((key, index) => { const path = document.createElementNS(ns, 'path'); path.setAttribute('d', data.daily.map((day, i) => `${i ? 'L' : 'M'}${10 + i * 580 / Math.max(1, data.daily.length - 1)},${165 - day[key] / max * 150}`).join(' ')); path.setAttribute('fill', 'none'); path.setAttribute('stroke', index ? '#b45309' : '#4338ca'); path.setAttribute('stroke-width', '3'); if (index) path.setAttribute('stroke-dasharray', '6 4'); svg.append(path); }); trend.append(svg, el('p', 'Solid indigo: views · dashed amber: clicks. Dates are UTC.'));
-      const detail = el('details'), summary = el('summary', 'Daily data table'); detail.append(summary, table(['Date (UTC)', 'Views', 'Clicks'], data.daily.map(d => [d.date, d.views, d.clicks]))); trend.append(detail); target.append(trend);
-      const weeks = new Map(); data.daily.forEach(d => { const date = new Date(`${d.date}T00:00:00Z`); date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7)); const key = date.toISOString().slice(0, 10), item = weeks.get(key) || { views: 0, clicks: 0 }; item.views += d.views; item.clicks += d.clicks; weeks.set(key, item); }); const weekly = panel('Weekly totals'); weekly.append(table(['Week starting (UTC)', 'Views', 'Clicks'], [...weeks].map(([date, t]) => [date, t.views, t.clicks]))); target.append(weekly);
-      const links = panel('Individual link performance'); links.append(data.links.length ? table(['Link', 'Clicks'], data.links.map(l => { const [id, itemId] = l._id.split('.'); const block = draft.blocks.find(b => b.id === id); const social = draft.profile.socials.find(s => s.id === id); return [itemId ? block?.content.items?.find(i => i.id === itemId)?.title || block?.content.title || l._id : block?.content.title || (social ? registry.recognizeSocial(social.url) : `Removed link (${id})`), l.count]; })) : el('p', 'No link clicks in this range.')); target.append(links);
-      [['Traffic sources', data.sources], ['Device categories', data.devices], ['Browser categories', data.browsers]].forEach(([title, rows]) => { const p = panel(title); p.append(rows.length ? table(['Category', 'Views'], rows.map(r => [r._id, r.count])) : el('p', 'No visits in this range.')); target.append(p); });
-      target.append(el('p', 'Visitor counts are estimates based on a random first-party cookie, not fingerprinting. Known bots, HEAD requests, and previews are excluded. No raw IP addresses are stored.', 'bio-hint'));
-    } catch (error) { target.replaceChildren(el('p', error.message), button('Retry analytics', loadAnalytics)); } finally { target.removeAttribute('aria-busy'); }
-  }
   window.addEventListener('beforeunload', event => { if (dirty() || !$('upload-progress').hidden) { event.preventDefault(); event.returnValue = ''; } });
   window.addEventListener('online', () => { if (dirty() && !conflict) save().catch(showError); });
   window.addEventListener('offline', updateMeta);
-  fillFields(); renderSocials(); renderAppearance(); blockEditor.render(); updateMeta(); preview(); showSection(new URLSearchParams(location.search).get('tab') === 'blocks' ? 'blocks' : document.body.dataset.section);
+  fillFields(); renderSocials(); blockEditor.render(); updateMeta(); preview(); showSection(new URLSearchParams(location.search).get('tab') === 'blocks' ? 'blocks' : document.body.dataset.section);
 })();
