@@ -22,10 +22,23 @@ function bioHeaders(req, res, next) {
 async function editor(req, res) {
   service.requirePersistence();
   const page = service.state(await service.owned(req.user.id));
-  const user = await User.findById(req.user.id).select('name bio').lean();
+  const user = await User.findById(req.user.id).select('name email bio avatar').lean();
   if (!user) service.fail(401, 'UNAUTHORIZED', 'Sign in to edit your page.');
+  const displayName = user.name || 'Creator';
+  const initials = displayName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(part => part[0]?.toUpperCase() || '')
+    .join('') || 'C';
   noCache(res);
-  return res.render('bio-studio', { bootstrap: jsonForHtml({ page, draft: page?.draft || service.blankContent(user.name, user.bio || ''), csrfToken: res.locals.csrfToken, origin: service.publicOrigin(), mediaAvailable: media.available(), customDomainsAvailable: false }), section: req.path.split('/')[2] || 'editor' });
+  return res.render('bio-studio', {
+    bootstrap: jsonForHtml({ page, draft: page?.draft || service.blankContent(user.name, user.bio || ''), csrfToken: res.locals.csrfToken, origin: service.publicOrigin(), mediaAvailable: media.available(), customDomainsAvailable: false }),
+    section: req.path.split('/')[2] || 'editor',
+    user: { id: req.user.id, name: displayName, email: user.email || '', bio: user.bio || '', avatar: user.avatar || '', initials },
+    csrfToken: res.locals.csrfToken,
+    activeNav: 'smart-bio',
+  });
 }
 async function getPage(req, res) { noCache(res); return ok(res, service.state(await service.owned(req.user.id))); }
 async function create(req, res) { noCache(res); const input = parse(z.object({ username: z.string().max(64) }).strict(), req.body); return ok(res, service.state(await service.create(req.user.id, input.username)), 201); }
