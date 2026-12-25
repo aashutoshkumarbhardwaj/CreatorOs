@@ -1,6 +1,10 @@
 const asyncHandler = require("../utils/asyncHandler");
-const { calculateCreatorValuation } = require("../services/sponsorshipPricingService");
+const { calculateCreatorValuation, PLATFORM_HEURISTIC_MODELS } = require("../services/sponsorshipPricingService");
 const SponsorshipEstimate = require("../model/sponsorshipEstimate");
+
+const listPlatformModels = asyncHandler(async (_req, res) => {
+  return res.status(200).json({ success: true, data: PLATFORM_HEURISTIC_MODELS });
+});
 
 const calculateSponsorshipRate = asyncHandler(async (req, res) => {
   if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
@@ -31,8 +35,9 @@ const saveEstimate = asyncHandler(async (req, res) => {
   }
   const input = req.body;
   const inputs = Object.fromEntries([
-    "market", "currency", "platform", "contentType", "followers", "deliverables",
-    "manualRate", "productionCost", "usageRightsFee", "exclusivityFee",
+    "estimateMode", "market", "currency", "platform", "contentType", "followers", "subredditSize",
+    "avgViews", "engagementRate", "avgShares", "avgReplies", "avgBookmarks", "avgUpvotes", "avgComments",
+    "deliverables", "manualRate", "productionCost", "usageRightsFee", "exclusivityFee",
     "agencyCommissionPercent", "minimumAcceptableRate",
   ].filter((key) => input[key] !== undefined).map((key) => [key, input[key]]));
   const creatorId = String(req.user?._id || req.user?.id || req.user);
@@ -57,4 +62,4 @@ const listEstimates = asyncHandler(async (req, res) => {
   return res.status(200).json({ success: true, data: estimates, count: estimates.length });
 });
 
-module.exports = { calculateSponsorshipRate, saveEstimate, listEstimates };
+module.exports = { calculateSponsorshipRate, saveEstimate, listEstimates, listPlatformModels };
