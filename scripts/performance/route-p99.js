@@ -290,7 +290,8 @@ async function main() {
     // Compare decoded document sizes outside the timed workload. These figures
     // exclude wire compression, command envelopes and server-side scan costs.
     const owner = owners[0].owner;
-    const full = await Url.listForUser(owner, { limit: 16, publicFieldsOnly: true });
+    const full = await Url.listForUser(owner, { limit: 16 });
+    const current = await Url.listForUser(owner, { limit: 16, publicFieldsOnly: true });
     const slim = await Url.find({ userId: owner, archived: { $ne: true } })
       .select('_id shortId title expiresAt archived')
       .sort({ createdAt: -1, _id: -1 })
@@ -300,7 +301,8 @@ async function main() {
       docs.reduce((sum, doc) => sum + mongoose.mongo.BSON.calculateObjectSize(doc), 0);
     report.listLinksBson = {
       documents: full.length,
-      currentBytes: bsonBytes(full),
+      fullBytes: bsonBytes(full),
+      currentBytes: bsonBytes(current),
       projectedBytes: bsonBytes(slim),
     };
     console.log(JSON.stringify(report));

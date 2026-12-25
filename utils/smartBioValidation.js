@@ -66,7 +66,7 @@ const snapshot = z.object({
   if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Block and social IDs must be unique' });
   if (Buffer.byteLength(JSON.stringify(s)) > 180000) ctx.addIssue({ code: 'custom', message: 'Page exceeds the 180 KB content limit' });
 });
-const draftInput = z.object({ revision: z.number().int().min(0), content: snapshot }).strict();
+const draftInput = z.object({ revision: z.number().int().min(0), pageId: z.string().max(64).optional(), content: snapshot }).strict();
 function parse(schema, value) {
   const result = schema.safeParse(value);
   if (!result.success) {

@@ -21,14 +21,53 @@ function bioHeaders(req, res, next) {
 }
 async function editor(req, res) {
   service.requirePersistence();
-  const page = service.state(await service.owned(req.user.id));
-  const user = await User.findById(req.user.id).select('name bio').lean();
+  const isNewMode = req.query.new === '1';
+  const requestedPageId = typeof req.query.page === 'string' && req.query.page.trim() ? req.query.page.trim() : null;
+  const allDocs = await service.listOwned(req.user.id);
+  const pages = allDocs.map(doc => service.state(doc));
+  const page = isNewMode ? null : (requestedPageId ? pages.find(p => p.id === requestedPageId) || null : (pages[0] || null));
+  const user = await User.findById(req.user.id).select('name email bio avatar').lean();
   if (!user) service.fail(401, 'UNAUTHORIZED', 'Sign in to edit your page.');
+  const displayName = user.name || 'Creator';
+  const initials = displayName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(part => part[0]?.toUpperCase() || '')
+    .join('') || 'C';
   noCache(res);
-  return res.render('bio-studio', { bootstrap: jsonForHtml({ page, draft: page?.draft || service.blankContent(user.name, user.bio || ''), csrfToken: res.locals.csrfToken, origin: service.publicOrigin(), mediaAvailable: media.available(), customDomainsAvailable: false }), section: req.path.split('/')[2] || 'editor' });
+  return res.render('bio-studio', {
+    bootstrap: jsonForHtml({
+      page,
+      pages,
+      draft: page?.draft || service.blankContent(user.name, user.bio || ''),
+      csrfToken: res.locals.csrfToken,
+      origin: service.publicOrigin(),
+      mediaAvailable: media.available(),
+      customDomainsAvailable: false,
+      maxPages: service.MAX_PAGES_PER_USER,
+    }),
+    section: req.path.split('/')[2] || 'editor',
+    user: { id: req.user.id, name: displayName, email: user.email || '', bio: user.bio || '', avatar: user.avatar || '', initials },
+    csrfToken: res.locals.csrfToken,
+    activeNav: 'smart-bio',
+  });
 }
-async function getPage(req, res) { noCache(res); return ok(res, service.state(await service.owned(req.user.id))); }
-async function create(req, res) { noCache(res); const input = parse(z.object({ username: z.string().max(64) }).strict(), req.body); return ok(res, service.state(await service.create(req.user.id, input.username)), 201); }
+async function listPages(req, res) {
+  noCache(res);
+  const docs = await service.listOwned(req.user.id);
+  return ok(res, docs.map(doc => service.state(doc)));
+}
+async function getPage(req, res) {
+  noCache(res);
+  const pageId = typeof req.query.pageId === 'string' && req.query.pageId ? req.query.pageId : undefined;
+  return ok(res, service.state(await service.owned(req.user.id, pageId)));
+}
+async function create(req, res) {
+  noCache(res);
+  const input = parse(z.object({ username: z.string().max(64), content: z.any().optional() }).strict(), req.body);
+  return ok(res, service.state(await service.create(req.user.id, input.username, input.content)), 201);
+}
 async function availability(req, res) {
   service.requirePersistence(); noCache(res);
   const checked = validateHandle(req.params.handle);
@@ -38,18 +77,19 @@ async function availability(req, res) {
 }
 async function draft(req, res) {
   const input = parse(draftInput, req.body);
-  await service.owned(req.user.id);
-  const doc = await service.mutate(req.user.id, input.revision, { draftContent: input.content });
+  const pageId = typeof req.body?.pageId === 'string' && req.body.pageId ? req.body.pageId : undefined;
+  await service.owned(req.user.id, pageId);
+  const doc = await service.mutate(req.user.id, input.revision, { draftContent: input.content }, pageId);
   noCache(res); return ok(res, service.state(doc));
 }
 async function publish(req, res) {
-  const input = parse(z.object({ revision: z.number().int().min(0) }).strict(), req.body);
-  noCache(res); return ok(res, service.state(await service.publish(req.user.id, input.revision)));
+  const input = parse(z.object({ revision: z.number().int().min(0), pageId: z.string().max(64).optional() }).strict(), req.body);
+  noCache(res); return ok(res, service.state(await service.publish(req.user.id, input.revision, input.pageId)));
 }
 async function unpublish(req, res) {
-  const input = parse(z.object({ revision: z.number().int().min(0) }).strict(), req.body);
-  await service.owned(req.user.id);
-  noCache(res); return ok(res, service.state(await service.mutate(req.user.id, input.revision, { publishingStatus: 'unpublished' })));
+  const input = parse(z.object({ revision: z.number().int().min(0), pageId: z.string().max(64).optional() }).strict(), req.body);
+  await service.owned(req.user.id, input.pageId);
+  noCache(res); return ok(res, service.state(await service.mutate(req.user.id, input.revision, { publishingStatus: 'unpublished' }, input.pageId)));
 }
 function publicHtml(req, res, doc, content, preview) {
   noCache(res); res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -66,7 +106,8 @@ async function publicPage(req, res) {
   return publicHtml(req, res, doc, doc.publishedContent, false);
 }
 async function preview(req, res) {
-  const doc = await service.owned(req.user.id);
+  const pageId = typeof req.query.page === 'string' && req.query.page ? req.query.page : (typeof req.query.pageId === 'string' && req.query.pageId ? req.query.pageId : undefined);
+  const doc = await service.owned(req.user.id, pageId);
   if (!doc) return res.redirect('/bio');
   return publicHtml(req, res, doc, doc.draftContent, true);
 }
@@ -83,12 +124,14 @@ async function redirect(req, res) {
   return res.redirect(302, url);
 }
 async function getAnalytics(req, res) {
-  const doc = await service.owned(req.user.id);
+  const pageId = typeof req.query.pageId === 'string' && req.query.pageId ? req.query.pageId : undefined;
+  const doc = await service.owned(req.user.id, pageId);
   if (!doc) service.fail(404, 'NOT_FOUND', 'Create your page first.');
   noCache(res); return ok(res, await analytics.summary(doc._id, req.query));
 }
 async function exportAnalytics(req, res) {
-  const doc = await service.owned(req.user.id);
+  const pageId = typeof req.query.pageId === 'string' && req.query.pageId ? req.query.pageId : undefined;
+  const doc = await service.owned(req.user.id, pageId);
   if (!doc) service.fail(404, 'NOT_FOUND', 'Create your page first.');
   const data = await analytics.summary(doc._id, req.query);
   const lines = [['date_utc', 'page_views', 'link_clicks'], ...data.daily.map(d => [d.date, d.views, d.clicks])];
@@ -96,7 +139,8 @@ async function exportAnalytics(req, res) {
   return res.send(lines.map(row => row.map(analytics.csvCell).join(',')).join('\r\n'));
 }
 async function qr(req, res) {
-  const doc = await service.owned(req.user.id);
+  const pageId = typeof req.query.pageId === 'string' && req.query.pageId ? req.query.pageId : undefined;
+  const doc = await service.owned(req.user.id, pageId);
   if (!doc || doc.publishingStatus !== 'published') service.fail(409, 'NOT_PUBLISHED', 'Publish your page before creating a QR code.');
   const url = service.state(doc).publicUrl;
   if (!url) service.fail(503, 'PUBLIC_ORIGIN_REQUIRED', 'Configure your public domain first.');
@@ -142,7 +186,8 @@ async function submitLead(req, res) {
   return ok(res, { message: 'Thank you. Your details were sent to the creator.' }, 201);
 }
 async function leads(req, res) {
-  const doc = await service.owned(req.user.id);
+  const pageId = typeof req.query.pageId === 'string' && req.query.pageId ? req.query.pageId : undefined;
+  const doc = await service.owned(req.user.id, pageId);
   if (!doc) service.fail(404, 'NOT_FOUND', 'Create your page first.');
   const limit = 50;
   const cursor = req.query.before;
@@ -151,7 +196,8 @@ async function leads(req, res) {
   noCache(res); return ok(res, { items: data, next: data.length === limit ? String(data[data.length - 1]._id) : null });
 }
 async function deleteLead(req, res) {
-  const doc = await service.owned(req.user.id);
+  const pageId = typeof req.query.pageId === 'string' && req.query.pageId ? req.query.pageId : undefined;
+  const doc = await service.owned(req.user.id, pageId);
   if (!doc || !mongoose.isValidObjectId(req.params.leadId)) service.fail(404, 'NOT_FOUND', 'Lead not found.');
   const result = await Lead.deleteOne({ _id: req.params.leadId, pageId: doc._id });
   if (!result.deletedCount) service.fail(404, 'NOT_FOUND', 'Lead not found.');
@@ -195,4 +241,4 @@ async function legacySave(req, res) {
   const updated = await service.mutate(req.user.id, Number.isSafeInteger(req.body.revision) ? req.body.revision : doc.revision, { draftContent: next });
   noCache(res); return ok(res, { ...service.state(updated), handle: updated.handle, theme: req.body.theme, layout: req.body.layout, links: old.data.links });
 }
-module.exports = { bioHeaders, editor, getPage, create, availability, draft, publish, unpublish, publicPage, preview, redirect, getAnalytics, exportAnalytics, qr, upload, legacyAvatarAccess, legacyAvatar, submitLead, leads, deleteLead, reportForm, report, legacySave };
+module.exports = { bioHeaders, editor, listPages, getPage, create, availability, draft, publish, unpublish, publicPage, preview, redirect, getAnalytics, exportAnalytics, qr, upload, legacyAvatarAccess, legacyAvatar, submitLead, leads, deleteLead, reportForm, report, legacySave };

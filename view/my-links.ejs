@@ -144,7 +144,12 @@
                             <input id="link-tag-filter" class="link-tag-filter" list="link-tag-suggestions" autocomplete="off" placeholder="All tags" aria-label="Filter by tag">
                             <datalist id="link-tag-suggestions"><option value="active"><option value="social"><option value="campaign"><option value="general"></datalist>
                             <button type="button" id="load-more-links" hidden>Load more links</button>
-                            <div id="links-feed" style="display:flex; flex-direction:column; gap:1rem;">
+                            <div id="links-feed" aria-busy="true" style="display:flex; flex-direction:column; gap:1rem;">
+                              <div id="links-skeleton" aria-hidden="true">
+                                <div class="skeleton skeleton-card"></div>
+                                <div class="skeleton skeleton-card"></div>
+                                <div class="skeleton skeleton-card"></div>
+                              </div>
                               <div class="empty-state" id="empty-state">
                                     <h4 style="font-family:'Space Grotesk',sans-serif; font-size:1.1rem; margin-bottom:0.5rem;">No links yet</h4>
                                     <p style="font-size:0.85rem;">Paste a URL above and hit SHORTEN NOW to create your first link.</p>

@@ -85,11 +85,14 @@ async function audience(userId, start, now) {
       .select('followers snapshotDate engagementAvailable engagementRate')
       .sort({ snapshotDate: order, _id: order })
       .lean();
-  const latest = await snapshots({ $lte: now });
+  const [latest, baseline] = await Promise.all([
+    snapshots({ $lte: now }),
+    snapshots({ $lt: start }),
+  ]);
   if (!latest) return {};
   let prior = null;
   if (latest.snapshotDate >= start) {
-    prior = await snapshots({ $lt: start });
+    prior = baseline;
     if (!prior) prior = await snapshots({ $gte: start, $lt: latest.snapshotDate }, 1);
   }
   return {

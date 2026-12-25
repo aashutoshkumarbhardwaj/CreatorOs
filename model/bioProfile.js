@@ -20,7 +20,7 @@ const socialSchema = new mongoose.Schema({
 
 const bioProfileSchema = new mongoose.Schema(
   {
-    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, immutable: true, unique: true, index: true },
+    userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, immutable: true, index: true },
     handle: { type: String, required: true, unique: true, index: true, lowercase: true, trim: true },
     name: { type: String, required: true },
     bio: { type: String, default: '' },
@@ -59,6 +59,7 @@ const bioProfileSchema = new mongoose.Schema(
 );
 
 bioProfileSchema.index({ handle: 1 }, { unique: true, collation: { locale: 'en', strength: 2 }, name: 'bio_handle_case_insensitive' });
+bioProfileSchema.index({ userId: 1, updatedAt: -1 });
 
 module.exports =
   mongoose.models.BioProfile || mongoose.model("BioProfile", bioProfileSchema);

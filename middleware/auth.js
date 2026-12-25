@@ -51,7 +51,9 @@ const protect = async (req, res, next) => {
             }
         } else {
             const User = require("../model/user");
-            const user = await User.findOne({ email: decoded.email });
+            const user = await User.findOne({ email: decoded.email },
+                "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt createdAt subscription scheduledDeletionAt deletionConfirmed isVerified authProvider",
+                { lean: true });
 
             if (!user) {
                 if (wantsHtml(req)) return res.redirect("/login");
@@ -87,6 +89,9 @@ const protect = async (req, res, next) => {
 
                 return res.status(403).redirect(`/resend-verification?${query.toString()}`);
             }
+            // Reuse this request's verified account only when both identifiers
+            // agree. Never substitute an account that recycled the same email.
+            if (user._id && String(user._id) === decoded.id) req.verifiedAccount = user;
         }
 
         req.user = decoded;
@@ -100,6 +105,33 @@ const protect = async (req, res, next) => {
             error: "Invalid or expired token",
         });
     }
+};
+
+/**
+ * @function requireRole
+ * @description Role-based access control middleware allowing only specified roles.
+ * @param {...string} allowedRoles - Permitted role names (e.g., "admin", "creator")
+ */
+const requireRole = (...allowedRoles) => {
+    const allowed = new Set(allowedRoles.flat().filter(Boolean));
+    return (req, res, next) => {
+        if (!req.user) {
+            return res.status(401).json({
+                success: false,
+                message: "Authentication required",
+                error: "Authentication required",
+            });
+        }
+        const role = req.user.role || "creator";
+        if (!allowed.has(role)) {
+            return res.status(403).json({
+                success: false,
+                message: "Insufficient permissions",
+                error: "Insufficient permissions",
+            });
+        }
+        return next();
+    };
 };
 
 /**
@@ -202,6 +234,7 @@ const redirectIfAuthenticated = async (req, res, next) => {
 
 module.exports = {
     protect,
+    requireRole,
     requireAdmin,
     preventContributorWrites,
     redirectIfAuthenticated,

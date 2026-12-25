@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const DAY_MS = 86400000;
 
 /**
  * @schema urlSchema
@@ -144,7 +145,9 @@ urlSchema.statics.listForUser = async function (userId, options = {}) {
   }
 
   const links = this.find(query).sort({ createdAt: -1, _id: -1 }).limit(limit);
-  if (options.dashboardSummary) links.select("redirectUrl shortId totalClicks createdAt linkedAt");
+  if (options.publicFieldsOnly) links.select("_id shortId title expiresAt archived");
+  else if (options.omitVisits) links.select("-visitHistory");
+  else if (options.dashboardSummary) links.select("redirectUrl shortId totalClicks createdAt linkedAt");
   return links.lean();
 };
 
@@ -163,14 +166,18 @@ urlSchema.statics.getStatsForUser = async function (userId) {
       topLink: active.reduce((best, item) => (item.totalClicks || 0) > (best?.totalClicks || 0) ? item : best, null),
     };
   }
-  const totalLinks = await this.countDocuments(activeQuery);
-  const [clicks, topLink] = await Promise.all([
-    this.aggregate([{ $match: activeQuery }, { $group: { _id: null, total: { $sum: { $ifNull: ["$totalClicks", 0] } } } }]),
+  // Unlike find(), Mongo aggregations do not cast string owner ids.
+  activeQuery.userId = new mongoose.Types.ObjectId(userId);
+  const [[stats], topLink] = await Promise.all([
+    this.aggregate([
+      { $match: activeQuery },
+      { $group: { _id: null, links: { $sum: 1 }, total: { $sum: "$totalClicks" } } },
+    ]),
     this.findOne(activeQuery).sort({ totalClicks: -1 }).select("totalClicks title redirectUrl").lean(),
   ]);
   return {
-    totalLinks,
-    totalClicks: clicks[0]?.total || 0,
+    totalLinks: stats?.links || 0,
+    totalClicks: stats?.total || 0,
     topLink,
   };
 };
@@ -196,29 +203,43 @@ urlSchema.statics.getVisitActivityForUser = async function (userId, fromDate) {
   }
 
   return this.aggregate([
-    { $match: { userId, archived: { $ne: true } } },
+    { $match: { userId: new mongoose.Types.ObjectId(userId), archived: { $ne: true },
+      'visitHistory.timestamp': { $gte: fromDate } } },
     // When old visits have been evicted inside the comparison window,
     // the previous period is an undercount. Keep totals but omit growth.
     { $project: {
-      visitHistory: 1,
-      partial: { $and: [
+      // Filter once per link before expanding its retained events. Compute
+      // partial against the original history, including the excluded visits.
+      visitHistory: { $filter: {
+        input: "$visitHistory",
+        as: "visit",
+        cond: { $gte: ["$$visit.timestamp", fromDate] },
+      } },
+      partial: { $cond: [
         { $gt: ['$totalClicks', { $size: { $ifNull: ['$visitHistory', []] } }] },
         { $gte: [{ $min: '$visitHistory.timestamp' }, fromDate] },
+        false,
       ] },
     } },
     { $unwind: '$visitHistory' },
-    { $match: { 'visitHistory.timestamp': { $gte: fromDate } } },
     {
       $group: {
         _id: {
-          day: { $dateToString: { format: '%Y-%m-%d', date: '$visitHistory.timestamp', timezone: 'UTC' } },
+          // Format a UTC date once per group, not once per visit.
+          day: { $floor: { $divide: [{ $toLong: '$visitHistory.timestamp' }, DAY_MS] } },
           source: { $ifNull: ['$visitHistory.source', 'unknown'] },
         },
         count: { $sum: 1 },
         partial: { $max: '$partial' },
       },
     },
-    { $project: { _id: 0, day: '$_id.day', source: '$_id.source', count: 1, partial: 1 } },
+    { $project: {
+      _id: 0,
+      day: { $dateToString: { date: { $toDate: { $multiply: ['$_id.day', DAY_MS] } }, format: '%Y-%m-%d' } },
+      source: '$_id.source',
+      count: 1,
+      partial: 1,
+    } },
   ]);
 };
 
@@ -292,6 +313,10 @@ class MockUrlModel {
         if (!found[key]) found[key] = [];
         if (val && val.$each && Array.isArray(val.$each)) {
           found[key].push(...val.$each);
+          if (key === "visitHistory" && val.$sort?.timestamp === -1) {
+            found[key].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            if (val.$slice > 0) found[key] = found[key].slice(0, val.$slice);
+          }
         } else {
           found[key].push(val);
         }
@@ -305,7 +330,7 @@ class MockUrlModel {
     return new MockUrlModel(found);
   }
 
-  static async find(query = {}) {
+  static find(query = {}) {
     const keys = Object.keys(query);
     let results = mockUrls.filter((u) =>
       keys.every((k) => u[k]?.toString() === query[k]?.toString()),
@@ -399,7 +424,13 @@ class MockUrlModel {
           String(b._id || b.shortId).localeCompare(String(a._id || a.shortId)),
       )
       .slice(0, limit)
-      .map((u) => new MockUrlModel(u));
+      .map((u) => {
+        if (options.publicFieldsOnly) {
+          const { _id, shortId, title, expiresAt, archived } = u;
+          return { _id, shortId, title, expiresAt, archived };
+        }
+        return new MockUrlModel(u);
+      });
   }
 
   static async countDocuments(query = {}) {
@@ -503,6 +534,10 @@ function UrlModel(data) {
 UrlModel.findOne = (...args) => getActiveUrlModel().findOne(...args);
 UrlModel.create = (...args) => getActiveUrlModel().create(...args);
 UrlModel.findById = (...args) => getActiveUrlModel().findById(...args);
+UrlModel.updateOne = (...args) =>
+  getActiveUrlModel() === MockUrlModel
+    ? MockUrlModel.findOneAndUpdate(...args)
+    : MongooseUrlModel.updateOne(...args);
 UrlModel.findOneAndUpdate = (...args) =>
   getActiveUrlModel().findOneAndUpdate(...args);
 UrlModel.find = (...args) => getActiveUrlModel().find(...args);

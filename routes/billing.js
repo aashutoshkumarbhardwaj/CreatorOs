@@ -2,6 +2,7 @@ const express = require("express");
 const { createCheckoutSession } = require("../controller/billing");
 const { protect } = require("../middleware/auth");
 const { billingCheckoutLimiter } = require("../middleware/rateLimiters");
+const { idempotencyMiddleware } = require("../middleware/idempotency");
 
 const router = express.Router();
 
@@ -21,6 +22,12 @@ const router = express.Router();
  *       429:
  *         description: Too many requests
  */
-router.post("/checkout", protect, billingCheckoutLimiter, createCheckoutSession);
+router.post(
+  "/checkout",
+  protect,
+  billingCheckoutLimiter,
+  idempotencyMiddleware({ scopePrefix: "billing" }),
+  createCheckoutSession,
+);
 
 module.exports = router;

@@ -1,0 +1,48 @@
+name: MongoDB Backup
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check backup secret
+        id: check
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+        run: |
+          if [ -z "$MONGODB_URI" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping MongoDB backup: MONGODB_URI secret is not configured."
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/checkout@v4
+
+      - name: Install MongoDB Database Tools
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mongodb-database-tools || true
+
+      - name: Run backup script
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          MONGODB_URI: ${{ secrets.MONGODB_URI }}
+          BACKUP_DIR: ./backups/mongodb
+          RETENTION_DAYS: "14"
+        run: bash scripts/backup-mongodb.sh
+
+      - name: Upload backup artifact
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mongodb-backup-${{ github.run_id }}
+          path: backups/mongodb/
+          retention-days: 14

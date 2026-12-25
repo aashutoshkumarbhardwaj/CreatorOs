@@ -26,6 +26,7 @@ const rateLimit = require("express-rate-limit");
 const { generalLimiter } = require("./middleware/rateLimiters");
 const cacheHeadersMiddleware = require("./middleware/cacheHeaders");
 const serverTimingMiddleware = require("./middleware/serverTiming");
+const { requestContext } = require("./middleware/requestContext");
 const { originCallback } = require("./utils/corsPolicy");
 const {
   getProfileFromCache,
@@ -132,17 +133,28 @@ app.use(cors({ origin: originCallback }));
 // Public assets need neither a database connection nor a session/CSRF cookie.
 // Mount them before request-time database and CSRF middleware so Vercel can
 // serve/cache CSS, JavaScript, fonts and images without invoking MongoDB.
+// Only compress files served by express.static, never authenticated responses
+// that happen to share a path prefix. Byte ranges retain their original offsets.
+// Prefer Brotli (built-in zlib) with gzip fallback for public CSS/JS assets.
+const { createPublicAssetCompression } = require("./middleware/publicAssetCompression");
+const compression = require("compression");
+app.use(createPublicAssetCompression(path.join(__dirname, "public")));
+app.use(["/css", "/js"], compression({
+  filter: (req, res) => res.locals.publicAsset === true && res.statusCode === 200 && compression.filter(req, res),
+}));
 app.use(express.static(path.join(__dirname, "public"), {
   etag: true,
   lastModified: true,
   maxAge: "1h",
   setHeaders: (res) => {
-    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
+    res.locals.publicAsset = true;
+    res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400");
   },
 }));
 
 // Dynamic response instrumentation stays off static assets so a per-request
 // timing header is never cached alongside immutable public files.
+app.use(requestContext);
 app.use(serverTimingMiddleware);
 app.use(cacheHeadersMiddleware);
 app.use(cookieParser());
@@ -449,7 +461,7 @@ app.get(
   asyncHandler(async (req, res) => {
     const userDoc = isGuestContributor(req.user)
       ? null
-      : await User.findById(req.user.id)
+      : req.verifiedAccount ?? await User.findById(req.user.id)
           .select(
             "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt createdAt subscription",
           )
@@ -460,16 +472,7 @@ app.get(
       getDashboardData(userDoc, req.query.days),
       isGuestContributor(req.user)
         ? buildEmptyInviteSummary()
-        : Promise.all([
-            Invite.countDocuments({ inviter: req.user.id, status: "pending" }),
-            Invite.countDocuments({ inviter: req.user.id, status: "accepted" }),
-            Invite.countDocuments({ inviter: req.user.id, status: "expired" }),
-          ]).then(([pending, accepted, expired]) => ({
-            total: pending + accepted + expired,
-            pending,
-            accepted,
-            expired,
-          })),
+        : Invite.summaryFor(req.user.id),
     ]);
 
     res.render("dashboard", {
@@ -490,7 +493,7 @@ app.get(
   asyncHandler(async (req, res) => {
     const userDoc = isGuestContributor(req.user)
       ? null
-      : await User.findById(req.user.id).select("name email").lean();
+      : req.verifiedAccount ?? await User.findById(req.user.id).select("name email").lean();
 
     res.render("profile", { user: buildAccountViewModel(userDoc, req.user) });
   }),
@@ -503,7 +506,7 @@ app.get(
   asyncHandler(async (req, res) => {
     const userDoc = isGuestContributor(req.user)
       ? null
-      : await User.findById(req.user.id)
+      : req.verifiedAccount ?? await User.findById(req.user.id)
           .select(
             "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt subscription scheduledDeletionAt deletionConfirmed",
           )
@@ -524,7 +527,7 @@ app.get(
   asyncHandler(async (req, res) => {
     const userDoc = isGuestContributor(req.user)
       ? null
-      : await User.findById(req.user.id)
+      : req.verifiedAccount ?? await User.findById(req.user.id)
           .select(
             "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt subscription",
           )
@@ -563,7 +566,7 @@ app.get(
   "/file-upload",
   protect,
   asyncHandler(async (req, res) => {
-    const userDoc = await User.findById(req.user.id)
+    const userDoc = req.verifiedAccount ?? await User.findById(req.user.id)
       .select("name email")
       .lean();
 
@@ -619,12 +622,10 @@ app.get(
     }
 
     if (service.key === "analytics-dashboard") {
-      const userDoc = await User.findById(req.user.id)
-        .select("name email")
-        .lean();
-      const allCreators = await Creator.find({ userId: req.user.id })
-        .select("_id username platform profileUrl avatar")
-        .lean();
+      const [userDoc, allCreators] = await Promise.all([
+        req.verifiedAccount ?? User.findById(req.user.id).select("name email").lean(),
+        Creator.find({ userId: req.user.id }).select("_id username platform profileUrl avatar").lean(),
+      ]);
       const selectedCreatorId =
         req.query.creatorId ||
         (allCreators[0] && allCreators[0]._id.toString());
@@ -651,7 +652,7 @@ app.get(
     }
 
     if (service.key === "dm-automation") {
-      const userDoc = await User.findById(req.user.id)
+      const userDoc = req.verifiedAccount ?? await User.findById(req.user.id)
         .select("name email")
         .lean();
       const context = {
@@ -722,8 +723,8 @@ async function recordClickAndRedirect(req, res, entry) {
     visitData.y = coordinates.y;
   }
 
-  await Url.findOneAndUpdate(
-    { shortId: entry.shortId },
+  await Url.updateOne(
+    { _id: entry._id, shortId: entry.shortId },
     {
       $inc: { totalClicks: 1 },
       $push: {
@@ -757,7 +758,7 @@ app.get(
     const shortId = req.params.shortId;
 
     try {
-      const entry = await Url.findOne({ shortId });
+      const entry = await Url.findOne({ shortId }, "shortId redirectUrl archived expiresAt password", { lean: true });
       if (!entry)
         return res.status(404).render("404", { url: req.originalUrl });
 
@@ -797,7 +798,7 @@ app.post(
     const shortId = req.params.shortId;
     const { password } = req.body;
 
-    const entry = await Url.findOne({ shortId });
+    const entry = await Url.findOne({ shortId }, "shortId redirectUrl archived expiresAt password", { lean: true });
     if (!entry) return res.status(404).render("404", { url: req.originalUrl });
 
     if (entry.archived) {
@@ -894,6 +895,33 @@ async function startServer() {
       const url = process.env.APP_URL || `http://localhost:${port}`;
       console.log(`🚀 Server is running on ${url}`);
     });
+
+    // Server timeouts prevent slowloris/hung sockets from exhausting workers.
+    server.keepAliveTimeout = 65_000;
+    server.headersTimeout = 66_000;
+    server.requestTimeout = 30_000;
+
+    let shuttingDown = false;
+    const shutdown = (signal) => {
+      if (shuttingDown) return;
+      shuttingDown = true;
+      console.log(`Received ${signal}; shutting down gracefully...`);
+      const forceTimer = setTimeout(() => process.exit(1), 10_000);
+      if (typeof forceTimer.unref === "function") forceTimer.unref();
+      server.close(async () => {
+        try {
+          const mongoose = require("mongoose");
+          if (mongoose.connection.readyState !== 0) {
+            await mongoose.connection.close();
+          }
+        } catch (err) {
+          console.error("Error closing MongoDB during shutdown:", err);
+        }
+        process.exit(0);
+      });
+    };
+    process.once("SIGTERM", () => shutdown("SIGTERM"));
+    process.once("SIGINT", () => shutdown("SIGINT"));
 
     console.log("✅ Database connected successfully.");
 

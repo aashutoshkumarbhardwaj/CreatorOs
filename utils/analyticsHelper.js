@@ -1,4 +1,15 @@
-const mongoose = require("mongoose");
+const dayLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const contentDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+
+// Each module can be unavailable independently. Catch synchronous query
+// construction errors as well as asynchronous failures, as before.
+async function optional(load, fallback = []) {
+  try {
+    return (await load()) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 /**
  * Aggregates analytics across all 6 CreatorOS modules:
@@ -34,21 +45,32 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   let BioAnalyticsEvent;
   try { BioAnalyticsEvent = require("../model/bioAnalyticsEvent"); } catch (e) {}
 
-  // 1. URL SHORTENER DATA
-  let userUrls = [];
-  if (Url) {
-    try {
-      let query = { userId };
-      if (shortLinkId) query.shortId = shortLinkId;
-      userUrls = await Url.find(query).lean();
-      if ((!userUrls || userUrls.length === 0) && process.env.USE_MOCK_DB === "true") {
-        userUrls = await Url.find(shortLinkId ? { shortId: shortLinkId } : {}).lean();
-      }
-    } catch (err) {
-      userUrls = [];
-    }
-  }
+  const owner = { userId };
+  const scoped = { $or: [{ creatorId: userId }, { userId }] };
+  const [userUrls, bioProfile, vaultFiles, uploads, crmDeals, dmTriggers, contentOsItems, posts, audience] =
+    await Promise.all([
+      optional(() => Url.find(shortLinkId ? { userId, shortId: shortLinkId } : owner,
+        "shortId redirectUrl title totalClicks createdAt visitHistory").lean()),
+      optional(() => BioProfile.findOne(owner, "stats links schemaVersion handle").lean(), null),
+      optional(() => VaultFile.find(owner, "size createdAt").lean()),
+      optional(() => Upload.find(owner, "size createdAt").lean()),
+      optional(() => CrmDeal.find(scoped, "stage createdAt").lean()),
+      optional(() => DmTrigger.find(scoped, "isActive createdAt").lean()),
+      optional(() => ContentOs.find(owner, "status type createdAt").lean()),
+      optional(() => Post.find(scoped, "views likes comments postedAt createdAt").lean()),
+      optional(async () => {
+        const creator = await Creator.findOne(creatorIdFilter ? { _id: creatorIdFilter, userId } : owner).lean();
+        if (!creator) return null;
+        const snapshot = await optional(() => AnalyticsSnapshot.findOne(
+          { creatorId: creator._id }, { followers: 1 }, { sort: { createdAt: -1 } },
+        ).lean(), null);
+        return snapshot?.followers ?? creator.followersCount ?? null;
+      }, null),
+    ]);
 
+  // Use the same UTC buckets as the chart, independent of the rolling cutoff.
+  const firstDay = Math.floor(now.getTime() / 86400000) - daysCount + 1;
+  const dailyClicks = Array(daysCount).fill(0);
   let totalShortClicks = 0;
   let periodShortClicks = 0;
   let prevShortClicks = 0;
@@ -60,6 +82,8 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
     (url.visitHistory || []).forEach((v) => {
       const vDate = new Date(v.timestamp || v.date);
       if (!Number.isFinite(vDate.getTime())) return;
+      const index = Math.floor(vDate.getTime() / 86400000) - firstDay;
+      if (index >= 0 && index < daysCount) dailyClicks[index]++;
       if (vDate >= cutoffDate && vDate <= now) {
         periodShortClicks++;
         timestampsList.push(vDate);
@@ -74,12 +98,6 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   });
 
   // 2. SMART BIO DATA
-  let bioProfile = null;
-  if (BioProfile) {
-    try {
-      bioProfile = await BioProfile.findOne({ userId }).lean();
-    } catch (e) {}
-  }
   const bioViews = bioProfile?.stats?.views || 0;
   const bioClicks = bioProfile?.stats?.clicks || 0;
   const bioLinksCount = bioProfile?.links?.length || 0;
@@ -109,14 +127,6 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   }
 
   // 3. FILE UPLOAD / VAULT DATA
-  let vaultFiles = [];
-  let uploads = [];
-  if (VaultFile) {
-    try { vaultFiles = await VaultFile.find({ userId }).lean(); } catch (e) {}
-  }
-  if (Upload) {
-    try { uploads = await Upload.find({ userId }).lean(); } catch (e) {}
-  }
   const totalVaultFiles = (vaultFiles?.length || 0) + (uploads?.length || 0);
   const totalStorageBytes = [...vaultFiles, ...uploads].reduce((sum, f) => sum + (f.size || 0), 0);
   const totalStorageMB = (totalStorageBytes / (1024 * 1024)).toFixed(1);
@@ -127,14 +137,6 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   });
 
   // 4. CREATOR CRM DATA
-  let crmDeals = [];
-  if (CrmDeal) {
-    try {
-      crmDeals = await CrmDeal.find({
-        $or: [{ creatorId: userId }, { userId }]
-      }).lean();
-    } catch (e) {}
-  }
   const totalDeals = crmDeals.length;
   const closedWonDeals = crmDeals.filter((d) => d.stage === "closed_won").length;
   const conversionRate = totalDeals > 0 ? Number(((closedWonDeals / totalDeals) * 100).toFixed(1)) : null;
@@ -155,14 +157,6 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   };
 
   // 5. DM AUTOMATION DATA
-  let dmTriggers = [];
-  if (DmTrigger) {
-    try {
-      dmTriggers = await DmTrigger.find({
-        $or: [{ creatorId: userId }, { userId }]
-      }).lean();
-    } catch (e) {}
-  }
   const activeDmTriggers = dmTriggers.filter((t) => t.isActive).length;
   const totalDmTriggers = dmTriggers.length;
   const dmExecutionsCount = null;
@@ -170,19 +164,6 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   dmTriggers.forEach((t) => { if (t.createdAt) timestampsList.push(new Date(t.createdAt)); });
 
   // 6. CONTENT OS & POSTS DATA
-  let contentOsItems = [];
-  let posts = [];
-  if (ContentOs) {
-    try { contentOsItems = await ContentOs.find({ userId }).lean(); } catch (e) {}
-  }
-  if (Post) {
-    try {
-      posts = await Post.find({
-        $or: [{ creatorId: userId }, { userId }]
-      }).lean();
-    } catch (e) {}
-  }
-
   const ideasCount = contentOsItems.filter((c) => c.status === "idea" || c.type === "idea").length;
   const scheduledCount = contentOsItems.filter((c) => c.status === "scheduled").length;
   const publishedCount = contentOsItems.filter((c) => c.status === "published").length + posts.length;
@@ -199,47 +180,16 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   posts.forEach((p) => { if (p.postedAt || p.createdAt) timestampsList.push(new Date(p.postedAt || p.createdAt)); });
 
   // 7. FOLLOWERS & CREATORS
-  let creatorDoc = null;
-  let snapshot = null;
-  if (Creator) {
-    try {
-      creatorDoc = creatorIdFilter
-        ? await Creator.findOne({ _id: creatorIdFilter, userId }).lean()
-        : await Creator.findOne({ userId }).lean();
-    } catch (e) {}
-  }
-  if (AnalyticsSnapshot && creatorDoc) {
-    try {
-      snapshot = await AnalyticsSnapshot.findOne({ creatorId: creatorDoc._id }, {}, { sort: { createdAt: -1 } }).lean();
-    } catch (e) {}
-  }
-  const followersCount = snapshot?.followers ?? creatorDoc?.followersCount ?? null;
+  const followersCount = audience;
 
   // 8. DAILY TIMELINE DATA GENERATION (for charts)
   const labels = [];
   const dates = [];
-  const dailyClicks = [];
-
-  for (let i = daysCount - 1; i >= 0; i--) {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
-    const dateStr = d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-    labels.push(dateStr);
+  for (let i = 0; i < daysCount; i++) {
+    const d = new Date((firstDay + i) * 86400000);
+    labels.push(dayLabel.format(d));
     dates.push(d.toISOString().slice(0, 10));
-    dailyClicks.push(0);
   }
-
-  // Populate daily values from visit history
-  (userUrls || []).forEach((url) => {
-    (url.visitHistory || []).forEach((visit) => {
-      const vDate = new Date(visit.timestamp || visit.date);
-      if (!Number.isFinite(vDate.getTime())) return;
-      const day = vDate.toISOString().slice(0, 10);
-      const idx = dates.indexOf(day);
-      if (idx !== -1) {
-        dailyClicks[idx]++;
-      }
-    });
-  });
 
   const bioDaily = { views: [], clicks: [] };
   dates.forEach(day => {
@@ -277,19 +227,19 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   // 10. TOP PERFORMING CONTENT
   const topContentItems = [];
 
-  (userUrls || []).forEach((u) => {
+  // Only the ten highest scores are displayed. Avoid formatting every link.
+  userUrls.sort((a, b) => (b.totalClicks || 0) - (a.totalClicks || 0)).slice(0, 10).forEach((u) => {
     topContentItems.push({
       title: u.title || u.redirectUrl?.slice(0, 40) || `Shortlink /${u.shortId}`,
       source: "URL Shortener",
       sourceType: "link",
       metrics: `${u.totalClicks || 0} clicks`,
       score: u.totalClicks || 0,
-      date: u.createdAt ? new Date(u.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Recent",
+      date: u.createdAt ? contentDate.format(new Date(u.createdAt)) : "Recent",
       url: `/u/${u.shortId}`,
     });
   });
 
-  topContentItems.sort((a, b) => b.score - a.score);
 
   // 11. TOTAL UNIFIED METRICS & GROWTH CALCULATIONS
   const totalClicks = totalShortClicks + bioClicks;
@@ -348,4 +298,23 @@ async function buildUnifiedAnalyticsData(userId, options = {}) {
   };
 }
 
-module.exports = { buildUnifiedAnalyticsData };
+// The 15-second counter needs lifetime totals only. Do not load visit histories,
+// build charts or call unrelated modules on each poll.
+async function getLiveCounts(userId) {
+  const owner = { userId };
+  const [links, bio, posts, triggers] = await Promise.all([
+    require("../model/url").find(owner, "totalClicks -_id").lean(),
+    require("../model/bioProfile").findOne(owner, "stats.views stats.clicks -_id").lean(),
+    require("../model/post").find({ $or: [{ creatorId: userId }, owner] }, "views -_id").lean(),
+    require("../model/dmTrigger").countDocuments({ $or: [{ creatorId: userId }, owner], isActive: true }),
+  ]);
+  return {
+    totalClicks: links.reduce((sum, link) => sum + (link.totalClicks || 0), bio?.stats?.clicks || 0),
+    totalViews: bio || posts.length ? posts.reduce((sum, post) => sum + (post.views || 0), bio?.stats?.views || 0) : null,
+    totalDownloads: null,
+    totalRevenue: null,
+    activeTriggers: triggers,
+  };
+}
+
+module.exports = { buildUnifiedAnalyticsData, getLiveCounts };

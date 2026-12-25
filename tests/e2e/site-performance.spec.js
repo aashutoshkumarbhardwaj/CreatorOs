@@ -35,6 +35,17 @@ test('services landing page keeps static assets cacheable and leaves optional an
   expect(asset.headers()['set-cookie']).toBeUndefined();
   expect(asset.headers()['x-cache']).toBeUndefined();
   expect(thirdPartyHeavyRequests).toEqual([]);
+  for (const path of ['/css/dashboard-layout.css', '/js/global-search.js']) {
+    const compressed = await page.request.get(path, { headers: { 'accept-encoding': 'gzip' } });
+    const original = await page.request.get(path, { headers: { 'accept-encoding': 'identity' } });
+    expect(compressed.headers()['content-encoding']).toBe('gzip');
+    expect(compressed.headers().vary).toContain('Accept-Encoding');
+    expect(original.headers()['content-encoding']).toBeUndefined();
+    expect((await compressed.body()).equals(await original.body())).toBe(true);
+    const range = await page.request.get(path, { headers: { range: 'bytes=0-1023', 'accept-encoding': 'gzip' } });
+    expect(range.status()).toBe(206);
+    expect(range.headers()['content-encoding']).toBeUndefined();
+  }
   await page.waitForTimeout(600);
   console.log('Services landing mobile vitals', await page.evaluate(() => ({
     ...window.__pageVitals,

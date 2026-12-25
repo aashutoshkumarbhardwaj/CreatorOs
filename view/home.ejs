@@ -145,7 +145,7 @@
       <div id="titli-qr" <%= saved ? '' : 'hidden' %>>
         <h2 tabindex="-1">QR code</h2>
         <div id="photo-output" hidden>
-          <img id="photo-code" alt="Photo QR code for your short link">
+          <img id="photo-code" width="184" height="184" loading="lazy" decoding="async" alt="Photo QR code for your short link">
           <label><input type="checkbox" id="photo-strong"> Stronger contrast</label>
           <div class="titli-actions">
             <a download="titli-photo-qr.png" id="photo-download" class="accent">Download photo QR</a>
@@ -153,7 +153,7 @@
           <p>Checked on this device. Test the PNG with a phone before printing.</p>
         </div>
         <div id="standard-qr">
-          <img id="qr-img" width="184" height="184" alt="QR code for your short link" <% if (saved) { %>src="<%= qrPath %>"<% } %>>
+          <img id="qr-img" width="184" height="184" loading="lazy" decoding="async" alt="QR code for your short link" <% if (saved) { %>src="<%= qrPath %>"<% } %>>
           <div class="titli-actions" id="titli-downloads">
             <a download="titli-qr.png" id="download-png" class="accent" href="<%= qrPath %>/download">Download PNG</a>
             <a download="titli-qr.svg" id="download-svg" aria-label="Download SVG" href="<%= qrPath %>">SVG</a>

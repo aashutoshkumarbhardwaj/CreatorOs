@@ -57,6 +57,19 @@ async function updateBioDraft(actorId, revision, update) {
   return bioService.state(await bioService.mutate(actorId, revision, { draftContent: validated }));
 }
 
+// The PNG encodes only the public URL. Always recheck ownership and
+// read current password/expiry metadata before looking up the image.
+const qrImages = new Map();
+async function qrImage(shortUrl) {
+  if (qrImages.has(shortUrl)) return qrImages.get(shortUrl);
+  const png = await require('qrcode').toDataURL(shortUrl, { type: 'image/png', margin: 2, errorCorrectionLevel: 'M' });
+  if (png.length <= 32768) {
+    if (qrImages.size >= 128) qrImages.delete(qrImages.keys().next().value);
+    qrImages.set(shortUrl, png);
+  }
+  return png;
+}
+
 const tools = {
   shorten_url: {
     description: 'Create an owned short link using CreatorOS URL validation and duplicate checks.',
@@ -80,7 +93,7 @@ const tools = {
     risk: 'read',
     input: z.object({ limit: z.number().int().min(1).max(50).default(20) }).strict(),
     execute: async ({ limit }, context) => {
-      const links = await Url.listForUser(context.actorId, { limit, cursor: null, includeArchived: false, archivedOnly: false, favoriteOnly: false });
+      const links = await Url.listForUser(context.actorId, { limit, omitVisits: true, cursor: null, includeArchived: false, archivedOnly: false, favoriteOnly: false });
       return links.map(({ shortId, redirectUrl, title, totalClicks, createdAt, expiresAt, archived }) => ({ shortId, redirectUrl, title, totalClicks, createdAt, expiresAt, archived }));
     },
   },
@@ -104,8 +117,7 @@ const tools = {
       if (!link) { const error = new Error('Short link not found.'); error.status = 404; throw error; }
       const origin = String(context.origin || process.env.BASE_URL || process.env.APP_URL || 'https://officialcreatoros.vercel.app').replace(/\/$/, '');
       const shortUrl = `${origin}/u/${encodeURIComponent(link.shortId)}`;
-      const QRCode = require('qrcode');
-      return { shortId: link.shortId, shortUrl, dataUrl: await QRCode.toDataURL(shortUrl, { type: 'image/png', margin: 2, errorCorrectionLevel: 'M' }), downloadPath: `/api/urls/qr/${encodeURIComponent(link.shortId)}/download`, passwordProtected: Boolean(link.password), expiresAt: link.expiresAt || null };
+      return { shortId: link.shortId, shortUrl, dataUrl: await qrImage(shortUrl), downloadPath: `/api/urls/qr/${encodeURIComponent(link.shortId)}/download`, passwordProtected: Boolean(link.password), expiresAt: link.expiresAt || null };
     },
   },
   list_files: {
