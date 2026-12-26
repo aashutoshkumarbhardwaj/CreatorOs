@@ -52,13 +52,13 @@ test('a real creator builds, publishes, shares, measures, updates, and unpublish
   await expect(page.locator('#bio-alert')).toBeHidden();
   await email.fill('');
   await expect(page.locator('#save-status')).toHaveText('All changes saved');
-  await page.getByRole('button', { name: 'Add social account' }).click();
+  await page.locator('#add-social').click();
   await page.locator('#social-platforms').getByRole('button', { name: 'Email', exact: true }).click();
   await page.getByLabel('Email address').fill('hello@taylor.example');
   await page.getByRole('button', { name: 'Add account' }).click();
   await expect(email).toHaveValue('hello@taylor.example');
   for (const [platform, inputName, value] of [['Instagram', 'Instagram username', 'taylor.creates'], ['YouTube', 'YouTube username', '@taylorcreates'], ['X', 'X username', 'taylorcreates'], ['Facebook', 'Facebook username', 'taylor.creates'], ['GitHub', 'GitHub username', 'taylorcreates']]) {
-    await page.getByRole('button', { name: 'Add social account' }).click();
+    await page.locator('#add-social').click();
     await page.locator('#social-platforms').getByRole('button', { name: platform, exact: true }).click();
     await page.getByLabel(inputName).fill(value);
     await page.getByRole('button', { name: 'Add account' }).click();

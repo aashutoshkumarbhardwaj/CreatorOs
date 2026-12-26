@@ -41,7 +41,9 @@ if (root) {
   });
   const update = setupPreview(page, scheduleSave);
   function payload() {
-    return { title: title.value, description: description.value, templateId: page.templateId, content: editor.getJSON(), creator: profile() };
+    return { title: title.value, description: description.value, templateId: page.templateId,
+      typography: document.getElementById('reader-font').value,
+      socialOptions: page.socialOptions, content: editor.getJSON(), creator: profile() };
   }
   function render() { update(payload(), editor); }
   let revision = 0;

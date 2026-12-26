@@ -31,6 +31,69 @@ describe("Creator Pages and Files", () => {
 
   beforeEach(async () => { await ResourcePage.deleteMany({}); await VaultFile.deleteMany({}); });
 
+  it("offers only the owner's profiles and keeps unticked URLs out of published content", async () => {
+    const BioProfile = require("../../model/bioProfile");
+    const other = new mongoose.Types.ObjectId();
+    const bios = [user._id, other].map((userId, index) => ({
+      userId, handle: "pageauthor" + index, name: "Page author",
+      draftContent: { profile: { socials: [{ url: "https://instagram.com/pageauthor" + index }] } },
+    }));
+    await BioProfile.create(bios);
+    try {
+      const page = (await call("post", "/services/creator-pages/pages").send({ title: "Account choices" })).body.page;
+      const endpoint = "/services/creator-pages/pages/" + page._id;
+      const editor = await request(app).get(endpoint + "/edit").set("Cookie", cookie).expect(200);
+      expect(editor.text).toContain("instagram.com/pageauthor0");
+      expect(editor.text).not.toContain("instagram.com/pageauthor1");
+      await call("patch", endpoint).send({ typography: "unknown" }).expect(400);
+      await call("patch", endpoint).send({
+        typography: "mono", socialOptions: ["https://github.com/omitted", "javascript:void(0)"],
+        creator: { socials: ["https://instagram.com/pageauthor0"] },
+      }).expect(200);
+      const saved = await ResourcePage.findById(page._id);
+      expect(saved.socialOptions).toEqual(["https://github.com/omitted"]);
+      const published = await call("post", endpoint + "/publish").expect(200);
+      const reader = await request(app).get(published.body.url).expect(200);
+      expect(reader.text).toContain('data-font="mono"');
+      expect(reader.text).toContain("instagram.com/pageauthor0");
+      expect(reader.text).not.toContain("github.com/omitted");
+    } finally {
+      await BioProfile.deleteMany({ userId: { $in: [user._id, other] } });
+    }
+  });
+
+  it("delivers escaped, usable content in the initial HTML and tracks only published GETs", async () => {
+    const page = (await call("post", "/services/creator-pages/pages").send({ title: "Journal" })).body.page;
+    const endpoint = "/services/creator-pages/pages/" + page._id;
+    const url = "/resources/" + page.slug;
+    await request(app).get(url).expect(404);
+    await call("patch", endpoint).send({
+      content: { type: "doc", content: [
+        { type: "paragraph", content: [{ type: "text", text: '</p><script>alert("draft")</script>' }] },
+        { type: "paragraph", content: [{ type: "text", text: "View guide", marks: [
+          { type: "link", attrs: { href: 'https://example.org/" onclick="alert(1)' } },
+        ] }] },
+        { type: "paragraph", content: [{ type: "text", text: "Plain text", marks: [
+          { type: "link", attrs: { href: "javascript:alert(1)" } },
+        ] }] },
+      ] },
+    }).expect(200);
+    await call("post", endpoint + "/publish").expect(200);
+    const first = await request(app).get(url).expect(200);
+    expect(first.text).toContain("&lt;script&gt;alert(");
+    expect(first.text).toContain("View guide</a>");
+    expect(first.text).not.toMatch(/<script[^>]*>alert| onclick="|javascript:|bio-registry.js|id="resource-content"/);
+    await request(app).head(url).expect(200);
+    await Promise.all(Array.from({ length: 5 }, () => request(app).get(url).expect(200)));
+    const visited = await ResourcePage.findById(page._id);
+    expect(visited.viewCount).toBe(6);
+    await call("patch", endpoint).send({ title: "Latest journal" }).expect(200);
+    await call("post", endpoint + "/publish").expect(200);
+    expect((await request(app).get(url)).text).toContain("Latest journal");
+    await call("delete", endpoint).expect(200);
+    await request(app).get(url).expect(404);
+  });
+
   it("keeps published editor JSON inside the supported block and URL allowlists", () => {
     const content = normalizeDocument({ type: "doc", content: [
       { type: "paragraph", content: [{ type: "text", text: "safe", marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }] }] },
