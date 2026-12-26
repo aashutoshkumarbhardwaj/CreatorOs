@@ -6,6 +6,7 @@ const CrmInvoice = require("../model/crmInvoice");
 const CrmMediaKit = require("../model/crmMediaKit");
 const CrmContact = require("../model/crmContact");
 const User = require("../model/user");
+const parseAmount = require("../utils/parseCrmAmount");
 
 function getUserId(req) {
   return req.user?.id || req.user?._id;
@@ -233,6 +234,10 @@ const createDeal = asyncHandler(async (req, res) => {
   if (!dealName || !companyName) {
     return res.status(400).json({ success: false, message: "Deal name and company name are required" });
   }
+  const parsedAmount = amount === undefined ? 0 : parseAmount(amount);
+  if (parsedAmount === null) {
+    return res.status(400).json({ success: false, message: "Amount must be a non-negative number" });
+  }
   if (contactId && !(await CrmContact.exists({ _id: contactId, creatorId: userId }))) {
     return res.status(404).json({ success: false, message: "Contact not found" });
   }
@@ -251,7 +256,7 @@ const createDeal = asyncHandler(async (req, res) => {
     contactName,
     contactEmail,
     stage: stage || "lead",
-    amount: Number(amount) || 0,
+    amount: parsedAmount,
     currency: currency || "INR",
     deliverables,
     statusTag,
