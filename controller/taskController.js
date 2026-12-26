@@ -240,6 +240,14 @@ const getTaskById = asyncHandler(async (req, res) => {
   res.json({ success: true, task });
 });
 
+// Optional estimates default to zero; supplied values must be finite and nonnegative.
+function normalizeEstimatedHours(value) {
+  if (value == null || (typeof value === "string" && value.trim() === "")) return 0;
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  const hours = Number(value);
+  return Number.isFinite(hours) && hours >= 0 ? hours : null;
+}
+
 /**
  * POST /api/tasks - Create task
  */
@@ -249,6 +257,10 @@ const createTask = asyncHandler(async (req, res) => {
 
   if (!title || !title.trim()) {
     return res.status(400).json({ success: false, error: "Task title is required." });
+  }
+  const normalizedEstimatedHours = normalizeEstimatedHours(estimatedHours);
+  if (normalizedEstimatedHours === null) {
+    return res.status(400).json({ success: false, error: "estimatedHours must be a finite nonnegative number." });
   }
   if (crmContactId && (!mongoose.Types.ObjectId.isValid(crmContactId) || !(await CrmContact.exists({ _id: crmContactId, creatorId })))) {
     return res.status(404).json({ success: false, error: "CRM contact not found." });
@@ -276,7 +288,7 @@ const createTask = asyncHandler(async (req, res) => {
     dueDate: dueDate ? new Date(dueDate) : undefined,
     crmContactId: crmContactId || null,
     crmDealId: crmDealId || null,
-    estimatedHours: Number(estimatedHours) || 0,
+    estimatedHours: normalizedEstimatedHours,
     spentHours: 0,
     subtasks: Array.isArray(subtasks) ? subtasks.map((s, idx) => ({ _id: `st_${Date.now()}_${idx}`, title: s.title, completed: !!s.completed })) : [],
     dependencies: [],
@@ -302,7 +314,7 @@ const createTask = asyncHandler(async (req, res) => {
     dueDate: dueDate ? new Date(dueDate) : undefined,
     crmContactId: crmContactId || null,
     crmDealId: crmDealId || null,
-    estimatedHours: Number(estimatedHours) || 0,
+    estimatedHours: normalizedEstimatedHours,
     subtasks: Array.isArray(subtasks) ? subtasks : [],
   });
 
@@ -328,6 +340,14 @@ const updateTask = asyncHandler(async (req, res) => {
     if (body[field] !== undefined) {
       updates[field] = body[field];
     }
+  }
+
+  if (updates.estimatedHours !== undefined) {
+    const normalizedEstimatedHours = normalizeEstimatedHours(updates.estimatedHours);
+    if (normalizedEstimatedHours === null) {
+      return res.status(400).json({ success: false, error: "estimatedHours must be a finite nonnegative number." });
+    }
+    updates.estimatedHours = normalizedEstimatedHours;
   }
 
   if (isMockMode()) {

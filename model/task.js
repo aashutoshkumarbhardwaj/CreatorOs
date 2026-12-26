@@ -131,6 +131,7 @@ const taskSchema = new mongoose.Schema(
     estimatedHours: {
       type: Number,
       default: 0,
+      min: 0,
     },
     spentHours: {
       type: Number,
