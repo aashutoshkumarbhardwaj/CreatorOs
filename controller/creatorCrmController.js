@@ -376,9 +376,33 @@ const getInvoices = asyncHandler(async (req, res) => {
   res.json({ success: true, data: invoices });
 });
 
+function parseInvoiceDueDate(value) {
+  if (value === undefined || value === null || value === "") {
+    return new Date(Date.now() + 86400000 * 14);
+  }
+  if (typeof value !== "string") return null;
+  const parts = /^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])/.exec(value);
+  if (!parts) return null;
+  const parsed = new Date(value);
+  if (!Number.isFinite(parsed.getTime())) return null;
+  // Date.parse can silently roll an impossible ISO calendar date into the next month.
+  const year = Number(parts[1]);
+  const month = Number(parts[2]);
+  const day = Number(parts[3]);
+  const calendar = new Date(0);
+  calendar.setUTCFullYear(year, month - 1, day);
+  if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day) return null;
+  return parsed;
+}
+
 const createInvoice = asyncHandler(async (req, res) => {
   const userId = getUserId(req);
   const { companyName, invoiceName, amount, currency, status, dueDate, notes } = req.body;
+
+  const parsedDueDate = parseInvoiceDueDate(dueDate);
+  if (!parsedDueDate) {
+    return res.status(400).json({ success: false, message: "Invalid due date format" });
+  }
 
   if (!companyName || !invoiceName || amount === undefined) {
     return res.status(400).json({ success: false, message: "Company name, invoice name, and amount are required" });
@@ -395,7 +419,7 @@ const createInvoice = asyncHandler(async (req, res) => {
     amount: Number(amount),
     currency: currency || "INR",
     status: status || "pending",
-    dueDate: dueDate ? new Date(dueDate) : new Date(Date.now() + 86400000 * 14),
+    dueDate: parsedDueDate,
     notes,
   });
 
