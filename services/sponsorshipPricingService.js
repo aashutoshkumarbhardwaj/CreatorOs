@@ -79,9 +79,15 @@ const PLATFORM_HEURISTIC_MODELS = Object.freeze({
   },
 });
 
+function numericInput(value) {
+  if (typeof value === "number") return value;
+  if (typeof value === "string" && value.trim() !== "") return Number(value);
+  return NaN;
+}
+
 function parseOptionalMetric(value, name, { max = 1000000000 } = {}) {
   if (value === undefined || value === null || value === "") return 0;
-  const num = Number(value);
+  const num = numericInput(value);
   if (!Number.isFinite(num) || num < 0 || num > max) {
     throw new TypeError(`${name} must be a number between 0 and ${max.toLocaleString()}`);
   }
@@ -292,7 +298,7 @@ function parseMoney(value, name) {
 }
 
 function parseInteger(value, name, { min = 0, max = 1000000000 } = {}) {
-  const number = Number(value);
+  const number = numericInput(value);
   if (!Number.isSafeInteger(number) || number < min || number > max) throw new TypeError(`${name} is invalid`);
   return number;
 }
