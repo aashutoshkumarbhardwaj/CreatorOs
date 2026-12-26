@@ -238,14 +238,20 @@ describe("Meeting Controller & Google Calendar Service", () => {
     });
 
     it("uses the JWT user id when listing bookings", async () => {
-      const sort = jest.fn().mockResolvedValue([]);
+      const future = new Date(Date.now() + 60000);
+      const past = new Date(Date.now() - 60000);
+      const rows = [{ endTime: past, status: "completed" }, { endTime: future, status: "scheduled" }];
+      const lean = jest.fn().mockResolvedValue(rows);
+      const sort = jest.fn().mockReturnValue({ lean });
       const populate = jest.fn().mockReturnValue({ sort });
       const find = jest.spyOn(MeetingBooking, "find").mockReturnValue({ populate });
 
       await meetingController.getUserBookings(req, res);
 
       expect(find).toHaveBeenCalledWith({ userId });
+      expect(lean).toHaveBeenCalledTimes(1);
       expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith({ success: true, upcoming: [rows[1]], past: [rows[0]], all: rows });
     });
 
     it("uses the JWT user id when cancelling an owned booking", async () => {
