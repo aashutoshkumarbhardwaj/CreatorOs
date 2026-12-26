@@ -15,10 +15,12 @@ function createApp() {
 
 describe("Health and Metrics Routes", () => {
   const originalEnv = process.env.USE_MOCK_DB;
+  const originalReadyStateDescriptor = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
 
   afterEach(() => {
     process.env.USE_MOCK_DB = originalEnv;
-    delete mongoose.connection.readyState;
+    if (originalReadyStateDescriptor) Object.defineProperty(mongoose.connection, 'readyState', originalReadyStateDescriptor);
+    else delete mongoose.connection.readyState;
     jest.restoreAllMocks();
   });
 
@@ -41,10 +43,7 @@ describe("Health and Metrics Routes", () => {
 
     it("returns HTTP 503 and degraded status when database is disconnected", async () => {
       delete process.env.USE_MOCK_DB;
-      Object.defineProperty(mongoose.connection, "readyState", {
-        get: () => 0,
-        configurable: true,
-      });
+      Object.defineProperty(mongoose.connection, 'readyState', { configurable: true, get: () => 0, set: () => {} });
 
       const app = createApp();
       const res = await request(app).get("/health");
@@ -56,10 +55,7 @@ describe("Health and Metrics Routes", () => {
 
     it("returns HTTP 200 and ok status when mongoose.connection.readyState is 1", async () => {
       delete process.env.USE_MOCK_DB;
-      Object.defineProperty(mongoose.connection, "readyState", {
-        get: () => 1,
-        configurable: true,
-      });
+      Object.defineProperty(mongoose.connection, 'readyState', { configurable: true, get: () => 1, set: () => {} });
 
       const app = createApp();
       const res = await request(app).get("/health");

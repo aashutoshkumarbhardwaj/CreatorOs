@@ -59,6 +59,18 @@ const taskSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    crmContactId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "CrmContact",
+      default: null,
+      index: true,
+    },
+    crmDealId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "CrmDeal",
+      default: null,
+      index: true,
+    },
     title: {
       type: String,
       required: true,
@@ -123,6 +135,7 @@ const taskSchema = new mongoose.Schema(
     spentHours: {
       type: Number,
       default: 0,
+      min: 0,
     },
     subtasks: [subtaskSchema],
     dependencies: [

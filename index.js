@@ -1,7 +1,10 @@
 const dotenv = require("dotenv");
-dotenv.config();
-if (process.env.NODE_ENV !== "production") {
+if (process.env.NODE_ENV !== 'test') dotenv.config();
+if (process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== 'test') {
   dotenv.config({ path: ".env.local", override: true });
+}
+if (process.env.NODE_ENV === 'production' && process.env.USE_MOCK_DB === 'true') {
+  throw new Error('Production cannot run with USE_MOCK_DB=true. Configure persistent MongoDB.');
 }
 if (!process.env.JWT_SECRET) {
   if (process.env.NODE_ENV === "production") {
@@ -18,9 +21,13 @@ const cors = require("cors");
 const passport = require("passport");
 const path = require("path");
 const crypto = require("crypto");
+const { performance } = require("node:perf_hooks");
 const rateLimit = require("express-rate-limit");
 const { generalLimiter } = require("./middleware/rateLimiters");
 const cacheHeadersMiddleware = require("./middleware/cacheHeaders");
+const serverTimingMiddleware = require("./middleware/serverTiming");
+const { requestContext } = require("./middleware/requestContext");
+const { originCallback } = require("./utils/corsPolicy");
 const {
   getProfileFromCache,
   setProfileInCache,
@@ -48,7 +55,7 @@ if (missingVars.length > 0) {
   missingVars.forEach((v) => {
     console.warn(`   - ${v.name} (${v.description})`);
   });
-  console.warn("\n📋 The app will start in local mock mode.");
+  console.warn("\n📋 Missing integrations may be unavailable. Database mode is determined by connect.js.");
   console.warn(
     "   To use a real database, copy .env.example to .env.local and fill in the values.\n",
   );
@@ -58,16 +65,6 @@ const app = express();
 const { BRAND } = require("./utils/brand");
 const connectDB = require("./connect");
 
-// Vercel Serverless specific: ensure DB connects on every request
-app.use(async (req, res, next) => {
-  try {
-    await connectDB();
-    next();
-  } catch (err) {
-    next(err);
-  }
-});
-
 // --- Route Imports ---
 const urlRoutes = require("./routes/url");
 const analyticsRoutes = require("./routes/analytics");
@@ -75,6 +72,7 @@ const collaborationRoutes = require("./routes/collaboration");
 const aiRoute = require("./routes/ai");
 const authRoutes = require("./routes/auth");
 const instagramRoutes = require("./routes/instagram");
+const dmStudioRoutes = require("./routes/dmStudio");
 const billingRoute = require("./routes/billing");
 const { handleWebhook: handleBillingWebhook } = require("./controller/billing");
 const {
@@ -88,7 +86,7 @@ const settingsRoutes = require("./routes/settings");
 const contentRoutes = require("./routes/content");
 const suggestionRoutes = require("./routes/suggestionRoutes");
 const bioRoutes = require("./routes/bioRoutes");
-const { renderPublicBioProfile } = require("./controller/bioController");
+const { publicPage: renderPublicBioProfile } = require("./controller/smartBioController");
 const qrCodeRoutes = require("./routes/qrCode");
 const smartNotificationRoutes = require("./routes/smartNotificationRoutes");
 const contentOsRoutes = require("./routes/contentOsRoutes");
@@ -130,9 +128,56 @@ app.use(
     crossOriginEmbedderPolicy: false,
   }),
 );
-app.use(cors());
+app.use(cors({ origin: originCallback }));
+
+// Public assets need neither a database connection nor a session/CSRF cookie.
+// Mount them before request-time database and CSRF middleware so Vercel can
+// serve/cache CSS, JavaScript, fonts and images without invoking MongoDB.
+// Only compress files served by express.static, never authenticated responses
+// that happen to share a path prefix. Byte ranges retain their original offsets.
+// Prefer Brotli (built-in zlib) with gzip fallback for public CSS/JS assets.
+const { createPublicAssetCompression } = require("./middleware/publicAssetCompression");
+const compression = require("compression");
+app.use(createPublicAssetCompression(path.join(__dirname, "public")));
+app.use(["/css", "/js"], compression({
+  filter: (req, res) => res.locals.publicAsset === true && res.statusCode === 200 && compression.filter(req, res),
+}));
+app.use(express.static(path.join(__dirname, "public"), {
+  etag: true,
+  lastModified: true,
+  maxAge: "1h",
+  setHeaders: (res) => {
+    res.locals.publicAsset = true;
+    res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400");
+  },
+}));
+
+// Dynamic response instrumentation stays off static assets so a per-request
+// timing header is never cached alongside immutable public files.
+app.use(requestContext);
+app.use(serverTimingMiddleware);
 app.use(cacheHeadersMiddleware);
 app.use(cookieParser());
+
+// Dynamic application routes still require persistent MongoDB. Static files
+// above can be returned independently of this connection path.
+const databaseFreeMarketingPages = new Set(["/", "/services", "/terms", "/privacy", "/about", "/changelog"]);
+app.use(async (req, res, next) => {
+  // These public pages render from bundled templates and never read user data.
+  // If a visitor has a valid session cookie, redirectIfAuthenticated performs
+  // the database lookup it needs on its own.
+  if (["GET", "HEAD"].includes(req.method) && databaseFreeMarketingPages.has(req.path)) {
+    return next();
+  }
+  try {
+    const dbConnectStartedAt = performance.now();
+    await connectDB();
+    res.locals.recordServerTiming?.("mongodb_connect", performance.now() - dbConnectStartedAt);
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 app.post(
   "/api/billing/webhook",
   express.raw({ type: "application/json" }),
@@ -141,6 +186,7 @@ app.post(
 app.use(express.urlencoded({ extended: true }));
 app.use(
   express.json({
+    limit: "256kb",
     verify: (req, res, buf) => {
       req.rawBody = buf;
     },
@@ -177,6 +223,8 @@ app.post(
   verifyWebhookSignature,
   handleInstagramWebhook,
 );
+const mcpRoutes = require("./routes/mcp");
+app.use(mcpRoutes.protocol);
 app.use(generateCsrf);
 app.use(verifyCsrf);
 app.use(passport.initialize());
@@ -184,6 +232,7 @@ app.use(passport.initialize());
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "view"));
 app.locals.BRAND = BRAND;
+app.locals.featureNavigation = require("./navigation.config")();
 
 const urlShortenerLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -192,6 +241,7 @@ const urlShortenerLimiter = rateLimit({
 });
 
 app.use("/", authRoutes);
+app.use("/", mcpRoutes.router);
 
 const {
   protect,
@@ -199,7 +249,6 @@ const {
   redirectIfAuthenticated,
 } = require("./middleware/auth");
 
-app.use(express.static(path.join(__dirname, "public")));
 const shortid = require("shortid");
 const services = require("./services.config");
 const User = require("./model/user");
@@ -248,21 +297,30 @@ app.use("/api/content", protect, contentRoutes);
 app.use("/api/urls", protect, urlRoutes);
 app.use("/api/ai", aiRoute);
 app.use("/api/analytics", protect, analyticsRoutes);
+app.get("/dm/go/:token", require("./services/dmConversation").redirect);
+app.use("/api/instagram/studio", protect, dmStudioRoutes);
 app.use("/api/instagram", instagramRoutes);
 app.use("/api/sponsorship", protect, sponsorshipCalculatorRoutes);
 
-// API Documentation
-const swaggerUi = require("swagger-ui-express");
-const swaggerSpec = require("./utils/swaggerOptions");
-
-app.use(
-  "/api-docs",
-  swaggerUi.serve,
-  swaggerUi.setup(swaggerSpec, {
-    customCssUrl:
-      "https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.0.0/swagger-ui.min.css",
-  }),
-);
+// API documentation is rarely requested and swagger-jsdoc scans route/model
+// source files. Build its router on first use so ordinary invocations skip the
+// scan and Swagger UI dependency initialization.
+let apiDocsRouter = null;
+app.use("/api-docs", (req, res, next) => {
+  if (!apiDocsRouter) {
+    const swaggerUi = require("swagger-ui-express");
+    const swaggerSpec = require("./utils/swaggerOptions");
+    apiDocsRouter = express.Router();
+    apiDocsRouter.use(swaggerUi.serve);
+    apiDocsRouter.use(
+      swaggerUi.setup(swaggerSpec, {
+        customCssUrl:
+          "https://cdnjs.cloudflare.com/ajax/libs/swagger-ui/5.0.0/swagger-ui.min.css",
+      }),
+    );
+  }
+  return apiDocsRouter(req, res, next);
+});
 
 // ── HELPERS ──────────────────────────────────────────────────────────────────
 
@@ -389,7 +447,7 @@ app.get("/confirm-deletion", (req, res) => {
   res.render("confirm-deletion");
 });
 app.get("/services/bio-builder", (req, res) => {
-  res.render("bio-builder");
+  res.redirect("/bio");
 });
 
 app.get("/changelog", (req, res) => {
@@ -403,26 +461,19 @@ app.get(
   asyncHandler(async (req, res) => {
     const userDoc = isGuestContributor(req.user)
       ? null
-      : await User.findById(req.user.id)
+      : req.verifiedAccount ?? await User.findById(req.user.id)
           .select(
-            "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt subscription",
+            "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt createdAt subscription",
           )
           .lean();
 
-    const inviteSummary = isGuestContributor(req.user)
-      ? buildEmptyInviteSummary()
-      : await Promise.all([
-          Invite.countDocuments({ inviter: req.user.id, status: "pending" }),
-          Invite.countDocuments({ inviter: req.user.id, status: "accepted" }),
-          Invite.countDocuments({ inviter: req.user.id, status: "expired" }),
-        ]).then(([pending, accepted, expired]) => ({
-          total: pending + accepted + expired,
-          pending,
-          accepted,
-          expired,
-        }));
-
-    const dashboardData = await getDashboardData(userDoc);
+    res.set("Cache-Control", "private, no-store");
+    const [dashboardData, inviteSummary] = await Promise.all([
+      getDashboardData(userDoc, req.query.days),
+      isGuestContributor(req.user)
+        ? buildEmptyInviteSummary()
+        : Invite.summaryFor(req.user.id),
+    ]);
 
     res.render("dashboard", {
       user: buildAccountViewModel(userDoc, req.user),
@@ -442,7 +493,7 @@ app.get(
   asyncHandler(async (req, res) => {
     const userDoc = isGuestContributor(req.user)
       ? null
-      : await User.findById(req.user.id).select("name email").lean();
+      : req.verifiedAccount ?? await User.findById(req.user.id).select("name email").lean();
 
     res.render("profile", { user: buildAccountViewModel(userDoc, req.user) });
   }),
@@ -455,7 +506,7 @@ app.get(
   asyncHandler(async (req, res) => {
     const userDoc = isGuestContributor(req.user)
       ? null
-      : await User.findById(req.user.id)
+      : req.verifiedAccount ?? await User.findById(req.user.id)
           .select(
             "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt subscription scheduledDeletionAt deletionConfirmed",
           )
@@ -476,7 +527,7 @@ app.get(
   asyncHandler(async (req, res) => {
     const userDoc = isGuestContributor(req.user)
       ? null
-      : await User.findById(req.user.id)
+      : req.verifiedAccount ?? await User.findById(req.user.id)
           .select(
             "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt subscription",
           )
@@ -494,13 +545,9 @@ app.get(
 app.get(
   "/inbox",
   protect,
-  asyncHandler(async (req, res) => {
-    res.render("inbox", {
-      services,
-      user: req.user,
-    });
-  }),
+  asyncHandler(require("./controller/inboxController").getInbox),
 );
+app.patch("/inbox/:id", protect, asyncHandler(require("./controller/inboxController").updateMessage));
 // Analytics
 app.get(
   "/analytics",
@@ -519,262 +566,20 @@ app.get(
   "/file-upload",
   protect,
   asyncHandler(async (req, res) => {
-    const userDoc = await User.findById(req.user.id)
+    const userDoc = req.verifiedAccount ?? await User.findById(req.user.id)
       .select("name email")
       .lean();
 
     return res.render("file-upload", {
       services,
       user: buildAccountViewModel(userDoc, req.user),
+      title: "Creator Pages & Files",
+      csrfToken: res.locals.csrfToken,
     });
   }),
 );
 
-// ── BIO LINK ROUTES ──
-// Editor — creator configures their bio page
-app.get(
-  "/bio",
-  protect,
-  asyncHandler(async (req, res) => {
-    const userDoc = await User.findById(req.user.id)
-      .select("name email alias bio")
-      .lean();
-
-    const bioProfile = userDoc?.alias
-      ? await BioProfile.findOne({ userId: req.user.id }).lean()
-      : null;
-
-    return res.render("bio-editor", {
-      services,
-      user: buildAccountViewModel(userDoc, req.user),
-      bioProfile: bioProfile || null,
-    });
-  }),
-);
-
-// Preview — creator's own bio page, rendered the same as the public view
-app.get(
-  "/bio/preview",
-  protect,
-  asyncHandler(async (req, res) => {
-    const userDoc = await User.findById(req.user.id)
-      .select("name email alias")
-      .lean();
-
-    const handle = userDoc?.alias;
-    if (!handle) {
-      return res.redirect("/bio");
-    }
-
-    const bioProfile = await BioProfile.findOne({ handle }).lean();
-
-    if (!bioProfile) {
-      return res.redirect("/bio");
-    }
-
-    const profile = {
-      name: bioProfile.name || handle,
-      handle,
-      bio: bioProfile.bio || "",
-      tags: bioProfile.tags || [],
-      avatarUrl: bioProfile.avatarUrl || null,
-      initials: bioProfile.initials || handle.substring(0, 2).toUpperCase(),
-      stats: bioProfile.stats || {
-        links: bioProfile.links?.length || 0,
-        views: 0,
-        clicks: 0,
-      },
-      theme: bioProfile.theme || "light",
-      layout: bioProfile.layout || "list",
-      background: bioProfile.background || null,
-      contactButton: bioProfile.contactButton?.url
-        ? bioProfile.contactButton
-        : null,
-      seo: {
-        title: bioProfile.seo?.title || bioProfile.name || handle,
-        description: bioProfile.seo?.description || bioProfile.bio || "",
-      },
-    };
-
-    const links = bioProfile.links || [];
-
-    return res.render("bio-profile", { profile, links });
-  }),
-);
-
-// Save bio data
-app.post(
-  "/bio/save",
-  protect,
-  asyncHandler(async (req, res) => {
-    const BioProfile = require("./model/bioProfile");
-    const { validateBioProfileInput } = require("./utils/bioProfileValidation");
-    const userDoc = await User.findById(req.user.id);
-    if (!userDoc) {
-      return res
-        .status(404)
-        .json({ success: false, message: "User not found" });
-    }
-
-    const validation = validateBioProfileInput(req.body);
-    if (!validation.success) {
-      return res
-        .status(400)
-        .json({ success: false, message: validation.message });
-    }
-
-    const {
-      handle,
-      name,
-      bio,
-      tags,
-      avatarUrl,
-      links,
-      theme,
-      layout,
-      background,
-      contactButton,
-      customDomain,
-      seoTitle,
-      seoDescription,
-    } = validation.data;
-    const userHandle = handle || userDoc.alias;
-
-    if (!userHandle) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Handle is required" });
-    }
-
-    if (handle && handle !== userDoc.alias) {
-      userDoc.alias = handle;
-      await userDoc.save();
-    }
-
-    const updateData = {
-      userId: userDoc._id,
-      handle: userHandle,
-      name: name || userDoc.name,
-      bio: bio || userDoc.bio,
-      tags: tags || [],
-      avatarUrl: avatarUrl || userDoc.avatar,
-      links: links || [],
-      ...(theme !== undefined && { theme }),
-      ...(layout !== undefined && { layout }),
-      ...(background !== undefined && { background }),
-      ...(contactButton !== undefined && { contactButton }),
-      ...(customDomain !== undefined && { customDomain }),
-      ...(seoTitle !== undefined || seoDescription !== undefined
-        ? { seo: { title: seoTitle, description: seoDescription } }
-        : {}),
-    };
-
-    const bioProfile = await BioProfile.findOneAndUpdate(
-      { userId: userDoc._id },
-      updateData,
-      { new: true, upsert: true },
-    );
-
-    await invalidateProfileCache(userHandle);
-
-    return res.json({ success: true, data: bioProfile });
-  }),
-);
-
-// Save theme/layout preference only (lightweight, used by the theme/layout switcher buttons)
-app.post(
-  "/bio/preferences",
-  protect,
-  asyncHandler(async (req, res) => {
-    const { theme, layout } = req.body;
-    const validThemes = ["light", "dark", "neon", "gradient"];
-    const validLayouts = ["list", "grid", "cards"];
-
-    const updates = {};
-    if (theme !== undefined) {
-      if (!validThemes.includes(theme)) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Invalid theme" });
-      }
-      updates.theme = theme;
-    }
-    if (layout !== undefined) {
-      if (!validLayouts.includes(layout)) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Invalid layout" });
-      }
-      updates.layout = layout;
-    }
-
-    if (Object.keys(updates).length === 0) {
-      return res
-        .status(400)
-        .json({ success: false, message: "No valid fields provided" });
-    }
-
-    const userDoc = await User.findById(req.user.id).select("alias").lean();
-    if (!userDoc || !userDoc.alias) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Profile not found" });
-    }
-
-    const bioProfile = await BioProfile.findOneAndUpdate(
-      { userId: req.user.id },
-      { $set: updates },
-      { new: true },
-    );
-
-    if (!bioProfile) {
-      return res
-        .status(404)
-        .json({ success: false, message: "Profile not found" });
-    }
-
-    await invalidateProfileCache(userDoc.alias);
-
-    return res.json({
-      success: true,
-      data: { theme: bioProfile.theme, layout: bioProfile.layout },
-    });
-  }),
-);
-
-// Track link click
-const clickTrackerLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 50, // 50 requests per window per IP
-  message: { success: false, message: "Too many requests" },
-  standardHeaders: true,
-  legacyHeaders: false,
-});
-
-// IP-based deduplication map: linkId -> Map<ip, timestamp>
-const clickCooldowns = new Map();
-const CLICK_COOLDOWN_MS = 60 * 1000; // 1 minute cooldown per IP per link
-const CLEANUP_INTERVAL_MS = 5 * 60 * 1000; // sweep every 5 minutes
-
-// Periodic sweep: removes stale IP entries per link, and removes the
-// outer linkId key entirely once its inner map is empty. This prevents
-// unbounded growth from deleted links (orphaned linkId keys) and from
-// low-traffic links that never hit a per-request cleanup threshold.
-const clickCooldownsSweepInterval = setInterval(() => {
-  const now = Date.now();
-  for (const [linkId, linkCooldowns] of clickCooldowns) {
-    for (const [ip, timestamp] of linkCooldowns) {
-      if (now - timestamp > CLICK_COOLDOWN_MS) {
-        linkCooldowns.delete(ip);
-      }
-    }
-    if (linkCooldowns.size === 0) {
-      clickCooldowns.delete(linkId);
-    }
-  }
-}, CLEANUP_INTERVAL_MS);
-clickCooldownsSweepInterval.unref();
-
+// Smart Bio routes are owned by one router to keep validation and publishing consistent.
 app.use('/', bioRoutes);
 
 // ── SERVICE PAGES ──
@@ -817,12 +622,10 @@ app.get(
     }
 
     if (service.key === "analytics-dashboard") {
-      const userDoc = await User.findById(req.user.id)
-        .select("name email")
-        .lean();
-      const allCreators = await Creator.find({ userId: req.user.id })
-        .select("_id username platform profileUrl avatar")
-        .lean();
+      const [userDoc, allCreators] = await Promise.all([
+        req.verifiedAccount ?? User.findById(req.user.id).select("name email").lean(),
+        Creator.find({ userId: req.user.id }).select("_id username platform profileUrl avatar").lean(),
+      ]);
       const selectedCreatorId =
         req.query.creatorId ||
         (allCreators[0] && allCreators[0]._id.toString());
@@ -842,25 +645,30 @@ app.get(
       });
     }
 
-    if (service.key === "smart-bio") {
-      const userDoc = await User.findById(req.user.id)
-        .select("name email alias bio")
-        .lean();
-
-      const bioProfile = userDoc?.alias
-        ? await BioProfile.findOne({ userId: req.user.id }).lean()
-        : null;
-
-      return res.render("bio-editor", {
-        service,
-        services,
-        user: buildAccountViewModel(userDoc, req.user),
-        bioProfile: bioProfile || null,
-      });
-    }
+    if (service.key === "smart-bio") return res.redirect("/bio");
 
     if (service.key === "file-upload") {
       return res.render("file-upload");
+    }
+
+    if (service.key === "dm-automation") {
+      const userDoc = req.verifiedAccount ?? await User.findById(req.user.id)
+        .select("name email")
+        .lean();
+      const context = {
+        service,
+        services,
+        user: buildAccountViewModel(userDoc, req.user),
+        csrfToken: res.locals.csrfToken,
+        query: { instagram: String(req.query.instagram || "") },
+      };
+      if (req.query.mode === "simulator") {
+        const dmAccounts = await require("./model/dmConnectedAccount").find({
+          ownerId: req.user.id, provider: "instagram", status: { $ne: "disconnected" },
+        }).select("_id").limit(1).lean();
+        return res.render("dm-automation", { ...context, dmAccounts });
+      }
+      return res.render("autodm", context);
     }
 
     if (service.key === "sponsorship-calculator") {
@@ -899,6 +707,9 @@ app.use(
   preventContributorWrites,
   fileUploadRoutes,
 );
+const creatorPageRoutes = require("./routes/creatorPages");
+app.use("/services/creator-pages", creatorPageRoutes.router);
+app.use("/resources", creatorPageRoutes.publicRouter);
 
 // ── SHORT URL REDIRECT ──
 
@@ -912,8 +723,8 @@ async function recordClickAndRedirect(req, res, entry) {
     visitData.y = coordinates.y;
   }
 
-  await Url.findOneAndUpdate(
-    { shortId: entry.shortId },
+  await Url.updateOne(
+    { _id: entry._id, shortId: entry.shortId },
     {
       $inc: { totalClicks: 1 },
       $push: {
@@ -929,13 +740,25 @@ async function recordClickAndRedirect(req, res, entry) {
   return res.redirect(entry.redirectUrl);
 }
 
+function allowCsrfProtectedPasswordForm(res) {
+  const policy = res.getHeader("Content-Security-Policy");
+  if (typeof policy !== "string") return;
+  // The global CSRF synchronizer token protects this one public POST form.
+  // Chromium treats form-action 'self' as a mismatch for the opaque Origin on
+  // this public route, so remove only that directive from password-gate pages.
+  res.setHeader(
+    "Content-Security-Policy",
+    policy.replace(/;\s*form-action\s+[^;]+/i, ""),
+  );
+}
+
 app.get(
   "/u/:shortId",
   asyncHandler(async (req, res) => {
     const shortId = req.params.shortId;
 
     try {
-      const entry = await Url.findOne({ shortId });
+      const entry = await Url.findOne({ shortId }, "shortId redirectUrl archived expiresAt password", { lean: true });
       if (!entry)
         return res.status(404).render("404", { url: req.originalUrl });
 
@@ -948,6 +771,7 @@ app.get(
       }
 
       if (entry.password) {
+        allowCsrfProtectedPasswordForm(res);
         return res.render("link-password", { shortId, error: null });
       }
       return await recordClickAndRedirect(req, res, entry);
@@ -974,7 +798,7 @@ app.post(
     const shortId = req.params.shortId;
     const { password } = req.body;
 
-    const entry = await Url.findOne({ shortId });
+    const entry = await Url.findOne({ shortId }, "shortId redirectUrl archived expiresAt password", { lean: true });
     if (!entry) return res.status(404).render("404", { url: req.originalUrl });
 
     if (entry.archived) {
@@ -993,6 +817,7 @@ app.post(
     const isMatch =
       password && (await bcrypt.compare(String(password), entry.password));
     if (!isMatch) {
+      allowCsrfProtectedPasswordForm(res);
       return res.status(401).render("link-password", {
         shortId,
         error: "Incorrect password. Please try again.",
@@ -1063,14 +888,41 @@ app.use(errorHandler);
 
 async function startServer() {
   try {
-    // Start the HTTP server immediately
+    // Validate persistence before accepting traffic. Production cannot serve a demo database.
+    await connectDB();
+    if (process.env.USE_MOCK_DB !== 'true') await BioProfile.init();
     const server = app.listen(port, () => {
       const url = process.env.APP_URL || `http://localhost:${port}`;
       console.log(`🚀 Server is running on ${url}`);
     });
 
-    // Connect to the database
-    await connectDB();
+    // Server timeouts prevent slowloris/hung sockets from exhausting workers.
+    server.keepAliveTimeout = 65_000;
+    server.headersTimeout = 66_000;
+    server.requestTimeout = 30_000;
+
+    let shuttingDown = false;
+    const shutdown = (signal) => {
+      if (shuttingDown) return;
+      shuttingDown = true;
+      console.log(`Received ${signal}; shutting down gracefully...`);
+      const forceTimer = setTimeout(() => process.exit(1), 10_000);
+      if (typeof forceTimer.unref === "function") forceTimer.unref();
+      server.close(async () => {
+        try {
+          const mongoose = require("mongoose");
+          if (mongoose.connection.readyState !== 0) {
+            await mongoose.connection.close();
+          }
+        } catch (err) {
+          console.error("Error closing MongoDB during shutdown:", err);
+        }
+        process.exit(0);
+      });
+    };
+    process.once("SIGTERM", () => shutdown("SIGTERM"));
+    process.once("SIGINT", () => shutdown("SIGINT"));
+
     console.log("✅ Database connected successfully.");
 
     // Initialize background workers after the database is ready

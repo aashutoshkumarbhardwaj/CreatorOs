@@ -5,9 +5,10 @@ describe('billing webhook mount order', () => {
     test('mounts the raw Stripe webhook before global json parsing', () => {
         const indexSource = fs.readFileSync(path.join(__dirname, '../../index.js'), 'utf8');
 
-        const webhookIndex = indexSource.indexOf("app.post('/api/billing/webhook', express.raw");
-        const jsonParserIndex = indexSource.indexOf('app.use(express.json');
+        const webhookIndex = indexSource.indexOf('"/api/billing/webhook"');
+        const jsonParserIndex = indexSource.indexOf('express.json({');
 
+        expect(indexSource).toMatch(/app\.post\(\s*["']\/api\/billing\/webhook["'],\s*express\.raw\(/);
         expect(webhookIndex).toBeGreaterThan(-1);
         expect(jsonParserIndex).toBeGreaterThan(-1);
         expect(webhookIndex).toBeLessThan(jsonParserIndex);

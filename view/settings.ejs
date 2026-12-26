@@ -26,6 +26,7 @@
                     <a href="#security" class="sub-nav-item">Security &amp; Access</a>
                     <a href="#billing" class="sub-nav-item">Billing &amp; Usage</a>
                     <a href="#global" class="sub-nav-item">Global Preferences</a>
+                    <a href="#smart-bio" class="sub-nav-item">Smart Bio</a>
                 </nav>
 
                 <div class="settings-sections">
@@ -120,32 +121,34 @@
                                 </div>
                             </div>
                         </div>
-                        <table class="invoices-table" id="invoices-table">
-                            <thead>
-                                <tr>
-                                    <th>DATE</th>
-                                    <th>INVOICE ID</th>
-                                    <th>AMOUNT</th>
-                                    <th>STATUS</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <% if (user.billing.invoices && user.billing.invoices.length > 0) { %>
-                                    <% user.billing.invoices.forEach(function(inv) { %>
-                                        <tr data-invoice-id="<%= inv.invoiceId %>" data-invoice-url="<%= inv.url || inv.receiptUrl || '' %>">
-                                            <td><%= inv.date %></td>
-                                            <td><%= inv.invoiceId %></td>
-                                            <td><%= inv.amount %></td>
-                                            <td><span class="badge-paid"><%= inv.status %></span></td>
-                                        </tr>
-                                    <% }); %>
-                                <% } else { %>
-                                    <tr class="no-invoices-row">
-                                        <td colspan="4" style="text-align: center; color: var(--color-text-muted, #666); padding: 1.5rem;">No invoices found.</td>
+                        <div class="invoice-history" role="region" aria-label="Invoice history" tabindex="0">
+                            <table class="invoices-table" id="invoices-table">
+                                <thead>
+                                    <tr>
+                                        <th>DATE</th>
+                                        <th>INVOICE ID</th>
+                                        <th>AMOUNT</th>
+                                        <th>STATUS</th>
                                     </tr>
-                                <% } %>
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    <% if (user.billing.invoices && user.billing.invoices.length > 0) { %>
+                                        <% user.billing.invoices.forEach(function(inv) { %>
+                                            <tr data-invoice-id="<%= inv.invoiceId %>" data-invoice-url="<%= inv.url || inv.receiptUrl || '' %>">
+                                                <td><%= inv.date %></td>
+                                                <td><%= inv.invoiceId %></td>
+                                                <td><%= inv.amount %></td>
+                                                <td><span class="badge-paid"><%= inv.status %></span></td>
+                                            </tr>
+                                        <% }); %>
+                                    <% } else { %>
+                                        <tr class="no-invoices-row">
+                                            <td colspan="4" style="text-align: center; color: var(--color-text-muted, #666); padding: 1.5rem;">No invoices found.</td>
+                                        </tr>
+                                    <% } %>
+                                </tbody>
+                            </table>
+                        </div>
                     </section>
 
                     <section id="global" class="section-card">
@@ -184,6 +187,57 @@
                                     <div class="toggle-switch-small pref-toggle <%= user.preferences.autoSaveLinks ? '' : 'off' %>" data-key="autoSaveLinks" role="switch" aria-checked="<%= user.preferences.autoSaveLinks %>" tabindex="0"></div>
                                 </div>
                             </div>
+                        </div>
+                    </section>
+
+                    <section id="smart-bio" class="section-card" data-csrf="<%= typeof csrfToken === 'string' ? csrfToken : '' %>" data-readonly="<%= isGuestContributor ? 'true' : 'false' %>">
+                        <div class="section-header">
+                            <h2 class="section-title">Smart Bio Settings</h2>
+                            <span class="badge-yellow">SMART_BIO</span>
+                        </div>
+                        <p id="bio-settings-status" role="status" aria-live="polite" style="font-size:0.88rem; margin-bottom:1rem;">Loading Smart Bio pages…</p>
+                        <div id="bio-settings-empty" hidden>
+                            <p style="margin-bottom:0.85rem;">You haven't claimed a Smart Bio page yet. Build your links and choose a template in Smart Bio Studio.</p>
+                            <a href="/bio" class="btn-action" style="text-decoration:none; display:inline-flex; align-items:center;">Open Smart Bio Studio →</a>
+                        </div>
+                        <div id="bio-settings-fields" hidden>
+                            <div class="form-row" style="align-items:end; margin-bottom:1rem;">
+                                <div class="form-group">
+                                    <label class="form-label" for="bio-settings-page-select">Active Bio Page</label>
+                                    <select id="bio-settings-page-select" class="form-input"></select>
+                                </div>
+                                <div class="form-group">
+                                    <a id="bio-settings-open-studio" href="/bio" class="btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center; justify-content:center;">Edit Page in Studio →</a>
+                                </div>
+                            </div>
+                            <p id="bio-settings-pub-state" style="font-size:0.85rem; margin-bottom:1rem;"></p>
+                            <form id="bio-settings-form">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="bio-seo-title">SEO Page Title</label>
+                                        <input type="text" id="bio-seo-title" class="form-input" maxlength="70" placeholder="Defaults to your display name" <%= isGuestContributor ? 'disabled' : '' %>>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="bio-seo-image">Social Preview Image URL</label>
+                                        <input type="url" id="bio-seo-image" class="form-input" placeholder="https://…" <%= isGuestContributor ? 'disabled' : '' %>>
+                                    </div>
+                                </div>
+                                <div class="form-group" style="margin-top:0.75rem;">
+                                    <label class="form-label" for="bio-seo-description">Meta Description</label>
+                                    <textarea id="bio-seo-description" class="form-textarea" rows="3" maxlength="180" placeholder="Defaults to your bio" <%= isGuestContributor ? 'disabled' : '' %>></textarea>
+                                </div>
+                                <label style="display:flex; align-items:center; gap:0.5rem; margin:0.9rem 0; font-weight:600;">
+                                    <input type="checkbox" id="bio-seo-indexable" <%= isGuestContributor ? 'disabled' : '' %>>
+                                    Allow search engines to index my published page
+                                </label>
+                                <div style="display:flex; flex-wrap:wrap; gap:0.6rem; margin-top:1rem;">
+                                    <button type="submit" class="btn-action" id="bio-settings-save" <%= isGuestContributor ? 'disabled' : '' %>>Save SEO Settings</button>
+                                    <button type="button" class="btn-secondary" id="bio-settings-backup">Download Draft Backup</button>
+                                    <button type="button" class="btn-danger" id="bio-settings-unpublish" <%= isGuestContributor ? 'disabled' : '' %>>Unpublish Page</button>
+                                </div>
+                            </form>
+                            <div class="divider" style="margin:1.25rem 0;"></div>
+                            <p style="font-size:0.82rem; color:var(--muted);">Custom domains are disabled on this deployment. Share your CreatorOS public URL on Instagram, YouTube, Threads, X, and Facebook.</p>
                         </div>
                     </section>
                 </div>
@@ -255,6 +309,7 @@
         </div>
     </div>
 
-    <script src="/js/pages/settings.js"></script>
+    <script src="/js/pages/settings.js" defer></script>
+    <script src="/js/pages/smart-bio-settings.js" defer></script>
     <%- include('partials/layout/scripts') %>
 <%- include('partials/layout/footer') %>

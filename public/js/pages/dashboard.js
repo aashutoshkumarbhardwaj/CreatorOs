@@ -1,39 +1,40 @@
-const dashboardLayout = document.getElementById('dashboardLayout');
-        const sidebarToggle = document.getElementById('sidebarToggle');
-        const sidebarState = localStorage.getItem('creatorosSidebarCollapsed');
-
-        if (sidebarState === 'true') {
-            dashboardLayout.classList.add('sidebar-collapsed');
-            sidebarToggle.setAttribute('aria-expanded', 'false');
-        }
-
-        sidebarToggle.addEventListener('click', () => {
-            const isCollapsed = dashboardLayout.classList.toggle('sidebar-collapsed');
-            sidebarToggle.setAttribute('aria-expanded', String(!isCollapsed));
-            localStorage.setItem('creatorosSidebarCollapsed', String(isCollapsed));
-        });
-        
-const toggleBtn = document.getElementById("theme-toggle");
-
-toggleBtn.addEventListener("click", () => {
-    document.body.classList.toggle("light-mode");
-
-    if(document.body.classList.contains("light-mode")){
-        localStorage.setItem("theme", "light");
-        toggleBtn.innerText = "🌙";
-    } else {
-        localStorage.setItem("theme", "dark");
-        toggleBtn.innerText = "☀️";
+(() => {
+  const picker = document.querySelector('#ov-picker');
+  if (!picker) return;
+  const plots = document.querySelectorAll('[data-plot]');
+  function selectPlot() {
+    for (const plot of plots) plot.hidden = plot.dataset.plot !== picker.value;
+  }
+  picker.addEventListener('change', selectPlot);
+  selectPlot();
+  for (const plot of plots) {
+    const readout = plot.querySelector('.ov-readout');
+    const bars = [...plot.querySelectorAll('.ov-chart button')];
+    function inspect(bar) {
+      readout.textContent = bar.getAttribute('aria-label');
+      for (const b of bars) b.tabIndex = b === bar ? 0 : -1;
     }
-});
-
-window.onload = () => {
-    const savedTheme = localStorage.getItem("theme");
-
-    if(savedTheme === "light"){
-        document.body.classList.add("light-mode");
-        toggleBtn.innerText = "🌙";
-    } else {
-        toggleBtn.innerText = "☀️";
-    }
-}
+    bars.forEach((bar, i) => {
+      for (const event of ['focus', 'pointerenter', 'click']) {
+        bar.addEventListener(event, () => inspect(bar));
+      }
+      bar.addEventListener('keydown', (event) => {
+        const next = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: bars.length - 1 }[event.key];
+        if (typeof next !== 'number') return;
+        event.preventDefault();
+        bars[next]?.focus();
+      });
+    });
+  }
+  const worker = document.getElementById('ov-worker');
+  if (worker) {
+    fetch('/api/instagram/worker-health', { signal: AbortSignal.timeout(5000) })
+      .then((res) => res.json())
+      .then(({ data }) => {
+        worker.textContent = data?.status === 'healthy' ? 'Delivery worker online' : 'Check delivery worker';
+      })
+      .catch(() => {
+        worker.textContent = 'Delivery status unavailable';
+      });
+  }
+})();

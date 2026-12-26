@@ -72,8 +72,11 @@ const updatePreferences = asyncHandler(async (req, res) => {
  * Get paginated notifications list.
  */
 const getNotifications = asyncHandler(async (req, res) => {
-    const history = await smartNotificationService.getNotificationHistory(req.user.id, req.query);
-    res.json({ success: true, ...history });
+    const [history, unreadCount] = await Promise.all([
+        smartNotificationService.getNotificationHistory(req.user.id, req.query),
+        smartNotificationService.getUnreadCount(req.user.id),
+    ]);
+    res.json({ success: true, ...history, unreadCount });
 });
 
 /**

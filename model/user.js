@@ -5,10 +5,14 @@ const mongoose = require("mongoose");
  * @description Mongoose schema definition for user.
  */
 const userSchema = new mongoose.Schema(
-    {
-        name: {
+    {        name: {
         type: String,
         required: true,
+        },
+
+        nameSlug: {
+            type: String,
+            index: true,
         },
 
         email: {
@@ -172,11 +176,25 @@ const userSchema = new mongoose.Schema(
             unique: true,
             index: true,
         },
-    },
-    {
+    },    {
         timestamps: true,
     }
 );
+
+userSchema.pre("save", function (next) {
+    if (this.isModified("name") || !this.nameSlug) {
+        if (this.name) {
+            this.nameSlug = this.name
+                .toString()
+                .toLowerCase()
+                .trim()
+                .replace(/\s+/g, "-")
+                .replace(/[^\w\-]+/g, "")
+                .replace(/\-\-+/g, "-");
+        }
+    }
+    next();
+});
 
 const MongooseUserModel = mongoose.models.User || mongoose.model("User", userSchema);
 
@@ -188,16 +206,22 @@ function normalizeId(id) {
 
 function matchesQuery(user, query = {}) {
     return Object.entries(query).every(([key, value]) => {
+        if (key === "$or") {
+            return value.some((condition) => matchesQuery(user, condition));
+        }
+        if (key === "name" && value && value.$regex) {
+            return value.$regex.test(user.name);
+        }
         if (key === "_id") return normalizeId(user._id) === normalizeId(value);
         return user[key] === value;
     });
 }
 
-class MockUserModel {
-    constructor(data = {}) {
+class MockUserModel {    constructor(data = {}) {
         Object.assign(this, data);
         this._id = data._id || new mongoose.Types.ObjectId();
         this.email = data.email?.toLowerCase?.().trim?.() || data.email;
+        this.nameSlug = data.nameSlug || (data.name ? data.name.toString().toLowerCase().trim().replace(/\s+/g, "-").replace(/[^\w\-]+/g, "").replace(/\-\-+/g, "-") : null);
         this.authProvider = data.authProvider || "local";
         this.role = data.role || "creator";
         this.preferences = data.preferences || {
@@ -337,22 +361,17 @@ class MockUserModel {
     }
 }
 
-const bcrypt = require("bcryptjs");
-
-// Pre-seed the test user in Mock DB so login works immediately
-(async () => {
-    let hashed;
-    try {
-        hashed = await bcrypt.hash("Password123!", 12);
-    } catch (e) {
-        hashed = "hashed_password"; // fallback
-    }
-    
+// The public local fixture has a fixed bcrypt hash. Avoid hashing on server
+// startup, including when connectDB selects mock mode after module import.
+let seeded = false;
+function ensureMockUser() {
+    if (seeded) return;
+    seeded = true;
     mockUsers.push(new MockUserModel({
         _id: "000000000000000000000001",
         name: "Test User",
         email: "test@local.com",
-        password: hashed,
+        password: "$2b$12$y/PnYKjRXPsvQXytRJrjjOmCmfwrBeS2EtDYpRva3syUKzDYVxDee",
         role: "creator",
         authProvider: "local",
         alias: "@test_creator",
@@ -371,10 +390,12 @@ const bcrypt = require("bcryptjs");
         createdAt: new Date(),
         updatedAt: new Date()
     }));
-})();
+}
 
 function getActiveUserModel() {
-    return process.env.USE_MOCK_DB === "true" ? MockUserModel : MongooseUserModel;
+    if (process.env.USE_MOCK_DB !== "true") return MongooseUserModel;
+    ensureMockUser();
+    return MockUserModel;
 }
 
 module.exports = new Proxy(MongooseUserModel, {
@@ -384,9 +405,12 @@ module.exports = new Proxy(MongooseUserModel, {
         return typeof value === "function" ? value.bind(activeModel) : value;
     },
     construct(target, args) {
-        if (process.env.USE_MOCK_DB === "true") {
+        if (getActiveUserModel() === MockUserModel) {
             return new MockUserModel(...args);
         }
         return Reflect.construct(target, args);
     },
 });
+
+
+

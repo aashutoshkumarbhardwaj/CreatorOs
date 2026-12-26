@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title><%= title %> · Saved preview</title>
+  <link rel="stylesheet" href="/css/studio-preview.css">
+  <script src="/js/studio-preview.js" defer></script>
+</head>
+<body class="studio-preview" id="saved-preview">
+  <header class="saved-heading"><h1><%= title %> · Saved preview</h1></header>
+  <%- include('partials/preview-sizes') %>
+  <div class="preview-canvas">
+    <iframe title="Saved Smart Bio preview" srcdoc="<%= previewHtml %>" sandbox="allow-same-origin"></iframe>
+  </div>
+</body>
+</html>

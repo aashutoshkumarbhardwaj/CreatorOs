@@ -29,7 +29,7 @@ describe("Sponsor controller ownership", () => {
   beforeEach(() => {
     req = {
       user: { id: userId },
-      params: { id: "sponsor-id" },
+      params: { id: "64b7f1f1f1f1f1f1f1f1f1f2" },
       body: { companyName: "Acme" },
     };
     res = createResponse();
@@ -38,13 +38,15 @@ describe("Sponsor controller ownership", () => {
   });
 
   it("lists sponsors for the JWT user id", async () => {
-    const sort = jest.fn().mockResolvedValue([{ companyName: "Acme" }]);
+    const lean = jest.fn().mockResolvedValue([{ companyName: "Acme" }]);
+    const sort = jest.fn().mockReturnValue({ lean });
     Sponsor.find.mockReturnValue({ sort });
 
     await getSponsors(req, res, next);
 
     expect(Sponsor.find).toHaveBeenCalledWith({ creatorId: userId });
     expect(sort).toHaveBeenCalledWith({ createdAt: -1 });
+    expect(lean).toHaveBeenCalled();
     expect(res.json).toHaveBeenCalledWith({
       success: true,
       data: [{ companyName: "Acme" }],
@@ -71,8 +73,8 @@ describe("Sponsor controller ownership", () => {
     await updateSponsor(req, res, next);
 
     expect(Sponsor.findOneAndUpdate).toHaveBeenCalledWith(
-      { _id: "sponsor-id", creatorId: userId },
-      { companyName: "Acme" },
+      { _id: "64b7f1f1f1f1f1f1f1f1f1f2", creatorId: userId },
+      { $set: { companyName: "Acme" } },
       { new: true, runValidators: true }
     );
     expect(res.json).toHaveBeenCalledWith({
@@ -87,7 +89,7 @@ describe("Sponsor controller ownership", () => {
     await deleteSponsor(req, res, next);
 
     expect(Sponsor.findOneAndDelete).toHaveBeenCalledWith({
-      _id: "sponsor-id",
+      _id: "64b7f1f1f1f1f1f1f1f1f1f2",
       creatorId: userId,
     });
     expect(res.json).toHaveBeenCalledWith({ success: true, message: "Sponsor deleted" });

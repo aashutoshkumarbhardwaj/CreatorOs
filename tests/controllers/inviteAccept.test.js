@@ -1,5 +1,5 @@
 jest.mock("../../model/invite", () => ({
-  countDocuments: jest.fn().mockResolvedValue(0),
+  summaryFor: jest.fn().mockResolvedValue({ total: 0, pending: 0, accepted: 0, expired: 0 }),
   findOneAndUpdate: jest.fn(),
   findOne: jest.fn(),
 }));
@@ -52,6 +52,7 @@ describe("acceptInviteFromDashboard", () => {
 
     await acceptInviteFromDashboard(req, res, jest.fn());
 
+    expect(Invite.summaryFor).toHaveBeenCalledWith(req.user.id);
     expect(Invite.findOne).toHaveBeenCalledWith({ token: "invite-token" });
     expect(res.render).toHaveBeenCalledWith("dashboard", expect.objectContaining({
       inviteAcceptError: "This invitation was sent to a different email address.",

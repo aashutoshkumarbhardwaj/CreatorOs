@@ -26,7 +26,15 @@ const {
     contentOsAiValidator,
 } = require('../middleware/validators');
 
+const { sanitizeNoSqlQuery } = require('../middleware/validators/common');
+
 const { aiGenerationLimiter } = require('../middleware/rateLimiters');
+const profiles = require('../controller/contentBrandProfileController');
+const {
+    contentBrandProfileCreateValidator,
+    contentBrandProfileUpdateValidator,
+    contentBrandFeedbackValidator,
+} = require('../middleware/validators');
 
 /**
  * @swagger
@@ -37,7 +45,7 @@ const { aiGenerationLimiter } = require('../middleware/rateLimiters');
 router.get('/', renderPage);
 
 // API Endpoints for Content OS Items
-router.get('/api/items', listItems);
+router.get('/api/items', sanitizeNoSqlQuery(), listItems);
 router.post('/api/items', contentOsItemValidator, createItem);
 router.get('/api/items/:id', getItemById);
 router.put('/api/items/:id', updateItem);
@@ -50,6 +58,13 @@ router.delete('/api/items/:id/comments/:commentId', deleteComment);
 
 // AI Suggestions & Content Brainstorming
 router.post('/api/ai/generate', aiGenerationLimiter, contentOsAiValidator, generateAiSuggestions);
+
+// Persistent, creator-owned brand voice profiles used by the Content Studio.
+router.get('/api/brand-profiles', profiles.listProfiles);
+router.post('/api/brand-profiles', contentBrandProfileCreateValidator, profiles.createProfile);
+router.put('/api/brand-profiles/:id', contentBrandProfileUpdateValidator, profiles.updateProfile);
+router.delete('/api/brand-profiles/:id', profiles.deleteProfile);
+router.post('/api/brand-profiles/:id/feedback', contentBrandFeedbackValidator, profiles.recordFeedback);
 
 // Folders Management
 router.get('/api/folders', listFolders);

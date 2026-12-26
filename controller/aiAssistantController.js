@@ -1,8 +1,17 @@
 const { v4: uuidv4 } = require("crypto");
 const asyncHandler = require("../utils/asyncHandler");
+const mongoose = require("mongoose");
 const services = require("../services.config");
 const AssistantChat = require("../model/assistantChat");
 const ContentOs = require("../model/contentOs");
+const { executeTool, discoverTools, resolveToolApproval } = require("../services/assistantToolRegistry");
+const { getStatus: getAiStatus } = require("../services/aiGateway");
+const { runAgent } = require("../services/agentHarness");
+const { AssistantExecution } = require("../model/assistantExecution");
+const AssistantTask = require("../model/assistantTask");
+const AssistantUsageCounter = require("../model/assistantUsageCounter");
+const assistantTaskQueue = require("../services/assistantTaskQueue");
+const assistantMemory = require("../services/assistantMemoryService");
 const {
   generateConversationalResponse,
   analyzeContentSeo,
@@ -83,6 +92,7 @@ const sendMessage = asyncHandler(async (req, res) => {
     tone: chatDoc.tone,
     length: length || chatDoc.length || "medium",
     history: chatDoc.messages,
+    actorId: String(userId),
   });
 
   // Assistant message
@@ -134,6 +144,8 @@ const getChats = asyncHandler(async (req, res) => {
  * Retrieves a specific chat thread.
  */
 const getChatById = asyncHandler(async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id))
+    return res.status(400).json({ success: false, message: "Invalid chat ID" });
   const userId = req.user?.id || req.user?._id;
   const chat = await AssistantChat.findOne({ _id: req.params.id, userId }).lean();
 
@@ -149,6 +161,8 @@ const getChatById = asyncHandler(async (req, res) => {
  * Deletes a chat thread.
  */
 const deleteChat = asyncHandler(async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id))
+    return res.status(400).json({ success: false, message: "Invalid chat ID" });
   const userId = req.user?.id || req.user?._id;
   const result = await AssistantChat.deleteOne({ _id: req.params.id, userId });
 
@@ -225,6 +239,96 @@ const exportToContentOs = asyncHandler(async (req, res) => {
   });
 });
 
+/** POST /api/ai-assistant/tools/execute — invoke one validated CreatorOS action. */
+const executeAssistantTool = asyncHandler(async (req, res) => {
+  const { tool, input } = req.body || {};
+  const result = await executeTool(tool, input, {
+    id: req.user?.id || req.user?._id,
+    role: req.user?.role,
+    workspaceId: req.user?.workspaceId,
+  });
+  return res.json({ success: true, data: result });
+});
+
+const getAgentStatus = asyncHandler(async (_req, res) => res.json({ success: true, data: getAiStatus() }));
+const getAgentTools = asyncHandler(async (_req, res) => res.json({ success: true, data: discoverTools() }));
+
+const runAssistantAgent = asyncHandler(async (req, res) => {
+  const { prompt, chatId, context } = req.body || {};
+  const result = await runAgent({ actor: { id: String(req.user?.id || req.user?._id), role: req.user?.role, workspaceId: req.user?.workspaceId }, prompt, chatId, context });
+  return res.json({ success: true, data: result });
+});
+
+const resolveAssistantApproval = asyncHandler(async (req, res) => {
+  const result = await resolveToolApproval(req.params.id, { id: String(req.user?.id || req.user?._id), role: req.user?.role, workspaceId: req.user?.workspaceId }, req.body?.decision);
+  return res.json({ success: true, data: result });
+});
+
+const getAssistantExecutions = asyncHandler(async (req, res) => {
+  const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
+  const rows = await AssistantExecution.find({ actorId: req.user?.id || req.user?._id }).select('tool risk status durationMs errorCode createdAt').sort({ createdAt: -1 }).limit(limit).lean();
+  return res.json({ success: true, data: rows });
+});
+
+const getAssistantUsage = asyncHandler(async (req, res) => {
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const actorId = new mongoose.Types.ObjectId(String(req.user?.id || req.user?._id));
+  const sinceDay = since.toISOString().slice(0, 10);
+  const [usage, dailyRows] = await Promise.all([AssistantExecution.aggregate([
+    { $match: { actorId, tool: 'model_completion', createdAt: { $gte: since } } },
+    { $group: { _id: { provider: '$provider', model: '$model' }, calls: { $sum: 1 }, inputTokens: { $sum: '$inputTokens' }, outputTokens: { $sum: '$outputTokens' }, failures: { $sum: { $cond: [{ $eq: ['$status', 'failed'] }, 1, 0] } } } },
+  ]), AssistantUsageCounter.aggregate([
+    { $match: { actorId, day: { $gte: sinceDay } } },
+    { $group: { _id: null, calls: { $sum: '$calls' }, inputTokens: { $sum: '$inputTokens' }, outputTokens: { $sum: '$outputTokens' } } },
+  ])]);
+  return res.json({ success: true, data: { period: '30d', currencyCost: null, costNote: 'Provider cost cannot be calculated until rate cards are configured.', usage, totals: dailyRows[0] || { calls: 0, inputTokens: 0, outputTokens: 0 } } });
+});
+
+const createAgentTask = asyncHandler(async (req, res) => {
+  const { prompt, chatId, context = {} } = req.body || {};
+  const actorId = String(req.user?.id || req.user?._id);
+  if (req.user?.workspaceId && String(req.user.workspaceId) !== actorId) return res.status(403).json({ success: false, message: 'This workspace is not available to the current account.' });
+  if (typeof prompt !== 'string' || prompt.trim().length < 2 || prompt.length > 4000) return res.status(400).json({ success: false, message: 'Enter a request between 2 and 4,000 characters.' });
+  if (chatId && !mongoose.Types.ObjectId.isValid(chatId)) return res.status(400).json({ success: false, message: 'Invalid conversation ID.' });
+  const aiStatus = getAiStatus();
+  if (!aiStatus.providerConfigured) return res.status(503).json({ success: false, message: 'Configure an AI provider before queueing agent work.', code: 'AI_PROVIDER_UNAVAILABLE' });
+  if (!aiStatus.modelConfigured) return res.status(503).json({ success: false, message: 'Set CREATOROS_AI_MODEL before queueing agent work.', code: 'AI_MODEL_REQUIRED' });
+  const task = await AssistantTask.create({ actorId, actorRole: req.user?.role || 'creator', prompt: prompt.trim(), chatId: chatId || null, context: { service: String(context.service || '').slice(0, 80), route: String(context.route || '').slice(0, 250), accountId: String(context.accountId || '').slice(0, 100), recordId: String(context.recordId || '').slice(0, 100) } });
+  try { await assistantTaskQueue.enqueue(task); }
+  catch (error) { await AssistantTask.deleteOne({ _id: task._id, actorId: task.actorId }); throw error; }
+  return res.status(202).json({ success: true, data: { taskId: String(task._id), status: 'queued', progress: 0 } });
+});
+
+const getAgentTask = asyncHandler(async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid task ID.' });
+  const task = await AssistantTask.findOne({ _id: req.params.id, actorId: req.user?.id || req.user?._id }).select('+prompt').lean();
+  if (!task) return res.status(404).json({ success: false, message: 'Assistant task not found.' });
+  const job = await assistantTaskQueue.getJobState(task._id).catch(() => null);
+  return res.json({ success: true, data: { id: String(task._id), prompt: task.prompt, status: task.status, progress: job?.progress || task.progress, result: task.result, errorCode: task.errorCode, createdAt: task.createdAt, updatedAt: task.updatedAt } });
+});
+
+const listAgentTasks = asyncHandler(async (req, res) => {
+  const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit, 10) || 20));
+  const rows = await AssistantTask.find({ actorId: req.user?.id || req.user?._id }).select('+prompt status progress result errorCode createdAt updatedAt completedAt').sort({ createdAt: -1 }).limit(limit).lean();
+  return res.json({ success: true, data: rows.map(task => ({ id: String(task._id), prompt: task.prompt, status: task.status, progress: task.progress, result: task.result, errorCode: task.errorCode, createdAt: task.createdAt, completedAt: task.completedAt })) });
+});
+
+const cancelAgentTask = asyncHandler(async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid task ID.' });
+  const task = await AssistantTask.findOne({ _id: req.params.id, actorId: req.user?.id || req.user?._id });
+  if (!task) return res.status(404).json({ success: false, message: 'Assistant task not found.' });
+  if (['completed', 'failed', 'cancelled'].includes(task.status)) return res.status(409).json({ success: false, message: `Task is already ${task.status}.` });
+  const removed = await assistantTaskQueue.cancel(task._id).catch(() => false);
+  task.status = removed ? 'cancelled' : 'cancel_requested'; task.cancelRequestedAt = new Date();
+  if (removed) task.completedAt = new Date();
+  await task.save();
+  return res.json({ success: true, data: { id: String(task._id), status: task.status } });
+});
+
+const listAssistantMemory = asyncHandler(async (req, res) => res.json({ success: true, data: await assistantMemory.list(req.user?.id || req.user?._id) }));
+const saveAssistantMemory = asyncHandler(async (req, res) => res.status(200).json({ success: true, data: await assistantMemory.save(req.user?.id || req.user?._id, req.body || {}) }));
+const deleteAssistantMemory = asyncHandler(async (req, res) => res.json({ success: true, data: await assistantMemory.remove(req.user?.id || req.user?._id, req.params.id) }));
+
 module.exports = {
   renderAssistantView,
   sendMessage,
@@ -236,4 +340,18 @@ module.exports = {
   runHashtagTool,
   runInsightsTool,
   exportToContentOs,
+  executeAssistantTool,
+  getAgentStatus,
+  getAgentTools,
+  runAssistantAgent,
+  resolveAssistantApproval,
+  getAssistantExecutions,
+  getAssistantUsage,
+  createAgentTask,
+  getAgentTask,
+  listAgentTasks,
+  cancelAgentTask,
+  listAssistantMemory,
+  saveAssistantMemory,
+  deleteAssistantMemory,
 };

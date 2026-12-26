@@ -1,7 +1,9 @@
+const mongoose = require("mongoose");
 const EventType = require("../../model/eventType");
 const MeetingBooking = require("../../model/meetingBooking");
 const User = require("../../model/user");
 const GoogleCalendarService = require("../../services/googleCalendarService");
+const { validateState } = require("../../utils/oauthState");
 const meetingController = require("../../controller/meetingController");
 
 describe("Meeting Controller & Google Calendar Service", () => {
@@ -178,7 +180,8 @@ describe("Meeting Controller & Google Calendar Service", () => {
     });
 
     it("uses the JWT user id when listing event types", async () => {
-      const sort = jest.fn().mockResolvedValue([]);
+      const lean = jest.fn().mockResolvedValue([]);
+      const sort = jest.fn().mockReturnValue({ lean });
       const find = jest.spyOn(EventType, "find").mockReturnValue({ sort });
 
       await meetingController.getEventTypes(req, res);
@@ -278,7 +281,7 @@ describe("Meeting Controller & Google Calendar Service", () => {
       await meetingController.getGoogleCalendarStatus(req, res);
 
       expect(findById).toHaveBeenCalledWith(userId);
-      expect(getAuthUrl).toHaveBeenCalledWith(userId);
+      expect(validateState(getAuthUrl.mock.calls[0][0])).toBe(userId);
       expect(res.status).toHaveBeenCalledWith(200);
       User.findById = original;
     });
@@ -290,7 +293,7 @@ describe("Meeting Controller & Google Calendar Service", () => {
 
       await meetingController.connectGoogleCalendar(req, res);
 
-      expect(getAuthUrl).toHaveBeenCalledWith(userId);
+      expect(validateState(getAuthUrl.mock.calls[0][0])).toBe(userId);
       expect(res.redirect).toHaveBeenCalledWith("https://calendar.example/auth");
     });
 
@@ -368,7 +371,7 @@ describe("Meeting Controller & Google Calendar Service", () => {
       req.body = {
         attendeeName: "Jane Doe",
         attendeeEmail: "jane@example.com",
-        startTime: "2026-09-20T10:00:00.000Z",
+        startTime: "2026-09-21T10:00:00.000Z",
       };
 
       const originalFindOneUser = User.findOne;
@@ -382,13 +385,18 @@ describe("Meeting Controller & Google Calendar Service", () => {
         .mockResolvedValueOnce(eventType)
         .mockResolvedValueOnce(null);
       MeetingBooking.findOne = jest.fn().mockResolvedValue(null);
-      MeetingBooking.create = jest.fn();
+      MeetingBooking.create = jest.fn().mockResolvedValue({ _id: "fakeBookingId" });
+      MeetingBooking.deleteOne = jest.fn().mockResolvedValue({ deletedCount: 1 });
       GoogleCalendarService.createCalendarEvent = jest.fn().mockRejectedValue(providerError);
 
       await meetingController.createBooking(req, res);
+      
+      
+      
 
       expect(GoogleCalendarService.createCalendarEvent).toHaveBeenCalledTimes(1);
-      expect(MeetingBooking.create).not.toHaveBeenCalled();
+      expect(MeetingBooking.create).toHaveBeenCalledTimes(1);
+      expect(MeetingBooking.deleteOne).toHaveBeenCalledTimes(1);
       expect(res.status).toHaveBeenCalledWith(500);
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -402,6 +410,55 @@ describe("Meeting Controller & Google Calendar Service", () => {
       MeetingBooking.findOne = originalFindOneBooking;
       MeetingBooking.create = originalCreateBooking;
       GoogleCalendarService.createCalendarEvent = originalCreateCalendarEvent;
+    });
+  });
+
+  describe("EventType userId immutability", () => {
+    it("marks userId as immutable in the schema", () => {
+      const userIdPath = EventType.schema.paths.userId;
+      expect(userIdPath).toBeDefined();
+      expect(userIdPath.options.immutable).toBe(true);
+    });
+
+    it("strips userId and _id from the update payload in updateEventType", async () => {
+      const ownerId = new mongoose.Types.ObjectId();
+      const attackerId = new mongoose.Types.ObjectId();
+      const eventId = new mongoose.Types.ObjectId().toString();
+
+      const mockEventType = { _id: eventId, userId: ownerId, title: "Call" };
+
+      // First query loads the owned event type; the next checks whether the
+      // requested replacement slug is already taken. Resolve that check as free
+      // so this mock models the database and cannot loop forever.
+      const findOneSpy = jest.spyOn(EventType, "findOne")
+        .mockResolvedValueOnce(mockEventType)
+        .mockResolvedValueOnce(null);
+      const updateSpy = jest.spyOn(EventType, "findByIdAndUpdate").mockResolvedValue({
+        ...mockEventType,
+        title: "Updated Call",
+      });
+
+      const req = {
+        user: { id: ownerId.toString(), _id: ownerId },
+        params: { id: eventId },
+        body: { title: "Updated Call", userId: attackerId.toString() },
+      };
+      const res = {
+        status: jest.fn().mockReturnThis(),
+        json: jest.fn().mockReturnThis(),
+      };
+
+      await meetingController.updateEventType(req, res);
+
+      expect(updateSpy).toHaveBeenCalledWith(
+        eventId,
+        expect.not.objectContaining({ userId: expect.anything() }),
+        expect.any(Object)
+      );
+      expect(res.status).toHaveBeenCalledWith(200);
+
+      findOneSpy.mockRestore();
+      updateSpy.mockRestore();
     });
   });
 });

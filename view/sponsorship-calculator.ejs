@@ -1,7 +1,9 @@
 <%- include('partials/layout/header', {
   activeNav: 'sponsorship-calculator',
-  title: 'Sponsorship Rate Calculator',
-  extraHead: '<link rel="stylesheet" href="/css/sponsorship-calculator.css"><script src="/js/pages/sponsorship-calculator.js" defer></script>'
+  title: 'Sponsorship & Monetization Studio',
+  bodyClass: 'sponsorship-studio',
+  hideCta: true,
+  extraHead: '<meta name="csrf-token" content="' + (typeof csrfToken === 'string' ? csrfToken : '') + '"><link rel="stylesheet" href="/css/sponsorship-calculator.css"><script src="/js/pages/sponsorship-calculator.js" defer></script>'
 }) %>
 
     <!-- CONTENT -->
@@ -10,8 +12,8 @@
       <!-- DASHBOARD HEAD -->
       <div class="dashboard-head">
         <div>
-          <h1>💰 Sponsorship Rate Calculator</h1>
-          <p>Calculate your brand collaboration rates based on your performance metrics and campaign requirements.</p>
+          <h1>💰 Sponsorship & Monetization Studio</h1>
+          <p>Compare your rate with documented Indian creator asking-rate data—or build a transparent scenario from your own quote.</p>
         </div>
       </div>
 
@@ -26,44 +28,94 @@
             </div>
             
             <form id="sponsorship-calculator-form">
+              <div class="platform-picker" role="group" aria-label="Quick select platform">
+                <button type="button" class="platform-pill is-active" data-platform-pick="instagram" aria-pressed="true">Instagram</button>
+                <button type="button" class="platform-pill" data-platform-pick="facebook" aria-pressed="false">Facebook</button>
+                <button type="button" class="platform-pill" data-platform-pick="threads" aria-pressed="false">Threads</button>
+                <button type="button" class="platform-pill" data-platform-pick="x" aria-pressed="false">X (Twitter)</button>
+                <button type="button" class="platform-pill" data-platform-pick="reddit" aria-pressed="false">Reddit</button>
+              </div>
+
               <div class="calculator-form-grid">
+
+                <div class="crm-form-group estimate-mode-group">
+                  <label for="estimate-mode-select">Calculation Mode *</label>
+                  <select id="estimate-mode-select" name="estimateMode">
+                    <option value="evidence">Published benchmark / manual quote</option>
+                    <option value="platform_heuristic">Estimate from platform metrics (heuristic)</option>
+                  </select>
+                  <span class="input-hint" id="estimate-mode-hint">Published benchmark applies to Instagram Reel (India/INR, 10k+ followers). Switch to heuristic mode to price from Instagram, Facebook, Threads, X, or Reddit metrics.</span>
+                </div>
                 
                 <!-- Basic Metrics -->
                 <div class="crm-form-group">
-                  <label>Number of Followers *</label>
-                  <input type="number" name="followers" required placeholder="e.g. 25000" min="0" />
-                  <span class="input-hint">Your total follower count</span>
+                  <label id="followers-label">Followers</label>
+                  <input type="number" name="followers" placeholder="e.g. 25000" min="0" />
+                  <span class="input-hint" id="followers-hint">Used to select a published audience-size cohort, or as reach baseline in heuristic mode.</span>
                 </div>
 
                 <div class="crm-form-group">
-                  <label>Average Views per Post/Reel *</label>
-                  <input type="number" name="avgViews" required placeholder="e.g. 18000" min="0" />
-                  <span class="input-hint">Average views on your content</span>
+                  <label id="views-label">Median views (optional)</label>
+                  <input type="number" name="avgViews" placeholder="e.g. 18000" min="0" />
+                  <span class="input-hint" id="views-hint">In heuristic mode, drives the views/impressions CPM estimate.</span>
                 </div>
 
                 <div class="crm-form-group">
-                  <label>Engagement Rate (%) *</label>
-                  <input type="number" name="engagementRate" required placeholder="e.g. 5.2" min="0" max="100" step="0.1" />
-                  <span class="input-hint">Your engagement rate percentage</span>
+                  <label>Engagement rate % (optional)</label>
+                  <input type="number" name="engagementRate" placeholder="e.g. 5.2" min="0" max="100" step="0.1" />
+                  <span class="input-hint" id="engagement-hint">In heuristic mode, adjusts the rate based on engagement quality.</span>
+                </div>
+
+                <div class="crm-form-group platform-metric-field" data-for-platforms="facebook" hidden>
+                  <label for="avg-shares-input">Avg shares per post (Facebook)</label>
+                  <input id="avg-shares-input" type="number" name="avgShares" placeholder="e.g. 180" min="0" />
+                  <span class="input-hint">Adds a capped share-velocity bonus in heuristic mode.</span>
+                </div>
+
+                <div class="crm-form-group platform-metric-field" data-for-platforms="threads" hidden>
+                  <label for="avg-replies-input">Avg replies per post (Threads)</label>
+                  <input id="avg-replies-input" type="number" name="avgReplies" placeholder="e.g. 95" min="0" />
+                  <span class="input-hint">Adds a capped conversation-depth bonus in heuristic mode.</span>
+                </div>
+
+                <div class="crm-form-group platform-metric-field" data-for-platforms="x" hidden>
+                  <label for="avg-bookmarks-input">Avg bookmarks / reposts (X)</label>
+                  <input id="avg-bookmarks-input" type="number" name="avgBookmarks" placeholder="e.g. 240" min="0" />
+                  <span class="input-hint">Adds a capped high-intent save/repost bonus in heuristic mode.</span>
+                </div>
+
+                <div class="crm-form-group platform-metric-field" data-for-platforms="reddit" hidden>
+                  <label for="subreddit-size-input">Subreddit members / reach (Reddit)</label>
+                  <input id="subreddit-size-input" type="number" name="subredditSize" placeholder="e.g. 120000" min="0" />
+                  <span class="input-hint">Community audience size for sponsored post reach baseline.</span>
+                </div>
+
+                <div class="crm-form-group platform-metric-field" data-for-platforms="reddit" hidden>
+                  <label for="avg-upvotes-input">Avg upvotes (Reddit)</label>
+                  <input id="avg-upvotes-input" type="number" name="avgUpvotes" placeholder="e.g. 320" min="0" />
+                  <span class="input-hint">Adds a capped upvote bonus in heuristic mode.</span>
+                </div>
+
+                <div class="crm-form-group platform-metric-field" data-for-platforms="reddit" hidden>
+                  <label for="avg-comments-input">Avg comments (Reddit)</label>
+                  <input id="avg-comments-input" type="number" name="avgComments" placeholder="e.g. 65" min="0" />
+                  <span class="input-hint">Adds a capped discussion-depth bonus in heuristic mode.</span>
                 </div>
 
                 <div class="crm-form-group">
-                  <label>Creator Niche *</label>
-                  <select name="niche" required>
-                    <option value="">Select your niche</option>
-                    <option value="technology">Technology</option>
-                    <option value="gaming">Gaming</option>
-                    <option value="lifestyle">Lifestyle</option>
-                    <option value="education">Education</option>
-                    <option value="fintech">Fintech</option>
-                    <option value="beauty">Beauty & Fashion</option>
-                    <option value="fitness">Fitness & Health</option>
-                    <option value="food">Food & Cooking</option>
-                    <option value="travel">Travel</option>
-                    <option value="business">Business & Entrepreneurship</option>
-                    <option value="entertainment">Entertainment</option>
-                    <option value="other">Other</option>
-                  </select>
+                  <label>Market *</label>
+                  <select name="market" required><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="OTHER">Other</option></select>
+                </div>
+
+                <div class="crm-form-group">
+                  <label>Platform *</label>
+                  <select name="platform" required><option value="instagram">Instagram</option><option value="facebook">Facebook</option><option value="threads">Threads</option><option value="x">X (Twitter)</option><option value="reddit">Reddit</option><option value="youtube">YouTube</option><option value="linkedin">LinkedIn</option><option value="podcast">Podcast</option><option value="newsletter">Newsletter</option></select>
+                </div>
+
+                <div class="crm-form-group">
+                  <label>Currency *</label>
+                  <select name="currency" required><option value="INR">INR (₹)</option><option value="USD">USD ($)</option><option value="GBP">GBP (£)</option><option value="EUR">EUR (€)</option></select>
+                  <span class="input-hint">Currency is never converted automatically.</span>
                 </div>
 
                 <!-- Campaign Details -->
@@ -75,13 +127,22 @@
                   <label>Content Type *</label>
                   <select name="contentType" required>
                     <option value="">Select content type</option>
-                    <option value="reel">Instagram Reel</option>
-                    <option value="post">Instagram Post</option>
-                    <option value="story">Instagram Story</option>
-                    <option value="video">YouTube Video</option>
-                    <option value="tiktok">TikTok Video</option>
-                    <option value="linkedin">LinkedIn Post</option>
-                    <option value="twitter">Twitter/X Post</option>
+                    <option data-platform="instagram" value="reel">Instagram Reel (India benchmark available)</option>
+                    <option data-platform="instagram" value="story">Instagram Story</option>
+                    <option data-platform="instagram" value="post">Instagram Post / Carousel</option>
+                    <option data-platform="youtube" value="youtube_video">YouTube dedicated video</option>
+                    <option data-platform="youtube" value="youtube_integration">YouTube integration</option>
+                    <option data-platform="youtube" value="youtube_short">YouTube Short</option>
+                    <option data-platform="facebook" value="facebook_video">Facebook video</option>
+                    <option data-platform="facebook" value="facebook_post">Facebook post</option>
+                    <option data-platform="threads" value="threads_post">Threads post</option>
+                    <option data-platform="threads" value="threads_thread">Threads thread</option>
+                    <option data-platform="linkedin" value="linkedin">LinkedIn post</option>
+                    <option data-platform="x" value="x_post">X post</option>
+                    <option data-platform="x" value="x_thread">X thread</option>
+                    <option data-platform="reddit" value="reddit_post">Reddit post</option>
+                    <option data-platform="podcast" value="podcast">Podcast placement</option>
+                    <option data-platform="newsletter" value="newsletter">Newsletter placement</option>
                   </select>
                 </div>
 
@@ -92,43 +153,23 @@
                 </div>
 
                 <div class="crm-form-group">
-                  <label>Campaign Duration (days) *</label>
-                  <input type="number" name="campaignDuration" required placeholder="e.g. 30" min="1" max="365" />
-                  <span class="input-hint">Campaign length in days</span>
+                  <label>Campaign Duration (days)</label>
+                  <input type="number" name="campaignDuration" placeholder="e.g. 30" min="1" max="365" />
+                  <span class="input-hint">Recorded for negotiation context; no generic duration discount is assumed.</span>
                 </div>
 
-                <!-- Usage Rights -->
-                <div class="calculator-section-header">
-                  <h3>📜 Usage Rights & Exclusivity</h3>
-                </div>
-
-                <div class="crm-form-group">
-                  <label>Usage Rights *</label>
-                  <select name="usageRights" required>
-                    <option value="">Select usage rights</option>
-                    <option value="standard">Standard (30 days)</option>
-                    <option value="extended">Extended (90 days)</option>
-                    <option value="perpetual">Perpetual (Forever)</option>
-                    <option value="exclusive">Exclusive (All platforms)</option>
-                  </select>
-                </div>
-
-                <div class="crm-form-group">
-                  <label>Exclusivity Requirements *</label>
-                  <select name="exclusivity" required>
-                    <option value="">Select exclusivity</option>
-                    <option value="none">No exclusivity</option>
-                    <option value="category">Category exclusive (30 days)</option>
-                    <option value="category_extended">Category exclusive (90 days)</option>
-                    <option value="brand">Brand exclusive (90 days)</option>
-                    <option value="brand_extended">Brand exclusive (1 year)</option>
-                  </select>
-                </div>
+                <div class="calculator-section-header"><h3>🧾 Your costs and deal terms</h3></div>
+                <div class="crm-form-group"><label>Your base quote per deliverable (scenario mode)</label><input type="number" name="manualRate" min="0" step="0.01" placeholder="Only needed if no benchmark is available" /><span class="input-hint">Never represented as a market rate.</span></div>
+                <div class="crm-form-group"><label>Production cost (total)</label><input type="number" name="productionCost" min="0" step="0.01" value="0" /></div>
+                <div class="crm-form-group"><label>Usage-rights fee (your amount)</label><input type="number" name="usageRightsFee" min="0" step="0.01" value="0" /></div>
+                <div class="crm-form-group"><label>Exclusivity fee (your amount)</label><input type="number" name="exclusivityFee" min="0" step="0.01" value="0" /></div>
+                <div class="crm-form-group"><label>Agency commission (%)</label><input type="number" name="agencyCommissionPercent" min="0" max="100" step="0.1" value="0" /></div>
+                <div class="crm-form-group"><label>Minimum acceptable rate (optional)</label><input type="number" name="minimumAcceptableRate" min="0" step="0.01" placeholder="Your private negotiation floor" /><span class="input-hint">A personal preference, never a market benchmark.</span></div>
 
               </div>
 
               <div class="calculator-actions">
-                <button type="button" class="crm-btn-secondary" onclick="resetCalculator()">
+                <button type="button" class="crm-btn-secondary" data-sponsorship-action="reset">
                   Reset
                 </button>
                 <button type="submit" class="crm-btn-primary">
@@ -184,11 +225,11 @@
 
             <!-- Action Buttons -->
             <div class="results-actions">
-              <button type="button" class="crm-btn-secondary" onclick="exportResults()">
+              <button type="button" class="crm-btn-secondary" data-sponsorship-action="export">
                 <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
                 Export Results
               </button>
-              <button type="button" class="crm-btn-primary" onclick="addToCrm()">
+              <button type="button" class="crm-btn-primary" data-sponsorship-action="crm">
                 <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
                 Add to CRM
               </button>
@@ -200,20 +241,25 @@
             <div class="empty-state-content">
               <div class="empty-icon">🧮</div>
               <h3>Ready to Calculate Your Rate?</h3>
-              <p>Fill in your creator metrics and campaign details to get an estimated sponsorship rate range.</p>
+                  <p>Choose a supported cohort to compare against published asking rates. Unsupported formats use your own quote as a clearly labeled scenario.</p>
               <div class="empty-tips">
                 <p><strong>Tips for accurate results:</strong></p>
                 <ul>
-                  <li>Use your average metrics from the last 30 days</li>
-                  <li>Be specific about content type and deliverables</li>
-                  <li>Consider usage rights impact on pricing</li>
-                  <li>Higher engagement rates typically command higher rates</li>
+                    <li>Use recent account data for your own reference</li>
+                    <li>Enter real production and rights costs</li>
+                    <li>Published rates are asking prices, not completed deals</li>
                 </ul>
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      <section class="saved-estimates-panel panel-retro" aria-labelledby="saved-estimates-heading">
+        <div class="panel-retro-title-row"><h2 id="saved-estimates-heading">Saved valuations</h2><p>Snapshots keep the source and calculation version used at the time.</p></div>
+        <p id="saved-estimates-status" role="status" aria-live="polite">Loading your private estimates…</p>
+        <ul id="saved-estimates-list" class="saved-estimates-list"></ul>
+      </section>
 
     </div><!-- /content -->
   </div><!-- /main -->

@@ -1,8 +1,11 @@
 <%- include('partials/layout/header', {
     activeNav: 'suggestion-tool',
     title: '🎨 AI Caption & Hashtag Studio - CreatorOS',
+    bodyClass: 'suggestion-tool-page',
     extraHead: `
-        <link href="https://fonts.googleapis.com/css2?family=Petrona:ital,wght@0,600;0,700;0,800;1,600&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Azeret+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+        <link id="suggestions-web-fonts" href="https://fonts.googleapis.com/css2?family=Petrona:ital,wght@0,600;0,700;0,800;1,600&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Azeret+Mono:wght@400;600;700&display=swap" rel="stylesheet" media="print">
+        <noscript><link href="https://fonts.googleapis.com/css2?family=Petrona:ital,wght@0,600;0,700;0,800;1,600&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=Azeret+Mono:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
+        <script nonce="${nonce}">(() => { const l = document.getElementById('suggestions-web-fonts'); if (!l) return; const a = () => { l.media = 'all'; }; l.addEventListener('load', a, { once: true }); if (l.sheet) a(); })();</script>
         <link rel="stylesheet" href="/css/suggestions.css">
     `
 }) %>
@@ -22,7 +25,7 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">🎨 AI Caption & Hashtag Studio</h1>
-        <p class="page-sub">Generate captions, hashtags, SEO keywords, emoji suggestions, and CTAs tailored for every platform.</p>
+        <p class="page-sub">Create editable, platform-aware captions with relevant topic keywords and clear calls to action.</p>
       </div>
     </div>
 
@@ -57,43 +60,65 @@
           <div>
             <div class="field-label">Platform Preset</div>
             <div class="platform-grid" id="platformGrid">
-              <div class="platform-chip selected" data-platform="instagram" onclick="selectPlatform(this)">
+              <div class="platform-chip selected" role="button" tabindex="0" data-select-platform data-platform="instagram">
                 <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
                 Instagram
               </div>
-              <div class="platform-chip" data-platform="linkedin" onclick="selectPlatform(this)">
+              <div class="platform-chip" role="button" tabindex="0" data-select-platform data-platform="linkedin">
                 <svg viewBox="0 0 24 24"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
                 LinkedIn
               </div>
-              <div class="platform-chip" data-platform="twitter" onclick="selectPlatform(this)">
+              <div class="platform-chip" role="button" tabindex="0" data-select-platform data-platform="x">
                 <svg viewBox="0 0 24 24"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/></svg>
-                Twitter / X
+                X
               </div>
-              <div class="platform-chip" data-platform="threads" onclick="selectPlatform(this)">
+              <div class="platform-chip" role="button" tabindex="0" data-select-platform data-platform="threads">
                 <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 14.5c-2.48 0-4.5-1.79-4.5-4s2.02-4 4.5-4 4.5 1.79 4.5 4-2.02 4-4.5 4z"/></svg>
                 Threads
               </div>
-              <div class="platform-chip" data-platform="facebook" onclick="selectPlatform(this)">
+              <div class="platform-chip" role="button" tabindex="0" data-select-platform data-platform="facebook">
                 <svg viewBox="0 0 24 24"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
                 Facebook
               </div>
-              <div class="platform-chip" data-platform="youtube" onclick="selectPlatform(this)">
+              <div class="platform-chip" role="button" tabindex="0" data-select-platform data-platform="youtube">
                 <svg viewBox="0 0 24 24"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.96C5.12 20 12 20 12 20s6.88 0 8.59-.46a2.78 2.78 0 0 0 1.95-1.96A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/><polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02"/></svg>
                 YouTube
               </div>
+              <div class="platform-chip" role="button" tabindex="0" data-select-platform data-platform="tiktok">TikTok</div>
+              <div class="platform-chip" role="button" tabindex="0" data-select-platform data-platform="reddit">Reddit</div>
             </div>
+          </div>
+
+          <div class="content-context-fields">
+            <label class="field-label" for="contentObjective">Content objective</label>
+            <select class="field-select" id="contentObjective">
+              <option value="engagement">Engagement</option><option value="growth">Audience growth</option>
+              <option value="leads">Lead generation</option><option value="sales">Sales</option>
+              <option value="education">Education</option><option value="personal_brand">Personal branding</option>
+              <option value="storytelling">Storytelling</option><option value="community">Community</option>
+              <option value="sponsorship">Sponsorship</option>
+            </select>
+            <label class="field-label" for="contentType">Format</label>
+            <select class="field-select" id="contentType">
+              <option value="post">Post</option><option value="reel">Reel</option><option value="carousel">Carousel</option>
+              <option value="short">Short</option><option value="video">Video</option><option value="thread">Thread</option>
+              <option value="article">Article</option><option value="reddit_post">Reddit post</option>
+            </select>
+            <label class="field-label" for="brandProfileSelect">Brand voice</label>
+            <select class="field-select" id="brandProfileSelect"><option value="">No saved profile</option></select>
+            <a class="brand-profile-manage-link" href="/services/content-os?tab=ai">Create or manage brand voices in Content OS</a>
           </div>
 
           <!-- Tone Selection -->
           <div>
             <div class="field-label">Tone & Voice</div>
             <div class="tone-grid" id="toneGrid">
-              <div class="tone-chip selected" data-tone="energetic" onclick="selectTone(this)">🔥 Energetic</div>
-              <div class="tone-chip" data-tone="professional" onclick="selectTone(this)">💼 Professional</div>
-              <div class="tone-chip" data-tone="witty" onclick="selectTone(this)">😏 Witty</div>
-              <div class="tone-chip" data-tone="minimalist" onclick="selectTone(this)">▪️ Minimalist</div>
-              <div class="tone-chip" data-tone="persuasive" onclick="selectTone(this)">🏆 Persuasive</div>
-              <div class="tone-chip" data-tone="educational" onclick="selectTone(this)">📚 Educational</div>
+              <div class="tone-chip selected" role="button" tabindex="0" data-select-tone data-tone="energetic">🔥 Energetic</div>
+              <div class="tone-chip" role="button" tabindex="0" data-select-tone data-tone="professional">💼 Professional</div>
+              <div class="tone-chip" role="button" tabindex="0" data-select-tone data-tone="witty">😏 Witty</div>
+              <div class="tone-chip" role="button" tabindex="0" data-select-tone data-tone="minimalist">▪️ Minimalist</div>
+              <div class="tone-chip" role="button" tabindex="0" data-select-tone data-tone="persuasive">🏆 Persuasive</div>
+              <div class="tone-chip" role="button" tabindex="0" data-select-tone data-tone="educational">📚 Educational</div>
             </div>
           </div>
 
@@ -101,9 +126,9 @@
           <div>
             <div class="field-label">Caption Length</div>
             <div class="length-group" id="lengthGroup">
-              <button type="button" class="length-btn" data-length="short" onclick="selectLength(this)">Short</button>
-              <button type="button" class="length-btn selected" data-length="medium" onclick="selectLength(this)">Medium</button>
-              <button type="button" class="length-btn" data-length="long" onclick="selectLength(this)">Long</button>
+              <button type="button" class="length-btn" data-select-length data-length="short">Short</button>
+              <button type="button" class="length-btn selected" data-select-length data-length="medium">Medium</button>
+              <button type="button" class="length-btn" data-select-length data-length="long">Long</button>
             </div>
           </div>
 
@@ -116,6 +141,7 @@
               <option value="french">🇫🇷 French</option>
               <option value="german">🇩🇪 German</option>
               <option value="hindi">🇮🇳 Hindi</option>
+              <option value="hinglish">🇮🇳 Hinglish</option>
               <option value="portuguese">🇧🇷 Portuguese</option>
               <option value="japanese">🇯🇵 Japanese</option>
             </select>
@@ -143,7 +169,7 @@
         </div>
 
         <!-- Generate Button -->
-        <button type="button" class="generate-btn" id="generateBtn" onclick="generateCaptions()">
+        <button type="button" class="generate-btn" id="generateBtn">
           <div class="spinner"></div>
           <span class="btn-text">Generate Studio Suggestions</span>
           <span class="shortcut-hint">(Ctrl + Enter)</span>
@@ -152,26 +178,23 @@
         <!-- Usage Box -->
         <div class="usage-box">
           <div class="usage-header">
-            <span class="usage-label">Monthly AI Requests</span>
-            <span class="usage-pct" id="usagePct">82%</span>
+            <span class="usage-label">AI usage accounting</span>
           </div>
-          <div class="usage-bar-bg">
-            <div class="usage-bar" id="usageBar" style="width:82%"></div>
-          </div>
-          <div class="usage-sub" id="usageSub">123 / 150 requests remaining this month.</div>
+          <div class="usage-sub">Provider usage accounting is not connected. CreatorOS will not show estimated request balances as measured usage.</div>
         </div>
       </div>
 
       <!-- ── COL 2: GENERATED CAPTIONS ── -->
       <div class="col-output">
         <div class="output-header">
-          <span class="output-title">Generated Captions</span>
+          <span class="output-title">Caption drafts</span>
           <div class="output-actions">
-            <button type="button" class="output-action-btn" title="Copy top caption" onclick="copyCaption(0)">
+            <button type="button" class="output-action-btn" id="saveCaptionDraftBtn" disabled>Save to Content OS</button>
+            <button type="button" class="output-action-btn" title="Copy top caption" data-action="copy-caption" data-index="0">
               <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               Copy #1
             </button>
-            <button type="button" class="output-action-btn" title="Regenerate" onclick="generateCaptions()">
+            <button type="button" class="output-action-btn" title="Regenerate" data-action="generate-captions">
               <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg>
               Regenerate
             </button>
@@ -195,21 +218,22 @@
         <!-- Hashtags Panel -->
         <div class="right-panel">
           <div class="right-panel-head">
-            <span>02. Hashtags</span>
-            <span class="right-panel-action" onclick="copyAllHashtags()">Copy All</span>
+              <span>02. Topic tags & keywords</span>
+            <button type="button" class="right-panel-action" data-action="copy-all-hashtags">Copy All</button>
           </div>
           <div class="hashtag-list" id="hashtagList">
             <div class="panel-empty" id="hashtagEmpty">Generate suggestions to view hashtags.</div>
           </div>
+          <p class="hashtag-provenance" id="hashtagProvenance">No connected hashtag-volume or trend source. Suggestions are not reach predictions.</p>
         </div>
 
-        <!-- SEO Keywords Panel -->
+        <!-- Topic Keywords Panel -->
         <div class="right-panel">
           <div class="right-panel-head">
-            <span>03. SEO Keywords (YAKE NLP)</span>
+            <span>03. Topic Keywords</span>
           </div>
           <div class="keywords-list" id="keywordsList">
-            <div class="panel-empty" id="keywordsEmpty">SEO keywords will be extracted from your topic.</div>
+            <div class="panel-empty" id="keywordsEmpty">Relevant words will be identified from your topic.</div>
           </div>
         </div>
 
@@ -228,7 +252,7 @@
         <div class="right-panel">
           <div class="right-panel-head">
             <span>05. History</span>
-            <span class="right-panel-action" onclick="clearHistory()">Clear</span>
+            <button type="button" class="right-panel-action" data-action="clear-history">Clear</button>
           </div>
           <div class="history-list" id="historyList">
             <div class="panel-empty" id="historyEmpty">No past generations saved yet.</div>
@@ -237,9 +261,9 @@
 
         <!-- Audio Panel -->
         <div class="right-panel">
-          <div class="right-panel-head">06. Recommended Audio</div>
+          <div class="right-panel-head">06. Audio Research</div>
           <div class="audio-list" id="audioList">
-            <div class="panel-empty" id="audioEmpty">Music recommendations appear from successful AI responses.</div>
+            <div class="panel-empty" id="audioEmpty">No verified music catalog is connected, so tracks are not suggested.</div>
           </div>
         </div>
 
@@ -282,7 +306,9 @@
     ctas: result.ctas || [],
     emojis: result.emojis || [],
     songs: result.songs || [],
-    source: typeof source !== 'undefined' ? source : (result.source || null)
+    source: typeof source !== 'undefined' ? source : (result.source || null),
+    hashtagEvidence: result.hashtagEvidence || null,
+    hashtagGuidance: result.hashtagGuidance || null
   }).replace(/</g, '\\u003c') : 'null' %>;
 
   const initialOptions = <%- typeof options !== 'undefined' && options ? JSON.stringify(options).replace(/</g, '\\u003c') : 'null' %>;
@@ -294,6 +320,7 @@
   }).replace(/</g, '\\u003c') : 'null' %>;
 
   let currentResultData = null;
+  let selectedCaptionIndex = 0;
 
   function escapeHtml(value) {
     return String(value)
@@ -317,18 +344,21 @@
   }
 
   function selectPlatform(el) {
-    document.querySelectorAll('#platformGrid .platform-chip').forEach(c => c.classList.remove('selected'));
+    document.querySelectorAll('#platformGrid .platform-chip').forEach(c => { c.classList.remove('selected'); c.setAttribute('aria-pressed', 'false'); });
     el.classList.add('selected');
+    el.setAttribute('aria-pressed', 'true');
   }
 
   function selectTone(el) {
-    document.querySelectorAll('#toneGrid .tone-chip').forEach(c => c.classList.remove('selected'));
+    document.querySelectorAll('#toneGrid .tone-chip').forEach(c => { c.classList.remove('selected'); c.setAttribute('aria-pressed', 'false'); });
     el.classList.add('selected');
+    el.setAttribute('aria-pressed', 'true');
   }
 
   function selectLength(el) {
-    document.querySelectorAll('#lengthGroup .length-btn').forEach(b => b.classList.remove('selected'));
+    document.querySelectorAll('#lengthGroup .length-btn').forEach(b => { b.classList.remove('selected'); b.setAttribute('aria-pressed', 'false'); });
     el.classList.add('selected');
+    el.setAttribute('aria-pressed', 'true');
   }
 
   function getSelectedOptions() {
@@ -342,6 +372,9 @@
       tone: activeToneEl ? activeToneEl.getAttribute('data-tone') : 'energetic',
       length: activeLengthEl ? activeLengthEl.getAttribute('data-length') : 'medium',
       language: document.getElementById('languageSelect').value || 'english',
+      objective: document.getElementById('contentObjective').value || 'engagement',
+      contentType: document.getElementById('contentType').value || 'post',
+      profileId: document.getElementById('brandProfileSelect').value || undefined,
       includeEmojis: document.getElementById('toggleEmojis').checked,
       includeCta: document.getElementById('toggleCta').checked
     };
@@ -378,7 +411,7 @@
         </div>
         <div class="empty-title">Suggestions unavailable</div>
         <div class="empty-sub">${escapeHtml(message || 'Generation failed. Please try again.')}</div>
-        ${retryable ? '<button type="button" class="status-retry-btn" onclick="generateCaptions()">Retry</button>' : ''}
+        ${retryable ? '<button type="button" class="status-retry-btn" data-action="generate-captions">Retry</button>' : ''}
       </div>
     `;
     document.getElementById('hashtagList').innerHTML = '<div class="panel-empty">Hashtags unavailable.</div>';
@@ -413,20 +446,22 @@
             <span class="caption-option-badge">OPTION ${String(i + 1).padStart(2, '0')}${source === 'template' ? ' · TEMPLATE' : ''}</span>
             <span class="caption-meta-stats">${words} words · ${chars} chars</span>
           </div>
-          <p class="caption-text">${escapeHtml(text)}</p>
+          <label class="sr-only" for="caption-draft-${i}">Edit caption variation ${i + 1}</label>
+          <textarea class="caption-text caption-text-editor" id="caption-draft-${i}" data-caption-index="${i}" maxlength="3000">${escapeHtml(text)}</textarea>
           <div class="caption-tags">
             <span class="caption-tag" style="background:#e0e7ff; color:#3730a3;">#${platform}</span>
             <span class="caption-tag" style="background:#fef3c7; color:#92400e;">${tone}</span>
             ${hashtags.slice(0, 3).map((t) =>
-              `<span class="caption-tag" onclick="copyText('${escapeHtml(t)}')">${escapeHtml(t)}</span>`
+              `<button type="button" class="caption-tag" data-copy-text="${escapeHtml(t)}">${escapeHtml(t)}</button>`
             ).join('')}
           </div>
           <div class="caption-actions">
-            <button type="button" class="caption-btn" onclick="copyCaption(${i})">
+            <button type="button" class="caption-btn secondary select-caption-draft" data-select-caption="${i}">${i === 0 ? 'Selected for saving' : 'Use this draft'}</button>
+            <button type="button" class="caption-btn" data-action="copy-caption" data-index="${i}">
               <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               Copy Caption
             </button>
-            <button type="button" class="caption-btn secondary" onclick="copyCaptionWithHashtags(${i})">
+            <button type="button" class="caption-btn secondary" data-action="copy-caption-hashtags" data-index="${i}">
               <svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M10 3L8 21M16 3l-2 18"/></svg>
               Copy + Tags
             </button>
@@ -436,29 +471,30 @@
     }).join('');
   }
 
-  function renderHashtags(hashtags) {
+  function renderHashtags(hashtags, guidance) {
     const list = document.getElementById('hashtagList');
+    document.getElementById('hashtagProvenance').textContent = guidance || 'Suggestions are AI topic inference only. Search volume, competition, current trends and reach are not measured.';
     if (!hashtags || hashtags.length === 0) {
       list.innerHTML = '<div class="panel-empty">No hashtags returned.</div>';
       return;
     }
     list.innerHTML = hashtags.map((tag) => `
-      <div class="hashtag-chip" onclick="copyText('${escapeHtml(tag)}')">
+      <button type="button" class="hashtag-chip" data-copy-text="${escapeHtml(tag)}">
         <span>${escapeHtml(tag)}</span>
-      </div>
+      </button>
     `).join('');
   }
 
   function renderKeywords(keywords) {
     const list = document.getElementById('keywordsList');
     if (!keywords || keywords.length === 0) {
-      list.innerHTML = '<div class="panel-empty">No SEO keywords extracted.</div>';
+      list.innerHTML = '<div class="panel-empty">No relevant topic words returned.</div>';
       return;
     }
     list.innerHTML = keywords.map((word) => `
-      <div class="keyword-chip" onclick="copyText('${escapeHtml(word)}')">
+      <button type="button" class="keyword-chip" data-copy-text="${escapeHtml(word)}">
         🔑 ${escapeHtml(word)}
-      </div>
+      </button>
     `).join('');
   }
 
@@ -469,10 +505,10 @@
       return;
     }
     list.innerHTML = ctas.map((cta) => `
-      <div class="cta-card" onclick="copyText('${escapeHtml(cta)}')">
+      <button type="button" class="cta-card" data-copy-text="${escapeHtml(cta)}">
         <span>${escapeHtml(cta)}</span>
         <svg style="width:12px;height:12px;" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-      </div>
+      </button>
     `).join('');
   }
 
@@ -483,7 +519,7 @@
       return;
     }
     palette.innerHTML = emojis.map((emoji) => `
-      <div class="emoji-chip" onclick="copyText('${escapeHtml(emoji)}')">${escapeHtml(emoji)}</div>
+      <button type="button" class="emoji-chip" data-copy-text="${escapeHtml(emoji)}">${escapeHtml(emoji)}</button>
     `).join('');
   }
 
@@ -534,12 +570,12 @@
         return;
       }
       list.innerHTML = history.map((item) => `
-        <div class="history-item" onclick="restoreHistory(${item.id})">
+        <button type="button" class="history-item" data-action="restore-history" data-history-id="${item.id}">
           <div class="history-item-top">
             <span>${escapeHtml(item.platform)} · ${item.timestamp}</span>
           </div>
           <div class="history-item-topic">${escapeHtml(item.topic)}</div>
-        </div>
+        </button>
       `).join('');
     } catch (e) {
       list.innerHTML = '<div class="panel-empty">No past generations saved.</div>';
@@ -567,14 +603,18 @@
   function applyResult(payload, opts = {}) {
     const source = payload.source || (payload.isTemplate ? 'template' : 'openai');
     const result = payload.result || payload;
+    result.source = source;
     currentResultData = result;
+    selectedCaptionIndex = 0;
+    document.getElementById('saveCaptionDraftBtn').textContent = 'Save selected draft to Content OS';
 
     renderCaptions(result.captions || [], result.hashtags || [], source, opts);
-    renderHashtags(result.hashtags || []);
+    renderHashtags(result.hashtags || [], result.hashtagGuidance);
     renderKeywords(result.keywords || []);
     renderCtas(result.ctas || []);
     renderEmojis(result.emojis || []);
     renderSongs(result.songs || [], source);
+    document.getElementById('saveCaptionDraftBtn').disabled = !(result.captions && result.captions.length);
 
     if (opts.topic && result.captions && result.captions.length > 0) {
       saveToHistory(opts.topic, opts.platform || 'instagram', result.captions, result.hashtags);
@@ -625,7 +665,6 @@
       }
 
       applyResult(data, options);
-      updateUsage();
     } catch (err) {
       showUnavailableState('Could not reach the suggestions service. Please try again.', true);
     } finally {
@@ -634,20 +673,18 @@
     }
   }
 
-  function updateUsage() {
-    const used = Math.min(95, parseInt(document.getElementById('usagePct').textContent, 10) + 1);
-    document.getElementById('usagePct').textContent = used + '%';
-    document.getElementById('usageBar').style.width = used + '%';
-    const remaining = Math.max(0, 150 - Math.round(150 * used / 100));
-    document.getElementById('usageSub').textContent = `${remaining} / 150 requests remaining this month.`;
-  }
-
   function copyText(text) {
     navigator.clipboard.writeText(text).catch(() => {});
     showToast(`Copied: ${text.slice(0, 25)}${text.length > 25 ? '...' : ''}`);
   }
 
   function copyCaption(index) {
+    const edited = document.querySelector(`[data-caption-index="${index}"]`);
+    if (edited) {
+      currentResultData.captions[index] = edited.value;
+      copyText(edited.value);
+      return;
+    }
     if (currentResultData && currentResultData.captions && currentResultData.captions[index]) {
       copyText(currentResultData.captions[index]);
     } else {
@@ -661,7 +698,7 @@
   function copyCaptionWithHashtags(index) {
     let captionText = '';
     if (currentResultData && currentResultData.captions && currentResultData.captions[index]) {
-      captionText = currentResultData.captions[index];
+      captionText = document.querySelector(`[data-caption-index="${index}"]`)?.value || currentResultData.captions[index];
     } else {
       const cards = document.querySelectorAll('.caption-card');
       if (cards[index]) captionText = cards[index].querySelector('.caption-text').textContent;
@@ -671,6 +708,45 @@
     const fullContent = `${captionText}\n\n${tags}`;
     navigator.clipboard.writeText(fullContent).catch(() => {});
     showToast('Caption + Hashtags copied!');
+  }
+
+  async function saveCaptionDraft() {
+    const button = document.getElementById('saveCaptionDraftBtn');
+    if (!currentResultData?.captions?.length) return;
+    const editor = document.querySelector(`[data-caption-index="${selectedCaptionIndex}"]`);
+    if (editor) currentResultData.captions[selectedCaptionIndex] = editor.value.trim();
+    const caption = currentResultData.captions[selectedCaptionIndex]?.trim();
+    if (!caption) return showToast('Add caption text before saving.');
+    if (caption.length > 2000) return showToast('Trim this caption to 2,000 characters before saving to Content OS.');
+    button.disabled = true;
+    button.textContent = 'Saving…';
+    try {
+      const response = await fetch('/services/content-os/api/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': getCsrfToken() },
+        body: JSON.stringify({ title: getSelectedOptions().topic.slice(0, 200), description: caption, type: 'post', status: 'idea', platform: getSelectedOptions().platform, tags: currentResultData.hashtags || [], aiGenerated: currentResultData.source === 'openai' })
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.message || 'Could not save this draft.');
+      button.textContent = 'Saved';
+      showToast('Caption draft saved to Content OS.');
+    } catch (error) {
+      button.disabled = false;
+      button.textContent = 'Save to Content OS';
+      showToast(error.message || 'Could not save this draft.');
+    }
+  }
+
+  async function loadCreatorBrandProfiles() {
+    const select = document.getElementById('brandProfileSelect');
+    try {
+      const response = await fetch('/services/content-os/api/brand-profiles');
+      const data = await response.json();
+      if (!response.ok || !data.success) return;
+      select.replaceChildren(new Option('No saved profile', ''));
+      (data.profiles || []).forEach(profile => select.add(new Option(`${profile.name}${profile.niche ? ` · ${profile.niche}` : ''}`, profile._id)));
+      if (initialOptions?.profileId) select.value = initialOptions.profileId;
+    } catch (_) { /* Brand profiles are optional context; generation still reports provider state honestly. */ }
   }
 
   function copyAllHashtags() {
@@ -694,9 +770,51 @@
   });
 
   document.getElementById('statusRetryBtn').addEventListener('click', () => generateCaptions());
+  document.getElementById('saveCaptionDraftBtn').addEventListener('click', saveCaptionDraft);
+  document.getElementById('generateBtn').addEventListener('click', generateCaptions);
+  document.addEventListener('click', event => {
+    const target = event.target.closest('[data-select-platform], [data-select-tone], [data-select-length], [data-copy-text], [data-action]');
+    if (!target) return;
+    if (target.hasAttribute('data-select-platform')) return selectPlatform(target);
+    if (target.hasAttribute('data-select-tone')) return selectTone(target);
+    if (target.hasAttribute('data-select-length')) return selectLength(target);
+    if (target.hasAttribute('data-copy-text')) return copyText(target.dataset.copyText || target.textContent.trim());
+    const index = Number(target.dataset.index || 0);
+    switch (target.dataset.action) {
+      case 'generate-captions': return generateCaptions();
+      case 'copy-caption': return copyCaption(index);
+      case 'copy-caption-hashtags': return copyCaptionWithHashtags(index);
+      case 'copy-all-hashtags': return copyAllHashtags();
+      case 'clear-history': return clearHistory();
+      case 'restore-history': return restoreHistory(Number(target.dataset.historyId));
+      default: return undefined;
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (!['Enter', ' '].includes(event.key)) return;
+    const target = event.target.closest('[role="button"][data-select-platform], [role="button"][data-select-tone]');
+    if (!target) return;
+    event.preventDefault();
+    target.click();
+  });
+  document.getElementById('captionsList').addEventListener('input', event => {
+    const editor = event.target.closest('[data-caption-index]');
+    if (!editor || !currentResultData?.captions) return;
+    currentResultData.captions[Number(editor.dataset.captionIndex)] = editor.value;
+    const stats = editor.closest('.caption-card')?.querySelector('.caption-meta-stats');
+    if (stats) stats.textContent = `${editor.value.split(/\s+/).filter(Boolean).length} words · ${editor.value.length} chars`;
+  });
+  document.getElementById('captionsList').addEventListener('click', event => {
+    const button = event.target.closest('[data-select-caption]');
+    if (!button) return;
+    selectedCaptionIndex = Number(button.dataset.selectCaption);
+    document.querySelectorAll('[data-select-caption]').forEach(item => { item.textContent = Number(item.dataset.selectCaption) === selectedCaptionIndex ? 'Selected for saving' : 'Use this draft'; });
+  });
 
   document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('#platformGrid .platform-chip, #toneGrid .tone-chip, #lengthGroup .length-btn').forEach(item => item.setAttribute('aria-pressed', String(item.classList.contains('selected'))));
     renderHistory();
+    loadCreatorBrandProfiles();
     if (initialResult) {
       applyResult(initialResult, initialOptions || getSelectedOptions());
     } else if (initialError) {

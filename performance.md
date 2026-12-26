@@ -147,3 +147,71 @@ The score is 92/100 which is good but these are additional changes. (not mandato
 These are minor accessibility improvements and do not affect the website's core functionality. The site remains fully usable, but addressing these items would improve accessibility, user experience, and overall Lighthouse scores.
 
 Also add meta descriptions to pages if not added.
+
+## Follow-up audit and fixes — 15 Dec 2026
+
+The audit above was retained as the historical baseline. A fresh production
+request to `officialcreatoros.vercel.app` confirmed an additional site-wide
+delivery issue:
+
+- The production response for `/css/style.css` included a CSRF `Set-Cookie`,
+  a per-request CSP nonce, `Cache-Control: public, max-age=0`, and
+  `x-vercel-cache: MISS`. The project routes every request through the
+  `index.js` Vercel function, and that app connected to MongoDB before the
+  static middleware. Thus public assets entered the dynamic request path and
+  were not configured for shared edge caching.
+- The response's Vercel trace was `bom1::iad1`: the Mumbai edge routed to an
+  IAD1 function. The first observed root-page request took 1.23s end-to-end,
+  including 805ms DNS and 1.22s to first byte. This was one live sample, not a
+  repeatable latency benchmark. Vercel documents IAD1 as its default function
+  region; the function should be placed near its database, whose region is not
+  available in this checkout. See [Vercel Function regions](https://vercel.com/docs/functions/configuring-functions/region).
+- Production source assets were public but rendered by the function. The
+  services page also loaded Google Fonts and started a full-screen particle
+  canvas (120 particles with pairwise line checks and an always-running
+  animation loop). Its 3D script attempted a third-party Three.js request
+  (157,670 bytes from the public CDN when directly measured). This was
+  decorative work on the first visit, and the script origin did not match the
+  app's current CSP allowlist.
+
+Changes made:
+
+- Moved `/public` static serving ahead of database connection, cookie, and
+  CSRF middleware. Static files now return public cache headers with
+  `s-maxage=3600` and `stale-while-revalidate=600`, while browser cache
+  lifetime stays zero so it revalidates after deployments.
+- Anonymous visits to the bundled marketing pages skip the eager MongoDB
+  connection. Authenticated home-page visits still perform the user lookup in
+  `redirectIfAuthenticated`, and other dynamic routes keep the existing DB
+  connection middleware.
+- On the services landing page, replaced render-blocking Google Fonts with
+  local system font stacks, deferred its page script, and removed the eager
+  3D script tag. The 3D effect now defaults off and loads only after the user
+  enables it; it uses the already CSP-allowed jsDelivr origin.
+- Reduced the always-on desktop particle field from 120 particles/60fps to at
+  most 44 particles/20fps, avoided square roots for rejected particle pairs,
+  paused the animation while the tab is hidden, and disabled it for touch,
+  low-power, and reduced-motion devices. Removed the idle animation frame loop
+  for the custom cursor.
+- Added a mobile-browser regression for static cache headers, absence of
+  per-asset cookies, no initial 3D/font CDN requests, and reduced-motion/mobile
+  animation behavior.
+- Deferred the shared global link search until the user focuses or types a
+  non-empty query, and de-duplicated concurrent requests. Removed an unused
+  global Zustand script load from pages that do not use it; My Links now loads
+  it once and defers its own script.
+- Removed a duplicate My Links script include, two conflicting QR modal
+  implementations, and a third-party QR library request. QR previews use the
+  existing authenticated CreatorOS QR endpoint only after the user opens a QR
+  action.
+
+Post-change local browser measurements across four 390×844 emulated mobile
+runs, with no network or CPU throttling: FCP/LCP ranged 124–192ms (latest
+124ms), CLS was 0, observed long-task time was 0ms, and JavaScript transfers
+were about 8.2KB. These are local synthetic measurements and are not directly
+comparable to the historical production Lighthouse sample (mobile LCP 3.9s).
+The full browser regression passed (5 tests), `npm run build` passed, and
+`git -c core.whitespace=cr-at-eol diff --check` passed. Production changes have
+not been deployed or re-measured. Changing the Vercel function region remains
+pending the actual MongoDB region and deploy-time configuration; moving it to
+Mumbai without that information could make database requests slower.

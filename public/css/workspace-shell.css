@@ -54,8 +54,8 @@ body.workspace-page {
 
 .workspace-brand-logo {
     display: block;
-    height: 44px;
-    width: auto;
+    height: auto;
+    width: 205px;
     max-width: 100%;
 }
 
@@ -648,5 +648,17 @@ body.workspace-page {
 html { scroll-behavior: smooth; }
 *:focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; border-radius: 4px; }
 .skeleton { background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 8px; }
+.skeleton-line { height: 14px; margin-bottom: 10px; }
+.skeleton-line.short { width: 42%; }
+.skeleton-line.medium { width: 68%; }
+.skeleton-card { min-height: 88px; width: 100%; margin-bottom: 12px; }
 @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; background: #e5e7eb; }
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none !important; }
+}
+@view-transition { navigation: auto; }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 180ms; animation-timing-function: ease-out; }
 

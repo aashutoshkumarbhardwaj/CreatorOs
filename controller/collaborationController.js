@@ -29,10 +29,12 @@ function buildAccountViewModel(userDoc, fallbackUser) {
 }
 
 const CrmBrand = require('../model/crmBrand');
+const CrmContact = require('../model/crmContact');
 const CrmDeal = require('../model/crmDeal');
 const CrmInvoice = require('../model/crmInvoice');
 const CrmMediaKit = require('../model/crmMediaKit');
-const { seedInitialCrmData } = require('./creatorCrmController');
+const Task = require('../model/task');
+const { buildCrmSummary } = require('./creatorCrmController');
 
 const getCreatorCrmPage = asyncHandler(async (req, res, next) => {
   const userDoc = await User.findById(req.user.id).select('name email').lean();
@@ -41,37 +43,36 @@ const getCreatorCrmPage = asyncHandler(async (req, res, next) => {
     .limit(12)
     .lean();
 
-  await seedInitialCrmData(req.user.id);
-
-  const [deals, brands, invoices, mediaKit] = await Promise.all([
+  const sevenDaysFromNow = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const [deals, brands, invoices, mediaKit, upcomingTasks, contacts] = await Promise.all([
     CrmDeal.find({ creatorId: req.user.id }).sort({ createdAt: -1 }).lean(),
     CrmBrand.find({ creatorId: req.user.id }).sort({ createdAt: -1 }).lean(),
     CrmInvoice.find({ creatorId: req.user.id }).sort({ createdAt: -1 }).lean(),
     CrmMediaKit.findOne({ creatorId: req.user.id }).lean(),
+    Task.find({
+      creatorId: req.user.id,
+      isArchived: false,
+      status: { $nin: ['completed', 'cancelled'] },
+      dueDate: { $lte: sevenDaysFromNow },
+    }).sort({ dueDate: 1 }).limit(8).lean(),
+    CrmContact.find({ creatorId: req.user.id }).select('name email companyId').populate('companyId', 'companyName').sort({ name: 1 }).limit(200).lean(),
   ]);
-
-  const totalPipelineValue = deals.reduce((sum, d) => sum + (d.amount || 0), 0);
-  const totalUnpaidInvoices = invoices
-    .filter((inv) => inv.status === 'pending' || inv.status === 'overdue')
-    .reduce((sum, inv) => sum + (inv.amount || 0), 0);
 
   const crmData = {
     deals,
     brands,
     invoices,
     mediaKit,
-    summary: {
-      totalPipelineValue,
-      activeDealsCount: deals.length,
-      totalUnpaidInvoices,
-      totalBrandsCount: brands.length,
-    },
+    summary: buildCrmSummary(deals, brands, invoices),
   };
 
   res.render('creator-crm', {
     user: buildAccountViewModel(userDoc, req.user),
+    csrfToken: res.locals.csrfToken,
     invites,
     crmData,
+    upcomingTasks,
+    contacts,
     success: null,
     error: null,
   });
@@ -164,22 +165,12 @@ const sendCollaboratorInvite = asyncHandler(async (req, res, next) => {
  * @returns {Promise<void>|void}
  */
 const renderDashboard = async (req, res, options = {}) => {
-  const userDoc = await User.findById(req.user.id).select('name email').lean();
+  const userDoc = await User.findById(req.user.id).select('name email createdAt').lean();
   
-  const [pending, accepted, expired] = await Promise.all([
-    Invite.countDocuments({ inviter: req.user.id, status: 'pending' }),
-    Invite.countDocuments({ inviter: req.user.id, status: 'accepted' }),
-    Invite.countDocuments({ inviter: req.user.id, status: 'expired' })
+  const [inviteSummary, dashboardData] = await Promise.all([
+    Invite.summaryFor(req.user.id),
+    getDashboardData(userDoc),
   ]);
-  
-  const inviteSummary = {
-    total: pending + accepted + expired,
-    pending,
-    accepted,
-    expired,
-  };
-
-  const dashboardData = await getDashboardData(userDoc);
 
   return res.render('dashboard', {
     user: buildAccountViewModel(userDoc, req.user),

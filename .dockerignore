@@ -11,3 +11,6 @@ npm-debug.log
 Dockerfile
 docker-compose.yml
 .DS_Store
+test-results/
+playwright-report/
+uploads/

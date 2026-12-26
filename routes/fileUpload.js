@@ -3,13 +3,9 @@ const path = require("path");
 const crypto = require("crypto");
 const multer = require("multer");
 const rateLimit = require("express-rate-limit");
-const sharp = require("sharp");
-const {
-  uploadFile: hfUploadFile,
-  deleteFiles: hfDeleteFiles,
-} = require("@huggingface/hub");
 const Upload = require("../model/upload");
 const asyncHandler = require("../utils/asyncHandler");
+const { isR2Configured, putObject: r2PutObject } = require("../utils/cloudflareR2");
 
 const router = express.Router();
 
@@ -90,49 +86,53 @@ async function compressBuffer(buffer, mimetype) {
     return {
       compressed: false,
       buffer,
+      mimetype,
+      extension: ".gif",
       originalSize: buffer.length,
       newSize: buffer.length,
     };
   }
 
   try {
-    const pipeline = sharp(buffer).resize({
-      width: 1920,
-      height: 1920,
-      fit: "inside",
-      withoutEnlargement: true,
-    });
+    const sharp = require("sharp");
+    // Auto-orient, bound dimensions, strip EXIF metadata, and convert photos to WebP.
+    const convertedBuffer = await sharp(buffer)
+      .rotate()
+      .resize({
+        width: 1920,
+        height: 1920,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .webp({ quality: 82 })
+      .toBuffer();
 
-    if (mimetype === "image/jpeg") {
-      pipeline.jpeg({ quality: 80 });
-    } else if (mimetype === "image/png") {
-      pipeline.png({ quality: 80, compressionLevel: 8 });
-    } else if (mimetype === "image/webp") {
-      pipeline.webp({ quality: 80 });
-    }
-
-    const compressedBuffer = await pipeline.toBuffer();
-
-    if (compressedBuffer.length < buffer.length) {
+    if (convertedBuffer.length < buffer.length || mimetype !== "image/webp") {
       return {
         compressed: true,
-        buffer: compressedBuffer,
+        buffer: convertedBuffer,
+        mimetype: "image/webp",
+        extension: ".webp",
         originalSize: buffer.length,
-        newSize: compressedBuffer.length,
+        newSize: convertedBuffer.length,
       };
     }
 
     return {
       compressed: false,
       buffer,
+      mimetype,
+      extension: ".webp",
       originalSize: buffer.length,
       newSize: buffer.length,
     };
   } catch (err) {
-    console.error("[compress] Failed to compress image:", err);
+    console.error("[compress] Failed to convert image to WebP:", err);
     return {
       compressed: false,
       buffer,
+      mimetype,
+      extension: null,
       originalSize: buffer.length,
       newSize: buffer.length,
     };
@@ -145,7 +145,10 @@ router.post(
   uploadLimiter,
   upload.single("file"),
   asyncHandler(async (req, res) => {
-    assertHfConfigured();
+    const useR2 = isR2Configured();
+    if (!useR2) {
+      assertHfConfigured();
+    }
 
     if (!req.file) {
       return res.status(400).json({ error: "No file uploaded" });
@@ -157,31 +160,49 @@ router.post(
     );
 
     const sanitizedFilename = sanitizeName(req.file.originalname);
+    const baseName = compressionResult.extension
+      ? sanitizedFilename.replace(/\.[^.]+$/, "") + compressionResult.extension
+      : sanitizedFilename;
     const storedFilename =
       Date.now() +
       "-" +
       crypto.randomBytes(4).toString("hex") +
       "-" +
-      sanitizedFilename;
-    const hfPath = `${req.user.id}/${storedFilename}`;
+      baseName;
+    const objectPath = `${req.user.id}/${storedFilename}`;
+    let storageKey = objectPath;
+    let publicUrl;
 
-    await hfUploadFile({
-      repo: HF_REPO_DESIGNATION,
-      accessToken: HF_TOKEN,
-      file: {
-        path: hfPath,
-        content: new Blob([compressionResult.buffer], {
-          type: req.file.mimetype,
-        }),
-      },
-    });
+    if (useR2) {
+      const stored = await r2PutObject({
+        key: objectPath,
+        body: compressionResult.buffer,
+        contentType: compressionResult.mimetype,
+      });
+      storageKey = `r2:${stored.key}`;
+      publicUrl = stored.url;
+    } else {
+      const { uploadFile: hfUploadFile } = require("@huggingface/hub");
+
+      await hfUploadFile({
+        repo: HF_REPO_DESIGNATION,
+        accessToken: HF_TOKEN,
+        file: {
+          path: objectPath,
+          content: new Blob([compressionResult.buffer], {
+            type: compressionResult.mimetype,
+          }),
+        },
+      });
+      publicUrl = hfPublicUrl(objectPath);
+    }
 
     const uploadDoc = await Upload.create({
       userId: req.user.id,
       filename: req.file.originalname,
-      hfPath,
-      url: hfPublicUrl(hfPath),
-      mimetype: req.file.mimetype,
+      hfPath: storageKey,
+      url: publicUrl,
+      mimetype: compressionResult.mimetype,
       size: compressionResult.newSize,
     });
 
@@ -248,7 +269,11 @@ router.patch(
         .json({ success: false, message: "Invalid new name" });
     }
 
-    const fetchRes = await fetch(uploadDoc.url);
+    const { fetchWithTimeout } = require("../utils/httpClient");
+    const fetchRes = await fetchWithTimeout(uploadDoc.url, {
+      timeoutMs: 15000,
+      breakerName: "hf-storage",
+    });
     if (!fetchRes.ok) {
       return res
         .status(502)
@@ -263,6 +288,7 @@ router.patch(
       "-" +
       sanitizedDisplayName;
     const newHfPath = `${req.user.id}/${newStoredFilename}`;
+    const { uploadFile: hfUploadFile, deleteFiles: hfDeleteFiles } = require("@huggingface/hub");
 
     await hfUploadFile({
       repo: HF_REPO_DESIGNATION,
@@ -311,6 +337,8 @@ router.delete(
         .status(404)
         .json({ success: false, message: "File not found" });
     }
+
+    const { deleteFiles: hfDeleteFiles } = require("@huggingface/hub");
 
     await hfDeleteFiles({
       repo: HF_REPO_DESIGNATION,

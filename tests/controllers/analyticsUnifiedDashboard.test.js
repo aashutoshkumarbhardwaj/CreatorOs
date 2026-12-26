@@ -109,7 +109,7 @@ describe("Unified Analytics Dashboard Aggregation & Handlers (#963)", () => {
     );
     expect(res.send).toHaveBeenCalled();
     expect(res.body).toContain("CreatorOS Unified Analytics Report");
-    expect(res.body).toContain("Total Traffic");
+    expect(res.body).toContain("Recorded short-link clicks");
     expect(res.body).toContain("URL Shortener");
   });
 });

@@ -40,10 +40,9 @@ describe("instagram webhook dedup enqueue (#984)", () => {
     return require("../../controller/instagramWebhookController");
   }
 
-  it("marks processed only after successful enqueue and returns 200", async () => {
+  it("acknowledges only after durable enqueue and uses the stable event ID as job ID", async () => {
     const add = jest.fn().mockResolvedValue({ id: "job-1" });
-    const { handleWebhook, hasProcessed, clearProcessedEvents } = loadController({ add });
-    clearProcessedEvents();
+    const { handleWebhook } = loadController({ add });
 
     const res = createResponse();
     await handleWebhook(
@@ -53,15 +52,16 @@ describe("instagram webhook dedup enqueue (#984)", () => {
     );
 
     expect(add).toHaveBeenCalledTimes(1);
-    expect(hasProcessed("evt-success")).toBe(true);
+    expect(add.mock.calls[0][2].jobId).toMatch(/^[a-f0-9]{64}$/);
+    expect(add.mock.calls[0][2].jobId).toBe(add.mock.calls[0][1].eventId);
+    expect(add.mock.calls[0][1].timestamp).toBe(1700000000);
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.send).toHaveBeenCalledWith("EVENT_RECEIVED");
   });
 
-  it("does not mark processed and returns 503 when enqueue fails", async () => {
+  it("returns 503 when enqueue fails so Meta can retry", async () => {
     const add = jest.fn().mockRejectedValue(new Error("redis down"));
-    const { handleWebhook, hasProcessed, clearProcessedEvents } = loadController({ add });
-    clearProcessedEvents();
+    const { handleWebhook } = loadController({ add });
 
     const res = createResponse();
     await handleWebhook(
@@ -71,14 +71,12 @@ describe("instagram webhook dedup enqueue (#984)", () => {
     );
 
     expect(add).toHaveBeenCalledTimes(1);
-    expect(hasProcessed("evt-fail")).toBe(false);
     expect(res.status).toHaveBeenCalledWith(503);
     expect(res.send).toHaveBeenCalledWith("SERVICE_UNAVAILABLE");
   });
 
   it("returns 503 when dmQueue is undefined", async () => {
-    const { handleWebhook, hasProcessed, clearProcessedEvents } = loadController(undefined);
-    clearProcessedEvents();
+    const { handleWebhook } = loadController(undefined);
 
     const res = createResponse();
     await handleWebhook(
@@ -87,26 +85,21 @@ describe("instagram webhook dedup enqueue (#984)", () => {
       jest.fn()
     );
 
-    expect(hasProcessed("evt-missing-queue")).toBe(false);
     expect(res.status).toHaveBeenCalledWith(503);
     expect(res.send).toHaveBeenCalledWith("SERVICE_UNAVAILABLE");
   });
 
-  it("skips already processed events on retry after a prior success", async () => {
+  it("re-enqueues a replay with the same stable ID instead of trusting process-local memory", async () => {
     const add = jest.fn().mockResolvedValue({ id: "job-1" });
-    const { handleWebhook, markProcessed, clearProcessedEvents } = loadController({ add });
-    clearProcessedEvents();
-    markProcessed("evt-dup");
+    const { handleWebhook } = loadController({ add });
 
-    const res = createResponse();
-    await handleWebhook(
-      { body: messagingPayload(), headers: { "x-event-id": "evt-dup" } },
-      res,
-      jest.fn()
-    );
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const res = createResponse();
+      await handleWebhook({ body: messagingPayload() }, res, jest.fn());
+      expect(res.status).toHaveBeenCalledWith(200);
+    }
 
-    expect(add).not.toHaveBeenCalled();
-    expect(res.status).toHaveBeenCalledWith(200);
-    expect(res.send).toHaveBeenCalledWith("EVENT_RECEIVED");
+    expect(add).toHaveBeenCalledTimes(2);
+    expect(add.mock.calls[0][2].jobId).toBe(add.mock.calls[1][2].jobId);
   });
 });

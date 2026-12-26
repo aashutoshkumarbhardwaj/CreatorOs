@@ -62,7 +62,7 @@ describe('suggestionController AI provenance', () => {
     mockOpenAIResponse(JSON.stringify({
       captions: ['Caption one', 'Caption two'],
       hashtags: ['#one', '#two'],
-      songs: [{ title: 'Verified Track', mood: 'upbeat' }],
+      songs: [{ title: 'Unverified AI track', mood: 'upbeat' }],
     }));
 
     const result = await generateAISuggestions('morning coffee');
@@ -70,7 +70,8 @@ describe('suggestionController AI provenance', () => {
     expect(result.source).toBe('openai');
     expect(result.captions).toEqual(['Caption one', 'Caption two']);
     expect(result.hashtags).toEqual(['#one', '#two']);
-    expect(result.songs).toEqual([{ title: 'Verified Track', mood: 'upbeat' }]);
+    expect(result.songs).toEqual([]);
+    expect(result.hashtagEvidence).toBe('AI_INFERENCE');
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
@@ -144,6 +145,18 @@ describe('suggestionController AI provenance', () => {
     expect(result.songs).toEqual([]);
   });
 
+  it('limits hashtags to current platform guidance and omits them for Reddit', async () => {
+    process.env.OPENAI_API_KEY = 'test-key';
+    mockOpenAIResponse(JSON.stringify({ captions: ['A useful draft'], hashtags: ['#one', '#two', '#three', '#four', '#five', '#six'], keywords: ['topic'] }));
+    const instagram = await generateAISuggestions({ topic: 'creator guide', platform: 'instagram' });
+    expect(instagram.hashtags).toHaveLength(5);
+    expect(instagram.hashtagGuidance).toMatch(/five hashtags/i);
+
+    const reddit = await generateAISuggestions({ topic: 'creator guide', platform: 'reddit' });
+    expect(reddit.hashtags).toEqual([]);
+    expect(reddit.hashtagGuidance).toMatch(/omitted/i);
+  });
+
   it('getSuggestions returns JSON unavailable state for missing configuration', async () => {
     const req = {
       body: { topic: 'growth tips' },
@@ -215,7 +228,9 @@ describe('suggestionController AI provenance', () => {
       result: expect.objectContaining({
         captions: ['A'],
         hashtags: ['#a'],
-        songs: [{ title: 'Song', mood: 'chill' }],
+        songs: [],
+        hashtagEvidence: 'AI_INFERENCE',
+        usage: null,
       }),
     }));
   });

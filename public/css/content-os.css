@@ -856,6 +856,25 @@
     }
 }
 
+.brand-profile-manager {
+    margin: 1rem 0 1.25rem;
+    padding: .85rem 1rem;
+    border: 1px solid var(--border-color, #d9d7d2);
+    border-radius: 10px;
+    background: var(--surface-subtle, rgba(255,255,255,.55));
+}
+.brand-profile-manager summary { cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; }
+.brand-profile-manager summary span { color: #667085; font: 400 .8rem/1.4 Inter, sans-serif; }
+.brand-profile-controls { display: grid; gap: .75rem; margin-top: 1rem; max-width: 760px; }
+.brand-profile-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.brand-profile-form textarea { min-height: 74px; }
+.brand-profile-form button { justify-self: start; }
+.ai-generation-error { color: #b42318; padding: .75rem; border-left: 3px solid currentColor; background: #fff1f0; }
+@media (max-width: 640px) {
+    .brand-profile-manager summary { display: grid; }
+    .brand-profile-form { grid-template-columns: 1fr; }
+}
+
 .ai-output-box {
     margin-top: 1.5rem;
     border: 2px solid #000;

@@ -1,0 +1,123 @@
+/* Shared by the visitor, saved draft and sandboxed studio previews. */
+.bio-surface[data-look]:not(.sample-phone) .bio-page {
+  width:100%;
+  padding-inline:clamp(16px,5vw,24px);
+}
+.bio-surface[data-look]:not(.sample-phone).bio-header-center .bio-profile {
+  display:flex;
+  align-items:center;
+  flex-direction:column;
+  text-align:center;
+}
+.bio-surface[data-look].bio-header-center .bio-profile :is(.bio-profile-copy,.bio-socials,.bio-description,.bio-avatar) {
+  margin-inline:auto;
+  max-width:100%;
+  min-width:0;
+}
+.bio-surface[data-look].bio-header-center .bio-profile .bio-socials {
+  display:flex;
+  flex-flow:row wrap;
+  justify-content:center;
+}
+.bio-surface[data-look] .bio-profile .bio-social { flex:none }
+.bio-surface[data-look] .bio-profile-copy { overflow-wrap:anywhere; max-width:100% }
+.bio-surface[data-look] .bio-block .bio-link { min-width:0; height:auto }
+.bio-surface[data-look] .bio-block .bio-link > svg { flex-shrink:0 }
+.bio-surface[data-look] .bio-block .bio-link > .bio-brand-icon { margin:0 }
+.bio-surface[data-look] img.bio-avatar { display:block; object-fit:cover }
+
+.bio-surface[data-look] .bio-profile .bio-contact {
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  min-height:44px;
+  max-width:100%;
+  padding:9px 18px;
+  text-decoration:none;
+  border:1px solid currentColor;
+  border-radius:var(--bio-radius);
+}
+.bio-surface[data-look] .bio-blocks > .bio-block:has(> .bio-link) {
+  grid-column:1 / -1;
+  grid-row:auto;
+}
+.bio-surface[data-look] .bio-block .bio-socials {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:10px;
+}
+.bio-surface[data-look] .bio-block .bio-social { width:100%; min-height:48px; justify-content:center }
+.bio-surface[data-look] :is(.bio-block,.bio-link-copy,.bio-profile-copy,.bio-profile-copy > *) {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.bio-surface[data-look] .bio-link-copy { white-space:normal }
+.bio-surface[data-look] .bio-footer {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  gap:8px 16px;
+  margin-inline:auto;
+  max-width:100%;
+}
+.bio-surface[data-look] .bio-footer .bio-credit {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:40px;
+  padding:8px 18px;
+  background:var(--bio-foreground);
+  color:var(--bio-background);
+  border-radius:999px;
+  font:600 13px/1.4 system-ui,sans-serif;
+  text-decoration:none;
+}
+.bio-surface[data-look] .bio-footer span { flex-basis:100% }
+
+.bio-surface[data-look] .bio-blocks { min-width:0 }
+.bio-surface[data-look] .bio-link > .bio-link-copy { min-width:0; flex:1 }
+.bio-surface[data-look] .bio-link .bio-link-copy :is(strong,small,p) {
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.bio-surface[data-look] .bio-contact { overflow-wrap:anywhere }
+.bio-surface[data-look].bio-header-center .bio-profile h1 { margin-inline:auto; text-align:center }
+
+/* When only social accounts are provided, make each one a named action. */
+.bio-surface[data-look] .bio-profile .bio-socials.bio-account-links {
+  width:100%;
+  max-width:100%;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  padding:0;
+  gap:clamp(10px,var(--bio-gap),24px);
+  background:transparent;
+}
+.bio-surface[data-look] .bio-profile .bio-account-links .bio-social {
+  display:flex;
+  position:relative;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  height:auto;
+  min-height:54px;
+  background:var(--btn,var(--bio-card));
+  color:var(--btn-ink,var(--label,var(--bio-foreground)));
+  border:var(--edge,1px solid currentColor);
+  border-radius:var(--curve,var(--bio-radius));
+  box-shadow:var(--lift,none);
+  font:600 1em/1.4 var(--bio-font);
+  padding:12px clamp(38px,12vw,52px);
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+.bio-surface[data-look] .bio-profile .bio-account-links .bio-social svg {
+  position:absolute;
+  left:clamp(10px,3.5vw,16px);
+  width:22px;
+  height:22px;
+  color:inherit;
+}

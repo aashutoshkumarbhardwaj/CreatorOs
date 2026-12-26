@@ -30,6 +30,8 @@ const scheduledContentSchema = new mongoose.Schema(
             enum: ["instagram", "youtube", "twitter", "tiktok", "general"],
             default: "instagram",
         },
+        // A calendar placement alone never authorizes external delivery.
+        calendarOnly: { type: Boolean, default: false },
         platformPostId: {
             type: String,
             default: null,
@@ -79,6 +81,12 @@ scheduledContentSchema.index({ status: 1, publishingStartedAt: 1 });
 scheduledContentSchema.index(
     { userId: 1, contentOsId: 1 },
     { unique: true, partialFilterExpression: { contentOsId: { $type: "objectId" } } }
+);
+
+// Concurrent calendar-only approvals must not reserve the same platform slot twice.
+scheduledContentSchema.index(
+    { userId: 1, platform: 1, scheduledAt: 1 },
+    { unique: true, partialFilterExpression: { calendarOnly: true, status: "scheduled" } }
 );
 
 const ScheduledContentModel =

@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const rateLimit = require("express-rate-limit");
+const { z } = require("zod");
 const {
     getSnapshots,
     getLatestSnapshot,
@@ -10,6 +11,7 @@ const {
     getAnalyticsSummary,
     getLiveCount,
     exportAnalyticsCsv,
+    analyzeUrl,
 } = require("../controller/analytics");
 const { validate, objectIdParamSchema } = require("../middleware/validators");
 const { instagramLimiter } = require("../middleware/rateLimiters");
@@ -22,6 +24,21 @@ const refreshLimiter = rateLimit({
     message: "Too many refresh attempts, please try again after 15 minutes.",
 });
 
+const analyzeLinkLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { success: false, message: "Too many link analyses. Try again in a few minutes." },
+});
+const validateAnalyzeLink = (req, res, next) => {
+    const parsed = z.object({ url: z.string().trim().min(1).max(2048) }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ success: false, message: "Enter a public link up to 2,048 characters." });
+    req.body = parsed.data;
+    next();
+};
+
+router.post("/analyze-url", analyzeLinkLimiter, validateAnalyzeLink, analyzeUrl);
 router.get("/summary", getAnalyticsSummary);
 router.get("/live-count", getLiveCount);
 router.get("/export", exportAnalyticsCsv);

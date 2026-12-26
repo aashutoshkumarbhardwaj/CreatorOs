@@ -5,6 +5,10 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!searchInput || !resultsContainer) return;
 
   let links = [];
+  let linksLoaded = false;
+  let linksLoadPromise = null;
+  let debounceTimer = null;
+  let searchRevision = 0;
 
   function getCsrfToken() {
     const match = document.cookie.match(/(?:^|;\s*)_csrf=([^;]*)/);
@@ -17,6 +21,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function loadLinks() {
+    if (linksLoaded) return;
+    if (linksLoadPromise) return linksLoadPromise;
+    linksLoadPromise = (async () => {
     try {
       const csrfToken = getCsrfToken();
 
@@ -35,9 +42,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const data = await response.json();
       links = Array.isArray(data.links) ? data.links : [];
+      linksLoaded = true;
     } catch (error) {
       console.error("Global search failed:", error);
       links = [];
+    }
+    })();
+    try {
+      await linksLoadPromise;
+    } finally {
+      linksLoadPromise = null;
     }
   }
 
@@ -93,19 +107,32 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   searchInput.addEventListener("input", () => {
-    renderResults(searchInput.value.trim());
+    const revision = ++searchRevision;
+    clearTimeout(debounceTimer);
+    const query = searchInput.value.trim();
+    if (!query) {
+      renderResults("");
+      return;
+    }
+    debounceTimer = setTimeout(async () => {
+      await loadLinks();
+      if (revision === searchRevision) renderResults(searchInput.value.trim());
+    }, 250);
   });
 
-  searchInput.addEventListener("focus", () => {
+  searchInput.addEventListener("focus", async () => {
     const query = searchInput.value.trim();
 
     if (query) {
-      renderResults(query);
+      await loadLinks();
+      if (searchInput.value.trim()) renderResults(searchInput.value.trim());
     }
   });
 
   searchInput.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
+      clearTimeout(debounceTimer);
+      searchRevision += 1;
       searchInput.value = "";
       resultsContainer.innerHTML = "";
       resultsContainer.hidden = true;
@@ -118,6 +145,4 @@ document.addEventListener("DOMContentLoaded", () => {
       resultsContainer.hidden = true;
     }
   });
-
-  loadLinks();
 });

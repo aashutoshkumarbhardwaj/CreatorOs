@@ -3,9 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <%- include('./partials/_icons') %>
   <title>Book a Call | CreatorOS</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link id="booking-web-fonts" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
+  <script nonce="<%= nonce %>">
+    (() => { const l = document.getElementById('booking-web-fonts'); if (!l) return; const a = () => { l.media = 'all'; }; l.addEventListener('load', a, { once: true }); if (l.sheet) a(); })();
+  </script>
   <link rel="stylesheet" href="/css/booking.css">
 </head>
 <body class="booking-page">
@@ -181,7 +187,7 @@
       }
 
       if (creator.avatar) {
-        document.getElementById('host-avatar-box').innerHTML = `<img src="${creator.avatar}" class="host-avatar" alt="${creator.name}">`;
+        document.getElementById('host-avatar-box').innerHTML = `<img src="${creator.avatar}" width="64" height="64" decoding="async" class="host-avatar" alt="${creator.name}">`;
       } else {
         const initials = creator.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
         document.getElementById('host-initials').innerText = initials;

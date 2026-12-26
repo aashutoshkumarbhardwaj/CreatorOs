@@ -91,6 +91,7 @@ async function publishDueContent() {
         const claimedItem = await ScheduledContent.findOneAndUpdate(
             {
                 status: 'scheduled',
+                calendarOnly: { $ne: true },
                 scheduledAt: { $lte: now },
             },
             {

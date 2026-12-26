@@ -39,6 +39,7 @@ jest.mock("../../model/crmInvoice", () => {
     create: jest.fn(),
     findOneAndUpdate: jest.fn(),
     findOneAndDelete: jest.fn(),
+    updateOne: jest.fn(),
     insertMany: jest.fn(),
   };
 });
@@ -66,11 +67,13 @@ const {
   getDeals,
   updateDeal,
   deleteDeal,
+  toggleDealTask,
   createInvoice,
   getInvoices,
   markInvoicePaid,
   getMediaKit,
   updateMediaKit,
+  buildCrmSummary,
 } = require("../../controller/creatorCrmController");
 
 function createResponse() {
@@ -78,6 +81,14 @@ function createResponse() {
     status: jest.fn().mockReturnThis(),
     json: jest.fn(),
   };
+}
+
+function sortedLeanResult(value) {
+  const query = {
+    sort: jest.fn(() => query),
+    lean: jest.fn().mockResolvedValue(value),
+  };
+  return query;
 }
 
 describe("Creator CRM Controller", () => {
@@ -97,21 +108,17 @@ describe("Creator CRM Controller", () => {
   });
 
   describe("getCrmData", () => {
-    it("returns aggregated CRM data feed and seeds default data when empty", async () => {
-      CrmDeal.countDocuments.mockResolvedValue(0);
-      CrmBrand.countDocuments.mockResolvedValue(0);
-      CrmBrand.insertMany.mockResolvedValue([{ companyName: "Adobe Creative Cloud", _id: "b1" }]);
-      CrmDeal.insertMany.mockResolvedValue([]);
-      CrmInvoice.insertMany.mockResolvedValue([]);
-      CrmDeal.find.mockReturnValue({ sort: jest.fn().mockResolvedValue([{ dealName: "Test Deal", amount: 5000 }]) });
-      CrmBrand.find.mockReturnValue({ sort: jest.fn().mockResolvedValue([{ companyName: "Test Brand" }]) });
-      CrmInvoice.find.mockReturnValue({ sort: jest.fn().mockResolvedValue([{ amount: 1000, status: "pending" }]) });
-      CrmMediaKit.findOne.mockResolvedValue({ bio: "Creator Bio" });
+    it("returns actual CRM records without inserting fabricated starter data", async () => {
+      CrmDeal.find.mockReturnValue(sortedLeanResult([{ dealName: "Test Deal", amount: 5000 }]));
+      CrmBrand.find.mockReturnValue(sortedLeanResult([{ companyName: "Test Brand" }]));
+      CrmInvoice.find.mockReturnValue(sortedLeanResult([{ amount: 1000, status: "pending" }]));
+      CrmMediaKit.findOne.mockReturnValue({ lean: jest.fn().mockResolvedValue({ bio: "Creator Bio" }) });
 
       await getCrmData(req, res);
 
-      expect(CrmDeal.insertMany).toHaveBeenCalled();
-      expect(CrmBrand.insertMany).toHaveBeenCalled();
+      expect(CrmDeal.insertMany).not.toHaveBeenCalled();
+      expect(CrmBrand.insertMany).not.toHaveBeenCalled();
+      expect(CrmInvoice.insertMany).not.toHaveBeenCalled();
       expect(res.json).toHaveBeenCalledWith(
         expect.objectContaining({
           success: true,
@@ -120,22 +127,44 @@ describe("Creator CRM Controller", () => {
             brands: expect.any(Array),
             invoices: expect.any(Array),
             summary: expect.objectContaining({
-              totalPipelineValue: 5000,
-              totalUnpaidInvoices: 1000,
+              expectedRevenueByCurrency: { Unspecified: 5000 },
+              outstandingByCurrency: { Unspecified: 1000 },
             }),
           }),
         })
       );
     });
 
+    it("separates expected, paid and outstanding amounts by recorded currency", () => {
+      const summary = buildCrmSummary(
+        [
+          { stage: "lead", amount: 10000, currency: "INR" },
+          { stage: "closed_won", amount: 4000, currency: "INR" },
+          { stage: "lost", amount: 200, currency: "USD" },
+        ],
+        [{ status: "lead" }, { status: "partner" }],
+        [
+          { status: "paid", amount: 500, currency: "USD" },
+          { status: "overdue", amount: 2500, currency: "INR" },
+        ]
+      );
+
+      expect(summary.expectedRevenueByCurrency).toEqual({ INR: 10000 });
+      expect(summary.actualRevenueByCurrency).toEqual({ USD: 500 });
+      expect(summary.outstandingByCurrency).toEqual({ INR: 2500 });
+      expect(summary.activeDealsCount).toBe(1);
+      expect(summary.activeClientsCount).toBe(1);
+      expect(summary.leadCount).toBe(1);
+    });
+
     it("treats regex metacharacters in search text literally", async () => {
       req.query = { q: "a+(b)" };
       CrmDeal.countDocuments.mockResolvedValue(1);
       CrmBrand.countDocuments.mockResolvedValue(1);
-      CrmDeal.find.mockReturnValue({ sort: jest.fn().mockResolvedValue([]) });
-      CrmBrand.find.mockReturnValue({ sort: jest.fn().mockResolvedValue([]) });
-      CrmInvoice.find.mockReturnValue({ sort: jest.fn().mockResolvedValue([]) });
-      CrmMediaKit.findOne.mockResolvedValue(null);
+      CrmDeal.find.mockReturnValue(sortedLeanResult([]));
+      CrmBrand.find.mockReturnValue(sortedLeanResult([]));
+      CrmInvoice.find.mockReturnValue(sortedLeanResult([]));
+      CrmMediaKit.findOne.mockReturnValue({ lean: jest.fn().mockResolvedValue(null) });
 
       await getCrmData(req, res);
 
@@ -155,7 +184,7 @@ describe("Creator CRM Controller", () => {
   describe("Brands CRUD", () => {
     it("creates a new brand contact", async () => {
       req.body = { companyName: "Acme Corp", category: "Tech", contactName: "Alice" };
-      CrmBrand.create.mockResolvedValue({ _id: "b1", ...req.body, creatorId: userId });
+      CrmBrand.create.mockResolvedValue({ _id: "507f1f77bcf86cd799439011", ...req.body, creatorId: userId });
 
       await createBrand(req, res);
 
@@ -170,11 +199,11 @@ describe("Creator CRM Controller", () => {
     });
 
     it("adds contact history to brand", async () => {
-      req.params = { id: "b1" };
+      req.params = { id: "507f1f77bcf86cd799439011" };
       req.body = { type: "call", note: "Discussed sponsorship terms" };
 
       const mockBrand = {
-        _id: "b1",
+        _id: "507f1f77bcf86cd799439011",
         creatorId: userId,
         contactHistory: [],
         save: jest.fn().mockResolvedValue(true),
@@ -204,15 +233,169 @@ describe("Creator CRM Controller", () => {
       req.params = { id: "d1" };
       req.body = { stage: "negotiation" };
       CrmDeal.findOneAndUpdate.mockResolvedValue({ _id: "d1", stage: "negotiation" });
+      CrmDeal.findOne.mockReturnValue({
+        select: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue({ stage: "lead" }) }),
+      });
 
       await updateDeal(req, res);
 
-      expect(CrmDeal.findOneAndUpdate).toHaveBeenCalledWith(
-        { _id: "d1", creatorId: userId },
-        { $set: { stage: "negotiation" } },
-        { new: true, runValidators: true }
-      );
+      expect(CrmDeal.findOne).toHaveBeenCalledWith({ _id: "d1", creatorId: userId });
+      const [query, update, options] = CrmDeal.findOneAndUpdate.mock.calls[0];
+      expect(query).toEqual({ _id: "d1", creatorId: userId, stage: "lead" });
+      expect(update.$set).toEqual({ stage: "negotiation" });
+      expect(update.$push.stageHistory.$each).toEqual([
+        expect.objectContaining({ stage: "lead", changedBy: userId, reason: expect.stringContaining("earlier transition history is unavailable") }),
+        expect.objectContaining({ stage: "negotiation", changedBy: userId }),
+      ]);
+      expect(options).toEqual({ new: true, runValidators: true });
       expect(res.json).toHaveBeenCalledWith({ success: true, data: { _id: "d1", stage: "negotiation" } });
+    });
+
+    describe("toggleDealTask", () => {
+      const validDealId = "507f1f77bcf86cd799439011";
+      const validTaskId = "507f191e810c19729de860ea";
+      const nonexistentDealId = "507f1f77bcf86cd799439099";
+      const nonexistentTaskId = "507f191e810c19729de86099";
+      let mockTask;
+      let mockDeal;
+
+      beforeEach(() => {
+        mockTask = {
+          _id: validTaskId,
+          title: "Send contract draft",
+          completed: false,
+        };
+        mockDeal = {
+          _id: validDealId,
+          creatorId: userId,
+          dealName: "Test Deal",
+          tasks: {
+            id: jest.fn((taskId) => (taskId === validTaskId ? mockTask : null)),
+          },
+          save: jest.fn().mockResolvedValue(true),
+        };
+      });
+
+      it("successfully toggles task completion with valid deal ID and task ID", async () => {
+        req.params = { id: validDealId, taskId: validTaskId };
+        CrmDeal.findOne.mockResolvedValue(mockDeal);
+        CrmDeal.findOneAndUpdate.mockResolvedValue(mockDeal);
+
+        await toggleDealTask(req, res);
+
+        expect(CrmDeal.findOne).toHaveBeenCalledWith({ _id: validDealId, creatorId: userId });
+        expect(mockDeal.tasks.id).toHaveBeenCalledWith(validTaskId);
+        expect(CrmDeal.findOneAndUpdate).toHaveBeenCalledWith(
+          { _id: validDealId, creatorId: userId, "tasks._id": validTaskId },
+          { $set: { "tasks.$.completed": true } },
+          { new: true }
+        );
+        expect(mockDeal.save).not.toHaveBeenCalled();
+        expect(res.json).toHaveBeenCalledWith({ success: true, data: mockDeal });
+      });
+
+      it("toggles a valid task from false to true", async () => {
+        mockTask.completed = false;
+        req.params = { id: validDealId, taskId: validTaskId };
+        CrmDeal.findOne.mockResolvedValue(mockDeal);
+        CrmDeal.findOneAndUpdate.mockResolvedValue(mockDeal);
+
+        await toggleDealTask(req, res);
+
+        expect(CrmDeal.findOneAndUpdate).toHaveBeenCalledWith(
+          { _id: validDealId, creatorId: userId, "tasks._id": validTaskId },
+          { $set: { "tasks.$.completed": true } },
+          { new: true }
+        );
+        expect(res.json).toHaveBeenCalledWith({ success: true, data: mockDeal });
+      });
+
+      it("toggles a valid task from true to false", async () => {
+        mockTask.completed = true;
+        req.params = { id: validDealId, taskId: validTaskId };
+        CrmDeal.findOne.mockResolvedValue(mockDeal);
+        CrmDeal.findOneAndUpdate.mockResolvedValue(mockDeal);
+
+        await toggleDealTask(req, res);
+
+        expect(CrmDeal.findOneAndUpdate).toHaveBeenCalledWith(
+          { _id: validDealId, creatorId: userId, "tasks._id": validTaskId },
+          { $set: { "tasks.$.completed": false } },
+          { new: true }
+        );
+        expect(res.json).toHaveBeenCalledWith({ success: true, data: mockDeal });
+      });
+
+      it("returns HTTP 400 with 'Invalid deal ID' for a malformed deal ID", async () => {
+        req.params = { id: "invalid-deal-id", taskId: validTaskId };
+
+        await toggleDealTask(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(400);
+        expect(res.json).toHaveBeenCalledWith({ success: false, message: "Invalid deal ID" });
+      });
+
+      it("does not execute the database query for a malformed deal ID", async () => {
+        req.params = { id: "invalid-deal-id", taskId: validTaskId };
+
+        await toggleDealTask(req, res);
+
+        expect(CrmDeal.findOne).not.toHaveBeenCalled();
+      });
+
+      it("returns HTTP 404 with 'Deal not found' for a valid-format but nonexistent deal ID", async () => {
+        req.params = { id: nonexistentDealId, taskId: validTaskId };
+        CrmDeal.findOne.mockResolvedValue(null);
+
+        await toggleDealTask(req, res);
+
+        expect(CrmDeal.findOne).toHaveBeenCalledWith({ _id: nonexistentDealId, creatorId: userId });
+        expect(res.status).toHaveBeenCalledWith(404);
+        expect(res.json).toHaveBeenCalledWith({ success: false, message: "Deal not found" });
+      });
+
+      it("returns HTTP 400 with 'Invalid task ID' for a malformed task ID", async () => {
+        req.params = { id: validDealId, taskId: "invalid-task-id" };
+        CrmDeal.findOne.mockResolvedValue(mockDeal);
+
+        await toggleDealTask(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(400);
+        expect(res.json).toHaveBeenCalledWith({ success: false, message: "Invalid task ID" });
+      });
+
+      it("does not perform task lookup for a malformed task ID", async () => {
+        req.params = { id: validDealId, taskId: "invalid-task-id" };
+        CrmDeal.findOne.mockResolvedValue(mockDeal);
+
+        await toggleDealTask(req, res);
+
+        expect(mockDeal.tasks.id).not.toHaveBeenCalled();
+      });
+
+      it("returns HTTP 404 with 'Task not found' for a valid-format but nonexistent task ID", async () => {
+        req.params = { id: validDealId, taskId: nonexistentTaskId };
+        CrmDeal.findOne.mockResolvedValue(mockDeal);
+
+        await toggleDealTask(req, res);
+
+        expect(mockDeal.tasks.id).toHaveBeenCalledWith(nonexistentTaskId);
+        expect(res.status).toHaveBeenCalledWith(404);
+        expect(res.json).toHaveBeenCalledWith({ success: false, message: "Task not found" });
+        expect(mockDeal.save).not.toHaveBeenCalled();
+      });
+
+      it("does not allow access to a deal belonging to another user", async () => {
+        req.user = { id: "other-user-456", name: "Other User" };
+        req.params = { id: validDealId, taskId: validTaskId };
+        CrmDeal.findOne.mockResolvedValue(null);
+
+        await toggleDealTask(req, res);
+
+        expect(CrmDeal.findOne).toHaveBeenCalledWith({ _id: validDealId, creatorId: "other-user-456" });
+        expect(res.status).toHaveBeenCalledWith(404);
+        expect(res.json).toHaveBeenCalledWith({ success: false, message: "Deal not found" });
+      });
     });
   });
 
@@ -220,7 +403,7 @@ describe("Creator CRM Controller", () => {
     it("creates an invoice", async () => {
       req.body = { companyName: "Skillshare", invoiceName: "Annual Sub", amount: 12000 };
       CrmInvoice.countDocuments.mockResolvedValue(0);
-      CrmInvoice.create.mockResolvedValue({ _id: "i1", invoiceNumber: "INV-2026-001", ...req.body });
+      CrmInvoice.create.mockResolvedValue({ _id: "507f1f77bcf86cd799439011", invoiceNumber: "INV-2026-001", ...req.body });
 
       await createInvoice(req, res);
 
@@ -229,25 +412,30 @@ describe("Creator CRM Controller", () => {
     });
 
     it("marks invoice as paid", async () => {
-      req.params = { id: "i1" };
-      CrmInvoice.findOneAndUpdate.mockResolvedValue({ _id: "i1", status: "paid" });
+      req.params = { id: "507f1f77bcf86cd799439011" };
+      const existingInvoice = { _id: req.params.id, amount: 1200, amountPaid: 200, status: "partial" };
+      const updatedInvoice = { ...existingInvoice, amountPaid: 1200, status: "paid" };
+      CrmInvoice.findOne
+        .mockReturnValueOnce({ lean: jest.fn().mockResolvedValue(existingInvoice) })
+        .mockReturnValueOnce({ lean: jest.fn().mockResolvedValue(updatedInvoice) });
+      CrmInvoice.updateOne.mockResolvedValue({ matchedCount: 1 });
 
       await markInvoicePaid(req, res);
 
-      expect(CrmInvoice.findOneAndUpdate).toHaveBeenCalledWith(
-        { _id: "i1", creatorId: userId },
-        { $set: { status: "paid", paidAt: expect.any(Date) } },
-        { new: true }
+      expect(CrmInvoice.updateOne).toHaveBeenCalledWith(
+        expect.objectContaining({ _id: req.params.id, creatorId: userId, status: { $in: ["sent", "pending", "partial", "overdue"] } }),
+        expect.any(Array),
       );
-      expect(res.json).toHaveBeenCalledWith({ success: true, data: { _id: "i1", status: "paid" } });
+      expect(res.json).toHaveBeenCalledWith({ success: true, data: updatedInvoice });
     });
   });
 
   describe("MediaKit", () => {
     it("gets media kit", async () => {
-      CrmMediaKit.findOne.mockResolvedValue({ creatorId: userId, bio: "My bio" });
+      CrmMediaKit.findOne.mockReturnValue({ lean: jest.fn().mockResolvedValue({ creatorId: userId, bio: "My bio" }) });
       await getMediaKit(req, res);
       expect(res.json).toHaveBeenCalledWith({ success: true, data: expect.objectContaining({ bio: "My bio" }) });
     });
   });
 });
+

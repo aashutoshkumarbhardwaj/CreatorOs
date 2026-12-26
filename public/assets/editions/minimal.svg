@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 820" preserveAspectRatio="none">
+<defs><radialGradient id="silk" cx=".32" cy=".22" r=".8"><stop offset="0.000" stop-color="#fff"/><stop offset="0.333" stop-color="#e9ebf1"/><stop offset="0.667" stop-color="#fafafa"/><stop offset="1.000" stop-color="#d4d8de"/></radialGradient>
+</defs>
+<g transform="translate(5 10) rotate(35) scale(1)" opacity="0.64"><ellipse rx="100" ry="175" fill="none" stroke="url(#silk)" stroke-width="11"/></g>
+<g transform="translate(5 10) rotate(37) scale(1)" opacity="0.64"><ellipse rx="110" ry="181" fill="none" stroke="url(#silk)" stroke-width="11"/></g>
+<g transform="translate(5 10) rotate(39) scale(1)" opacity="0.64"><ellipse rx="120" ry="187" fill="none" stroke="url(#silk)" stroke-width="11"/></g>
+<g transform="translate(5 10) rotate(41) scale(1)" opacity="0.64"><ellipse rx="130" ry="193" fill="none" stroke="url(#silk)" stroke-width="11"/></g>
+<g transform="translate(5 10) rotate(43) scale(1)" opacity="0.64"><ellipse rx="140" ry="199" fill="none" stroke="url(#silk)" stroke-width="11"/></g>
+<g transform="translate(5 10) rotate(45) scale(1)" opacity="0.64"><ellipse rx="150" ry="205" fill="none" stroke="url(#silk)" stroke-width="11"/></g>
+<g transform="translate(5 10) rotate(47) scale(1)" opacity="0.64"><ellipse rx="160" ry="211" fill="none" stroke="url(#silk)" stroke-width="11"/></g>
+<g transform="translate(5 10) rotate(49) scale(1)" opacity="0.64"><ellipse rx="170" ry="217" fill="none" stroke="url(#silk)" stroke-width="11"/></g>
+<g transform="translate(5 10) rotate(51) scale(1)" opacity="0.64"><ellipse rx="180" ry="223" fill="none" stroke="url(#silk)" stroke-width="11"/></g>
+<g transform="translate(5 10) rotate(53) scale(1)" opacity="0.64"><ellipse rx="190" ry="229" fill="none" stroke="url(#silk)" stroke-width="11"/></g>
+<circle cx="380" cy="795" r="87" fill="none" stroke="url(#silk)" stroke-width="12"/><circle cx="380" cy="795" r="99" fill="none" stroke="url(#silk)" stroke-width="12"/><circle cx="380" cy="795" r="111" fill="none" stroke="url(#silk)" stroke-width="12"/><circle cx="380" cy="795" r="123" fill="none" stroke="url(#silk)" stroke-width="12"/><circle cx="380" cy="795" r="135" fill="none" stroke="url(#silk)" stroke-width="12"/><circle cx="380" cy="795" r="147" fill="none" stroke="url(#silk)" stroke-width="12"/><circle cx="380" cy="795" r="159" fill="none" stroke="url(#silk)" stroke-width="12"/><circle cx="380" cy="795" r="171" fill="none" stroke="url(#silk)" stroke-width="12"/><circle cx="313" cy="95" r="37" fill="url(#silk)" stroke="none" stroke-width="1"/><circle cx="367" cy="148" r="12" fill="url(#silk)" stroke="none" stroke-width="1"/><circle cx="75" cy="714" r="28" fill="url(#silk)" stroke="none" stroke-width="1"/>
+</svg>

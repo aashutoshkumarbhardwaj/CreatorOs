@@ -4,6 +4,8 @@ const ScheduledContentModel = require("../model/scheduledContent");
 const User = require("../model/user");
 const services = require("../services.config");
 const { syncScheduledContent } = require("../services/contentOsScheduler");
+const ContentBrandProfile = require("../model/contentBrandProfile");
+const { generateContent, ContentAiError } = require("../services/contentIntelligenceAi");
 
 function buildAccountViewModel(userDoc, fallbackUser) {
     const name = userDoc?.name || fallbackUser?.name || "Creator";
@@ -57,8 +59,8 @@ async function renderPage(req, res) {
         }
 
         const [items, folders] = await Promise.all([
-            ContentOsModel.find({ userId }).sort({ updatedAt: -1 }),
-            ContentFolderModel.find({ userId }),
+            ContentOsModel.find({ userId }).sort({ updatedAt: -1 }).lean(),
+            ContentFolderModel.find({ userId }).lean(),
         ]);
 
         const stats = {
@@ -110,7 +112,7 @@ async function listItems(req, res) {
         if (folderId) query.folderId = folderId;
         if (type) query.type = type;
 
-        let items = await ContentOsModel.find(query).sort({ updatedAt: -1 });
+        let items = await ContentOsModel.find(query).sort({ updatedAt: -1 }).lean();
 
         if (search) {
             const term = search.toLowerCase();
@@ -248,33 +250,51 @@ async function updateItem(req, res) {
             platforms = [body.platform];
         }
 
-        const scriptDetails = {
-            ...existing.scriptDetails,
-            ...(body.scriptDetails || {}),
-        };
-        const { wordCount, estimatedReadTime } = computeScriptMetrics(scriptDetails);
-        scriptDetails.wordCount = wordCount;
-        scriptDetails.estimatedReadTime = estimatedReadTime;
+        const updateSet = {};
+        if (body.title !== undefined) updateSet.title = body.title;
+        if (body.description !== undefined) updateSet.description = body.description;
+        if (body.type !== undefined) updateSet.type = body.type;
+        if (body.status !== undefined) updateSet.status = body.status;
+        if (body.platform !== undefined) updateSet.platform = body.platform;
+        if (body.platforms !== undefined || body.platform !== undefined) {
+            updateSet.platforms = platforms.length > 0 ? platforms : ["general"];
+        }
+        if (body.priority !== undefined) updateSet.priority = body.priority;
+        if (body.folderId !== undefined) updateSet.folderId = body.folderId;
+        if (body.tags !== undefined) updateSet.tags = tags;
+        if (body.mediaAssets !== undefined) updateSet.mediaAssets = body.mediaAssets;
+        
+        if (body.scheduledAt !== undefined) {
+            updateSet.scheduledAt = body.scheduledAt ? new Date(body.scheduledAt) : null;
+        }
+        if (body.deadlineAt !== undefined) {
+            updateSet.deadlineAt = body.deadlineAt ? new Date(body.deadlineAt) : null;
+        }
+        if (body.status === "published" && !existing.publishedAt) {
+            updateSet.publishedAt = new Date();
+        }
 
-        const updateData = {
-            title: body.title !== undefined ? body.title : existing.title,
-            description: body.description !== undefined ? body.description : existing.description,
-            type: body.type !== undefined ? body.type : existing.type,
-            status: body.status !== undefined ? body.status : existing.status,
-            platform: body.platform !== undefined ? body.platform : existing.platform,
-            platforms: platforms.length > 0 ? platforms : ["general"],
-            priority: body.priority !== undefined ? body.priority : existing.priority,
-            folderId: body.folderId !== undefined ? body.folderId : existing.folderId,
-            tags,
-            scriptDetails,
-            mediaAssets: body.mediaAssets !== undefined ? body.mediaAssets : existing.mediaAssets,
-            scheduledAt: body.scheduledAt !== undefined ? (body.scheduledAt ? new Date(body.scheduledAt) : null) : existing.scheduledAt,
-            deadlineAt: body.deadlineAt !== undefined ? (body.deadlineAt ? new Date(body.deadlineAt) : null) : existing.deadlineAt,
-            publishedAt: body.status === "published" && !existing.publishedAt ? new Date() : existing.publishedAt,
-            performance: body.performance !== undefined ? { ...existing.performance, ...body.performance } : existing.performance,
-        };
+        if (body.scriptDetails !== undefined) {
+            const scriptDetails = {
+                ...existing.scriptDetails,
+                ...body.scriptDetails,
+            };
+            const { wordCount, estimatedReadTime } = computeScriptMetrics(scriptDetails);
+            
+            for (const [k, v] of Object.entries(body.scriptDetails || {})) {
+                updateSet[`scriptDetails.${k}`] = v;
+            }
+            updateSet["scriptDetails.wordCount"] = wordCount;
+            updateSet["scriptDetails.estimatedReadTime"] = estimatedReadTime;
+        }
 
-        const updatedItem = await ContentOsModel.findByIdAndUpdate(id, updateData, { new: true });
+        if (body.performance !== undefined) {
+            for (const [k, v] of Object.entries(body.performance || {})) {
+                updateSet[`performance.${k}`] = v;
+            }
+        }
+
+        const updatedItem = await ContentOsModel.findByIdAndUpdate(id, { $set: updateSet }, { new: true });
 
         try {
             await syncScheduledContent({ userId, item: updatedItem, previousItem: existing });
@@ -322,6 +342,15 @@ async function convertItem(req, res) {
     try {
         const { id } = req.params;
         const { targetStatus, targetType } = req.body;
+        const validStatuses = new Set(["idea", "scripting", "filming", "editing", "ready", "scheduled", "published"]);
+        const validTypes = new Set(["idea", "script", "post", "template", "draft"]);
+
+        if (targetStatus && !validStatuses.has(targetStatus)) {
+            return res.status(400).json({ success: false, message: "Invalid target status." });
+        }
+        if (targetType && !validTypes.has(targetType)) {
+            return res.status(400).json({ success: false, message: "Invalid target type." });
+        }
 
         const item = await ContentOsModel.findById(id);
         if (!item || item.userId?.toString() !== req.user.id.toString()) {
@@ -334,7 +363,7 @@ async function convertItem(req, res) {
         const updated = await ContentOsModel.findByIdAndUpdate(
             id,
             { status: newStatus, type: newType },
-            { new: true }
+            { new: true, runValidators: true }
         );
 
         return res.json({ success: true, item: updated, message: `Converted item to ${newStatus}.` });
@@ -349,51 +378,20 @@ async function convertItem(req, res) {
  */
 async function generateAiSuggestions(req, res) {
     try {
-        const { prompt, mode = "idea", niche = "general", platform = "general" } = req.body;
-
-        let result = {};
-
-        if (mode === "idea") {
-            result = {
-                title: `Viral Strategy: ${prompt}`,
-                description: `High-conversion content piece focused on ${prompt} for ${platform} (${niche}).`,
-                tags: [niche, platform, "Viral", "Strategy"],
-                ideas: [
-                    `Top 5 Mistakes Creators Make When ${prompt}`,
-                    `How I Saved 10 Hours a Week Using ${prompt}`,
-                    `The Secret Hack Nobody Tells You About ${prompt}`,
-                    `Why 90% of Creators Fail at ${prompt} (And How to Win)`,
-                ],
-            };
-        } else if (mode === "hook") {
-            result = {
-                hooks: [
-                    `Stop doing ${prompt} the wrong way! Here is what actually works in 2026.`,
-                    `Want to master ${prompt}? Do these 3 simple things today.`,
-                    `If you're struggling with ${prompt}, you need to watch this right now.`,
-                    `The exact step-by-step formula for ${prompt} revealed.`,
-                ],
-            };
-        } else if (mode === "script") {
-            result = {
-                scriptDetails: {
-                    hook: `Attention creators! Are you trying to scale your content with ${prompt}?`,
-                    body: `Here is the 3-step breakdown:\n\nStep 1: Set up your core workflow around ${prompt}.\nStep 2: Automate repetitive tasks using CreatorOS.\nStep 3: Analyze performance data weekly and double down.`,
-                    cta: `Save this post and drop a 🔥 in the comments for the full checklist!`,
-                    teleprompterNotes: `Keep high energy, smile at the camera, point to text overlays.`,
-                },
-            };
-        } else {
-            result = {
-                caption: `Ready to level up your ${prompt}? 🚀 Here is everything you need to know to get started today! #CreatorOS #${platform} #${niche}`,
-                hashtags: [`#${niche}`, `#${platform}`, "#creator economy", "#content strategy", "#productivity"],
-            };
+        const { prompt, mode = "idea", platform = "general", profileId } = req.body;
+        let profile = null;
+        if (profileId) {
+            profile = await ContentBrandProfile.findOne({ _id: profileId, userId: req.user.id })
+                .select('niche targetAudience categories businessObjective preferredLanguages voice brandedHashtags')
+                .lean();
+            if (!profile) return res.status(404).json({ success: false, code: 'PROFILE_NOT_FOUND', message: 'Brand profile not found.' });
         }
-
-        return res.json({ success: true, mode, result, message: "AI suggestions generated successfully." });
+        const generated = await generateContent(mode, { ...req.body, prompt, platform, profile });
+        return res.json({ success: true, ...generated, message: "AI-generated draft is ready for review." });
     } catch (err) {
-        console.error("Error generating AI suggestions:", err);
-        return res.status(500).json({ success: false, message: "Server error generating AI suggestions." });
+        if (err instanceof ContentAiError) return res.status(err.status).json({ success: false, code: err.code, message: err.message, retryable: err.status >= 500 });
+        console.error("Error generating content intelligence draft:", err);
+        return res.status(502).json({ success: false, code: 'AI_PROVIDER_ERROR', message: "Content generation is temporarily unavailable.", retryable: true });
     }
 }
 
@@ -403,7 +401,7 @@ async function generateAiSuggestions(req, res) {
 async function listFolders(req, res) {
     try {
         const userId = req.user.id;
-        const folders = await ContentFolderModel.find({ userId });
+        const folders = await ContentFolderModel.find({ userId }).lean();
         return res.json({ success: true, count: folders.length, folders });
     } catch (err) {
         console.error("Error listing folders:", err);
@@ -445,6 +443,10 @@ async function deleteFolder(req, res) {
         }
 
         await ContentFolderModel.findByIdAndDelete(id);
+        await ContentOsModel.updateMany(
+            { userId: req.user.id, folderId: id },
+            { $set: { folderId: null } }
+        );
         return res.json({ success: true, message: "Folder deleted successfully." });
     } catch (err) {
         console.error("Error deleting folder:", err);
@@ -577,18 +579,17 @@ async function updatePerformance(req, res) {
             return res.status(404).json({ success: false, message: "Item not found." });
         }
 
-        const newPerformance = {
-            impressions: impressions !== undefined ? Number(impressions) : existing.performance?.impressions || 0,
-            views: views !== undefined ? Number(views) : existing.performance?.views || 0,
-            engagementRate: engagementRate !== undefined ? Number(engagementRate) : existing.performance?.engagementRate || 0,
-            clicks: clicks !== undefined ? Number(clicks) : existing.performance?.clicks || 0,
-            likes: likes !== undefined ? Number(likes) : existing.performance?.likes || 0,
-            shares: shares !== undefined ? Number(shares) : existing.performance?.shares || 0,
-        };
+        const updateSet = {};
+        if (impressions !== undefined) updateSet["performance.impressions"] = Number(impressions);
+        if (views !== undefined) updateSet["performance.views"] = Number(views);
+        if (engagementRate !== undefined) updateSet["performance.engagementRate"] = Number(engagementRate);
+        if (clicks !== undefined) updateSet["performance.clicks"] = Number(clicks);
+        if (likes !== undefined) updateSet["performance.likes"] = Number(likes);
+        if (shares !== undefined) updateSet["performance.shares"] = Number(shares);
 
         const updatedItem = await ContentOsModel.findByIdAndUpdate(
             id,
-            { performance: newPerformance },
+            { $set: updateSet },
             { new: true }
         );
 
@@ -628,8 +629,11 @@ async function addComment(req, res) {
             createdAt: new Date(),
         };
 
-        const comments = [...(existing.comments || []), newComment];
-        const updatedItem = await ContentOsModel.findByIdAndUpdate(id, { comments }, { new: true });
+        const updatedItem = await ContentOsModel.findByIdAndUpdate(
+            id,
+            { $push: { comments: newComment } },
+            { new: true }
+        );
 
         return res.status(201).json({ success: true, comment: newComment, item: updatedItem, message: "Comment added successfully." });
     } catch (err) {
@@ -651,11 +655,11 @@ async function deleteComment(req, res) {
             return res.status(404).json({ success: false, message: "Item not found." });
         }
 
-        const updatedComments = (existing.comments || []).filter(
-            (c) => c._id?.toString() !== commentId.toString()
+        const updatedItem = await ContentOsModel.findByIdAndUpdate(
+            id,
+            { $pull: { comments: { _id: commentId } } },
+            { new: true }
         );
-
-        const updatedItem = await ContentOsModel.findByIdAndUpdate(id, { comments: updatedComments }, { new: true });
 
         return res.json({ success: true, item: updatedItem, message: "Comment deleted successfully." });
     } catch (err) {

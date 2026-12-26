@@ -1,0 +1,68 @@
+const { test, expect } = require('@playwright/test');
+
+test('Inbox keeps the correct conversation and controls after filtering, saving and retrying', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/login');
+  await page.locator('input[name=email]').fill('creator-inbox-populated@bio.test');
+  await page.locator('input[name=password]').fill('BioBrowserTest123!');
+  await page.locator('form[action="/login"] button[type=submit]').click();
+  await page.waitForURL('**/dashboard');
+  await page.goto('/inbox');
+  const email = page.locator('.message-card[data-channel=Email]');
+  const instagram = page.locator('.message-card[data-channel=Instagram]');
+  const reader = page.locator('#conversation');
+  await page.locator('[data-filter=archived]').click();
+  await expect(reader).toBeHidden();
+  await expect(page.locator('#noSearchResults')).toHaveText('No archived messages.');
+  await page.locator('[data-filter=all]').click();
+  await page.locator('#messageSearch').fill('unmatched search');
+  await expect(reader).toBeHidden();
+  await page.locator('#messageSearch').clear();
+  await email.press('Enter');
+
+  let resume;
+  const pending = new Promise(resolve => { resume = resolve; });
+  await page.route('**/inbox/*', async route => {
+    await pending;
+    await route.continue();
+  }, { times: 1 });
+  await page.locator('#importantBtn').click();
+  await expect(page.locator('#actionStatus')).toHaveText('Saving…');
+  await instagram.click();
+  await expect(page.locator('#readBtn')).toBeDisabled();
+  resume();
+  await expect(email.locator('.message-star')).toBeVisible();
+  await expect(instagram.locator('.message-star')).toBeHidden();
+  await expect(reader).toContainText('Collaboration follow-up');
+  await page.locator('[data-filter=unread]').click();
+  await email.click();
+  await page.route('**/inbox/*', route => route.fulfill({ status: 503 }), { times: 1 });
+  await page.locator('#readBtn').click();
+  await expect(page.locator('#actionStatus')).toContainText('Could not save');
+  await expect(email.locator('.unread-dot')).toBeVisible();
+  await page.locator('#readBtn').click();
+  await expect(email).toBeHidden();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('[data-filter=all]').click();
+  await email.click();
+  await expect(page.locator('#conversationTitle')).toBeFocused();
+  await expect(page.locator('#backToTop')).toBeVisible();
+  const back = await page.locator('#backToTop').boundingBox();
+  const launch = await page.locator('#globalAssistantLauncher').boundingBox();
+  expect(back.x + back.width).toBeLessThan(launch.x);
+  await page.locator('#archiveBtn').click();
+  await expect(page.locator('.inbox-count')).toHaveText('2');
+  await page.reload();
+  await expect(email).toBeHidden();
+  await expect(page.locator('.inbox-count')).toHaveText('2');
+  await page.locator('[data-filter=archived]').click();
+  await expect(email.locator('.message-star')).toBeVisible();
+  await expect(email.locator('.unread-dot')).toBeHidden();
+  await email.click();
+  await page.locator('#archiveBtn').click();
+  await expect(reader).toBeHidden();
+  await expect(page.locator('.inbox-count')).toHaveText('3');
+  expect(errors).toEqual([]);
+});

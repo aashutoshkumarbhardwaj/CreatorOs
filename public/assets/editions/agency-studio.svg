@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 820" preserveAspectRatio="none">
+<rect x="0" y="0" width="96" height="96" fill="#1754d9" rx="0"/><circle cx="96" cy="96" r="56" fill="#fe4a2e" stroke="none" stroke-width="1"/><path d="M400 0H254A146 146 0 00400 146" fill="#ffbf00" stroke="none" stroke-width="1"/><g transform="translate(342 107) rotate(0) scale(1)" opacity="1"><rect x="-4" y="-58" width="8" height="116" fill="#111" rx="0"/></g>
+<g transform="translate(342 107) rotate(22.5) scale(1)" opacity="1"><rect x="-4" y="-58" width="8" height="116" fill="#111" rx="0"/></g>
+<g transform="translate(342 107) rotate(45) scale(1)" opacity="1"><rect x="-4" y="-58" width="8" height="116" fill="#111" rx="0"/></g>
+<g transform="translate(342 107) rotate(67.5) scale(1)" opacity="1"><rect x="-4" y="-58" width="8" height="116" fill="#111" rx="0"/></g>
+<g transform="translate(342 107) rotate(90) scale(1)" opacity="1"><rect x="-4" y="-58" width="8" height="116" fill="#111" rx="0"/></g>
+<g transform="translate(342 107) rotate(112.5) scale(1)" opacity="1"><rect x="-4" y="-58" width="8" height="116" fill="#111" rx="0"/></g>
+<g transform="translate(342 107) rotate(135) scale(1)" opacity="1"><rect x="-4" y="-58" width="8" height="116" fill="#111" rx="0"/></g>
+<g transform="translate(342 107) rotate(157.5) scale(1)" opacity="1"><rect x="-4" y="-58" width="8" height="116" fill="#111" rx="0"/></g>
+<rect x="0" y="702" width="210" height="118" fill="#ffbb03" rx="0"/><rect x="0" y="702" width="135" height="9" fill="#242122" rx="0"/><rect x="0" y="722" width="135" height="9" fill="#242122" rx="0"/><rect x="0" y="742" width="135" height="9" fill="#242122" rx="0"/><rect x="0" y="762" width="135" height="9" fill="#242122" rx="0"/><rect x="0" y="782" width="135" height="9" fill="#242122" rx="0"/><rect x="0" y="802" width="135" height="9" fill="#242122" rx="0"/><path d="M400 820V658L241 820" fill="#1848f1" stroke="none" stroke-width="1"/><circle cx="194" cy="820" r="79" fill="#fe4c21" stroke="none" stroke-width="1"/>
+</svg>

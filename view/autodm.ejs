@@ -1,0 +1,64 @@
+<%- include('partials/layout/header', {
+  activeNav:'dm-automation', title:'AutoDM',
+  extraHead:'<link rel="stylesheet" href="/css/autodm.css">'
+}) %>
+<%
+  const notices = {
+    'not-configured': 'Instagram Login needs app credentials and token encryption. You can still try the simulator.',
+    'already-connected': 'This account is connected to another workspace.',
+    cancelled: 'Connection cancelled.', connected: 'Instagram connected. Check account readiness in Settings.',
+    ineligible: 'Choose an Instagram Business or Creator account.', failed: 'Instagram connection failed. Please reconnect.'
+  };
+%>
+<section class="auto" id="auto" data-token="<%= csrfToken %>">
+  <div class="ad-line">
+    <div><h1>AutoDM</h1><p>Turn Instagram conversations into personal replies.</p></div>
+    <div class="ad-actions">
+      <a class="ad-btn" href="?mode=simulator">Simulator</a>
+      <button class="ad-primary" id="ad-create"><span aria-hidden="true">＋</span> Create automation</button>
+    </div>
+  </div>
+  <% if (Object.hasOwn(notices, query.instagram)) { %><p class="ad-info" role="status"><%= notices[query.instagram] %></p><% } %>
+  <div class="ad-stats">
+    <% for (const [id, label, path] of [
+      ['sent','DMs sent','M3 3 22 12 3 21 6 12Z M6 12H21'],
+      ['emails','Emails collected','M2 5H22V19H2Z M2 5L12 13L22 5'],
+      ['clicks','Button clicks','M4 3L20 11L13 13L11 20Z M14 14L21 21'],
+      ['followers','New follows observed','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21a8 7 0 1 1 16 0']
+    ]) { %>
+      <div><svg aria-hidden="true" viewBox="0 0 24 24"><path d="<%= path %>"/></svg><div><span><%= label %></span><strong id="ad-<%= id %>">—</strong></div></div>
+    <% } %>
+  </div>
+  <nav class="ad-line" aria-label="AutoDM sections">
+    <div class="ad-actions"><button aria-pressed="true" id="ad-home">Automations</button><button aria-pressed="false" id="ad-agents">Agents</button><button aria-pressed="false" id="ad-basics">Basics</button><button aria-pressed="false" id="ad-audience">Audience</button><button aria-pressed="false" id="ad-settings">Settings</button></div>
+    <span id="ad-health" role="status">Checking delivery…</span>
+  </nav>
+  <div id="ad-error" role="alert"></div>
+  <div id="ad-extra" hidden></div>
+  <div id="ad-library">
+    <p id="ad-summary"></p>
+    <div class="ad-actions ad-tools">
+      <input type="search" id="ad-search" placeholder="Search names, messages, keywords or captions" aria-label="Search automations">
+      <select id="ad-filter" aria-label="Filter by Instagram account"><option value="">All accounts</option></select>
+      <select id="ad-status"  aria-label="Filter by status"><option value="">All statuses</option><option value="active">Active</option><option value="paused">Paused</option><option value="draft">Drafts</option></select>
+      <select id="ad-sort" aria-label="Sort automations"><option value="time">Last updated</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="sent">Most sent</option><option value="clicks">Most clicks</option><option value="name">Name A–Z</option></select>
+      <button id="ad-export">Export CSV</button>
+    </div>
+    <div id="ad-list" aria-live="polite"></div>
+    <div class="ad-line" id="ad-pages" hidden>
+      <label>Rows per page <select id="ad-size"><option>12</option><option>24</option><option>48</option></select></label>
+      <div class="ad-actions"><button id="ad-prev">Previous</button><span id="ad-page" aria-live="polite"></span><button id="ad-forward">Next</button></div>
+    </div>
+    <p id="ad-note"></p>
+  </div>
+  <div id="ad-connections" hidden></div>
+  <dialog aria-labelledby="ad-title" id="ad-dialog">
+    <div class="ad-line ad-top"><div><small id="ad-step"></small><h2 id="ad-title" tabindex="-1"></h2></div><button id="ad-close" aria-label="Close editor">✕</button></div>
+    <div id="ad-body"></div>
+    <div id="ad-warning" role="alert"></div>
+    <div class="ad-line ad-bottom"><button id="ad-back">Back</button><button class="ad-primary" id="ad-next">Continue →</button></div>
+  </dialog>
+</section>
+<script src="/js/dm-reply.js" defer></script>
+<script src="/js/pages/autodm.js" defer></script>
+<%- include('partials/layout/footer') %>
