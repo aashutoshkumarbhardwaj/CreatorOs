@@ -6,6 +6,7 @@ const CrmInvoice = require("../model/crmInvoice");
 const CrmMediaKit = require("../model/crmMediaKit");
 const CrmContact = require("../model/crmContact");
 const User = require("../model/user");
+const parseAmount = require("../utils/parseCrmAmount");
 
 function getUserId(req) {
   return req.user?.id || req.user?._id;
@@ -384,6 +385,11 @@ const createInvoice = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: "Company name, invoice name, and amount are required" });
   }
 
+  const parsedAmount = parseAmount(amount);
+  if (parsedAmount === null) {
+    return res.status(400).json({ success: false, message: "Amount must be a non-negative number" });
+  }
+
   const count = await CrmInvoice.countDocuments({ creatorId: userId });
   const invoiceNumber = `INV-${new Date().getFullYear()}-${String(count + 1).padStart(3, "0")}`;
 
@@ -392,7 +398,7 @@ const createInvoice = asyncHandler(async (req, res) => {
     invoiceNumber,
     companyName,
     invoiceName,
-    amount: Number(amount),
+    amount: parsedAmount,
     currency: currency || "INR",
     status: status || "pending",
     dueDate: dueDate ? new Date(dueDate) : new Date(Date.now() + 86400000 * 14),
