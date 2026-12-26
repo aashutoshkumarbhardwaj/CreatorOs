@@ -274,6 +274,11 @@
       "gallery": "artifacts/harness/screenshots/signature-collection.png",
       "additionalDesigns": "artifacts/harness/screenshots/editions-39.png",
       "responsiveCoverage": "tests/e2e/template-layouts.spec.js",
+      "accountSelection": "tests/routes/creatorPages.test.js",
+      "previewBaseline": "artifacts/harness/screenshots/pages-baseline/",
+      "sharedBefore": "artifacts/harness/screenshots/pages-reader-before2/",
+      "sharedAfter": "artifacts/harness/screenshots/pages-reader-after/",
+      "previewReview": "artifacts/harness/screenshots/pages-final/",
       "journey": "tests/e2e/creator-pages.spec.js"
     },
     "verification": "Local checks cover both editors. No provider requests were made.",

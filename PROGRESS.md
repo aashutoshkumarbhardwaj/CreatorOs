@@ -1,5 +1,17 @@
 # CreatorOS progress
 
+## Shared Creator Pages
+
+- Aligned author, title, article and action spacing across the 48 page designs. The preview and public route share one renderer. Public content, file links and account icons arrive as HTML. Visiting a published page reads the snapshot and counts the view in a single atomic operation.
+- In an isolated local run, 100 warm, sequential keep-alive requests had a median of 1.25 ms and a p95 of 1.67 ms. Five fresh browser contexts had a median first contentful paint of 80 ms. See the [fixture and limitations](docs/execution-plans/active/local-harness.md#shared-resource-links).
+- 71 Jest checks and four browser journeys passed. Public layouts covered 48 templates at five widths each for Creator Pages and Smart Bio. Verified shared file access with JavaScript disabled. PAGES-001 still needs independent visual review.
+
+## Creator Pages preview and social accounts
+
+- Pages & Files now offers page-specific social checkboxes and handle entry. Account suggestions start unchecked. The reader shows icons and handles. Hidden manual URLs stay in the draft when publishing.
+- The expanded preview switches between phone and wide layouts and cycles templates. The published snapshot retains the selected typeface.
+- Nine route tests and three Playwright checks passed against isolated fixtures. Chromium checked 48 page designs at five widths each. Reviewed desktop, 320 px account selection and mobile preview screenshots locally. Editor build, syntax and whitespace checks passed. Independent visual review is pending under PAGES-001.
+
 ## Workspace performance
 
 - Removed mock password hashing from startup, reused verified account reads within each request, ran independent queries concurrently and reduced database payloads. Compressed public CSS and JavaScript and removed delayed page reveals.
