@@ -7,14 +7,14 @@
   hideCta: true,
   searchPlaceholder: 'Search shortened links...',
   extraHead: `
-    <link rel="stylesheet" href="/css/smart-bio-editor.css?v=preview-5">
+    <link rel="stylesheet" href="/css/smart-bio-editor.css?v=preview-6">
     <link rel="stylesheet" href="/css/studio-preview.css">
     <script src="/js/studio-preview.js" defer></script>
     <script id="bio-bootstrap" type="application/json" nonce="${nonce}">${bootstrap}</script>
-    <script src="/js/bio-registry.js?v=studio-v4" defer></script>
-    <script src="/js/bio-renderer.js?v=studio-v4" defer></script>
-    <script src="/js/bio-block-editor.js?v=studio-v4" defer></script>
-    <script src="/js/bio-editor.js?v=preview-5" defer></script>
+    <script src="/js/bio-registry.js?v=studio-v6" defer></script>
+    <script src="/js/bio-renderer.js?v=studio-v6" defer></script>
+    <script src="/js/bio-block-editor.js?v=studio-v6" defer></script>
+    <script src="/js/bio-editor.js?v=preview-6" defer></script>
   `
 }) %>
 <a href="#editor-main" class="bio-skip">Skip to editor</a>
@@ -101,9 +101,9 @@
               <div class="bio-field-stack">
                 <div class="bio-label-row">
                   <label for="profile-bio-input">Bio</label>
-                  <span id="bio-char-counter" class="bio-char-counter" aria-live="polite">0 / 500</span>
+                  <span id="bio-word-counter" class="bio-char-counter" aria-live="polite">0 / 100 words</span>
                 </div>
-                <textarea id="profile-bio-input" data-path="profile.bio" maxlength="500" rows="3" placeholder="Tell visitors what you make and why they should follow you…"></textarea>
+                <textarea id="profile-bio-input" data-path="profile.bio" maxlength="5000" rows="3" aria-describedby="bio-word-counter" placeholder="Tell visitors what you make and why they should follow you…"></textarea>
               </div>
               <div class="bio-form-grid">
                 <div class="bio-field-group">
@@ -276,6 +276,7 @@
     <h2 id="preview-title">Draft preview</h2>
     <div class="bio-actions">
       <button type="button" class="bio-button primary" id="apply-preview-template" hidden>Use template</button>
+      <button type="button" class="bio-button small" id="expand-preview" hidden>Full screen</button>
       <button type="button" class="bio-button small" data-close>Close</button>
     </div>
   </div>

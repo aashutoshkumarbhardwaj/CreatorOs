@@ -171,15 +171,23 @@
   }
   const socialGlyph = name => {
     const glyphs = { Instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.7" cy="6.7" r=".8" fill="currentColor" stroke="none"/>', YouTube: '<rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none"/>', X: '<path d="M5 4h3.6L19 20h-3.6zM19 4 5 20"/>', Facebook: '<path d="M14 21v-8h3l.5-3H14V8c0-1 .4-1.5 1.6-1.5H18V4h-2.8C12.4 4 11 5.5 11 8v2H8v3h3v8z"/>', LinkedIn: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 10v7m0-10v.1M11 17v-7m0 3a3 3 0 0 1 6 0v4"/>', TikTok: '<path d="M14 4v10.5a3.5 3.5 0 1 1-3-3.46M14 4c.4 3 2.1 4.8 5 5"/>', GitHub: '<path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 3.77 5.07 5.07 0 0 0 19.91 0S18.73-.35 16 1.48a13.38 13.38 0 0 0-7 0C6.27-.35 5.09 0 5.09 0A5.07 5.07 0 0 0 5 3.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 17.13V22"/>', WhatsApp: '<path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.4-4A8 8 0 1 1 20 11.5z"/><path d="M9 8.5c.8 3 2.5 4.7 5.5 5.5l1-1.4-2-1-1 1c-1-.4-1.7-1.1-2.1-2.1l1-1-1-2z"/>', Telegram: '<path d="m3 11 17-7-4 17-5-5-3 3v-5zM8 14l8-6"/>', Spotify: '<circle cx="12" cy="12" r="9"/><path d="M7 10c4-1 7-.5 10 1m-9 2c3-1 5-.5 8 .8m-7 2c2-.7 4-.4 6 .6"/>', Discord: '<path d="M7 7c3-2 7-2 10 0l2 10c-3 2-4 2-5 1l.5-1.5a9 9 0 0 1-5 0L10 18c-1 1-2 1-5-1z"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/>' };
-    const labels = { Threads: '@', Telegram: '➤', Twitch: 'T', Pinterest: 'P', Snapchat: 'S', Reddit: 'r', Medium: 'M', Substack: 'S' };
+    Object.assign(glyphs, {
+      Threads: '<path d="M20 8C19 4 16 2 12 2 6 2 4 6 4 12s3 10 8 10c9 0 11-11 1-11-6 0-6 6-2 6s5-9 1-10q-3-1-5 2"/>',
+      Twitch: '<path d="M3 3h18v12l-5 5h-5l-4 3v-3H3zm7 5v5m6-5v5"/>',
+      Pinterest: '<circle cx="12" cy="12" r="10"/><path d="M8 15c-3-5 1-10 5-9 8 1 4 13-2 9m1-5-3 11"/>',
+      Snapchat: '<path d="M6 10C5 0 19 0 18 10l3-1q1 2-3 3 0 3 4 5l-4 1-1 2q-3-1-5 1-2-2-5-1l-1-2-4-1q4-2 4-5-4-1-3-3z"/>',
+      Reddit: '<ellipse cx="12" cy="14" rx="9" ry="6"/><path d="m12 8 1-5 5 1M8 13h.2m7.6 0h.2M9 16q3 2 6 0"/><circle cx="20" cy="4" r="1.5"/>',
+      Medium: '<g fill="currentColor" stroke="none"><circle cx="7" cy="12" r="6.5"/><ellipse cx="17" cy="12" rx="3" ry="6"/><ellipse cx="22" cy="12" rx="1" ry="5.5"/></g>',
+      Substack: '<path d="M4 3h16M4 7h16"/><path d="M4 11h16v11l-8-5-8 5z" fill="currentColor" stroke="none"/>',
+    });
     glyphs.Website = '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>';
     glyphs['Apple Music'] = '<path d="M9 17V6l11-2v11M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/>';
-    const body = glyphs[name] || `<text x="12" y="16" text-anchor="middle" font-size="12" font-weight="700" font-family="system-ui,sans-serif" fill="currentColor" stroke="none">${labels[name] || name.slice(0, 1).replace(/[^a-z]/gi, '?')}</text>`;
+    const body = glyphs[name] || glyphs.Website;
     return `<svg class="bio-brand-icon bio-brand-${name.toLowerCase().replace(/[^a-z]/g, '')}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
   };
   const socialHosts = { 'instagram.com': 'Instagram', 'music.apple.com': 'Apple Music', 'youtube.com': 'YouTube', 'youtu.be': 'YouTube', 'linkedin.com': 'LinkedIn', 'github.com': 'GitHub', 'x.com': 'X', 'twitter.com': 'X', 'facebook.com': 'Facebook', 'tiktok.com': 'TikTok', 'threads.net': 'Threads', 'threads.com': 'Threads', 'discord.com': 'Discord', 'discord.gg': 'Discord', 't.me': 'Telegram', 'wa.me': 'WhatsApp', 'whatsapp.com': 'WhatsApp', 'twitch.tv': 'Twitch', 'open.spotify.com': 'Spotify', 'spotify.com': 'Spotify', 'pinterest.com': 'Pinterest', 'snapchat.com': 'Snapchat', 'reddit.com': 'Reddit', 'medium.com': 'Medium', 'substack.com': 'Substack' };
   function recognizeSocial(value) {
-    try { const host = new URL(value).hostname.toLowerCase().replace(/^www\./, ''); return socialHosts[host] || 'Website'; } catch { return 'Website'; }
+    try { const host = new URL(value).hostname.toLowerCase().replace(/^www\./, ''); return socialHosts[host] || Object.entries(socialHosts).find(([domain]) => host.endsWith('.' + domain))?.[1] || 'Website'; } catch { return 'Website'; }
   }
   function contrast(a, b) {
     const luminance = hex => { const rgb = (hex || '#000000').replace('#', '').match(/.{2}/g).map(v => { const n = parseInt(v, 16) / 255; return n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4; }); return rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722; };

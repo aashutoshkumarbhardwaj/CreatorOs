@@ -2586,6 +2586,19 @@
 .bio-admin #preview-dialog .bio-dialog-heading { margin:0; padding:12px 18px }
 .bio-admin #preview-dialog .bio-actions { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end }
 .bio-admin #preview-dialog .bio-button { min-height:40px }
+.bio-admin #preview-dialog.is-compact {
+  inset:0; width:min(760px,calc(100vw - 32px)); height:min(760px,calc(100dvh - 32px));
+  max-width:min(760px,calc(100vw - 32px)); max-height:calc(100dvh - 32px);
+  margin:auto; border:2px solid var(--ui-line); border-radius:12px;
+  box-shadow:0 24px 80px rgb(15 23 42 / 24%); padding:0;
+}
+.bio-admin #preview-dialog.is-compact .preview-canvas { min-height:260px }
+.bio-admin #bio-word-counter.is-at-limit { color:var(--ui-accent); font-weight:700 }
+@media(max-width:650px) {
+  .bio-admin #preview-dialog.is-compact { width:calc(100vw - 20px); height:calc(100dvh - 20px); max-width:calc(100vw - 20px); max-height:calc(100dvh - 20px) }
+  .bio-admin #preview-dialog.is-compact .bio-dialog-heading { flex-wrap:wrap }
+  .bio-admin #preview-dialog.is-compact .bio-dialog-heading .bio-actions { flex:1 1 100%; justify-content:flex-end }
+}
 @media(max-width:610px) {
   .bio-admin #social-platforms { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
   .bio-admin #social-platforms button { font-size:14px; gap:7px; padding-inline:8px }
@@ -2608,4 +2621,21 @@
 @media(max-width:380px) {
   .bio-admin #social-platforms button { font-size:13px; gap:6px; padding-inline:5px }
   .bio-admin #social-platforms svg { width:17px; height:17px }
+}
+
+.bio-admin .bio-counted-field::after { content:attr(data-count); display:block; text-align:end; font:500 12px/1.5 system-ui,sans-serif; color:inherit }
+
+
+@media(max-width:720px) {
+  .bio-admin .bio-studio-unified :is(.bio-toolbar,.bio-toolbar-left,.bio-toolbar-actions,.bio-studio-subbar,.bio-tabs,.bio-urlbar,.bio-toolbar-title) {
+    min-width:0;
+    max-width:100%;
+  }
+  .bio-admin .bio-studio-unified :is(.bio-toolbar,.bio-toolbar-actions,.bio-studio-subbar,.bio-urlbar) {
+    flex-wrap:wrap;
+  }
+  .bio-admin .bio-studio-unified .bio-tabs { flex:1 1 100%; overflow-x:auto }
+  .bio-admin .bio-studio-unified #public-url { overflow-wrap:anywhere; white-space:normal }
+  .bio-admin .bio-studio-unified .bio-toolbar-actions { gap:6px }
+  .bio-admin .bio-studio-unified .bio-toolbar-actions .bio-button { min-width:0; padding-inline:8px }
 }

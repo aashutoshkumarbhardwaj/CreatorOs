@@ -315,14 +315,14 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | POST | `/services/creator-pages/pages` | protect | routes/creatorPages.js:113 |
 | POST | `/services/creator-pages/ai/draft` | protect | routes/creatorPages.js:117 |
 | PATCH | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:123 |
-| POST | `/services/creator-pages/pages/:id/publish` | protect | routes/creatorPages.js:128 |
-| DELETE | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:134 |
-| POST | `/services/creator-pages/files/upload` | protect | routes/creatorPages.js:139 |
-| PATCH | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:161 |
-| DELETE | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:172 |
-| GET | `/services/creator-pages/files/:id/download` | protect | routes/creatorPages.js:178 |
-| GET | `/resources/:slug` | inspect handler | routes/creatorPages.js:187 |
-| GET | `/resources/files/:token` | inspect handler | routes/creatorPages.js:193 |
+| POST | `/services/creator-pages/pages/:id/publish` | protect | routes/creatorPages.js:137 |
+| DELETE | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:147 |
+| POST | `/services/creator-pages/files/upload` | protect | routes/creatorPages.js:152 |
+| PATCH | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:174 |
+| DELETE | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:185 |
+| GET | `/services/creator-pages/files/:id/download` | protect | routes/creatorPages.js:191 |
+| GET | `/resources/:slug` | inspect handler | routes/creatorPages.js:200 |
+| GET | `/resources/files/:token` | inspect handler | routes/creatorPages.js:206 |
 | GET | `/u/:shortId` | inspect handler | index.js:755 |
 | POST | `/u/:shortId` | inspect handler | index.js:794 |
 | GET | `/q/:shortId` | inspect handler | index.js:831 |
@@ -344,17 +344,17 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/bio-message.ejs | `/`, `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-not-found.ejs | `/`, `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-profile.ejs | `/` | — | 0 |
-| view/bio-public.ejs | `/css/editions.css`, `/css/signature.css`, `/css/smart-bio-public.css` | — | 0 |
+| view/bio-public.ejs | `/css/bio-layout.css`, `/css/editions.css`, `/css/signature.css`, `/css/smart-bio-public.css` | — | 0 |
 | view/bio-report.ejs | `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-saved-preview.ejs | `/css/studio-preview.css` | — | 0 |
-| view/bio-studio.ejs | `#editor-main`, `/bio`, `/bio/api/qr?format=png`, `/bio/api/qr?format=svg`, `/bio/editor?tab=blocks`, `/bio/templates`, `/css/smart-bio-editor.css?v=preview-5`, `/css/studio-preview.css` | — | 4 |
+| view/bio-studio.ejs | `#editor-main`, `/bio`, `/bio/api/qr?format=png`, `/bio/api/qr?format=svg`, `/bio/editor?tab=blocks`, `/bio/templates`, `/css/smart-bio-editor.css?v=preview-6`, `/css/studio-preview.css` | — | 4 |
 | view/booking-dashboard.ejs | `/api/meetings/google/connect`, `/css/booking.css`, `/css/crm.css` | `bookings`, `event-types`, `settings` | 0 |
 | view/changelog.ejs | `/`, `/css/style.css` | — | 0 |
 | view/coming-soon.ejs | `/`, `/css/coming-soon.css` | — | 0 |
 | view/confirm-deletion.ejs | `/settings` | — | 0 |
 | view/content-os.ejs | `/css/content-os.css`, `/integrations`, `/services/file-upload` | `ai`, `calendar`, `folders`, `ideas`, `integrations`, `kanban`, `script` | 0 |
 | view/creator-crm.ejs | `/api/crm/contacts/export.csv`, `/css/crm.css`, `/services/task-manager` | `brands`, `contacts`, `invoices`, `mediakit`, `pipeline`, `tasks` | 5 |
-| view/creator-page-editor.ejs | `/css/creator-editor.css?v=preview-5`, `/css/creator-reader.css`, `/css/editions.css`, `/css/signature.css`, `/css/studio-preview.css`, `/file-upload` | — | 4 |
+| view/creator-page-editor.ejs | `/css/creator-editor.css?v=phone-6`, `/css/creator-reader.css`, `/css/editions.css`, `/css/signature.css`, `/css/studio-preview.css`, `/file-upload` | — | 4 |
 | view/creator-resource-public.ejs | `/css/creator-reader.css`, `/css/editions.css`, `/css/signature.css` | — | 0 |
 | view/dashboard.ejs | `/css/dashboard.css?v=overview2`, `/my-links`, `/services/dm-automation` | — | 0 |
 | view/dm-automation.ejs | `#`, `/css/dm-automation.css`, `/services/dm-automation` | — | 0 |

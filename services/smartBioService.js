@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const crypto = require('crypto');
 const BioProfile = require('../model/bioProfile');
 const User = require('../model/user');
-const { snapshot, parse, isHttpUrl, validateHandle } = require('../utils/smartBioValidation');
+const { snapshot, parse, isHttpUrl, validateHandle, bioWordLimitIssue, truncateBioWords } = require('../utils/smartBioValidation');
 
 function fail(status, code, message, fields) {
   const error = new Error(message); Object.assign(error, { status, code, fields }); throw error;
@@ -22,7 +22,7 @@ function publicOrigin() {
   } catch { return null; }
 }
 function blankContent(name = 'Your name', bio = '') {
-  return parse(snapshot, { profile: { name: String(name || 'Your name').trim().slice(0, 100) || 'Your name', bio: String(bio || '').slice(0, 500) }, blocks: [] });
+  return parse(snapshot, { profile: { name: String(name || 'Your name').trim().slice(0, 100) || 'Your name', bio: truncateBioWords(bio) }, blocks: [] });
 }
 function legacyContent(doc) {
   const content = blankContent(String(doc.name || doc.handle).slice(0, 100), String(doc.bio || '').slice(0, 500));
@@ -80,6 +80,7 @@ async function create(ownerId, rawUsername, initialDraft) {
   const user = await User.findById(ownerId).select('name bio').lean();
   if (!user) fail(401, 'UNAUTHORIZED', 'Your account was not found. Please sign in again.');
   const content = initialDraft ? parse(snapshot, initialDraft) : blankContent(user.name, user.bio || '');
+  assertBioWordLimit(content);
   try {
     const doc = await BioProfile.create({ userId: ownerId, handle: check.clean, name: content.profile.name || user.name, schemaVersion: 2, revision: 0, publishingStatus: 'draft', draftContent: content });
     return doc.toObject();
@@ -90,6 +91,7 @@ async function create(ownerId, rawUsername, initialDraft) {
 }
 async function mutate(ownerId, revision, updates, pageId) {
   requirePersistence();
+  if (updates?.draftContent) assertBioWordLimit(updates.draftContent);
   if (!Number.isSafeInteger(revision) || revision < 0) fail(400, 'REVISION_REQUIRED', 'A valid page revision is required.');
   const filter = { userId: ownerId, schemaVersion: 2, revision };
   if (pageId) {
@@ -106,6 +108,7 @@ async function mutate(ownerId, revision, updates, pageId) {
 }
 function checkPublish(content) {
   parse(snapshot, content);
+  assertBioWordLimit(content);
   const errors = [];
   if (!content.profile.name.trim()) errors.push({ path: 'profile.name', message: 'Enter a display name before publishing.' });
   const theme = require('../public/js/bio-renderer').tokens(content);
@@ -128,6 +131,11 @@ function checkPublish(content) {
     if (['newsletter', 'lead', 'collaboration'].includes(b.type) && !c.consentText) errors.push({ path: b.id, message: 'Lead forms require an explicit consent statement.' });
   }
   if (errors.length) fail(400, 'INCOMPLETE_BLOCKS', 'Complete or hide the highlighted blocks before publishing.', errors);
+}
+function assertBioWordLimit(content) {
+  const issue = bioWordLimitIssue(content);
+  if (!issue) return;
+  fail(400, 'BIO_WORD_LIMIT', issue.message, [issue]);
 }
 async function publish(ownerId, revision, pageId) {
   const doc = await owned(ownerId, pageId);

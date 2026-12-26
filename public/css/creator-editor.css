@@ -233,3 +233,28 @@
 #preview-dialog[data-size=phone] #preview-body { max-width:394px }
 #preview-dialog[data-size=tablet] #preview-body { max-width:772px }
 #preview-dialog #preview-body .reader { margin-inline:auto }
+
+/* Mirror a phone beside the draft, including on landscape tablets. */
+#creator-editor .monitor #preview-body { width:100%; max-width:394px; margin-inline:auto; height:clamp(276px,calc(100dvh - 372px),920px) }
+#creator-editor .field-limit {
+  display:block; margin:-8px 0 14px; text-align:right;
+  font:500 12px/1.4 system-ui,sans-serif; color:var(--muted);
+}
+#creator-editor :is(.sheet,.studio-bar,.studio-actions,#save-state,.profile-fields,.workspace > *) {
+  min-width:0; overflow-wrap:anywhere;
+}
+#creator-editor .tiptap-content :is(pre,table) { max-width:100%; overflow:auto }
+@media(min-width:860px) and (max-width:1000px) {
+  #creator-editor .workspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,.8fr); gap:16px }
+  #creator-editor .monitor { display:block; top:82px }
+}
+@media(max-width:650px) {
+  .studio-bar #save-state { flex:1; text-align:right }
+}
+
+#creator-editor #word-count.cp-save-error, #creator-editor #save-state.cp-save-error { color:color-mix(in srgb,var(--accent-red) 45%,var(--text)); font-weight:700 }
+#creator-editor .studio-bar:has(.cp-save-error) { flex-wrap:wrap }
+#creator-editor #save-state.cp-save-error { max-width:min(100%,44ch); overflow-wrap:anywhere }
+#creator-editor .tiptap-content :is(img,video) { max-width:100%; height:auto }
+
+#creator-editor #published-link a { display:inline-block; max-width:100%; overflow-wrap:anywhere; padding-block:8px }

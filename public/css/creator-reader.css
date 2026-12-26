@@ -63,7 +63,7 @@
 }
 .reader .author-socials a { background:color-mix(in srgb,currentColor 5%,transparent) }
 .reader .author-socials svg { width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.75 }
-.reader .author-socials a span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.reader .author-socials a span { min-width:0; overflow-wrap:anywhere; text-align:center }
 .reader .author-links .author-site { background:var(--ink); color:var(--sheet); border-color:transparent }
 .reader .author-links a:hover { border-color:currentColor; text-decoration:underline }
 .reader article { margin-top:clamp(14px,var(--rhythm),24px); padding:clamp(20px,5.6cqi,38px); min-width:0 }
@@ -133,4 +133,10 @@
   .reader[data-layout=bento] .author-info { display:block; text-align:center }
   .reader[data-layout=bento] .portrait { margin:0 auto 14px }
   .reader[data-layout=bento] footer { grid-column:1/-1 }
+}
+
+/* Fit whole account handles in the same space on the studio and public page. */
+@container (max-width:360px) {
+  .reader .author-links:not(:has(.author-socials a:nth-child(5))) { grid-template-columns:minmax(0,1fr) }
+  .reader .author-links :is(a,.author-site) { max-width:100%; min-width:0 }
 }

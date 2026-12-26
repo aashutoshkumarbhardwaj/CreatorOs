@@ -110,6 +110,31 @@ describe("Creator Pages and Files", () => {
     await User.deleteOne({ _id: user?._id }); await fs.rm(root, { recursive: true, force: true });
   });
 
+  it("counts marked text as one word and rejects over-limit documents", () => {
+    const { documentWords } = require("../../src/creator-pages/limits");
+    const paragraph = text => ({ type: "paragraph", content: [{ type: "text", text }] });
+    const doc = { type: "doc", content: [paragraph("Hello"), paragraph("page")] };
+    doc.content[0].content.push({ type: "text", text: "World", marks: [{ type: "italic" }] });
+    expect(documentWords(doc)).toBe(2);
+    const part = paragraph("hello ".repeat(1000));
+    expect(() => normalizeDocument({ type: "doc", content: Array(5).fill(part) })).not.toThrow();
+    expect(() => normalizeDocument({ type: "doc", content: Array(6).fill(part) })).toThrow("5,000");
+  });
+
+  it("requires the reviewed draft and rejects oversized edits without replacing saved text", async () => {
+    const created = await call("post", "/services/creator-pages/pages").send({ title: "Versions" });
+    const endpoint = "/services/creator-pages/pages/" + created.body.page._id;
+    const saved = await call("patch", endpoint).send({ title: "Newer draft", draftVersion: 0 }).expect(200);
+    await call("patch", endpoint).send({ title: "Earlier tab", draftVersion: 0 }).expect(409);
+    await call("post", endpoint + "/publish").send({ draftVersion: 0 }).expect(409);
+    const invalid = await call("patch", endpoint).send({
+      content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "x ".repeat(5001).trim() }] }] }
+    }).expect(400);
+    expect(invalid.body.error.message).toContain("10,000");
+    const published = await call("post", endpoint + "/publish").send({ draftVersion: saved.body.page.draftVersion }).expect(200);
+    expect(published.body.page.publishedContent.title).toBe("Newer draft");
+  });
+
   it("keeps edits private until publish and serves the published snapshot without login", async () => {
     const created = await call("post", "/services/creator-pages/pages").send({ title: "Coding roadmap" });
     expect(created.status).toBe(201);

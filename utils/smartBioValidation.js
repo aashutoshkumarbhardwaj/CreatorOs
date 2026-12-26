@@ -4,6 +4,20 @@ const { isPrivateIP } = require('./ssrf');
 const registry = require('../public/js/bio-registry');
 
 const RESERVED_HANDLES = new Set(['admin', 'login', 'signup', 'dashboard', 'bio', 'api', 'services', 'invites', 'logout', 'settings', 'profile', 'health', 'metrics', 'docs', 'auth', 'billing', 'domain', 'suggestions', 'analytics', 'instagram', 'sponsors', 'content', 'urls', 'ai', 'css', 'js', 'images', 'public', 'support', 'help', 'terms', 'privacy', 'about', 'contact', 'home', 'u', 'b', 'r', 'assets', 'uploads', 'robots', 'sitemap', 'editor', 'appearance', 'templates', 'preview']);
+const MAX_BIO_WORDS = 100;
+const MAX_BIO_CHARACTERS = 5000;
+const wordCount = value => String(value || '').trim().match(/\S+/gu)?.length || 0;
+function truncateBioWords(value) {
+  const text = String(value || '').slice(0, MAX_BIO_CHARACTERS);
+  const words = [...text.matchAll(/\S+/gu)];
+  if (words.length <= MAX_BIO_WORDS) return text;
+  const last = words[MAX_BIO_WORDS - 1];
+  return text.slice(0, last.index + last[0].length);
+}
+function bioWordLimitIssue(content) {
+  if (wordCount(content?.profile?.bio) <= MAX_BIO_WORDS) return null;
+  return { path: 'profile.bio', message: `Bio must be ${MAX_BIO_WORDS} words or fewer` };
+}
 function validateHandle(value) {
   if (typeof value !== 'string') return { valid: false, message: 'Username is required' };
   const clean = value.trim().toLowerCase().replace(/^@/, '');
@@ -31,6 +45,7 @@ const optionalArray = schema => z.preprocess(value => value == null ? [] : value
 const url = z.preprocess(normalizeUrl, z.string().max(2048).refine(v => !v || isHttpUrl(v), 'Use a public HTTP or HTTPS URL').default(''));
 const image = z.preprocess(normalizeUrl, z.string().max(2048).refine(v => !v || isHttpUrl(v) || /^\/bio-media\/[a-f0-9-]+\.webp$/.test(v) || /^\/bio\/legacy-avatar\/[a-f0-9]{24}$/.test(v), 'Use an uploaded image or a public HTTP(S) image URL').default(''));
 const email = z.preprocess(optionalText, z.string().max(254).refine(v => !v || /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v), 'Use a valid email').default(''));
+const bio = str(MAX_BIO_CHARACTERS);
 const id = z.string().regex(/^[a-zA-Z0-9_-]{8,64}$/);
 const color = z.string().regex(/^#[a-fA-F0-9]{6}$/);
 const item = z.object({ id, title: str(120), text: str(1200), url, imageUrl: image, alt: str(160), price: str(60) }).strict();
@@ -57,7 +72,7 @@ const appearance = z.object({
   layout: z.enum(['list', 'grid', 'cards', 'bento', 'editorial']).optional(), iconStyle: z.enum(['label', 'outline', 'filled']).optional(),
 }).strict();
 const snapshot = z.object({
-  profile: optionalObject(z.object({ name: str(100), bio: str(500), avatarUrl: image, coverImageUrl: image, profession: str(100), location: str(100), contactEmail: email, socials: optionalArray(z.array(z.object({ id, url }).strict()).max(15)) }).strict()),
+  profile: optionalObject(z.object({ name: str(100), bio, avatarUrl: image, coverImageUrl: image, profession: str(100), location: str(100), contactEmail: email, socials: optionalArray(z.array(z.object({ id, url }).strict()).max(15)) }).strict()),
   templateId: z.enum(registry.templates.map(t => t.id)).default('minimal'), appearance: optionalObject(appearance),
   seo: optionalObject(z.object({ title: str(70), description: str(180), imageUrl: image, indexable: z.boolean().default(true) }).strict()),
   blocks: optionalArray(z.array(block).max(60)),
@@ -66,7 +81,10 @@ const snapshot = z.object({
   if (new Set(ids).size !== ids.length) ctx.addIssue({ code: 'custom', message: 'Block and social IDs must be unique' });
   if (Buffer.byteLength(JSON.stringify(s)) > 180000) ctx.addIssue({ code: 'custom', message: 'Page exceeds the 180 KB content limit' });
 });
-const draftInput = z.object({ revision: z.number().int().min(0), pageId: z.string().max(64).optional(), content: snapshot }).strict();
+const draftInput = z.object({ revision: z.number().int().min(0), pageId: z.string().max(64).optional(), content: snapshot }).strict().superRefine((input, ctx) => {
+  const issue = bioWordLimitIssue(input.content);
+  if (issue) ctx.addIssue({ code: 'custom', path: ['content', 'profile', 'bio'], message: issue.message });
+});
 function parse(schema, value) {
   const result = schema.safeParse(value);
   if (!result.success) {
@@ -75,4 +93,4 @@ function parse(schema, value) {
   }
   return result.data;
 }
-module.exports = { validateHandle, RESERVED_HANDLES, isHttpUrl, snapshot, draftInput, parse, id };
+module.exports = { validateHandle, RESERVED_HANDLES, isHttpUrl, snapshot, draftInput, parse, id, MAX_BIO_WORDS, MAX_BIO_CHARACTERS, wordCount, truncateBioWords, bioWordLimitIssue };
