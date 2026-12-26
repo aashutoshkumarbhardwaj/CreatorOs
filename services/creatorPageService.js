@@ -1,3 +1,4 @@
+const { MAX_PAGE_WORDS, documentWords } = require('../src/creator-pages/limits');
 const crypto = require("crypto");
 const ResourcePage = require("../model/resourcePage");
 const User = require("../model/user");
@@ -14,7 +15,10 @@ function normalizeDocument(value) {
     if (depth > 20 || !node || typeof node !== "object" || !BLOCK_TYPES.has(node.type)) return null;
     const out = { type: node.type };
     if (node.type === "text") {
-      out.text = String(node.text || "").slice(0, 10000);
+      out.text = String(node.text || "");
+      if (out.text.length > 10000) {
+        throw Object.assign(new Error("Split long text into sections of at most 10,000 characters."), { status: 400 });
+      }
       if (Array.isArray(node.marks)) out.marks = node.marks.filter(mark => ["bold", "italic", "strike", "code", "link", "highlight", "underline"].includes(mark?.type)).slice(0, 8).map(mark => ({ type: mark.type, ...(mark.type === "link" && /^https?:\/\//i.test(mark.attrs?.href || "") ? { attrs: { href: String(mark.attrs.href).slice(0, 1000) } } : {}) }));
     }
     if (node.type === "heading") out.attrs = { level: [1, 2, 3].includes(Number(node.attrs?.level)) ? Number(node.attrs.level) : 2 };
@@ -31,11 +35,19 @@ function normalizeDocument(value) {
     }
     if (["tableCell", "tableHeader"].includes(node.type)) out.attrs = { colspan: Math.max(1, Math.min(10, Number(node.attrs?.colspan) || 1)), rowspan: Math.max(1, Math.min(20, Number(node.attrs?.rowspan) || 1)), colwidth: null };
     if (node.type === "taskItem") out.attrs = { checked: Boolean(node.attrs?.checked) };
-    if (Array.isArray(node.content)) out.content = node.content.map(child => clean(child, depth + 1)).filter(Boolean).slice(0, 500);
+    if (Array.isArray(node.content)) {
+      if (node.content.length > 500) {
+        throw Object.assign(new Error("Use at most 500 blocks per section."), { status: 400 });
+      }
+      out.content = node.content.map(child => clean(child, depth + 1)).filter(Boolean);
+    }
     return out;
   }
   const document = clean(value);
   if (!document || document.type !== "doc") { const error = new Error("Page content format is invalid."); error.status = 400; throw error; }
+  if (documentWords(document) > MAX_PAGE_WORDS) {
+    throw Object.assign(new Error('Page content must be 5,000 words or fewer. Shorten the draft to save it.'), { status: 400 });
+  }
   return document;
 }
 

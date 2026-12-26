@@ -4,6 +4,14 @@
   const registry = window.BioRegistry, renderer = window.BioRenderer;
   const { el, button } = window.BioBlockEditor;
   const $ = id => document.getElementById(id);
+  const MAX_BIO_WORDS = 100;
+  const countWords = value => value.trim().match(/\S+/gu)?.length || 0;
+  function limitBioWords(value) {
+    const matches = [...value.matchAll(/\S+/gu)];
+    if (matches.length <= MAX_BIO_WORDS) return value;
+    const last = matches[MAX_BIO_WORDS - 1];
+    return value.slice(0, last.index + last[0].length);
+  }
   let page = config.page, pages = Array.isArray(config.pages) ? config.pages : (page ? [page] : []), draft = structuredClone(config.draft);
   let saved = JSON.stringify(draft), saving = null, timer, toastTimer, conflict = false, publishing = false;
   let device = 390, section, templatePreview = null, previewSample = false, templateCategory = 'all', uploadCallback = null;
@@ -91,7 +99,7 @@
         });
         const blockIndex = path.match(/^blocks\.(\d+)(?:\.|$)/);
         const block = blockIndex ? $('block-list').children[Number(blockIndex[1])] : [...document.querySelectorAll('.bio-block-editor')].find(node => node.dataset.blockId === path);
-        const host = target?.closest('label') || block;
+        const host = target?.closest('label, .bio-field-group') || block;
         if (!host) { unresolved += 1; return; }
         const message = el('span', field.message, 'bio-inline-error');
         message.id = `bio-field-error-${index}`;
@@ -183,14 +191,16 @@
     $('completion-detail').textContent = tasks.find(t => !t[0]) ? `Next: add ${tasks.find(t => !t[0])[1]}` : 'Keep creating. Your links are ready.';
     const thumb = $('avatar-thumb'); thumb.replaceChildren();
     if (draft.profile.avatarUrl && /^(https?:\/\/|\/bio-media\/|\/bio\/legacy-avatar\/)/.test(draft.profile.avatarUrl)) { const img = el('img'); img.src = draft.profile.avatarUrl; img.alt = ''; thumb.append(img); } else thumb.textContent = (draft.profile.name || 'CR').slice(0, 2).toUpperCase();
-    const bioCounter = $('bio-char-counter');
-    if (bioCounter) bioCounter.textContent = `${(draft.profile.bio || '').length} / 500`;
+    updateBioWordCount();
     const socialHint = $('social-empty-hint');
     if (socialHint) socialHint.textContent = draft.profile.socials.length ? 'Paste a URL or @handle — changes update your preview live.' : 'Paste a URL or @handle right below — icons update live.';
   }
   function preview() {
     const ctx = { pageId: page?.id || '', username: page?.username || '', csrfToken: config.csrfToken };
-    $('live-preview').srcdoc = renderer.previewDocument(draft, ctx);
+    const live = $('live-preview');
+    const offset = live.contentWindow?.scrollY || 0;
+    live.onload = () => { if (offset) live.contentWindow.scrollTo(0, offset); };
+    live.srcdoc = renderer.previewDocument(draft, ctx);
     if ($('preview-dialog').open) $('large-preview').srcdoc = renderer.previewDocument(templatePreview ? { ...(previewSample ? sampleForTemplate(registry.templates.find(t => t.id === templatePreview)) : draft), templateId: templatePreview, appearance: {} } : draft, previewSample ? { sample: true } : ctx);
     resizePreview();
   }
@@ -201,10 +211,29 @@
   }
   function setPath(object, path, value) { const keys = path.split('.'); const parent = keys.slice(0, -1).reduce((obj, key) => obj[key], object); parent[keys.at(-1)] = value; }
   function getPath(object, path) { return path.split('.').reduce((obj, key) => obj?.[key], object); }
+  function updateBioWordCount() {
+    const counter = $('bio-word-counter');
+    if (!counter) return;
+    const count = countWords($('profile-bio-input').value || '');
+    counter.textContent = `${count} / ${MAX_BIO_WORDS} words`;
+    counter.classList.toggle('is-at-limit', count >= MAX_BIO_WORDS);
+  }
   function fillFields() {
     document.querySelectorAll('[data-path]').forEach(input => { const val = getPath(draft, input.dataset.path); if (input.type === 'checkbox') input.checked = !!val; else input.value = val ?? ''; });
+    updateBioWordCount();
   }
-  document.querySelectorAll('[data-path]').forEach(input => input.addEventListener('input', () => change(d => setPath(d, input.dataset.path, input.type === 'checkbox' ? input.checked : input.value))));
+  document.querySelectorAll('[data-path]').forEach(input => input.addEventListener('input', () => {
+    let value = input.type === 'checkbox' ? input.checked : input.value;
+    if (input.dataset.path === 'profile.bio') {
+      const limited = limitBioWords(value);
+      if (limited !== value) {
+        input.value = limited;
+        value = limited;
+      }
+      updateBioWordCount();
+    }
+    change(d => setPath(d, input.dataset.path, value));
+  }));
   function upload(callback) {
     if (!config.mediaAvailable) return notify('Image storage is not configured. Paste an existing public image URL instead.');
     uploadCallback = callback; $('media-file').value = ''; $('media-file').click();
@@ -292,6 +321,13 @@
     if (draft.profile.socials.length >= 15) return notify('A page can contain up to 15 social accounts.');
     change(d => d.profile.socials.push({ id: crypto.randomUUID(), url })); renderSocials(); $('social-picker').close();
   });
+  $('social-picker').addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      $('social-picker').close();
+    }
+  });
+  $('social-picker').addEventListener('close', () => $('add-social').focus({ preventScroll: true }));
   $('add-social').addEventListener('click', () => {
     $('social-search').value = '';
     showPlatforms();
@@ -309,7 +345,7 @@
     const svg = doc.documentElement;
     return svg && svg.nodeName.toLowerCase() === 'svg' && !doc.querySelector('parsererror')
       ? document.importNode(svg, true)
-      : el('span', platformName.slice(0, 1));
+      : el('span', '↗');
   }
   function normalizeInlineSocial(platformName, raw) {
     const value = raw.trim();
@@ -416,13 +452,15 @@
   }
   const previewModal = $('preview-dialog');
   const sizes = window.setupPreviewSizes(previewModal, $('large-preview').parentElement, $('large-preview'));
-  function openPreview(template = null, sample = false, size = sizes.current()) {
+  function openPreview(template = null, sample = false, size = null) {
     templatePreview = template;
     previewSample = sample;
     $('apply-preview-template').hidden = !template;
+    $('expand-preview').hidden = !template;
+    previewModal.classList.toggle('is-compact', !!template);
     $('preview-title').textContent = template ? registry.templates.find(t => t.id === template).name + ' preview' : 'Your draft preview';
     previewModal.showModal();
-    sizes.select(size);
+    sizes.select(size || (template ? 'phone' : sizes.current()));
     preview();
   }
   previewModal.addEventListener('close', () => {
@@ -430,6 +468,11 @@
     previewSample = false;
   });
   $('apply-preview-template').addEventListener('click', () => { if (templatePreview) applyTemplate(templatePreview); templatePreview = null; previewSample = false; $('preview-dialog').close(); });
+  $('expand-preview').addEventListener('click', () => {
+    previewModal.classList.remove('is-compact');
+    $('expand-preview').hidden = true;
+    requestAnimationFrame(sizes.fit);
+  });
   function templateGallery() {
     const search = $('template-search').value.trim().toLowerCase(), category = templateCategory;
     const templates = registry.templates.filter(t => (category === 'all' || t.category === category) && `${t.name} ${t.description}`.toLowerCase().includes(search));
@@ -500,7 +543,7 @@
     if (!page) {
       $('claim-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
       $('claim-username').focus();
-      return notify('Add your links & socials, then claim a username below to publish.');
+      return notify('Choose a username below to create your page. You can publish it after that.');
     }
     publishing = true; updateMeta();
     try { await save(); page = await api('publish', 'POST', { pageId: page.id, revision: page.revision }); pages = pages.map(p => p.id === page.id ? page : p); alert(); notify('Your page is published. Copy your link and share it.'); }

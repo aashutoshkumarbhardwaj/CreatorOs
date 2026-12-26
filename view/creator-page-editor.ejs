@@ -1,4 +1,4 @@
-<%- include('partials/layout/header', { activeNav: 'file-upload', title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="/css/creator-editor.css?v=preview-5"><link rel="stylesheet" href="/css/studio-preview.css"><script src="/js/studio-preview.js" defer></script><link rel="stylesheet" href="/css/creator-reader.css"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">' }) %>
+<%- include('partials/layout/header', { activeNav: 'file-upload', title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="/css/creator-editor.css?v=phone-6"><link rel="stylesheet" href="/css/studio-preview.css"><script src="/js/studio-preview.js" defer></script><link rel="stylesheet" href="/css/creator-reader.css"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">' }) %>
 <%- include('partials/resource-themes') %>
 <% const creator = page.creator || {};
 const tools = [
@@ -156,9 +156,9 @@ const tools = [
     <div class="dialog-actions"><button id="suggest">Suggest edit</button><button class="primary" id="apply-edit" hidden>Apply to draft</button></div>
   </dialog>
 </div>
-<script type="application/json" id="initial-page"><%- JSON.stringify({ _id: page._id, content: page.content, templateId: page.templateId, templates,
+<script type="application/json" id="initial-page"><%- JSON.stringify({ _id: page._id, draftVersion: page.draftVersion || 0, content: page.content, templateId: page.templateId, templates,
   suggestedSocials, socialOptions: page.socialOptions || [], selectedSocials: creator.socials || [] }).replace(/</g, '\\u003c') %></script>
 <script src="/js/bio-registry.js" defer></script>
 <script src="/js/pages/creator-resource-public.js" defer></script>
-<script src="/js/creator-pages-editor.js?v=preview-5" defer></script>
+<script src="/js/creator-pages-editor.js?v=phone-6" defer></script>
 <%- include('partials/layout/footer') %>

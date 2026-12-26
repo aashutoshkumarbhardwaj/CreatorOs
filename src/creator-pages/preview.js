@@ -1,3 +1,4 @@
+import { MAX_PAGE_WORDS, documentWords } from './limits';
 import { setupAccounts } from './accounts';
 
 const get = id => document.getElementById(id);
@@ -34,7 +35,7 @@ export function setupPreview(page, scheduleSave) {
   get('expand-reader').onclick = get('preview-page').onclick = () => {
     modal.append(slot);
     modal.showModal();
-    sizes.fit();
+    sizes.select('phone');
     body.scrollTop = 0;
   };
   modal.onclose = () => {
@@ -130,8 +131,21 @@ export function setupPreview(page, scheduleSave) {
   };
   choose(lookup(page.templateId) || lookup('aurora'));
 
+  // Keep the field labels stable for screen readers while the counters change.
+  const counters = ['page-title', 'page-description', 'creator-description', 'creator-name', 'creator-username'].map(id => {
+    const field = get(id);
+    const count = document.createElement('small');
+    count.id = id + '-count';
+    count.className = 'field-limit';
+    const parent = field.closest('label');
+    if (parent) field.setAttribute('aria-label', parent.textContent.trim());
+    field.setAttribute('aria-describedby', count.id);
+    field.after(count);
+    return () => { count.textContent = field.value.length + ' / ' + field.maxLength + ' characters'; };
+  });
   let previous;
   return function update(data, editor) {
+    counters.forEach(refresh => refresh());
     const c = data.creator;
     const name = c.name || 'Creator';
     const handle = c.username ? '@' + c.username : '';
@@ -158,8 +172,13 @@ export function setupPreview(page, scheduleSave) {
       previous = editor.state.doc;
       const content = find('.reader-content');
       content.innerHTML = window.resourceReader.render(data.content);
-      const words = editor.getText().match(/\S+/g)?.length || 0;
-      get('word-count').textContent = words + (words === 1 ? ' word' : ' words');
+      const words = documentWords(data.content);
+      const counter = get('word-count');
+      counter.textContent = words.toLocaleString('en-US') + ' / ' + MAX_PAGE_WORDS.toLocaleString('en-US') + ' words';
+      counter.classList.toggle('cp-save-error', words > MAX_PAGE_WORDS);
+      if (editor.isFocused && editor.state.selection.empty && editor.state.selection.to >= editor.state.doc.content.size - 1) {
+        body.scrollTop = body.scrollHeight;
+      }
       get('document-editor').classList.toggle('empty', editor.isEmpty);
     }
   };

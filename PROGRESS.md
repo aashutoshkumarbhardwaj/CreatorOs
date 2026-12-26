@@ -1,5 +1,12 @@
 # CreatorOS progress
 
+## Smart Bio and Pages & Files publishing checks
+
+- Smart Bio uses the shared profile layout in the editor, saved preview and visitor view. Account-only profiles show named links with vector icons. Pages with blocks retain their social bar. The bio limit is 100 words and 5,000 characters.
+- Pages & Files opens the phone layout by default. The attached reader follows edits, and the expanded preview offers four sizes. Drafts and publication check the reviewed version. Word, section and document limits return an error so creators can shorten the draft. The body accepts up to 5,000 words with up to 10,000 characters per text node.
+- Local verification used isolated accounts and MongoDB. Seven Chromium journeys passed, including publication, PDF downloads, concurrent drafts, mobile previews and 48 Smart Bio themes at four widths. Reviewed the account list, side-by-side editor and published pages. The two Pages journeys passed again after adding recovery from an oversized paste. 102 focused Jest checks passed across four suites.
+- Follow up with a signed-in hosted check after review and deployment. Compare any remaining publish error with the save and publish responses. An existing personal website or draft was not used for these tests.
+
 ## Shared Creator Pages
 
 - Aligned author, title, article and action spacing across the 48 page designs. The preview and public route share one renderer. Public content, file links and account icons arrive as HTML. Visiting a published page reads the snapshot and counts the view in a single atomic operation.

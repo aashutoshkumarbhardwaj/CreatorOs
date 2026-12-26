@@ -121,13 +121,26 @@ router.post("/ai/draft", protect, preventContributorWrites, aiGenerationLimiter,
   return res.status(201).json({ success: true, page: saved });
 }));
 router.patch("/pages/:id", protect, preventContributorWrites, run(async (req, res) => {
-  const page = await saveDraft(req.user.id, req.params.id, req.body || {});
+  let page;
+  try {
+    page = await saveDraft(req.user.id, req.params.id, req.body || {});
+  } catch (error) {
+    if (error.status === 400) return jsonError(res, 400, error.message);
+    throw error;
+  }
+  if (!page && req.body?.draftVersion !== undefined) {
+    return jsonError(res, 409, "Draft changed or unavailable. Copy your edits and reload before saving.");
+  }
   if (!page) return jsonError(res, 404, "Resource page not found.");
   return res.json({ success: true, page });
 }));
 router.post("/pages/:id/publish", protect, preventContributorWrites, run(async (req, res) => {
   const page = await ResourcePage.findOne({ _id: req.params.id, userId: req.user.id });
   if (!page) return jsonError(res, 404, "Resource page not found.");
+  const version = req.body?.draftVersion;
+  if (version !== undefined && version !== (page.draftVersion || 0)) {
+    return jsonError(res, 409, "The draft changed before publishing. Reload and review it first.");
+  }
   const published = await require("../services/creatorPageService").publishPage(page);
   return res.json({ success: true, url: `/resources/${published.slug}`, page: published });
 }));

@@ -85,7 +85,8 @@ describe('Smart Bio persistent publishing journey', () => {
       const result = await call('get', path);
       expect(result.status).toBe(200);
       expect(result.text).toContain('bio-bootstrap');
-      expect(result.text).not.toContain('creatoros.com/');
+      // The dashboard header includes a canonical URL. The claim form must use the configured origin.
+      expect(result.text).not.toContain('creatoros.com/b/');
       expect(result.headers['cache-control']).toContain('no-store');
     }
   });

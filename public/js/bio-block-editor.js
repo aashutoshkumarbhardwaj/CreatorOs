@@ -16,6 +16,15 @@
       input.value = value ?? ''; if (path) input.dataset.bioPath = path; if (def.kind === 'datetime') input.placeholder = '2027-01-01T12:00:00+05:30';
       input.addEventListener('input', () => onChange(def.kind === 'number' ? Number(input.value) : input.value));
       label.append(input);
+      if (['title', 'text'].includes(def.key)) {
+        label.classList.add('bio-counted-field');
+        input.setAttribute('aria-description', input.maxLength + ' characters maximum');
+        const refresh = () => {
+          label.dataset.count = input.value.length + ' / ' + input.maxLength;
+        };
+        input.addEventListener('input', refresh);
+        refresh();
+      }
       if (def.kind === 'image' && onUpload) label.append(button('Upload image', onUpload));
       return label;
     }

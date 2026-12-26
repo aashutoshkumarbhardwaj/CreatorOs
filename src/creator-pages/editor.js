@@ -53,8 +53,13 @@ if (root) {
       const current = revision;
       saveState.textContent = 'Saving…'; saveState.classList.remove('cp-save-error');
       try {
-        const response = await fetch(`${api}/pages/${encodeURIComponent(page._id)}`, { method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify(payload()) });
-        const result = await response.json(); if (!response.ok) throw new Error(result.error?.message || 'Could not save this draft.');
+        const response = await fetch(`${api}/pages/${encodeURIComponent(page._id)}`, { method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify({ ...payload(), draftVersion: page.draftVersion }) });
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !result?.page) {
+          if (response.status === 413) throw new Error('Page too large. Shorten the draft or remove large embedded content.');
+          throw new Error(result?.error?.message || 'Could not save. Check your connection and sign-in, then retry.');
+        }
+        page.draftVersion = result.page.draftVersion;
         if (revision === current) saveState.textContent = 'Saved as draft';
         return current === revision;
       } catch (error) { saveState.textContent = error.message; saveState.classList.add('cp-save-error'); return false; }
@@ -66,6 +71,7 @@ if (root) {
     cancelAnimationFrame(rendered);
     rendered = requestAnimationFrame(render);
     clearTimeout(saveTimer);
+    saveState.classList.remove('cp-save-error');
     saveState.textContent = 'Unsaved changes';
     saveTimer = setTimeout(save, 800);
   }
@@ -75,16 +81,39 @@ if (root) {
   setupAgent(editor, page, csrf);
   render();
   document.getElementById('publish-page').addEventListener('click', async event => {
-    const button = event.currentTarget; button.disabled = true; clearTimeout(saveTimer); const saved = await save();
-    if (!saved) { button.disabled = false; return; }
+    const button = event.currentTarget;
+    button.disabled = true;
+    const requested = revision;
+    clearTimeout(saveTimer);
     try {
-      const response = await fetch(`${api}/pages/${encodeURIComponent(page._id)}/publish`, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrf } });
-      const result = await response.json(); if (!response.ok) throw new Error(result.error?.message || 'Could not publish this page.');
-      const url = `${location.origin}${result.url}`; const link = document.getElementById('published-link'); link.hidden = false; link.replaceChildren(); const anchor = document.createElement('a'); anchor.href = url; anchor.textContent = url; anchor.target = '_blank'; anchor.rel = 'noopener'; link.append(anchor);
-      saveState.textContent = 'Published';
-      try { await navigator.clipboard.writeText(url); saveState.textContent = 'Published · link copied'; } catch { /* The public link stays visible. */ }
-    } catch (error) { saveState.textContent = error.message; saveState.classList.add('cp-save-error'); }
-    button.disabled = false;
+      const saved = await save();
+      if (!saved) return;
+      if (requested !== revision) {
+        saveState.textContent = 'Draft edited during save. Review and publish again.';
+        return;
+      }
+      const response = await fetch(`${api}/pages/${encodeURIComponent(page._id)}/publish`, { method: 'POST', credentials: 'same-origin',
+        headers: { 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ draftVersion: page.draftVersion }) });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.url) throw new Error(result?.error?.message || 'Could not publish. Check your connection and sign-in, then retry.');
+      const url = new URL(result.url, location.origin).href;
+      const link = document.getElementById('published-link');
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.textContent = url;
+      anchor.target = '_blank';
+      anchor.rel = 'noopener';
+      link.replaceChildren(anchor);
+      link.hidden = false;
+      if (requested === revision) saveState.textContent = 'Published';
+      try { await navigator.clipboard.writeText(url); if (requested === revision) saveState.textContent = 'Published · link copied'; } catch { /* The public link stays visible. */ }
+    } catch (error) {
+      saveState.textContent = error.message;
+      saveState.classList.add('cp-save-error');
+    } finally {
+      button.disabled = false;
+    }
   });
   document.getElementById('pick-files').onclick = () => document.getElementById('editor-file').click();
   document.getElementById('editor-file').addEventListener('change', async event => {

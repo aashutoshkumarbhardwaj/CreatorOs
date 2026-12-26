@@ -21,15 +21,28 @@ test('creator drafts, previews, publishes, and shares a public resource with a f
   await page.getByRole('button', { name: /Create a page/ }).click();
   await expect(page).toHaveURL(/services\/creator-pages\/pages\/.+\/edit/);
   await page.getByLabel('Page title').fill('A calm weekly content workflow');
+  const live = page.locator('#preview-body');
+  await expect(live.locator('.reader-title')).toHaveText(await page.locator('#page-title').inputValue());
+  expect((await live.boundingBox()).width).toBeLessThanOrEqual(394);
+  expect((await live.boundingBox()).x).toBeGreaterThan((await page.locator('#page-title').boundingBox()).x);
+  await expect(page.locator('#page-title-count')).toContainText('/ 120');
+  const body = page.locator('#document-editor .tiptap-content');
+  await body.fill('x'.repeat(10001));
+  await page.locator('#publish-page').click();
+  await expect(page.locator('#save-state')).toContainText('10,000');
+  await expect(page.locator('#published-link')).toBeHidden();
+  await expect(page.locator('#publish-page')).toBeEnabled();
   await page.getByLabel('Short description').fill('A practical guide for a consistent publishing rhythm.');
   await page.locator('#document-editor .tiptap-content').fill('Plan one useful idea, then turn it into a post your audience can use.');
   await expect(page.getByRole('status')).toContainText('Unsaved changes');
+  await expect(live.locator('.reader-content')).toContainText('Plan one useful idea');
   await page.getByRole('button', { name: 'Heading 2' }).click();
   await page.locator('#document-editor .tiptap-content').press('End');
   await page.locator('#document-editor .tiptap-content').press('Enter');
   await page.locator('#document-editor .tiptap-content').type('Start with one clear outcome.');
   await expect(page.getByRole('status').filter({ hasText: 'Saved as draft' })).toBeVisible({ timeout: 5000 });
   await page.getByRole('button', { name: 'Preview' }).click();
+  await expect(page.locator('#preview-dialog [data-width=phone]')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('#preview-body')).toContainText('A calm weekly content workflow');
   await page.getByRole('button', { name: 'Close preview' }).click();
 
@@ -113,6 +126,8 @@ test('studio edits selected text, links pasted URLs, previews AI and publishes t
   await page.getByRole('checkbox', { name: /private-draft/ }).uncheck();
   await page.locator('#reader-font').selectOption('serif');
   await expect(preview.locator('.reader')).toHaveAttribute('data-font', 'serif');
+  await expect(preview.locator('.reader-title')).toHaveText(await page.locator('#page-title').inputValue());
+  await expect(preview.locator('.reader-intro')).toHaveText(await page.locator('#page-description').inputValue());
   await page.locator('#expand-reader').click();
   const themeBefore = await preview.locator('.reader').getAttribute('data-theme-id');
   await page.locator('[data-step="1"]').click();
