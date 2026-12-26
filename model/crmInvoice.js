@@ -67,5 +67,12 @@ const crmInvoiceSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// Only numbered invoices participate; compound sparse indexes also include
+// documents that have creatorId but no invoiceNumber.
+crmInvoiceSchema.index(
+  { creatorId: 1, invoiceNumber: 1 },
+  { unique: true, partialFilterExpression: { invoiceNumber: { $type: "string", $gt: "" } } }
+);
+
 module.exports =
   mongoose.models.CrmInvoice || mongoose.model("CrmInvoice", crmInvoiceSchema);

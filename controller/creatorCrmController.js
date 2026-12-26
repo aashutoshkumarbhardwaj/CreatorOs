@@ -5,6 +5,7 @@ const CrmDeal = require("../model/crmDeal");
 const CrmInvoice = require("../model/crmInvoice");
 const CrmMediaKit = require("../model/crmMediaKit");
 const CrmContact = require("../model/crmContact");
+const { randomUUID } = require("crypto");
 const User = require("../model/user");
 
 function getUserId(req) {
@@ -384,12 +385,8 @@ const createInvoice = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: "Company name, invoice name, and amount are required" });
   }
 
-  const count = await CrmInvoice.countDocuments({ creatorId: userId });
-  const invoiceNumber = `INV-${new Date().getFullYear()}-${String(count + 1).padStart(3, "0")}`;
-
-  const invoice = await CrmInvoice.create({
+  const invoice = await createInvoiceWithUniqueNumber({
     creatorId: userId,
-    invoiceNumber,
     companyName,
     invoiceName,
     amount: Number(amount),
@@ -399,8 +396,30 @@ const createInvoice = asyncHandler(async (req, res) => {
     notes,
   });
 
+  if (!invoice) return res.status(409).json({ success: false, message: "Unable to assign a unique invoice number. Please retry." });
   res.status(201).json({ success: true, data: invoice });
 });
+
+function isDuplicateInvoiceNumber(error) {
+  return error?.code === 11000 && (
+    Object.hasOwn(error.keyPattern || {}, "invoiceNumber") || Object.hasOwn(error.keyValue || {}, "invoiceNumber")
+  );
+}
+
+// A count-based ID can repeat after deletion or simultaneous creates.
+async function createInvoiceWithUniqueNumber(data) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await CrmInvoice.create({
+        ...data,
+        invoiceNumber: `INV-${new Date().getFullYear()}-${randomUUID()}`,
+      });
+    } catch (error) {
+      if (!isDuplicateInvoiceNumber(error)) throw error;
+    }
+  }
+  return null;
+}
 
 async function writeInvoicePayment({ invoiceId, creatorId, amount, recordedAt, method, note }) {
   const safeAmount = Math.round(Number(amount) * 100) / 100;
@@ -463,11 +482,17 @@ const updateInvoice = asyncHandler(async (req, res) => {
     return res.status(409).json({ success: false, message: "An invoice with recorded payments cannot be cancelled until its balance is resolved." });
   }
 
-  const invoice = await CrmInvoice.findOneAndUpdate(
-    { _id: req.params.id, creatorId: userId },
-    { $set: updateData },
-    { new: true, runValidators: true }
-  );
+  let invoice;
+  try {
+    invoice = await CrmInvoice.findOneAndUpdate(
+      { _id: req.params.id, creatorId: userId },
+      { $set: updateData },
+      { new: true, runValidators: true }
+    );
+  } catch (error) {
+    if (!isDuplicateInvoiceNumber(error)) throw error;
+    return res.status(409).json({ success: false, message: "This invoice number is already in use." });
+  }
 
   if (!invoice) return res.status(404).json({ success: false, message: "Invoice not found" });
   res.json({ success: true, data: invoice });
