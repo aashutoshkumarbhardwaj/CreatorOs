@@ -52,6 +52,15 @@ async function createPage(userId, title, profile = {}) {
 
 async function saveDraft(userId, id, changes) {
   const update = {};
+  if (changes.typography !== undefined) {
+    if (!ResourcePage.schema.path("typography").enumValues.includes(changes.typography)) {
+      throw Object.assign(new Error("Unknown font."), { status: 400 });
+    }
+    update.typography = changes.typography;
+  }
+  if (Array.isArray(changes.socialOptions)) {
+    update.socialOptions = [...new Set(changes.socialOptions.map(safeUrl).filter(url => url.startsWith("https://")))].slice(0, 8);
+  }
   if (changes.templateId !== undefined) {
     if (!templates.some(t => t.id === changes.templateId)) throw Object.assign(new Error("Unknown page template."), { status: 400 });
     update.templateId = changes.templateId;
@@ -96,7 +105,7 @@ function safeUrl(input) {
 }
 
 function pageSnapshot(page) {
-  return { title: page.title, description: page.description, templateId: page.templateId || "aurora",
+  return { title: page.title, description: page.description, typography: page.typography || "theme", templateId: page.templateId || "aurora",
     creator: page.creator?.toObject ? page.creator.toObject() : page.creator, content: page.content };
 }
 

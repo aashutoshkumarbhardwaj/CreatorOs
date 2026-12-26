@@ -96,6 +96,12 @@ function publicHtml(req, res, doc, content, preview) {
   const canonical = service.state(doc).publicUrl || '';
   const robots = preview || !content.seo.indexable ? 'noindex, nofollow' : 'index, follow';
   res.set('X-Robots-Tag', robots);
+  if (preview) {
+    return res.render('bio-saved-preview', {
+      title: content.profile.name,
+      previewHtml: renderer.previewDocument(content, { pageId: String(doc._id), username: doc.handle }),
+    });
+  }
   return res.render('bio-public', { content, canonical, robots, preview, username: doc.handle, markup: renderer.render(content, { pageId: String(doc._id), username: doc.handle, csrfToken: res.locals.csrfToken, preview }) });
 }
 async function publicPage(req, res) {

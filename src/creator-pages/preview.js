@@ -1,3 +1,5 @@
+import { setupAccounts } from './accounts';
+
 const get = id => document.getElementById(id);
 
 export function profile() {
@@ -12,20 +14,33 @@ export function profile() {
     return '';
   }
   return { name: value('name'), username: value('username').replace(/^@/, ''), description: value('description'), avatarUrl: address(value('avatar')), website: address(value('website')),
-    socials: [...new Set(value('socials').split(/\s+/).map(address).filter(url => url.startsWith('https://')))].slice(0, 8) };
+    socials: Array.from(get('social-list').querySelectorAll('input:checked'), input => input.value) };
 }
 
 export function setupPreview(page, scheduleSave) {
+  setupAccounts(page, scheduleSave);
   const body = get('preview-body');
   const reader = body.querySelector('.reader');
   const find = selector => reader.querySelector(selector);
   const modal = get('preview-dialog');
-  get('preview-page').onclick = () => {
-    modal.append(body);
+  const slot = get('preview-slot');
+  const monitor = slot.parentElement;
+  const font = get('reader-font');
+  font.onchange = () => {
+    reader.dataset.font = font.value;
+    scheduleSave();
+  };
+  const sizes = window.setupPreviewSizes(modal, body, reader);
+  get('expand-reader').onclick = get('preview-page').onclick = () => {
+    modal.append(slot);
     modal.showModal();
+    sizes.fit();
     body.scrollTop = 0;
   };
-  modal.onclose = () => get('preview-slot').append(body);
+  modal.onclose = () => {
+    sizes.reset();
+    monitor.append(slot);
+  };
   const registry = window.BioRegistry;
   const picker = get('templates');
   page.templates.sort((a,b) => Number(b.category === 'Signature') - Number(a.category === 'Signature'));
@@ -46,7 +61,11 @@ export function setupPreview(page, scheduleSave) {
     sample.classList.add('phone-sample');
     sample.dataset.look = theme.id;
     sample.toggleAttribute('data-edition', theme.category !== 'Signature');
-    if (!mini) {
+    if (mini) {
+      const type = document.createElement('strong');
+      type.textContent = 'Aa';
+      sample.append(type);
+    } else {
       const example = registry.templateSample(theme);
       const portrait = document.createElement('span');
       portrait.className = 'demo-portrait portrait-' + theme.portrait;
@@ -79,11 +98,21 @@ export function setupPreview(page, scheduleSave) {
   };
   function choose(theme) {
     page.templateId = theme.id;
+    get('active-design').textContent = theme.name;
     Object.assign(reader.dataset, { themeId: theme.id, header: theme.header, layout: theme.layout });
     reader.dataset.look = theme.id;
     reader.toggleAttribute('data-edition', theme.category !== 'Signature');
-    const shortcuts = [theme, ...['winter-radio','pink-pop','pride-arc'].map(lookup).filter(t => t !== theme)].slice(0, 3);
+    const alternatives = ['winter-radio', 'pink-pop', 'pride-arc'].map(lookup).filter(t => t && t !== theme);
+    const shortcuts = [...new Set([theme, ...alternatives, ...page.templates])].slice(0, 3);
     get('quick-styles').replaceChildren(...shortcuts.map(t => tile(t, true)));
+  }
+  for (const button of modal.querySelectorAll('[data-step]')) {
+    button.onclick = () => {
+      const current = page.templates.indexOf(lookup(page.templateId));
+      const total = page.templates.length;
+      choose(page.templates[(current + Number(button.dataset.step) + total) % total]);
+      scheduleSave();
+    };
   }
   function gallery() {
     const query = filter.value.trim().toLowerCase();
@@ -109,8 +138,7 @@ export function setupPreview(page, scheduleSave) {
     get('profile-summary').textContent = [name, handle].filter(Boolean).join(' · ');
     get('profile-hint').hidden = !((get('creator-avatar').value && !c.avatarUrl) || (get('creator-website').value && !c.website));
     get('creator-editor').querySelector('.initial').textContent = find('.portrait span').textContent = Array.from(name)[0].toUpperCase();
-    if (get('creator-socials').value.trim().split(/\s+/).filter(Boolean).length > c.socials.length) get('profile-hint').hidden = false;
-    window.renderCreatorSocials(find('.author-socials'), c.socials);
+    find('.author-socials').innerHTML = window.resourceReader.socials(c.socials);
     const img = find('.portrait img');
     if ((img.getAttribute('src') || '') !== c.avatarUrl) {
       img.hidden = !c.avatarUrl;
@@ -119,7 +147,7 @@ export function setupPreview(page, scheduleSave) {
     }
     find('.byline strong').textContent = name;
     find('.byline span').textContent = handle;
-    find('.byline p').textContent = c.description;
+    find('.author-bio').textContent = c.description;
     const site = find('.author-site');
     site.hidden = !c.website;
     if (c.website) site.href = c.website;
@@ -129,9 +157,7 @@ export function setupPreview(page, scheduleSave) {
     if (previous !== editor.state.doc) {
       previous = editor.state.doc;
       const content = find('.reader-content');
-      const fragment = document.createDocumentFragment();
-      window.renderResourceContent(data.content, fragment);
-      content.replaceChildren(fragment);
+      content.innerHTML = window.resourceReader.render(data.content);
       const words = editor.getText().match(/\S+/g)?.length || 0;
       get('word-count').textContent = words + (words === 1 ? ' word' : ' words');
       get('document-editor').classList.toggle('empty', editor.isEmpty);

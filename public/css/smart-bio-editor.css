@@ -678,18 +678,8 @@
   font-size:.85rem;
   min-height:48px
 }
-.bio-admin .bio-wide-dialog {
-  max-width:1320px;
-  width:calc(100% - 24px);
-  height:94svh;
-  max-height:94svh;
-  overflow:hidden
-}
-.bio-wide-dialog iframe {
-  border:var(--border-base);
-  width:100%;
-  height:calc(100% - 76px)
-}
+
+
 #share-qr {
   display:block;
   max-width:100%;
@@ -952,12 +942,8 @@
     left:0;
     width:100%
   }
-  .bio-admin .bio-wide-dialog {
-    padding:12px
-  }
-  .bio-wide-dialog iframe {
-    height:calc(100% - 100px)
-  }
+
+
   .bio-message {
     padding:24px
   }
@@ -2552,4 +2538,74 @@
   .bio-claim-row .bio-button.primary {
     width: 100%;
   }
+}
+
+/* The application reset clears the native dialog's automatic margins. */
+.bio-admin dialog:modal {
+  position:fixed; inset:0; margin:auto;
+  max-width:min(640px,calc(100vw - 32px)); max-height:calc(100dvh - 32px);
+  overscroll-behavior:contain;
+}
+.bio-admin dialog [hidden] { display:none!important }
+.bio-admin dialog::backdrop { background:rgb(14 22 30 / 48%); backdrop-filter:blur(3px) }
+.bio-admin :is(#social-picker,#block-picker) {
+  padding:clamp(16px,3vw,24px); width:min(600px,calc(100vw - 32px));
+  border:2px solid var(--ui-line,#121418); box-shadow:5px 5px var(--ui-line,#121418);
+}
+.bio-admin :is(#social-picker,#block-picker)[open] { display:flex; flex-direction:column; gap:18px }
+.bio-admin dialog .bio-dialog-heading { margin-bottom:0; flex-wrap:nowrap; align-items:center; justify-content:space-between }
+.bio-admin dialog .bio-dialog-heading h2 { font-size:clamp(18px,3vw,22px); letter-spacing:-.03em; margin:0 }
+.bio-admin dialog [data-close] { min-height:38px; flex:none }
+.bio-admin :is(#social-picker,#block-picker) :is(input,button) { scroll-margin:6px }
+.bio-admin #social-picker :is(label,input) { margin:0 }
+.bio-admin #social-picker label input { margin-top:6px }
+.bio-admin #social-platforms,.bio-admin #block-options {
+  min-height:0; overflow:auto; margin:0; overscroll-behavior:contain;
+  padding:3px 5px 5px 3px; scrollbar-width:thin;
+}
+.bio-admin #social-platforms { max-height:min(50dvh,400px); grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
+.bio-admin #social-platforms:empty,.bio-admin #social-picker .bio-actions:not(:has(button:not([hidden]))) { display:none }
+.bio-admin #social-picker .bio-actions { justify-content:space-between; gap:10px; margin:0 }
+.bio-admin #social-platforms button {
+  display:flex; justify-content:flex-start; align-items:center; gap:9px;
+  padding:9px 10px; min-height:48px; min-width:0;
+  font:600 14px/1.3 system-ui,sans-serif; text-align:left; overflow-wrap:anywhere;
+  box-shadow:none; border:1px solid color-mix(in srgb,var(--ui-ink) 30%,transparent);
+}
+.bio-admin #social-platforms button:is(:hover,:focus-visible) {
+  background:color-mix(in srgb,var(--ui-accent) 18%,var(--ui-surface));
+  border-color:var(--ui-line); box-shadow:2px 2px var(--ui-line); transform:none;
+}
+.bio-admin #social-platforms svg {
+  width:21px; height:21px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8;
+}
+.bio-admin #social-picker .bio-actions button { min-height:44px; flex:1; padding-inline:10px }
+.bio-admin .bio-preview-viewport { margin-inline:auto; max-width:390px }
+.bio-admin .bio-live-preview .bio-preview-devices button { padding:6px 3px; min-width:0 }
+.bio-admin .bio-live-preview #fullscreen-preview { min-height:38px; white-space:nowrap }
+.bio-admin #preview-dialog .bio-dialog-heading { margin:0; padding:12px 18px }
+.bio-admin #preview-dialog .bio-actions { display:flex; align-items:center; flex-wrap:wrap; justify-content:flex-end }
+.bio-admin #preview-dialog .bio-button { min-height:40px }
+@media(max-width:610px) {
+  .bio-admin #social-platforms { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .bio-admin #social-platforms button { font-size:14px; gap:7px; padding-inline:8px }
+  .bio-admin #social-picker .bio-actions { flex-direction:column-reverse; align-items:stretch }
+  .bio-admin #preview-dialog .bio-dialog-heading { padding:10px 12px; gap:6px }
+  .bio-admin #preview-dialog .bio-button { padding-inline:10px }
+  .bio-admin #preview-dialog .bio-dialog-heading:has(#apply-preview-template:not([hidden])) { flex-wrap:wrap }
+  .bio-admin #preview-dialog .bio-dialog-heading:has(#apply-preview-template:not([hidden])) .bio-actions { flex:1 1 100%; justify-content:space-between }
+}
+@media(max-height:440px) {
+  .bio-admin :is(#social-picker,#block-picker)[open] { gap:10px; padding:12px }
+  .bio-admin #social-platforms { max-height:40dvh }
+}
+
+.bio-admin dialog:modal .bio-social-platform-choice svg text { stroke:none; fill:currentColor }
+.bio-admin #social-picker :is(.bio-dialog-heading,label,.bio-actions) { flex:none }
+.bio-admin #block-picker #block-options { max-height:min(55dvh,440px) }
+.bio-admin #block-picker .bio-block-options-grid { grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr)) }
+.bio-admin #block-picker .bio-block-options-grid button { min-height:44px }
+@media(max-width:380px) {
+  .bio-admin #social-platforms button { font-size:13px; gap:6px; padding-inline:5px }
+  .bio-admin #social-platforms svg { width:17px; height:17px }
 }

@@ -7,12 +7,14 @@
   hideCta: true,
   searchPlaceholder: 'Search shortened links...',
   extraHead: `
-    <link rel="stylesheet" href="/css/smart-bio-editor.css?v=studio-v4">
+    <link rel="stylesheet" href="/css/smart-bio-editor.css?v=preview-5">
+    <link rel="stylesheet" href="/css/studio-preview.css">
+    <script src="/js/studio-preview.js" defer></script>
     <script id="bio-bootstrap" type="application/json" nonce="${nonce}">${bootstrap}</script>
     <script src="/js/bio-registry.js?v=studio-v4" defer></script>
     <script src="/js/bio-renderer.js?v=studio-v4" defer></script>
     <script src="/js/bio-block-editor.js?v=studio-v4" defer></script>
-    <script src="/js/bio-editor.js?v=studio-v4" defer></script>
+    <script src="/js/bio-editor.js?v=preview-5" defer></script>
   `
 }) %>
 <a href="#editor-main" class="bio-skip">Skip to editor</a>
@@ -142,7 +144,7 @@
               </div>
               <div id="social-accounts" class="bio-socials-list"></div>
               <div class="bio-socials-footer">
-                <button type="button" class="bio-button bio-add-pill" id="add-social">+ Add another</button>
+                <button type="button" class="bio-button bio-add-pill" id="add-social" aria-haspopup="dialog" aria-controls="social-picker">+ Add another link</button>
               </div>
             </section>
             <div class="bio-next-step">
@@ -222,7 +224,7 @@
       <aside class="bio-live-preview" aria-label="Live page preview">
         <div class="bio-preview-heading">
           <strong>Live preview</strong>
-          <button type="button" class="bio-button small" id="fullscreen-preview">Expand</button>
+          <button type="button" class="bio-button small" id="fullscreen-preview" aria-haspopup="dialog" aria-controls="preview-dialog">Full screen ↗</button>
         </div>
         <div class="bio-preview-devices" role="group" aria-label="Preview screen size">
           <button type="button" data-device="390" aria-pressed="true">Mobile</button>
@@ -243,7 +245,7 @@
 <progress id="upload-progress" max="100" value="0" hidden aria-label="Image upload progress"></progress>
 <dialog id="block-picker" aria-labelledby="block-picker-title">
   <div class="bio-dialog-heading"><h2 id="block-picker-title">Add a block</h2><button type="button" class="bio-button small" data-close>Close</button></div>
-  <label>Search blocks<input type="search" id="block-search" placeholder="Search blocks…"></label>
+  <label>Search blocks<input type="search" id="block-search" autofocus placeholder="Search blocks…"></label>
   <div id="block-options"></div>
 </dialog>
 <dialog id="share-dialog" aria-labelledby="share-title">
@@ -260,15 +262,16 @@
 </dialog>
 <dialog id="social-picker" aria-labelledby="social-picker-title">
   <div class="bio-dialog-heading"><h2 id="social-picker-title">Add a social account</h2><button type="button" class="bio-button small" data-close>Close</button></div>
-  <label>Search platforms<input id="social-search" type="search" placeholder="Instagram, YouTube, website…"></label>
+  <label>Search platforms<input id="social-search" autofocus type="search" placeholder="Instagram, YouTube, website…"></label>
   <div id="social-platforms" class="bio-social-platform-grid"></div>
+  <p id="social-no-results" role="status" hidden>No matches. Try another name or search for “Custom platform”.</p>
   <label id="social-handle-label" hidden></label>
   <div class="bio-actions">
     <button type="button" class="bio-button" id="social-picker-back" hidden>Choose another platform</button>
     <button type="button" class="bio-button primary" id="social-picker-add" hidden>Add account</button>
   </div>
 </dialog>
-<dialog id="preview-dialog" class="bio-wide-dialog" aria-labelledby="preview-title">
+<dialog id="preview-dialog" class="bio-wide-dialog studio-preview" aria-labelledby="preview-title">
   <div class="bio-dialog-heading">
     <h2 id="preview-title">Draft preview</h2>
     <div class="bio-actions">
@@ -276,7 +279,10 @@
       <button type="button" class="bio-button small" data-close>Close</button>
     </div>
   </div>
-  <iframe id="large-preview" title="Full-screen draft preview" sandbox="allow-same-origin"></iframe>
+  <%- include('partials/preview-sizes') %>
+  <div class="preview-canvas">
+    <iframe id="large-preview" title="Full-screen draft preview" sandbox="allow-same-origin"></iframe>
+  </div>
 </dialog>
 <div id="bio-toast" class="bio-toast" role="status" aria-live="polite" hidden></div>
 <%- include('partials/layout/footer') %>

@@ -1,4 +1,4 @@
-<%- include('partials/layout/header', { activeNav: 'file-upload', title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="/css/creator-editor.css"><link rel="stylesheet" href="/css/creator-reader.css"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">' }) %>
+<%- include('partials/layout/header', { activeNav: 'file-upload', title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="/css/creator-editor.css?v=preview-5"><link rel="stylesheet" href="/css/studio-preview.css"><script src="/js/studio-preview.js" defer></script><link rel="stylesheet" href="/css/creator-reader.css"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">' }) %>
 <%- include('partials/resource-themes') %>
 <% const creator = page.creator || {};
 const tools = [
@@ -35,11 +35,30 @@ const tools = [
             ]) { %>
               <label><%= label %><input id="creator-<%= key %>" maxlength="<%= max %>" placeholder="<%= hint %>" value="<%= creator[field] || '' %>"></label>
             <% } %>
-            <label>Social links <small>One address per line, up to eight</small>
-              <textarea id="creator-socials" rows="3" maxlength="4008" placeholder="instagram.com/yourname&#10;youtube.com/@yourname"><%= (creator.socials || []).join('\n') %></textarea>
-            </label>
           </div>
-          <p id="profile-hint" hidden>Use valid HTTPS addresses and up to eight social links. Extra or invalid addresses will be omitted.</p>
+          <p id="profile-hint" hidden>Use valid HTTPS addresses for your image and website.</p>
+        </details>
+        <details class="identity accounts">
+          <summary>
+            <span class="account-symbol" aria-hidden="true">@</span>
+            <span>Social accounts <small id="account-summary"></small></span>
+            <span class="profile-edit">Edit</span>
+          </summary>
+          <p class="guide" id="account-help">Tick up to eight accounts to show on this page.</p>
+          <div id="social-list" role="group" aria-labelledby="account-help"></div>
+          <div class="add-social">
+            <select id="social-network" aria-label="Social platform">
+              <option value="">Profile URL</option>
+              <% for (const [platform, prefix] of [
+                ['Instagram','instagram.com/'], ['YouTube','youtube.com/@'], ['X','x.com/'],
+                ['LinkedIn','linkedin.com/in/'], ['TikTok','tiktok.com/@'], ['Facebook','facebook.com/'],
+                ['Threads','threads.net/@'], ['GitHub','github.com/'], ['Telegram','t.me/']
+              ]) { %><option value="<%= prefix %>"><%= platform %></option><% } %>
+            </select>
+            <input id="social-address" aria-label="Profile URL or handle" maxlength="500" autocapitalize="off" spellcheck="false" placeholder="instagram.com/yourname">
+            <button type="button" id="add-social">+ Add</button>
+          </div>
+          <p id="social-error" role="alert" hidden></p>
         </details>
       </div>
       <div class="sheet writing-pad">
@@ -66,6 +85,17 @@ const tools = [
       <div class="section-head"><h2>Live preview</h2><button class="browse" id="browse"><%= templates.length %> templates ↗</button></div>
       <div id="quick-styles" class="styles"></div>
       <div id="preview-slot">
+        <div class="preview-controls">
+          <label for="reader-font">Font</label>
+          <select id="reader-font">
+            <% for (const [key, label] of [['theme','Theme default'],['sans','Modern sans'],['serif','Editorial serif'],['mono','Mono']]) { %>
+              <option value="<%= key %>" <%= page.typography === key ? 'selected' : '' %>><%= label %></option>
+            <% } %>
+          </select>
+          <button id="expand-reader" aria-label="Expand live view" title="Expand live view">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6M10 20H4v-6"/></svg>
+          </button>
+        </div>
         <div id="preview-body" tabindex="0" aria-label="Page appearance">
           <%- include('partials/resource-reader', { isPublic: false }) %>
         </div>
@@ -83,8 +113,16 @@ const tools = [
       <button data-block="<%= command %>"><%= label %></button>
     <% } %>
   </div>
-  <dialog id="preview-dialog" aria-label="Full page preview">
-    <div class="section-head"><h2>Live preview</h2><button aria-label="Close preview" data-close>Close ×</button></div>
+  <dialog id="preview-dialog" class="studio-preview" aria-label="Full page preview">
+    <div class="section-head">
+      <div class="cycle-design" role="group" aria-label="Try a template">
+        <button data-step="-1" aria-label="Previous template">←</button>
+        <strong id="active-design" aria-live="polite"></strong>
+        <button data-step="1" aria-label="Next template">→</button>
+      </div>
+      <button aria-label="Close preview" data-close>Close ×</button>
+    </div>
+    <%- include('partials/preview-sizes') %>
   </dialog>
   <dialog id="templates" aria-labelledby="template-title">
     <div class="section-head"><h2 id="template-title">Page templates</h2><button data-close aria-label="Close templates">Close ×</button></div>
@@ -118,8 +156,9 @@ const tools = [
     <div class="dialog-actions"><button id="suggest">Suggest edit</button><button class="primary" id="apply-edit" hidden>Apply to draft</button></div>
   </dialog>
 </div>
-<script type="application/json" id="initial-page"><%- JSON.stringify({ _id: page._id, content: page.content, templateId: page.templateId, templates }).replace(/</g, '\\u003c') %></script>
+<script type="application/json" id="initial-page"><%- JSON.stringify({ _id: page._id, content: page.content, templateId: page.templateId, templates,
+  suggestedSocials, socialOptions: page.socialOptions || [], selectedSocials: creator.socials || [] }).replace(/</g, '\\u003c') %></script>
 <script src="/js/bio-registry.js" defer></script>
 <script src="/js/pages/creator-resource-public.js" defer></script>
-<script src="/js/creator-pages-editor.js" defer></script>
+<script src="/js/creator-pages-editor.js?v=preview-5" defer></script>
 <%- include('partials/layout/footer') %>

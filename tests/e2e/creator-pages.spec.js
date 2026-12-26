@@ -47,6 +47,14 @@ test('creator drafts, previews, publishes, and shares a public resource with a f
   await expect(page.getByRole('status')).toContainText('Published', { timeout: 10000 });
   const publicHref = await page.locator('#published-link a').getAttribute('href');
   expect(publicHref).toMatch(/^https?:\/\//);
+  const noScriptReader = await page.context().browser().newPage({ javaScriptEnabled: false });
+  try {
+    await noScriptReader.goto(publicHref);
+    await expect(noScriptReader.locator('#published-content')).toContainText('Start with one clear outcome.');
+    await expect(noScriptReader.getByRole('link', { name: 'weekly-guide.pdf' })).toBeVisible();
+  } finally {
+    await noScriptReader.close();
+  }
   await page.goto(publicHref);
   await expect(page.getByRole('heading', { name: 'A calm weekly content workflow' })).toBeVisible();
   await expect(page.locator('#published-content')).toContainText('Start with one clear outcome.');
@@ -83,13 +91,46 @@ test('studio edits selected text, links pasted URLs, previews AI and publishes t
   await capture('empty');
   await page.locator('#page-title').fill('A weekend in the hills');
   await page.locator('#page-description').fill('A two-day field guide to quiet trails, local food and the best spots for sunrise.');
-  await page.locator('.identity summary').click();
+  await page.locator('.identity:not(.accounts) summary').click();
   await page.locator('#creator-username').fill('tayloroutside');
   await page.locator('#creator-description').fill('Trail notes and travel photography from the Himalayas.');
   await page.locator('#creator-website').fill('example.org');
-  await page.locator('#creator-socials').fill('instagram.com/tayloroutside\nhttps://youtube.com/@tayloroutside\nhttps://open.spotify.com');
+  await page.locator('.identity:not(.accounts) summary').click();
+  await page.locator('.accounts summary').click();
+  const address = page.locator('#social-address');
+  await page.locator('#social-network').selectOption({ label: 'Instagram' });
+  await address.fill('invalid handle');
+  await address.press('Enter');
+  await expect(page.locator('#social-error')).toBeVisible();
+  await address.fill('@tayloroutside');
+  await address.press('Enter');
+  await page.locator('#social-network').selectOption('');
+  for (const url of ['https://youtube.com/@tayloroutside', 'https://open.spotify.com', 'https://github.com/private-draft']) {
+    await address.fill(url);
+    await page.locator('#add-social').click();
+  }
+  await expect(preview.locator('.author-socials a')).toHaveCount(4);
+  await page.getByRole('checkbox', { name: /private-draft/ }).uncheck();
+  await page.locator('#reader-font').selectOption('serif');
+  await expect(preview.locator('.reader')).toHaveAttribute('data-font', 'serif');
+  await page.locator('#expand-reader').click();
+  const themeBefore = await preview.locator('.reader').getAttribute('data-theme-id');
+  await page.locator('[data-step="1"]').click();
+  await expect(preview.locator('.reader')).not.toHaveAttribute('data-theme-id', themeBefore);
+  await page.locator('[data-step="-1"]').click();
+  await expect(preview.locator('.reader')).toHaveAttribute('data-theme-id', themeBefore);
+  await page.locator('[data-width=phone]').click();
+  await expect(preview).toHaveCSS('max-width', '394px');
+  await page.locator('[data-width=tablet]').click();
+  await expect(preview).toHaveCSS('max-width', '772px');
+  await page.locator('[data-width=desktop]').click();
+  await expect(preview.locator('.reader')).toHaveCSS('width', '1280px');
+  await page.locator('[data-width=wide]').click();
+  await expect(preview).toHaveCSS('max-width', 'none');
+  await page.getByRole('button', { name: 'Close preview' }).click();
   await expect(preview.locator('.author-socials a')).toHaveCount(3);
-  await page.locator('.identity summary').click();
+  await capture('accounts');
+  await page.locator('.accounts summary').click();
   await expect(preview.locator('.author-site')).toHaveAttribute('href', 'https://example.org/');
   await editor.fill('Start before sunrise');
   await editor.press('End');
@@ -163,14 +204,25 @@ test('studio edits selected text, links pasted URLs, previews AI and publishes t
   await expect(preview.locator('.reader')).toHaveAttribute('data-theme-id', 'midnight-sky');
   await expect(page.locator('#save-state')).toHaveText('Saved as draft');
   await page.reload();
+  await expect(page.locator('#reader-font')).toHaveValue('serif');
+  await page.locator('.accounts summary').click();
+  await expect(page.getByRole('checkbox', { name: /private-draft/ })).not.toBeChecked();
+  await page.locator('.accounts summary').click();
   await expect(editor.locator('mark')).toHaveText('Start before sunrise');
   await expect(preview.locator('.reader')).toHaveAttribute('data-theme-id', 'midnight-sky');
-  for (const width of [1920,1440,1366,768,390,360]) {
+  for (const width of [1920,1440,1366,1024,768,390,360,320]) {
     await page.setViewportSize({ width, height: 960 });
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     if (width <= 768) await expect(page.locator('.sidebar')).toHaveCSS('visibility', 'hidden');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await capture('studio-' + width);
+    if (width === 320) {
+      await page.locator('.accounts summary').click();
+      await expect(page.locator('#add-social')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await capture('accounts-mobile');
+      await page.locator('.accounts summary').click();
+    }
   }
   await page.locator('#open-templates').click();
   expect(await clippedSamples()).toEqual([]);
@@ -184,6 +236,9 @@ test('studio edits selected text, links pasted URLs, previews AI and publishes t
   await page.goto(await page.locator('#published-link a').getAttribute('href'));
   await expect(page.locator('.reader')).toHaveAttribute('data-theme-id','pride-arc');
   await expect(page.locator('.author-socials a[aria-label=Instagram]')).toHaveAttribute('href','https://instagram.com/tayloroutside');
+  await expect(page.locator('.reader')).toHaveAttribute('data-font', 'serif');
+  await expect(page.locator('.author-socials a')).toHaveCount(3);
+  expect(await page.content()).not.toContain('private-draft');
   await expect(page.locator('.demo-portrait')).toHaveCount(0);
   await expect(page.locator('#published-content mark')).toHaveText('Start before sunrise');
   await expect(page.locator('#published-content a[href="https://example.org/trails"]')).toBeVisible();

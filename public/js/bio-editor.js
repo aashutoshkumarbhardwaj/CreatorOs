@@ -243,16 +243,45 @@
     const search = $('social-search').value.trim().toLowerCase(); $('social-platforms').replaceChildren();
     socialPlatforms.filter(([name]) => name.toLowerCase().includes(search)).forEach(([name, kind, placeholder]) => {
       const choice = button(name, () => {
+        $('social-no-results').hidden = true;
         selectedSocial = { name, kind, placeholder }; $('social-platforms').hidden = true; $('social-search').closest('label').hidden = true;
         const label = $('social-handle-label'); label.hidden = false; label.textContent = `${name} ${kind === 'phone' ? 'phone number' : kind === 'url' ? 'URL' : kind === 'email' ? 'address' : 'username'}`;
-        const input = el('input'); input.id = 'social-handle'; input.type = kind === 'url' ? 'url' : kind; input.placeholder = placeholder; input.autocomplete = 'off'; label.append(input);
+        const input = el('input'); input.id = 'social-handle'; input.type = kind === 'url' ? 'url' : kind; input.placeholder = placeholder; input.autocomplete = 'off'; input.addEventListener('input', () => input.setCustomValidity(''));
+        input.addEventListener('keydown', event => {
+          if (event.key === 'Enter' && !event.isComposing) {
+            event.preventDefault();
+            $('social-picker-add').click();
+          }
+        });
+        label.append(input);
         $('social-picker-add').hidden = false; $('social-picker-back').hidden = false; input.focus();
       });
+      const icon = brandIconNode(name);
+      icon.setAttribute('aria-hidden', 'true');
+      choice.prepend(icon);
       choice.classList.add('bio-social-platform-choice'); $('social-platforms').append(choice);
     });
+    $('social-no-results').hidden = $('social-platforms').childElementCount > 0;
   }
-  $('social-search').addEventListener('input', debounce(renderSocialPicker, 150));
-  $('social-picker-back').addEventListener('click', () => { selectedSocial = null; $('social-handle-label').replaceChildren(); $('social-handle-label').hidden = true; $('social-picker-add').hidden = true; $('social-picker-back').hidden = true; $('social-platforms').hidden = false; $('social-search').closest('label').hidden = false; renderSocialPicker(); });
+  $('social-search').addEventListener('input', renderSocialPicker);
+  $('social-search').addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.isComposing && $('social-platforms').childElementCount === 1) {
+      event.preventDefault();
+      $('social-platforms').firstElementChild.click();
+    }
+  });
+  function showPlatforms() {
+    selectedSocial = null;
+    $('social-handle-label').replaceChildren();
+    $('social-handle-label').hidden = true;
+    $('social-picker-add').hidden = true;
+    $('social-picker-back').hidden = true;
+    $('social-platforms').hidden = false;
+    $('social-search').closest('label').hidden = false;
+    renderSocialPicker();
+    if ($('social-picker').open) $('social-search').focus();
+  }
+  $('social-picker-back').addEventListener('click', showPlatforms);
   $('social-picker-add').addEventListener('click', () => {
     if (selectedSocial?.name === 'Email') {
       const address = $('social-handle').value.trim(); if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(address)) { $('social-handle').setCustomValidity('Enter a valid email address.'); $('social-handle').reportValidity(); return; }
@@ -263,7 +292,12 @@
     if (draft.profile.socials.length >= 15) return notify('A page can contain up to 15 social accounts.');
     change(d => d.profile.socials.push({ id: crypto.randomUUID(), url })); renderSocials(); $('social-picker').close();
   });
-  $('add-social').addEventListener('click', () => { selectedSocial = null; $('social-search').value = ''; $('social-picker-back').click(); $('social-picker').showModal(); renderSocialPicker(); });
+  $('add-social').addEventListener('click', () => {
+    $('social-search').value = '';
+    showPlatforms();
+    $('social-picker').showModal();
+    $('social-search').focus({ preventScroll: true });
+  });
   const starterSocials = [
     ['Instagram', 'https://instagram.com/yourhandle'],
     ['YouTube', 'https://youtube.com/@yourchannel'],
@@ -380,7 +414,21 @@
     return { profile: { name, bio, socials: urls.map((url, i) => ({ id: 'sample-social-' + i, url })) },
       blocks: links.map((content, i) => ({ id: 'sample-link-' + i, type: 'link', enabled: true, content })) };
   }
-  function openPreview(template = null, sample = false) { templatePreview = template; previewSample = sample; $('apply-preview-template').hidden = !template; $('preview-title').textContent = template ? `${registry.templates.find(t => t.id === template).name} preview` : 'Your draft preview'; $('preview-dialog').showModal(); preview(); }
+  const previewModal = $('preview-dialog');
+  const sizes = window.setupPreviewSizes(previewModal, $('large-preview').parentElement, $('large-preview'));
+  function openPreview(template = null, sample = false, size = sizes.current()) {
+    templatePreview = template;
+    previewSample = sample;
+    $('apply-preview-template').hidden = !template;
+    $('preview-title').textContent = template ? registry.templates.find(t => t.id === template).name + ' preview' : 'Your draft preview';
+    previewModal.showModal();
+    sizes.select(size);
+    preview();
+  }
+  previewModal.addEventListener('close', () => {
+    templatePreview = null;
+    previewSample = false;
+  });
   $('apply-preview-template').addEventListener('click', () => { if (templatePreview) applyTemplate(templatePreview); templatePreview = null; previewSample = false; $('preview-dialog').close(); });
   function templateGallery() {
     const search = $('template-search').value.trim().toLowerCase(), category = templateCategory;
@@ -427,9 +475,22 @@
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => showSection(b.dataset.go, true)));
   window.addEventListener('popstate', () => showSection(new URLSearchParams(location.search).get('tab') === 'blocks' ? 'blocks' : location.pathname.split('/')[2] || 'editor'));
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
-  $('fullscreen-preview').addEventListener('click', () => openPreview()); $('mobile-preview').addEventListener('click', () => openPreview());
-  document.querySelectorAll('[data-device]').forEach(b => b.addEventListener('click', () => { device = Number(b.dataset.device); document.querySelectorAll('[data-device]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); resizePreview(); }));
-  window.addEventListener('resize', resizePreview);
+  $('fullscreen-preview').addEventListener('click', () => openPreview(null, false, 'wide'));
+  $('mobile-preview').addEventListener('click', () => openPreview(null, false, 'wide'));
+  const deviceButtons = document.querySelectorAll('[data-device]');
+  for (const button of deviceButtons) {
+    button.addEventListener('click', () => {
+      device = Number(button.dataset.device);
+      for (const option of deviceButtons) option.setAttribute('aria-pressed', String(option === button));
+      resizePreview();
+    });
+  }
+  let lastWidth;
+  new ResizeObserver(([entry]) => {
+    if (entry.contentRect.width === lastWidth) return;
+    lastWidth = entry.contentRect.width;
+    resizePreview();
+  }).observe($('preview-viewport'));
   $('open-preview-page').addEventListener('click', async () => { if (!page) { $('claim-panel').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('claim-username').focus(); return notify('Claim your username below first to open a saved preview.'); } const popup = window.open('', '_blank'); if (popup) popup.opener = null; try { await save(); if (popup) popup.location.href = `/bio/preview?page=${encodeURIComponent(page.id)}`; else notify('Allow popups to open the saved preview.'); } catch (error) { popup?.close(); showError(error); } });
   function historyStep(from, to) { if (!from.length) return; to.push(structuredClone(draft)); draft = from.pop(); fillFields(); blockEditor.render(); renderSocials(); changed(); }
   $('undo').addEventListener('click', () => historyStep(undo, redo)); $('redo').addEventListener('click', () => historyStep(redo, undo));
