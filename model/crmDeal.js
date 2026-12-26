@@ -95,6 +95,7 @@ const crmDealSchema = new mongoose.Schema(
     contactEmail: {
       type: String,
       trim: true,
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "A valid contact email is required"],
     },
     stage: {
       type: String,
