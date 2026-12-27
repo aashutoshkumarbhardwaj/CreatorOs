@@ -2,7 +2,7 @@
   activeNav: 'url-shortener',
   title: 'Titli Link Shortener',
   bodyClass: 'titli-page',
-  extraHead: '<link rel="stylesheet" href="/css/titli.css">'
+  extraHead: '<link rel="stylesheet" href="/css/titli.css?v=super-links-1">'
 }) %>
 <% const saved = locals.link; const qrPath = saved ? '/api/urls/qr/' + encodeURIComponent(saved.shortId) : ''; %>
 <section class="content titli">
@@ -81,6 +81,8 @@
           </div>
           <button type="button" class="titli-inline" id="titli-clear" hidden>Clear tracking</button>
         </details>
+        <label class="super-link-option"><input type="checkbox" name="superLink" id="titli-super-link"> Enable Super Link <span class="titli-beta">Beta</span></label>
+        <p class="super-link-help">Offer mobile visitors an app-opening link and a web fallback. Your device and browser decide whether the app can open.</p>
         <details id="titli-settings">
           <summary>Link settings</summary>
           <div class="titli-options">
@@ -182,7 +184,7 @@
   <script src="/js/titli-alias.js" nonce="<%= nonce %>" defer></script>
   <script src="/js/pages/titli-alias.js" nonce="<%= nonce %>" defer></script>
   <script src="/js/pages/titli-photo.js" nonce="<%= nonce %>" defer></script>
-  <script src="/js/pages/titli.js" nonce="<%= nonce %>" defer></script>
+  <script src="/js/pages/titli.js?v=super-links-1" nonce="<%= nonce %>" defer></script>
   <% } %>
 </section>
 <%- include('partials/layout/footer') %>

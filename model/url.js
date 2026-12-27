@@ -77,6 +77,7 @@ const urlSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  superLink: { type: Boolean, default: false },
   archived: {
     type: Boolean,
     default: false,
@@ -145,7 +146,7 @@ urlSchema.statics.listForUser = async function (userId, options = {}) {
   }
 
   const links = this.find(query).sort({ createdAt: -1, _id: -1 }).limit(limit);
-  if (options.publicFieldsOnly) links.select("_id shortId title expiresAt archived");
+  if (options.publicFieldsOnly) links.select("_id shortId title expiresAt archived superLink");
   else if (options.omitVisits) links.select("-visitHistory");
   else if (options.dashboardSummary) links.select("redirectUrl shortId totalClicks createdAt linkedAt");
   return links.lean();
@@ -268,6 +269,7 @@ class MockUrlModel {
     this.expiresAt = data.expiresAt || null;
     this.password = data.password || null;
     this.securitySettingsVersion = data.securitySettingsVersion || 0;
+    this.superLink = data.superLink === true;
     this.archived = data.archived || false;
     this.favorite = data.favorite || false;
     this.createdAt = data.createdAt || new Date();

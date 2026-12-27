@@ -78,6 +78,8 @@
                                             <input type="password" id="link-password" placeholder="min. 4 characters" minlength="4" autocomplete="new-password" style="border:2px solid var(--border); padding:0.5rem; background:var(--card-bg); color:var(--text);">
                                         </div>
                                     </div>
+                                    <label><input type="checkbox" id="link-super-link"> Enable Super Link (beta)</label>
+                                    <p>Offer app opening on mobile with a web fallback. Device and browser support varies.</p>
                                     <details class="utm-options">
                                         <summary>Campaign tracking · UTM parameters</summary>
                                         <div class="utm-fields">
@@ -213,6 +215,7 @@
             </div>
             <form id="edit-form" style="display:flex; flex-direction:column; gap:0.85rem;">
                 <input type="hidden" id="edit-shortId">
+                <label><input type="checkbox" id="edit-super-link"> Enable Super Link (beta)</label>
                 <p id="security-review-note" class="security-review-note" hidden>Security settings on this older link could not be verified. No password or expiry is inferred. Set the values you intended, or leave these controls empty to keep it unprotected without an expiry, then save to mark this review complete.</p>
                 <div style="display:flex; flex-direction:column; gap:0.25rem;">
                     <label for="edit-redirect-url" style="font-size:0.75rem; font-weight:700; text-transform:uppercase;">Destination URL</label>
@@ -314,5 +317,5 @@
     </script>
 
 <script src="/js/zustag.js" defer></script>
-<script src="/js/pages/my-links.js" defer></script>
+<script src="/js/pages/my-links.js?v=super-links-1" defer></script>
 <%- include('partials/layout/footer') %>

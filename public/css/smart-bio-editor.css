@@ -2639,3 +2639,6 @@
   .bio-admin .bio-studio-unified .bio-toolbar-actions { gap:6px }
   .bio-admin .bio-studio-unified .bio-toolbar-actions .bio-button { min-width:0; padding-inline:8px }
 }
+
+.bio-admin .bio-super-link{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:16px}
+.bio-admin .bio-super-link input[type=checkbox]{width:20px;height:20px;flex:none}

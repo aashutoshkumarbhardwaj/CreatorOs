@@ -550,6 +550,7 @@ document.addEventListener('DOMContentLoaded', () => {
       link.expiresAt,
     );
     document.getElementById("edit-password").value = "";
+    document.getElementById("edit-super-link").checked = link.superLink === true;
     document.getElementById("edit-remove-password").checked = false;
     document.getElementById("security-review-note").hidden = !link.securitySettingsReviewRequired;
     editModalOverlay.style.display = "flex";
@@ -578,6 +579,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const body = {
       redirectUrl: document.getElementById("edit-redirect-url").value.trim(),
       title: document.getElementById("edit-title").value.trim(),
+      superLink: document.getElementById("edit-super-link").checked,
       tag: document.getElementById("edit-tag").value,
       tags: parseTagsInput(document.getElementById("edit-tags").value),
       expiresAt: expiryVal ? new Date(expiryVal).toISOString() : null,
@@ -641,6 +643,7 @@ document.addEventListener('DOMContentLoaded', () => {
         utmMedium: utmMedium || undefined,
         utmCampaign: utmCampaign || undefined,
         force: !!force,
+        superLink: document.getElementById("link-super-link").checked,
       }),
     });
 
@@ -678,6 +681,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById("link-tags").value = "";
     document.getElementById("link-expiry").value = "";
     document.getElementById("link-password").value = "";
+    document.getElementById("link-super-link").checked = false;
     ["link-utm-source", "link-utm-medium", "link-utm-campaign"].forEach((id) => { document.getElementById(id).value = ""; });
 
     showToast("Short link created successfully!");

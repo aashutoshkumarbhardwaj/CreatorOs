@@ -1,6 +1,6 @@
 // Keep each device's layout width even when the available screen is narrower.
 window.setupPreviewSizes = function (root, canvas, surface) {
-  const widths = { phone: 390, tablet: 768, desktop: 1280, wide: 0 };
+  const widths = { phone: 390, tablet: 768, desktop: 1280, wide: 390 };
   const options = root.querySelectorAll('.preview-sizes [data-width]');
   const framed = surface.tagName === 'IFRAME';
   function fit() {
@@ -32,7 +32,7 @@ window.setupPreviewSizes = function (root, canvas, surface) {
   for (const option of options) option.onclick = () => select(option.dataset.width);
   const observer = new ResizeObserver(fit);
   observer.observe(canvas);
-  select('wide');
+  select('phone');
   return { fit, select, reset, current: () => root.dataset.size };
 };
 

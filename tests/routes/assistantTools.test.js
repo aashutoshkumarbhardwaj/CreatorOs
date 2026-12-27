@@ -69,10 +69,11 @@ describe('authenticated assistant service tools', () => {
 
   it('creates a real short link through the same validated service logic', async () => {
     const result = await call('post', '/services/ai-assistant/api/tools/execute').send({
-      tool: 'shorten_url', input: { redirectUrl: 'https://example.org/creator-roadmap', customSlug: 'assistant-roadmap' },
+      tool: 'shorten_url', input: { redirectUrl: 'https://example.org/creator-roadmap', customSlug: 'assistant-roadmap', superLink: true },
     });
     expect(result.status).toBe(200);
     expect(result.body.data.result.link.shortId).toBe('assistant-roadmap');
+    expect(result.body.data.result.link.superLink).toBe(true);
     expect(String((await Url.findOne({ shortId: 'assistant-roadmap' })).userId)).toBe(ownerId);
   });
 

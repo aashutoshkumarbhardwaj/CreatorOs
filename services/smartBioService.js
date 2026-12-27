@@ -167,15 +167,6 @@ function destination(doc, token) {
   const parts = token.split('.');
   const id = parts[0]; const itemId = parts[1];
   if (parts.length > 2) return null;
-  const content = doc.publishedContent;
-  const social = content.profile.socials.find(s => s.id === id);
-  if (social && !itemId) return social.url;
-  const block = content.blocks.find(b => b.id === id && b.enabled);
-  if (!block) return null;
-  if (itemId) return block.content.items.find(i => i.id === itemId)?.url || null;
-  if (block.type === 'email') return `mailto:${encodeURIComponent(block.content.email).replace('%40', '@')}`;
-  if (block.type === 'phone') return `tel:${block.content.phone.replace(/[^+0-9]/g, '')}`;
-  if (block.type === 'whatsapp') return `https://wa.me/${block.content.phone.replace(/\D/g, '')}?text=${encodeURIComponent(block.content.text || '')}`;
-  return block.content.url || null;
+  return require('../public/js/bio-renderer').destination(doc.publishedContent, id, itemId);
 }
 module.exports = { fail, requirePersistence, publicOrigin, blankContent, legacyContent, migrateLegacy, listOwned, owned, state, create, mutate, checkPublish, publish, publicPage, destination, MAX_PAGES_PER_USER };

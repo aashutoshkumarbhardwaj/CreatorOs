@@ -29,18 +29,18 @@ module.exports = add => {
     async (input,a) => {
       const rows = await Url.listForUser(a.id,{ ...input,limit:input.limit+1,publicFieldsOnly:true });
       const items = rows.slice(0,input.limit).map(l => ({ shortId:l.shortId,title:l.title,
-        shortUrl:origin()+'/u/'+encodeURIComponent(l.shortId),expiresAt:l.expiresAt,archived:l.archived }));
+        shortUrl:origin()+'/u/'+encodeURIComponent(l.shortId),expiresAt:l.expiresAt,archived:l.archived,superLink:l.superLink === true }));
       return { items,nextCursor:rows.length>input.limit ? String(rows[input.limit-1]._id) : null };
     });
   add('shorten_url','links:write','review','Create a public short URL with optional tracking, expiry and custom alias.',
     obj({ redirectUrl:z.string().url().max(2048).regex(/^https?:\/\//i),customSlug:text.optional(),title:text.optional(),
-      utmSource:text.optional(),utmMedium:text.optional(),utmCampaign:text.optional(),expiresAt:time.optional() }),
+      utmSource:text.optional(),utmMedium:text.optional(),utmCampaign:text.optional(),expiresAt:time.optional(),superLink:z.boolean().optional() }),
     async (input,a) => {
       const {link,duplicate} = await require('../../controller/url').createShortLinkForUser({input,actor:a,origin:origin()});
-      return { shortId:link.shortId,shortUrl:link.shortUrl,duplicate:!!duplicate };
+      return { shortId:link.shortId,shortUrl:link.shortUrl,superLink:link.superLink,duplicate:!!duplicate };
     });
   add('update_link','links:write','review','Change the destination, title, expiration or archive state of an owned link.',
-    obj({ shortId:text,redirectUrl:z.string().url().max(2048).optional(),title:text.optional(),archived:z.boolean().optional(),expiresAt:time.nullable().optional() }),
+    obj({ shortId:text,redirectUrl:z.string().url().max(2048).optional(),title:text.optional(),archived:z.boolean().optional(),expiresAt:time.nullable().optional(),superLink:z.boolean().optional() }),
     async ({shortId,...changes},a,binding) => {
       if (changes.redirectUrl) {
         if (!require('../../utils/validators').isValidUrl(changes.redirectUrl)) throw Object.assign(new Error(),{status:400});
@@ -48,7 +48,7 @@ module.exports = add => {
       }
       if (changes.expiresAt !== undefined) changes.securitySettingsVersion = 1;
       if (!Object.keys(changes).length || (changes.expiresAt && new Date(changes.expiresAt)<=new Date())) throw Object.assign(new Error(),{status:400});
-      return changed(Url,{userId:a.id,shortId,...binding.expectedLink},changes,'shortId title archived expiresAt');
+      return changed(Url,{userId:a.id,shortId,...binding.expectedLink},changes,'shortId title archived expiresAt superLink');
     },{ requires:['links:read'] });
   add('rank_links','analytics:read','read','Top links by recorded visit timestamps in a period of up to 90 days. End is exclusive.',
     obj({ start:time,end:time,limit:size }),async ({start,end,limit},a) => {

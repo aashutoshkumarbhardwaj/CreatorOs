@@ -537,8 +537,8 @@
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => showSection(b.dataset.go, true)));
   window.addEventListener('popstate', () => showSection(new URLSearchParams(location.search).get('tab') === 'blocks' ? 'blocks' : location.pathname.split('/')[2] || 'editor'));
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
-  $('fullscreen-preview').addEventListener('click', () => openPreview(null, false, 'wide'));
-  $('mobile-preview').addEventListener('click', () => openPreview(null, false, 'wide'));
+  $('fullscreen-preview').addEventListener('click', () => openPreview(null, false, 'phone'));
+  $('mobile-preview').addEventListener('click', () => openPreview(null, false, 'phone'));
   const deviceButtons = document.querySelectorAll('[data-device]');
   for (const button of deviceButtons) {
     button.addEventListener('click', () => {
