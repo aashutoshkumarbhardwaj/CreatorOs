@@ -153,6 +153,7 @@ router.patch("/files/:id", protect, preventContributorWrites, run(async (req, re
     update.originalName = path.basename(req.body.originalName).trim().slice(0, 180);
     if (!update.originalName) return jsonError(res, 400, "File name cannot be empty.");
   }
+  if (req.body?.description !== undefined) update.description = require("../src/creator-pages/limits").descriptionText(req.body.description);
   if (["public", "private"].includes(req.body?.visibility)) update.visibility = req.body.visibility;
   const file = await VaultFile.findOneAndUpdate({ _id: req.params.id, userId: req.user.id }, { $set: update }, { new: true, runValidators: true });
   if (!file) return jsonError(res, 404, "File not found.");

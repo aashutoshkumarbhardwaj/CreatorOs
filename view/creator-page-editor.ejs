@@ -24,7 +24,7 @@ const tools = [
         <label for="page-title">Page title</label>
         <input id="page-title" maxlength="120" placeholder="Give your page a title" value="<%= page.title === 'Untitled resource' ? '' : page.title %>">
         <label for="page-description">Short description</label>
-        <textarea id="page-description" rows="2" maxlength="300" placeholder="What will readers learn or find here?"><%= page.description %></textarea>
+        <textarea id="page-description" rows="3" maxlength="20000" placeholder="What will readers learn or find here?"><%= page.description %></textarea>
         <details class="identity">
           <summary><span class="initial"></span><span>Creator profile <small id="profile-summary"></small></span><span class="profile-edit">Edit</span></summary>
           <div class="profile-fields">

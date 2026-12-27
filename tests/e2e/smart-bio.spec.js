@@ -70,11 +70,12 @@ test('a real creator builds, publishes, shares, measures, updates, and unpublish
   await (await chooser).setFiles({ name: 'profile.png', mimeType: 'image/png', buffer: image });
   await expect(page.locator('[data-path="profile.avatarUrl"]')).toHaveValue(/bio-media/);
   const onlySocials = page.frameLocator('#live-preview').locator('.bio-profile .bio-socials');
-  await expect(onlySocials.locator('a')).toHaveCount(5);
+  await expect(onlySocials.locator('a')).toHaveCount(6);
+  await expect(onlySocials.locator('a[href="mailto:hello@taylor.example"]')).toHaveCount(1);
   await expect(onlySocials.locator('svg text')).toHaveCount(0);
   await expect(page.frameLocator('#live-preview').locator('.bio-empty')).toHaveCount(0);
   const accounts = await onlySocials.locator('a').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
-  expect(accounts.every(rect => Math.abs(rect.top - accounts[0].top) < 1)).toBe(true);
+  expect(new Set(accounts.map(rect => Math.round(rect.top))).size).toBeLessThanOrEqual(2);
   await page.locator('#live-preview').screenshot({ path: info.outputPath('account-list.png') });
   await page.locator('#bio-nav [data-section=blocks]').click();
   await page.locator('#add-block').click();
@@ -197,7 +198,8 @@ test('a real creator builds, publishes, shares, measures, updates, and unpublish
   });
   await visitor.goto('/b/taylor-studio');
   await expect(visitor.getByRole('heading', { name: 'Taylor Reed', exact: true })).toBeVisible();
-  await expect(visitor.getByRole('navigation', { name: 'Social accounts' }).getByRole('link')).toHaveCount(5);
+  await expect(visitor.getByRole('navigation', { name: 'Social accounts' }).getByRole('link')).toHaveCount(6);
+  await expect(visitor.locator('.bio-profile a[href="mailto:hello@taylor.example"]')).toBeVisible();
   const instagramLink = visitor.getByRole('navigation', { name: 'Social accounts' }).getByRole('link', { name: 'Instagram' });
   await expect(instagramLink).toHaveAttribute('href', /\/r\//);
   const instagramRedirect = await anonymous.request.get(await instagramLink.getAttribute('href'), { maxRedirects: 0 });

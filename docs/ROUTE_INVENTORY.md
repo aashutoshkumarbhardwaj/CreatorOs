@@ -319,10 +319,10 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | DELETE | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:123 |
 | POST | `/services/creator-pages/files/upload` | protect | routes/creatorPages.js:128 |
 | PATCH | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:150 |
-| DELETE | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:161 |
-| GET | `/services/creator-pages/files/:id/download` | protect | routes/creatorPages.js:167 |
-| GET | `/resources/:slug` | inspect handler | routes/creatorPages.js:176 |
-| GET | `/resources/files/:token` | inspect handler | routes/creatorPages.js:182 |
+| DELETE | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:162 |
+| GET | `/services/creator-pages/files/:id/download` | protect | routes/creatorPages.js:168 |
+| GET | `/resources/:slug` | inspect handler | routes/creatorPages.js:177 |
+| GET | `/resources/files/:token` | inspect handler | routes/creatorPages.js:183 |
 | GET | `/u/:shortId` | inspect handler | index.js:755 |
 | POST | `/u/:shortId` | inspect handler | index.js:794 |
 | GET | `/q/:shortId` | inspect handler | index.js:831 |
@@ -344,7 +344,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/bio-message.ejs | `/`, `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-not-found.ejs | `/`, `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-profile.ejs | `/` | — | 0 |
-| view/bio-public.ejs | `/css/bio-layout.css?v=profile-icons-1`, `/css/editions.css`, `/css/signature.css`, `/css/smart-bio-public.css` | — | 0 |
+| view/bio-public.ejs | `/css/bio-layout.css?v=compact-profile-2`, `/css/editions.css`, `/css/signature.css`, `/css/smart-bio-public.css` | — | 0 |
 | view/bio-report.ejs | `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-saved-preview.ejs | `/css/studio-preview.css` | — | 0 |
 | view/bio-studio.ejs | `#editor-main`, `/bio`, `/bio/api/qr?format=png`, `/bio/api/qr?format=svg`, `/bio/editor?tab=blocks`, `/bio/templates`, `/css/smart-bio-editor.css?v=profile-icons-1`, `/css/studio-preview.css` | — | 4 |

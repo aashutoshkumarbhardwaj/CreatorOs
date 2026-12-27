@@ -1,4 +1,4 @@
-import { MAX_PAGE_WORDS, documentWords } from './limits';
+import { MAX_PAGE_WORDS, documentWords, descriptionWords, validDescription } from './limits';
 import { setupAccounts } from './accounts';
 
 const get = id => document.getElementById(id);
@@ -141,7 +141,12 @@ export function setupPreview(page, scheduleSave) {
     if (parent) field.setAttribute('aria-label', parent.textContent.trim());
     field.setAttribute('aria-describedby', count.id);
     field.after(count);
-    return () => { count.textContent = field.value.length + ' / ' + field.maxLength + ' characters'; };
+    return () => {
+      if (id === 'page-description') {
+        count.textContent = descriptionWords(field.value) + ' / 500 words';
+        field.setCustomValidity(validDescription(field.value) ? '' : 'Use 500 words or fewer.');
+      } else count.textContent = field.value.length + ' / ' + field.maxLength + ' characters';
+    };
   });
   let previous;
   return function update(data, editor) {

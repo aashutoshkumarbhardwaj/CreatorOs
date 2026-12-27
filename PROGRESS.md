@@ -1,10 +1,17 @@
 # CreatorOS progress
 
+## Compact Smart Bio and profile verification
+
+- Smart Bio uses a centred column up to 512 px wide, smaller profile typography and a compact link stack. Social and email icons sit below the username. Empty URL blocks stay in the draft editor and are omitted from the visitor and preview markup until configured. The 48 theme palettes, artwork and button treatments remain available.
+- Shared-profile browser checks cover inheritance from Smart Bio to Creator Pages and back, original public destinations, visible SVGs, persisted account selections and publication boundaries.
+- Page and file descriptions accept 500 words with a 20,000-character ceiling. The body keeps its earlier 5,000-word limit. Invalid updates preserve saved descriptions. File descriptions can be edited in the library and appear as three-line previews.
+- Verification passed 12 distinct Chromium journeys across isolated fixture batches and 87 Jest checks across three suites. The gallery checks cover 48 templates in both services at five widths. New cases cover profile reuse, public redirects, draft publication boundaries, 500/501-word descriptions and saved appearance controls. Six representative themes were captured at 390 and 1440 px and reviewed. Build, syntax, route inventory and whitespace checks passed. Evidence is in the local artifacts/harness/profile-verification directory. Hosted deployment and physical-device checks remain outside this verification.
+
 ## Shared profile icons and text limits
 
 - Social profiles and portfolio addresses appear as accessible icons below the username in Smart Bio and Pages & Files. Website content blocks retain their readable titles and frames. The profile credit stays at the bottom of short pages.
 - A common owner-scoped query supplies saved profiles across both editors. New pages start with saved selections. Existing pages retain explicit choices, including hiding every account. Publishing continues to require an explicit action.
-- Smart Bio accepts letters, Unicode marks, numbers and whitespace in the bio. Link titles use the same characters and allow up to 19 words. Pasted URLs are removed in the editor and rejected by the API. Pages & Files has a 500-word body limit with save and publish validation.
+- Smart Bio accepts letters, Unicode marks, numbers and whitespace in the bio. Link titles use the same characters and allow up to 19 words. Pasted URLs are removed in the editor and rejected by the API. The subsequent description-limit correction is recorded above.
 - Verification passed 86 Jest checks across three suites and seven Chromium journeys. The browser checks include all 48 themes at four widths, publication and reload, hidden selections, and the credit position. A separate Pages check verifies that the SVG drawing elements remain visible. Build, 318-route inventory and whitespace checks passed. Production OAuth discovery and the MCP sign-in challenge were verified in the preceding release.
 
 ## Smart Bio and Pages & Files publishing checks

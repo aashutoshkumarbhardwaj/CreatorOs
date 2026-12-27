@@ -138,15 +138,28 @@ describe("Creator Pages and Files", () => {
     }
   });
 
+  it("validates description words and preserves the last valid description", async () => {
+    const created = await call("post", "/services/creator-pages/pages").send({ title: "Descriptions" }).expect(201);
+    const endpoint = "/services/creator-pages/pages/" + created.body.page._id;
+    const allowed = "word ".repeat(500).trim();
+    await call("patch", endpoint).send({ description: allowed }).expect(200);
+    await call("patch", endpoint).send({ description: allowed + " extra" }).expect(400);
+    expect((await ResourcePage.findById(created.body.page._id)).description).toBe(allowed);
+    const { validDescription } = require("../../src/creator-pages/limits");
+    expect(validDescription(allowed)).toBe(true);
+    expect(validDescription(allowed + " extra")).toBe(false);
+    expect(validDescription("a".repeat(20001))).toBe(false);
+  });
+
   it("counts marked text as one word and rejects over-limit documents", () => {
     const { documentWords } = require("../../src/creator-pages/limits");
     const paragraph = text => ({ type: "paragraph", content: [{ type: "text", text }] });
     const doc = { type: "doc", content: [paragraph("Hello"), paragraph("page")] };
     doc.content[0].content.push({ type: "text", text: "World", marks: [{ type: "italic" }] });
     expect(documentWords(doc)).toBe(2);
-    const part = paragraph("hello ".repeat(100));
+    const part = paragraph("hello ".repeat(1000));
     expect(() => normalizeDocument({ type: "doc", content: Array(5).fill(part) })).not.toThrow();
-    expect(() => normalizeDocument({ type: "doc", content: Array(6).fill(part) })).toThrow("500");
+    expect(() => normalizeDocument({ type: "doc", content: Array(6).fill(part) })).toThrow("5,000");
   });
 
   it("requires the reviewed draft and rejects oversized edits without replacing saved text", async () => {
@@ -189,6 +202,11 @@ describe("Creator Pages and Files", () => {
     const uploaded = await call("post", "/services/creator-pages/files/upload").attach("file", pdf, { filename: "guide.pdf", contentType: "application/pdf" });
     expect(uploaded.status).toBe(201);
     const file = uploaded.body.file;
+    const text = "guide ".repeat(500).trim();
+    const endpoint = `/services/creator-pages/files/${file._id}`;
+    await call("patch", endpoint).send({ description: text }).expect(200);
+    await call("patch", endpoint).send({ description: text + " extra" }).expect(400);
+    expect((await VaultFile.findById(file._id)).description).toBe(text);
     const storedPath = path.join(root, file.storedFilename);
     expect((await fs.readFile(storedPath)).equals(pdf)).toBe(true);
     expect((await request(app).get(`/resources/files/${file.shareToken}`)).status).toBe(404);
