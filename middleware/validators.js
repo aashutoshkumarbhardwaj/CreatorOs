@@ -60,6 +60,7 @@ const urlShortenSchema = z.object({
     .refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Password must be at most 72 bytes')
     .optional().or(z.literal('')),
   force: z.boolean().optional(),
+  superLink: z.boolean().optional(),
 }).refine(data => data.redirectUrl || data.url, {
   message: "A valid HTTP or HTTPS URL is required",
   path: ["redirectUrl"]
@@ -78,6 +79,7 @@ const urlUpdateSchema = z.object({
   expiresAt: z.string().datetime({ offset: true }).refine(value => new Date(value) > new Date(), 'Expiration date must be in the future').optional().nullable().or(z.literal('')),
   password: z.string().min(4).refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Password must be at most 72 bytes').optional(),
   removePassword: z.boolean().optional(),
+  superLink: z.boolean().optional(),
 }).strict().refine(data => Object.keys(data).length > 0, 'Provide at least one field to update');
 
 const suggestionSchema = z.object({

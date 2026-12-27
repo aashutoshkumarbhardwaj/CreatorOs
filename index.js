@@ -737,7 +737,7 @@ async function recordClickAndRedirect(req, res, entry) {
     },
   );
 
-  return res.redirect(entry.redirectUrl);
+  return require('./services/superLink').redirect(req, res, entry.redirectUrl, entry.superLink);
 }
 
 function allowCsrfProtectedPasswordForm(res) {
@@ -758,7 +758,7 @@ app.get(
     const shortId = req.params.shortId;
 
     try {
-      const entry = await Url.findOne({ shortId }, "shortId redirectUrl archived expiresAt password", { lean: true });
+      const entry = await Url.findOne({ shortId }, "shortId redirectUrl archived expiresAt password superLink", { lean: true });
       if (!entry)
         return res.status(404).render("404", { url: req.originalUrl });
 
@@ -798,7 +798,7 @@ app.post(
     const shortId = req.params.shortId;
     const { password } = req.body;
 
-    const entry = await Url.findOne({ shortId }, "shortId redirectUrl archived expiresAt password", { lean: true });
+    const entry = await Url.findOne({ shortId }, "shortId redirectUrl archived expiresAt password superLink", { lean: true });
     if (!entry) return res.status(404).render("404", { url: req.originalUrl });
 
     if (entry.archived) {

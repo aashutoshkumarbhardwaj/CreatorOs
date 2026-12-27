@@ -135,7 +135,7 @@ async function redirect(req, res) {
   const url = service.destination(doc, token);
   if (!url || (!isHttpUrl(url) && !/^(mailto:[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+|tel:\+?[0-9]{7,24})$/.test(url))) service.fail(404, 'NOT_FOUND', 'This link is no longer available.');
   await analytics.record(req, res, doc._id, 'click', token);
-  return res.redirect(302, url);
+  return require('../services/superLink').redirect(req, res, url, doc.publishedContent.superLink);
 }
 async function getAnalytics(req, res) {
   const pageId = typeof req.query.pageId === 'string' && req.query.pageId ? req.query.pageId : undefined;

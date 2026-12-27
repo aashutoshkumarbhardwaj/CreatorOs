@@ -230,7 +230,7 @@
   height:auto; flex:1; min-height:0; width:100%; border:0; box-shadow:none;
   scrollbar-gutter:stable; background:transparent;
 }
-#preview-dialog[data-size=phone] #preview-body { max-width:394px }
+#preview-dialog:is([data-size=phone],[data-size=wide]) #preview-body { max-width:394px }
 #preview-dialog[data-size=tablet] #preview-body { max-width:772px }
 #preview-dialog #preview-body .reader { margin-inline:auto }
 

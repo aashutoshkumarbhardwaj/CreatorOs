@@ -10,7 +10,7 @@ Permanent service requirements:
 
 - **Titi/Titli:** shorten within seconds; optional aliases, expiry, passwords,
   UTM parameters; copy/share, QR download, editing, search and organization.
-  Reliable validated redirects, abuse controls, and central click analytics.
+  Reliable validated redirects, abuse controls, and central click analytics. Optional Super Link offers mobile app handoff with an exact web fallback; device and browser restrictions remain explicit.
   Keep the primary interface simple.
 - **Creator Pages / File Upload:** creator identity above customizable resource
   blocks (text, headings, images, files, links, videos, buttons, CTAs, tables,
@@ -22,6 +22,9 @@ Permanent service requirements:
   expiry, previews, download tracking, and storage limits; never database blobs.
 - **Smart Bio:** preserve its working publishing journey. Incrementally improve
   templates, social icons, mobile performance, customization and analytics.
+  Real draft links open their saved destinations without analytics. Expanded
+  and saved previews default to phone width, including Full screen. Optional
+  Super Link follows draft/public snapshot boundaries.
   Attach pages, files and short links; make supported operations available to
   the assistant. Run regressions before shared changes.
 - **Analytics:** one central intelligence system for native services, authorized

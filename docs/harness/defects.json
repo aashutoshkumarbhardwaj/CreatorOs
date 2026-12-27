@@ -1,5 +1,30 @@
 [
   {
+    "id": "SUPER-LINKS-001",
+    "route": "/bio",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Exact destinations, mobile previews and opt-in app handoff",
+    "fixture": "Synthetic creator accounts, disposable MongoDB and Chromium",
+    "symptom": "Draft links were replaced by # and disabled; Full screen used the entire desktop width. No optional mobile app handoff existed.",
+    "expected": "Real draft links open exact destinations outside the editor without analytics, expanded previews retain phone width and opt-in mobile handoff offers app/web actions behind existing security and publication checks.",
+    "evidence": {
+      "plan": "docs/execution-plans/active/super-links.md",
+      "screenshots": [
+        "artifacts/harness/super-links-verified/super-links-shortener-save-ea27b-can-disable-it-after-reload/app-handoff-390.png",
+        "artifacts/harness/super-links-verified/super-links-draft-icons-op-b3d2e-previews-retain-phone-width/phone-fullscreen-1440.png"
+      ],
+      "tests": [
+        "tests/e2e/super-links.spec.js",
+        "tests/services/superLink.test.js",
+        "tests/routes/urlCreationJourney.test.js",
+        "tests/routes/mcp.test.js"
+      ]
+    },
+    "verification": "94 checks passed on Node 24 LTS and 11 Chromium journeys passed in final batches. Independent code review findings for legacy-record atomic updates and receipts were corrected and re-reviewed. Independent visual review passed the two captures. Build, syntax, route inventory and whitespace checks passed.",
+    "nextAction": "Verify native launches on physical Android/iOS with installed/absent apps and embedded browsers; review hosted behavior after an authorized deployment."
+  },
+  {
     "id": "AUTODM-STUDIO-001",
     "route": "/services/dm-automation",
     "priority": "P2",

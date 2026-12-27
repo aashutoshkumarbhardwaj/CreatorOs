@@ -144,7 +144,7 @@ test('studio edits selected text, links pasted URLs, previews AI and publishes t
   await page.locator('[data-width=desktop]').click();
   await expect(preview.locator('.reader')).toHaveCSS('width', '1280px');
   await page.locator('[data-width=wide]').click();
-  await expect(preview).toHaveCSS('max-width', 'none');
+  await expect(preview).toHaveCSS('max-width', '394px');
   await page.getByRole('button', { name: 'Close preview' }).click();
   await expect(preview.locator('.author-socials a')).toHaveCount(4);
   await capture('accounts');

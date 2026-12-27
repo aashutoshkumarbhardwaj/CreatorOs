@@ -110,11 +110,45 @@ test('links and QR use owned records and only retained events in date windows',a
   expect((await read('get_operation',{operationId:pending.operationId})).status).toBe('rejected');
 });
 
+test('Super Link mutations keep approval and stale-review protection',async()=>{
+  const Url=require('../../model/url');
+  const row=await Url.create({shortId:'super-agent',redirectUrl:'https://example.test/path#exact',userId:actor.id});
+  const pending=await change('update_link',{shortId:row.shortId,superLink:true});
+  expect(pending.status).toBe('pending');
+  expect((await Url.findById(row._id)).superLink).toBe(false);
+  expect((await approve(pending.operationId)).status).toBe('completed');
+  expect((await read('list_links')).items.find(item=>item.shortId===row.shortId).superLink).toBe(true);
+  const stale=await change('update_link',{shortId:row.shortId,title:'Reviewed title'});
+  await Url.updateOne({_id:row._id},{$set:{superLink:false}});
+  await expect(approve(stale.operationId)).rejects.toMatchObject({status:409});
+  expect((await Url.findById(row._id)).title).not.toBe('Reviewed title');
+});
+
+test('legacy links reject a concurrent Super Link toggle during the approved atomic write',async()=>{
+  const Url=require('../../model/url');
+  const row=await Url.create({shortId:'legacy-super-agent',redirectUrl:'https://example.test/legacy',userId:actor.id});
+  const collection=require('mongoose').model('Url').collection;
+  await collection.updateOne({_id:row._id},{$unset:{superLink:''}});
+  const pending=await change('update_link',{shortId:row.shortId,title:'Approved legacy title'});
+  const original=Url.findOneAndUpdate.bind(Url);
+  const raced=jest.spyOn(Url,'findOneAndUpdate').mockImplementationOnce((query,update,options)=>({
+    select(fields){return {lean:async()=>{
+      await collection.updateOne({_id:row._id},{$set:{superLink:true}});
+      return original(query,update,options).select(fields).lean();
+    }};}
+  }));
+  try {
+    expect((await approve(pending.operationId)).status).toBe('failed');
+    expect((await Url.findById(row._id)).title).not.toBe('Approved legacy title');
+    expect((await Url.findById(row._id)).superLink).toBe(true);
+  } finally {raced.mockRestore();}
+});
+
 test('approved alias, duplicate detection, UTM and expiration use the shared link handler',async()=>{
-  const input={redirectUrl:'https://example.test/shop',customSlug:'studio-shop',utmSource:'launch',utmMedium:'email',expiresAt:after(3600).toISOString()};
+  const input={redirectUrl:'https://example.test/shop',customSlug:'studio-shop',superLink:true,utmSource:'launch',utmMedium:'email',expiresAt:after(3600).toISOString()};
   async function submit(args) {return approve((await change('shorten_url',args)).operationId);}
   const created=await submit(input);
-  expect(created.result).toMatchObject({shortId:'studio-shop',duplicate:false});
+  expect(created.result).toMatchObject({shortId:'studio-shop',duplicate:false,superLink:true});
   const link=await require('../../model/url').findOne({shortId:'studio-shop',userId:actor.id});
   expect(link.redirectUrl).toContain('utm_source=launch');
   expect(link.expiresAt.toISOString()).toBe(input.expiresAt);

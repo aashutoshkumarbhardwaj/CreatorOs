@@ -111,6 +111,7 @@ function serializeLink(entry, hostBase) {
     expiresAt: entry.expiresAt || null,
     isExpired: entry.expiresAt ? new Date(entry.expiresAt) < new Date() : false,
     hasPassword: !!entry.password,
+    superLink: entry.superLink === true,
     securitySettingsReviewRequired: Number(entry.securitySettingsVersion || 0) < 1,
     archived: !!entry.archived,
     favorite: !!entry.favorite,
@@ -138,6 +139,7 @@ async function handleGenerateShortURL(req, res) {
     expiresAt,
     password,
     force,
+    superLink,
     utmSource,
     utmMedium,
     utmCampaign,
@@ -247,6 +249,7 @@ async function handleGenerateShortURL(req, res) {
       linkedAt: new Date(),
       expiresAt: parsedExpiresAt,
       password: hashedPassword,
+      superLink: superLink === true,
       campaignName: req.body.campaignName || "Untitled Campaign",
       qrFgColor: req.body.qrFgColor || "#1a1a1a",
       qrBgColor: req.body.qrBgColor || "#ffffff",
@@ -422,7 +425,7 @@ const handleGenerateShortUrlRender = asyncHandler(async (req, res) => {
   // Keep native form posts on the same validated path as My Links.
   try {
     const { link, duplicate } = await createShortLinkForUser({
-      input: req.body,
+      input: { ...req.body, superLink: req.body.superLink === 'on' || req.body.superLink === true },
       actor: req.user,
       origin: `${req.protocol}://${req.get("host")}`,
     });
@@ -642,7 +645,7 @@ const handleDeleteShortURL = asyncHandler(async (req, res) => {
 // ── Edit an Existing Link ─────────────────────────────────────────────────
 const handleUpdateShortURL = asyncHandler(async (req, res) => {
   const { shortId } = req.params;
-  const { redirectUrl, title, tag, tags, expiresAt, password, removePassword } =
+  const { redirectUrl, title, tag, tags, expiresAt, password, removePassword, superLink } =
     req.body;
 
   const entry = await Url.findOne({ shortId });
@@ -656,6 +659,7 @@ const handleUpdateShortURL = asyncHandler(async (req, res) => {
   }
 
   const updates = {};
+  if (superLink !== undefined) updates.superLink = superLink;
 
   if (redirectUrl !== undefined) {
     if (!isValidUrl(redirectUrl)) {

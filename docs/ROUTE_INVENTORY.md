@@ -347,21 +347,21 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/bio-public.ejs | `/css/bio-layout.css?v=compact-profile-2`, `/css/editions.css`, `/css/signature.css`, `/css/smart-bio-public.css` | — | 0 |
 | view/bio-report.ejs | `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-saved-preview.ejs | `/css/studio-preview.css` | — | 0 |
-| view/bio-studio.ejs | `#editor-main`, `/bio`, `/bio/api/qr?format=png`, `/bio/api/qr?format=svg`, `/bio/editor?tab=blocks`, `/bio/templates`, `/css/smart-bio-editor.css?v=profile-icons-1`, `/css/studio-preview.css` | — | 4 |
+| view/bio-studio.ejs | `#editor-main`, `/bio`, `/bio/api/qr?format=png`, `/bio/api/qr?format=svg`, `/bio/editor?tab=blocks`, `/bio/templates`, `/css/smart-bio-editor.css?v=super-links-1`, `/css/studio-preview.css` | — | 4 |
 | view/booking-dashboard.ejs | `/api/meetings/google/connect`, `/css/booking.css`, `/css/crm.css` | `bookings`, `event-types`, `settings` | 0 |
 | view/changelog.ejs | `/`, `/css/style.css` | — | 0 |
 | view/coming-soon.ejs | `/`, `/css/coming-soon.css` | — | 0 |
 | view/confirm-deletion.ejs | `/settings` | — | 0 |
 | view/content-os.ejs | `/css/content-os.css`, `/integrations`, `/services/file-upload` | `ai`, `calendar`, `folders`, `ideas`, `integrations`, `kanban`, `script` | 0 |
 | view/creator-crm.ejs | `/api/crm/contacts/export.csv`, `/css/crm.css`, `/services/task-manager` | `brands`, `contacts`, `invoices`, `mediakit`, `pipeline`, `tasks` | 5 |
-| view/creator-page-editor.ejs | `/css/creator-editor.css?v=profile-icons-1`, `/css/creator-reader.css?v=profile-icons-1`, `/css/editions.css`, `/css/signature.css`, `/css/studio-preview.css`, `/file-upload` | — | 4 |
+| view/creator-page-editor.ejs | `/css/creator-editor.css?v=super-links-1`, `/css/creator-reader.css?v=profile-icons-1`, `/css/editions.css`, `/css/signature.css`, `/css/studio-preview.css`, `/file-upload` | — | 4 |
 | view/creator-resource-public.ejs | `/css/creator-reader.css?v=profile-icons-1`, `/css/editions.css`, `/css/signature.css` | — | 0 |
 | view/dashboard.ejs | `/css/dashboard.css?v=overview2`, `/my-links`, `/services/dm-automation` | — | 0 |
 | view/dm-automation.ejs | `#`, `/css/dm-automation.css`, `/services/dm-automation` | — | 0 |
 | view/error.ejs | `/`, `/css/style.css` | — | 0 |
 | view/file-upload.ejs | `/css/creator-pages.css` | — | 1 |
 | view/forgot-password.ejs | `/`, `/login` | — | 0 |
-| view/home.ejs | `/analytics`, `/css/titli.css`, `/my-links`, `/services/url-shortener` | — | 0 |
+| view/home.ejs | `/analytics`, `/css/titli.css?v=super-links-1`, `/my-links`, `/services/url-shortener` | — | 0 |
 | view/inbox.ejs | `/css/inbox.css` | — | 0 |
 | view/index.html | `/apple-touch-icon.png?v=studio-key`, `/assets/branding/icon-dark.svg`, `/assets/branding/icon-light.svg`, `/favicon-16x16.png?v=studio-key`, `/favicon-32x32.png?v=studio-key`, `/favicon-48x48.png?v=studio-key`, `/favicon-64x64.png?v=studio-key`, `/favicon.ico?v=studio-key`, `/site.webmanifest?v=studio-key` | — | 0 |
 | view/integrations.ejs | `/bio/preview`, `/css/integrations.css`, `/integrations`, `/logout` | — | 0 |
@@ -397,6 +397,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/smart-notifications.ejs | `/css/smart-notifications.css` | `analytics`, `feed`, `prefs` | 0 |
 | view/sponsorship-calculator.ejs | `/css/sponsorship-calculator.css` | — | 0 |
 | view/suggestions.ejs | `/css/suggestions.css`, `/dashboard`, `/services/content-os?tab=ai`, `/services/url-shortener`, `/suggestions` | — | 0 |
+| view/super-link.ejs | `/css/super-link.css` | — | 0 |
 | view/task-manager.ejs | `/api/tasks/export/calendar`, `/css/task-manager.css` | `archive`, `calendar`, `gantt`, `kanban`, `list` | 0 |
 | view/terms.ejs | `/`, `/css/style.css` | — | 0 |
 | view/verify-email.ejs | `/login`, `/resend-verification`, `/signup` | — | 0 |

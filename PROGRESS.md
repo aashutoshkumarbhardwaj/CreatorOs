@@ -1,5 +1,16 @@
 # CreatorOS progress
 
+## Super Links and exact preview destinations
+
+- Added optional Super Link checkboxes to Titli, My Links creation/editing and Smart Bio. Enabled mobile HTTPS visits show an explicit app action and exact web fallback. Android intents map exact YouTube, Instagram, Spotify, Amazon India and Flipkart hosts to their official packages. Other destinations use their HTTPS app/universal links. Desktop, HTTP, email and phone retain ordinary redirects. Browser and installed-app restrictions are stated in the UI.
+- Public Bio icons and content blocks resolve the published destination. Real draft previews resolve the same types against the private draft and open them in separate tabs with no CreatorOS analytics; gallery samples and forms remain inert. Expanded and saved previews start at 390 px and retain phone width when Full screen is selected. Tablet and desktop remain explicit options.
+- Existing ownership, CSRF, password, expiry, archive and revision/publication checks remain in place. MCP create/update/read actions and assistant creation expose the boolean, with existing scoped reviews. Approval snapshots and atomic writes bind the flag, including legacy records with no field. Receipts include the flag. Independent review identified the legacy race and receipt omissions; both were corrected and re-reviewed.
+- The expanded shortener regression uncovered a hidden lazy QR image waiting indefinitely to load. Requested QR previews now load eagerly on demand. No destination HTML or provider API is fetched by Super Link.
+- Local Node 24 LTS verification passed 94 checks across five Jest suites, including a real MongoDB concurrent-toggle regression on a legacy record, exact URL fragments and native form settings. A Node 25 combined run reproduced the checkout's intermittent mismatched test responses; the same suites passed together on Node 24.
+- Browser evidence and reviewed mobile handoff/full-screen screenshots are under artifacts/harness/super-links-verified and artifacts/harness/super-links-final. The first capture batch hit local ENOSPC and a later seven-journey batch passed all assertions but could not write its final report. The final shortener/Super Link batch passed all four journeys with a clean exit. The remaining seven regression journeys also passed cleanly, including the complete Smart Bio publication/recovery flow, Creator Pages and all 48 Smart Bio designs at four widths. Build, syntax (228 files), route inventory (318 declarations) and whitespace checks passed.
+- [Plan and platform sources](docs/execution-plans/active/super-links.md). Physical iOS/Android app launches and hosted deployment remain unverified. Embedded browsers can require a second tap or opening the system browser; no forced app-launch claim is made.
+
+
 ## Compact Smart Bio and profile verification
 
 - Smart Bio uses a centred column up to 512 px wide, smaller profile typography and a compact link stack. Social and email icons sit below the username. Empty URL blocks stay in the draft editor and are omitted from the visitor and preview markup until configured. The 48 theme palettes, artwork and button treatments remain available.

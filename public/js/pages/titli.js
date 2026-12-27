@@ -72,6 +72,7 @@
     const body = Object.fromEntries(new FormData(form));
     delete body._csrf;
     delete body.mode;
+    body.superLink = fields.superLink.checked;
     if (force) body.force = true;
     error.textContent = '';
     get('titli-fields').disabled = true;
@@ -175,6 +176,8 @@
     get('titli-retry').hidden = true;
     qrStatus.textContent = 'Loading QR code…';
     image.hidden = true;
+    // Loading starts only on request; a hidden lazy image can wait forever.
+    image.loading = 'eager';
     image.src = qrPath + '?v=' + Date.now();
   }
   image.onload = () => {
