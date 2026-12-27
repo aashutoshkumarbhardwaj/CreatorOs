@@ -49,7 +49,7 @@ router.get("/pages/:id/edit", protect, run(async (req, res) => {
   if (!page) return res.status(404).render("bio-message", { title: "Page not found", message: "This resource page is unavailable.", back: "/file-upload", csrfToken: res.locals.csrfToken });
   const suggestedSocials = await savedProfiles(req.user.id);
   if (!page.socialsConfigured && !(page.creator?.socials?.length)) {
-    page.creator = { ...page.creator, socials: suggestedSocials.slice(0, 8) };
+    page.creator = { ...page.creator, socials: suggestedSocials.slice(0, 15) };
   }
   return res.render("creator-page-editor", { title: page.title, page, templates, suggestedSocials, user: req.user, csrfToken: res.locals.csrfToken });
 }));

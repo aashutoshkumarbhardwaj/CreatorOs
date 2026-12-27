@@ -120,6 +120,9 @@ describe("Creator Pages and Files", () => {
     try {
       const created = await call('post', '/services/creator-pages/pages').send({ title: 'Imported profiles' }).expect(201);
       expect(created.body.page.creator.socials).toContain('https://instagram.com/sharedowner');
+      const many = Array.from({length:12}, (_, i) => 'https://example.org/profile' + i);
+      const updated = await call('patch', '/services/creator-pages/pages/' + created.body.page._id).send({creator:{socials:many}}).expect(200);
+      expect(updated.body.page.creator.socials).toHaveLength(12);
       const endpoint = '/services/creator-pages/pages/' + created.body.page._id;
       await call('patch', endpoint).send({ creator: { socials: ['https://github.com/frompages'], website: 'https://portfolio.example/' } }).expect(200);
       const response = await request(app).get('/bio?new=1').set('Cookie', cookie).expect(200);
