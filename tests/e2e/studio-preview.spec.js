@@ -64,8 +64,8 @@ test('draft and template previews can switch devices without changing the draft'
   await expect(page.locator('#expand-preview')).toBeVisible();
   const renderedLayout = await page.frameLocator('#large-preview').locator('.bio-profile .bio-socials').evaluate(element => ({
     direction: getComputedStyle(element).flexDirection,
-    links: getComputedStyle(element.parentElement.parentElement.querySelector('.bio-blocks')).gridTemplateColumns,
-    linkSpan: getComputedStyle(element.parentElement.parentElement.querySelector('.bio-block-link')).gridColumnEnd,
+    links: getComputedStyle(element.closest('.bio-page').querySelector('.bio-blocks')).gridTemplateColumns,
+    linkSpan: getComputedStyle(element.closest('.bio-page').querySelector('.bio-block-link')).gridColumnEnd,
   }));
   expect(renderedLayout.direction).toBe('row');
   expect(renderedLayout.linkSpan).toBe('-1');
@@ -111,7 +111,7 @@ test('draft and template previews can switch devices without changing the draft'
 });
 
 
-test('Smart Bio stacks account rows across all themes at phone, tablet and desktop widths', async ({ page }, info) => {
+test('Smart Bio keeps horizontal account icons across all themes at phone, tablet and desktop widths', async ({ page }, info) => {
   const registry = require('../../public/js/bio-registry');
   const renderer = require('../../public/js/bio-renderer');
   const { snapshot } = require('../../utils/smartBioValidation');
@@ -132,14 +132,16 @@ test('Smart Bio stacks account rows across all themes at phone, tablet and deskt
       const html = renderer.previewDocument(content, { username: 'taylor' });
       await page.setContent(html, { waitUntil: 'load' });
       const issues = await page.evaluate(() => {
-        const rows = [...document.querySelectorAll('.bio-account-links a')];
+        const rows = [...document.querySelectorAll('.bio-profile .bio-socials a')];
         const problems = [];
         if (document.documentElement.scrollWidth > window.innerWidth + 1) problems.push('overflow');
-        if (rows.length !== 6 || rows.some(row => !row.innerText.trim() || !row.querySelector('svg') || row.querySelector('svg text'))) problems.push('missing account');
-        if (rows.some((row, index) => index && row.getBoundingClientRect().top < rows[index - 1].getBoundingClientRect().bottom - 1)) problems.push('overlap');
+        if (rows.length !== 6 || rows.some(row => !row.getAttribute('title') || !row.querySelector('svg') || row.querySelector('svg text') || row.getBoundingClientRect().width < 32 || getComputedStyle(row).visibility !== 'visible')) problems.push('missing account');
+        if (new Set(rows.map(row => Math.round(row.getBoundingClientRect().top))).size > 2) problems.push('excess icon rows');
         const name = document.querySelector('.bio-profile h1').getBoundingClientRect();
         const avatar = document.querySelector('.bio-avatar').getBoundingClientRect();
         if (Math.abs(name.left + name.width / 2 - avatar.left - avatar.width / 2) > 1) problems.push('alignment');
+        const footer = document.querySelector('.bio-footer').getBoundingClientRect();
+        if (footer.bottom > innerHeight + 1 || footer.bottom < innerHeight - 80) problems.push('footer');
         return problems;
       });
       if (issues.length) invalid.push({ width, theme: theme.id, issues });

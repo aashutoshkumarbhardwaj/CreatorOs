@@ -86,38 +86,18 @@
 .bio-surface[data-look] .bio-contact { overflow-wrap:anywhere }
 .bio-surface[data-look].bio-header-center .bio-profile h1 { margin-inline:auto; text-align:center }
 
-/* When only social accounts are provided, make each one a named action. */
-.bio-surface[data-look] .bio-profile .bio-socials.bio-account-links {
-  width:100%;
-  max-width:100%;
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
-  padding:0;
-  gap:clamp(10px,var(--bio-gap),24px);
-  background:transparent;
-}
-.bio-surface[data-look] .bio-profile .bio-account-links .bio-social {
-  display:flex;
-  position:relative;
-  align-items:center;
-  justify-content:center;
-  width:100%;
-  height:auto;
-  min-height:54px;
-  background:var(--btn,var(--bio-card));
-  color:var(--btn-ink,var(--label,var(--bio-foreground)));
-  border:var(--edge,1px solid currentColor);
-  border-radius:var(--curve,var(--bio-radius));
-  box-shadow:var(--lift,none);
-  font:600 1em/1.4 var(--bio-font);
-  padding:12px clamp(38px,12vw,52px);
-  text-align:center;
-  overflow-wrap:anywhere;
-}
-.bio-surface[data-look] .bio-profile .bio-account-links .bio-social svg {
-  position:absolute;
-  left:clamp(10px,3.5vw,16px);
-  width:22px;
-  height:22px;
-  color:inherit;
-}
+
+/* Keep the credit at the bottom when there is little content. */
+.bio-surface[data-look]:not(.sample-phone) .bio-page { min-height:100svh; display:flex; flex-direction:column }
+.bio-surface[data-look]:not(.sample-phone) .bio-footer { margin-top:auto; padding-top:32px; width:100% }
+.bio-surface[data-look]:not(.sample-phone) .bio-profile-copy { width:100% }
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-socials { display:flex; flex-flow:row wrap; gap:4px; justify-content:center; width:100%; padding:8px 0; background:transparent }
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social { display:inline-flex; visibility:visible; opacity:1; width:44px; height:44px; min-height:44px; padding:10px; flex:none; color:inherit; background:transparent }
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social svg { display:block; width:24px; height:24px; margin:0; color:inherit; flex:none }
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+.bio-surface[data-look]:not(.sample-phone) .bio-description { white-space:normal; line-height:1.6; max-width:48ch; margin-inline:auto; text-wrap:pretty }
+.bio-surface[data-look]:not(.sample-phone) .bio-block:has(> .bio-link) { overflow:hidden }
+.bio-surface[data-look]:not(.sample-phone) .bio-block .bio-link { min-height:56px; text-align:center; padding:14px 18px }
+.bio-surface[data-look]:not(.sample-phone) .bio-link-copy strong { display:block; overflow-wrap:anywhere }
+
+.bio-surface.sample-phone .bio-footer { display:none }

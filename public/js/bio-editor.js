@@ -13,7 +13,11 @@
     return value.slice(0, last.index + last[0].length);
   }
   let page = config.page, pages = Array.isArray(config.pages) ? config.pages : (page ? [page] : []), draft = structuredClone(config.draft);
-  let saved = JSON.stringify(draft), saving = null, timer, toastTimer, conflict = false, publishing = false;
+  draft.profile.bio = window.BioText.clean(draft.profile.bio);
+  for (const block of draft.blocks) {
+    if (['link','featured','portfolio','contact','download','booking','content','affiliate','product'].includes(block.type)) block.content.title = window.BioText.clean(block.content.title, 19);
+  }
+  let saved = JSON.stringify(page?.draft || draft), saving = null, timer, toastTimer, conflict = false, publishing = false;
   let device = 390, section, templatePreview = null, previewSample = false, templateCategory = 'all', uploadCallback = null;
   const undo = [], redo = [];
   const dirty = () => JSON.stringify(draft) !== saved;
@@ -225,7 +229,7 @@
   document.querySelectorAll('[data-path]').forEach(input => input.addEventListener('input', () => {
     let value = input.type === 'checkbox' ? input.checked : input.value;
     if (input.dataset.path === 'profile.bio') {
-      const limited = limitBioWords(value);
+      const limited = window.BioText.clean(limitBioWords(value)) + (/\s$/.test(value) ? ' ' : '');
       if (limited !== value) {
         input.value = limited;
         value = limited;
@@ -290,13 +294,23 @@
       choice.prepend(icon);
       choice.classList.add('bio-social-platform-choice'); $('social-platforms').append(choice);
     });
+    for (const url of config.savedProfiles || []) {
+      if (draft.profile.socials.some(profile => profile.url === url) || !((url + ' ' + registry.recognizeSocial(url)).toLowerCase().includes(search))) continue;
+      const choice = button('Use ' + url.replace(/^https:\/\//, ''), () => {
+        if (draft.profile.socials.length >= 15) return notify('A page can contain up to 15 social accounts.');
+        change(d => { d.profile.socialsConfigured = true; d.profile.socials.push({ id: crypto.randomUUID(), url }); });
+        renderSocials();
+        $('social-picker').close();
+      });
+      $('social-platforms').append(choice);
+    }
     $('social-no-results').hidden = $('social-platforms').childElementCount > 0;
   }
   $('social-search').addEventListener('input', renderSocialPicker);
   $('social-search').addEventListener('keydown', event => {
-    if (event.key === 'Enter' && !event.isComposing && $('social-platforms').childElementCount === 1) {
+    if (event.key === 'Enter' && !event.isComposing && $('social-platforms').querySelectorAll('.bio-social-platform-choice').length === 1) {
       event.preventDefault();
-      $('social-platforms').firstElementChild.click();
+      $('social-platforms').querySelector('.bio-social-platform-choice').click();
     }
   });
   function showPlatforms() {
@@ -319,7 +333,7 @@
     const url = socialDestination(selectedSocial?.name, $('social-handle')?.value || '');
     if (!url) { $('social-handle').setCustomValidity(selectedSocial?.kind === 'phone' ? 'Enter a phone number with country code.' : 'Enter a valid profile URL or handle.'); $('social-handle').reportValidity(); return; }
     if (draft.profile.socials.length >= 15) return notify('A page can contain up to 15 social accounts.');
-    change(d => d.profile.socials.push({ id: crypto.randomUUID(), url })); renderSocials(); $('social-picker').close();
+    change(d => { d.profile.socialsConfigured = true; d.profile.socials.push({ id: crypto.randomUUID(), url }); }); renderSocials(); $('social-picker').close();
   });
   $('social-picker').addEventListener('keydown', event => {
     if (event.key === 'Escape') {
@@ -376,11 +390,16 @@
       input.addEventListener('input', () => {
         const nextVal = input.value.trim();
         if (!nextVal) {
-          change(d => { const pos = d.profile.socials.findIndex(s => s.id === social.id); if (pos >= 0) d.profile.socials.splice(pos, 1); });
+          change(d => { const pos = d.profile.socials.findIndex(s => s.id === social.id); if (pos >= 0) d.profile.socials.splice(pos, 1); d.profile.socialsConfigured = true; });
           return;
         }
         const normalized = normalizeInlineSocial(platformName, nextVal);
-        change(d => { const target = d.profile.socials.find(s => s.id === social.id); if (target) target.url = normalized; });
+        change(d => {
+          const target = d.profile.socials.find(s => s.id === social.id);
+          if (target) target.url = normalized;
+          else if (d.profile.socials.length < 15) d.profile.socials.push({ id: social.id, url: normalized });
+          d.profile.socialsConfigured = true;
+        });
         const detected = registry.recognizeSocial(normalized);
         row.dataset.brand = detected.toLowerCase().replace(/[^a-z]/g, '');
         prefix.title = detected;
@@ -393,7 +412,7 @@
       const down = button('↓', () => { change(d => { [d.profile.socials[index + 1], d.profile.socials[index]] = [d.profile.socials[index], d.profile.socials[index + 1]]; }); renderSocials(); }, `Move ${platformName} down`);
       down.disabled = index === draft.profile.socials.length - 1;
       down.className = 'bio-social-act';
-      const remove = button('×', () => { change(d => { d.profile.socials.splice(index, 1); }); renderSocials(); }, `Remove ${platformName}`);
+      const remove = button('×', () => { change(d => { d.profile.socials.splice(index, 1); d.profile.socialsConfigured = true; }); renderSocials(); }, `Remove ${platformName}`);
       remove.className = 'bio-social-act is-remove';
       actions.append(up, down, remove);
       row.append(prefix, input, actions);
@@ -418,7 +437,7 @@
           const raw = input.value.trim();
           if (!raw) {
             if (boundId) {
-              change(d => { const pos = d.profile.socials.findIndex(s => s.id === boundId); if (pos >= 0) d.profile.socials.splice(pos, 1); });
+              change(d => { const pos = d.profile.socials.findIndex(s => s.id === boundId); if (pos >= 0) d.profile.socials.splice(pos, 1); d.profile.socialsConfigured = true; });
               boundId = null;
               row.classList.add('is-starter');
             }
@@ -428,7 +447,7 @@
           if (!boundId) {
             if (draft.profile.socials.length >= 15) return notify('A page can contain up to 15 social accounts.');
             boundId = crypto.randomUUID();
-            change(d => { d.profile.socials.push({ id: boundId, url }); });
+            change(d => { d.profile.socialsConfigured = true; d.profile.socials.push({ id: boundId, url }); });
             row.classList.remove('is-starter');
           } else {
             change(d => { const target = d.profile.socials.find(s => s.id === boundId); if (target) target.url = url; });
@@ -591,5 +610,6 @@
   window.addEventListener('beforeunload', event => { if (dirty() || !$('upload-progress').hidden) { event.preventDefault(); event.returnValue = ''; } });
   window.addEventListener('online', () => { if (dirty() && !conflict) save().catch(showError); });
   window.addEventListener('offline', updateMeta);
+  if (page && dirty()) timer = setTimeout(() => save().catch(showError), 100);
   fillFields(); renderSocials(); blockEditor.render(); updateMeta(); preview(); showSection(new URLSearchParams(location.search).get('tab') === 'blocks' ? 'blocks' : document.body.dataset.section);
 })();

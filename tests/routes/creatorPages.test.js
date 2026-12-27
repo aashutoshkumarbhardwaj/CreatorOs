@@ -110,15 +110,40 @@ describe("Creator Pages and Files", () => {
     await User.deleteOne({ _id: user?._id }); await fs.rm(root, { recursive: true, force: true });
   });
 
+  it("reuses saved profiles in both studios while keeping per-page choices private", async () => {
+    const BioProfile = require('../../model/bioProfile');
+    const owner = user._id;
+    const bio = await BioProfile.create({
+      userId: owner, handle: 'shared-profile-source', name: 'Profile owner', schemaVersion: 2,
+      draftContent: { profile: { name: 'Profile owner', socials: [{ id: 'shared-profile-1', url: 'https://instagram.com/sharedowner' }] }, blocks: [] },
+    });
+    try {
+      const created = await call('post', '/services/creator-pages/pages').send({ title: 'Imported profiles' }).expect(201);
+      expect(created.body.page.creator.socials).toContain('https://instagram.com/sharedowner');
+      const endpoint = '/services/creator-pages/pages/' + created.body.page._id;
+      await call('patch', endpoint).send({ creator: { socials: ['https://github.com/frompages'], website: 'https://portfolio.example/' } }).expect(200);
+      const response = await request(app).get('/bio?new=1').set('Cookie', cookie).expect(200);
+      const bootstrap = JSON.parse(response.text.match(/<script id="bio-bootstrap"[^>]*>(.*?)<\/script>/s)[1]);
+      expect(bootstrap.draft.profile.socials.map(s => s.url)).toEqual(expect.arrayContaining(['https://github.com/frompages', 'https://portfolio.example/']));
+      await call('patch', endpoint).send({ creator: { socials: [], website: '' } }).expect(200);
+      const editor = await request(app).get(endpoint + '/edit').set('Cookie', cookie).expect(200);
+      const data = JSON.parse(editor.text.match(/<script type="application\/json" id="initial-page">(.*?)<\/script>/s)[1]);
+      expect(data.selectedSocials).toEqual([]);
+      expect(data.suggestedSocials).toContain('https://instagram.com/sharedowner');
+    } finally {
+      await BioProfile.deleteOne({ _id: bio._id });
+    }
+  });
+
   it("counts marked text as one word and rejects over-limit documents", () => {
     const { documentWords } = require("../../src/creator-pages/limits");
     const paragraph = text => ({ type: "paragraph", content: [{ type: "text", text }] });
     const doc = { type: "doc", content: [paragraph("Hello"), paragraph("page")] };
     doc.content[0].content.push({ type: "text", text: "World", marks: [{ type: "italic" }] });
     expect(documentWords(doc)).toBe(2);
-    const part = paragraph("hello ".repeat(1000));
+    const part = paragraph("hello ".repeat(100));
     expect(() => normalizeDocument({ type: "doc", content: Array(5).fill(part) })).not.toThrow();
-    expect(() => normalizeDocument({ type: "doc", content: Array(6).fill(part) })).toThrow("5,000");
+    expect(() => normalizeDocument({ type: "doc", content: Array(6).fill(part) })).toThrow("500");
   });
 
   it("requires the reviewed draft and rejects oversized edits without replacing saved text", async () => {

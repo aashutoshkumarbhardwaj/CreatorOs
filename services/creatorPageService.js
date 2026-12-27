@@ -1,3 +1,4 @@
+const { savedProfiles } = require('./savedProfiles');
 const { MAX_PAGE_WORDS, documentWords } = require('../src/creator-pages/limits');
 const crypto = require("crypto");
 const ResourcePage = require("../model/resourcePage");
@@ -46,7 +47,7 @@ function normalizeDocument(value) {
   const document = clean(value);
   if (!document || document.type !== "doc") { const error = new Error("Page content format is invalid."); error.status = 400; throw error; }
   if (documentWords(document) > MAX_PAGE_WORDS) {
-    throw Object.assign(new Error('Page content must be 5,000 words or fewer. Shorten the draft to save it.'), { status: 400 });
+    throw Object.assign(new Error('Page content must be 500 words or fewer. Shorten the draft to save it.'), { status: 400 });
   }
   return document;
 }
@@ -59,7 +60,8 @@ function makeSlug(title) {
 async function createPage(userId, title, profile = {}) {
   const existing = await User.findById(userId).select("name alias avatar bio").lean();
   const identity = { name: existing?.name, username: existing?.alias, avatarUrl: existing?.avatar, description: existing?.bio, ...profile };
-  return ResourcePage.create({ userId, slug: makeSlug(title), title: String(title || "Untitled resource").trim().slice(0, 120), creator: { name: String(identity.name || "").slice(0, 80), username: String(identity.username || "").replace(/^@/, "").slice(0, 40), description: String(identity.description || "").slice(0, 300), avatarUrl: safeUrl(identity.avatarUrl), website: safeUrl(identity.website) } });
+  const socials = await savedProfiles(userId);
+  return ResourcePage.create({ userId, socialsConfigured: true, slug: makeSlug(title), title: String(title || "Untitled resource").trim().slice(0, 120), creator: { socials: socials.slice(0, 8), name: String(identity.name || "").slice(0, 80), username: String(identity.username || "").replace(/^@/, "").slice(0, 40), description: String(identity.description || "").slice(0, 300), avatarUrl: safeUrl(identity.avatarUrl), website: safeUrl(identity.website) } });
 }
 
 async function saveDraft(userId, id, changes) {
@@ -81,6 +83,7 @@ async function saveDraft(userId, id, changes) {
   if (typeof changes.description === "string") update.description = changes.description.trim().slice(0, 300);
   if (changes.content) update.content = normalizeDocument(changes.content);
   if (changes.creator && typeof changes.creator === "object") {
+    update.socialsConfigured = true;
     update.creator = {
       name: String(changes.creator.name || "").slice(0, 80),
       username: String(changes.creator.username || "").replace(/^@/, "").slice(0, 40),
@@ -100,6 +103,7 @@ function versionMatch(version) {
 }
 
 async function publishPage(page, version = page.draftVersion || 0) {
+  normalizeDocument(page.content);
   const published = await ResourcePage.findOneAndUpdate(
     { _id: page._id, userId: page.userId, draftVersion: versionMatch(version) },
     { $set: { publishedContent: pageSnapshot(page), publishedAt: new Date(), status: "published" } },

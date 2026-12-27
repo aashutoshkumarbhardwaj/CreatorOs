@@ -7,14 +7,15 @@
   hideCta: true,
   searchPlaceholder: 'Search shortened links...',
   extraHead: `
-    <link rel="stylesheet" href="/css/smart-bio-editor.css?v=preview-6">
+    <link rel="stylesheet" href="/css/smart-bio-editor.css?v=profile-icons-1">
     <link rel="stylesheet" href="/css/studio-preview.css">
     <script src="/js/studio-preview.js" defer></script>
     <script id="bio-bootstrap" type="application/json" nonce="${nonce}">${bootstrap}</script>
-    <script src="/js/bio-registry.js?v=studio-v6" defer></script>
-    <script src="/js/bio-renderer.js?v=studio-v6" defer></script>
-    <script src="/js/bio-block-editor.js?v=studio-v6" defer></script>
-    <script src="/js/bio-editor.js?v=preview-6" defer></script>
+    <script src="/js/bio-registry.js?v=profile-icons-1" defer></script>
+    <script src="/js/bio-text.js?v=profile-icons-1" defer></script>
+    <script src="/js/bio-renderer.js?v=profile-icons-1" defer></script>
+    <script src="/js/bio-block-editor.js?v=profile-icons-1" defer></script>
+    <script src="/js/bio-editor.js?v=profile-icons-1" defer></script>
   `
 }) %>
 <a href="#editor-main" class="bio-skip">Skip to editor</a>
@@ -103,8 +104,9 @@
                   <label for="profile-bio-input">Bio</label>
                   <span id="bio-word-counter" class="bio-char-counter" aria-live="polite">0 / 100 words</span>
                 </div>
-                <textarea id="profile-bio-input" data-path="profile.bio" maxlength="5000" rows="3" aria-describedby="bio-word-counter" placeholder="Tell visitors what you make and why they should follow you…"></textarea>
+                <textarea id="profile-bio-input" data-path="profile.bio" maxlength="5000" rows="3" aria-describedby="bio-word-counter bio-text-help" placeholder="Tell visitors what you make and why they should follow you…"></textarea>
               </div>
+              <p id="bio-text-help" class="bio-hint">Up to 100 words using letters numbers and spaces</p>
               <div class="bio-form-grid">
                 <div class="bio-field-group">
                   <label for="profile-location-input">Location <span class="bio-optional">Optional</span></label>

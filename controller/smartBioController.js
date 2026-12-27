@@ -1,3 +1,5 @@
+const { savedProfiles } = require('../services/savedProfiles');
+const crypto = require('node:crypto');
 const mongoose = require('mongoose');
 const { z } = require('zod');
 const BioProfile = require('../model/bioProfile');
@@ -35,12 +37,18 @@ async function editor(req, res) {
     .slice(0, 2)
     .map(part => part[0]?.toUpperCase() || '')
     .join('') || 'C';
+  const suggestions = await savedProfiles(req.user.id);
+  const draft = structuredClone(page?.draft || service.blankContent(user.name, user.bio || ''));
+  if (!draft.profile.socialsConfigured && !draft.profile.socials.length) {
+    draft.profile.socials = suggestions.slice(0, 15).map(url => ({ id: crypto.randomUUID(), url }));
+  }
   noCache(res);
   return res.render('bio-studio', {
     bootstrap: jsonForHtml({
       page,
       pages,
-      draft: page?.draft || service.blankContent(user.name, user.bio || ''),
+      draft,
+      savedProfiles: suggestions,
       csrfToken: res.locals.csrfToken,
       origin: service.publicOrigin(),
       mediaAvailable: media.available(),

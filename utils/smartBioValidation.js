@@ -1,3 +1,4 @@
+const textRules = require('../public/js/bio-text');
 const { z } = require('zod');
 const net = require('net');
 const { isPrivateIP } = require('./ssrf');
@@ -72,7 +73,7 @@ const appearance = z.object({
   layout: z.enum(['list', 'grid', 'cards', 'bento', 'editorial']).optional(), iconStyle: z.enum(['label', 'outline', 'filled']).optional(),
 }).strict();
 const snapshot = z.object({
-  profile: optionalObject(z.object({ name: str(100), bio, avatarUrl: image, coverImageUrl: image, profession: str(100), location: str(100), contactEmail: email, socials: optionalArray(z.array(z.object({ id, url }).strict()).max(15)) }).strict()),
+  profile: optionalObject(z.object({ name: str(100), bio, avatarUrl: image, coverImageUrl: image, profession: str(100), location: str(100), contactEmail: email, socialsConfigured: z.boolean().default(false), socials: optionalArray(z.array(z.object({ id, url }).strict()).max(15)) }).strict()),
   templateId: z.enum(registry.templates.map(t => t.id)).default('minimal'), appearance: optionalObject(appearance),
   seo: optionalObject(z.object({ title: str(70), description: str(180), imageUrl: image, indexable: z.boolean().default(true) }).strict()),
   blocks: optionalArray(z.array(block).max(60)),
@@ -82,6 +83,8 @@ const snapshot = z.object({
   if (Buffer.byteLength(JSON.stringify(s)) > 180000) ctx.addIssue({ code: 'custom', message: 'Page exceeds the 180 KB content limit' });
 });
 const draftInput = z.object({ revision: z.number().int().min(0), pageId: z.string().max(64).optional(), content: snapshot }).strict().superRefine((input, ctx) => {
+  const textIssue = textRules.issue(input.content);
+  if (textIssue) ctx.addIssue({ code: 'custom', path: ['content', ...textIssue.path.split('.')], message: textIssue.message });
   const issue = bioWordLimitIssue(input.content);
   if (issue) ctx.addIssue({ code: 'custom', path: ['content', 'profile', 'bio'], message: issue.message });
 });
