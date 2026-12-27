@@ -144,7 +144,7 @@
 /* Social and website icons share one row below the creator username. */
 .reader .byline .author-links { display:block; margin-top:8px }
 .reader .byline .author-socials { display:flex; flex-flow:row wrap; gap:4px; justify-content:flex-start }
-.reader .byline .author-socials a { display:inline-flex; flex:0 0 40px; width:40px; height:40px; min-width:40px; padding:9px; border:0; background:transparent; color:inherit; border-radius:50% }
+.reader .byline .author-socials a { display:inline-flex; flex:0 0 44px; width:44px; height:44px; min-width:44px; padding:11px; border:0; background:transparent; color:inherit; border-radius:50% }
 .reader .byline .author-socials a:hover { background:color-mix(in srgb,currentColor 10%,transparent) }
 .reader .byline .author-socials a span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
 .reader .byline .author-socials a svg { width:22px; height:22px; color:inherit; flex:none }

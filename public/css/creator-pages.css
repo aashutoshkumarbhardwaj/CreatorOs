@@ -9,3 +9,13 @@
 #document-editor .tiptap-content p:only-child:empty::before{content:'Start with an idea, a resource, or a useful next step…';color:#aaa69f;pointer-events:none;float:left;height:0}
 @media(max-width:760px){.cp-creator-fields{grid-template-columns:42px minmax(0,1fr)}.cp-creator-fields>div:nth-child(3),.cp-creator-fields>div:last-child{grid-column:2}}
 @media(max-width:760px){.cp-editor-top{height:auto;min-height:54px;flex-wrap:wrap;padding:8px 0}.cp-save-state{min-width:0}.cp-editor-actions{margin-left:auto}}
+
+.cp-description {
+  max-inline-size: 65ch;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}

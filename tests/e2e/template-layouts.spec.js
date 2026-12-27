@@ -50,7 +50,7 @@ for (const service of ['bio', 'pages']) {
       const surface = page.locator('[data-look]');
       await expect(surface).toHaveAttribute('data-look', t.id);
       await expect(surface.locator('.demo-portrait')).toHaveCount(0);
-      await expect(surface.locator('.bio-social,.author-socials a')).toHaveCount(urls.length);
+      await expect(surface.locator('.bio-social,.author-socials a')).toHaveCount(urls.length + (service === 'pages' ? 1 : 0));
       const actions = surface.locator('.bio-block-link .bio-link,.page-button');
       await expect(actions).toHaveCount(titles.length);
       await expect(actions.first()).toHaveAttribute('href', service === 'bio' ? '/r/layout.link-0' : url);

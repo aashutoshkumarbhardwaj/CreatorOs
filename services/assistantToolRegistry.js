@@ -77,6 +77,7 @@ const tools = {
     input: z.object({
       redirectUrl: z.string().trim().url().max(2048),
       customSlug: z.string().trim().max(50).optional(),
+      superLink: z.boolean().optional(),
       title: z.string().trim().max(120).optional(),
     }).strict(),
     execute: async (input, context) => {

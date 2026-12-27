@@ -100,7 +100,7 @@ describe('Short-link creation and public redirect journey', () => {
     const fields = {
       redirectUrl: 'https://example.org/guide?ref=story#read', customSlug: 'My-Guide',
       utmSource: 'instagram', utmMedium: 'social', utmCampaign: 'new guide',
-      qrFgColor: '#123456', qrBgColor: '#ffffff', campaignName: 'Launch',
+      qrFgColor: '#123456', qrBgColor: '#ffffff', campaignName: 'Launch', superLink: 'on',
     };
     const baseUrl = process.env.BASE_URL;
     try {
@@ -114,7 +114,7 @@ describe('Short-link creation and public redirect journey', () => {
     }
     const saved = await Url.findOne({ shortId: 'my-guide' });
     expect(String(saved.userId)).toBe(ownerId);
-    expect(saved).toMatchObject({ qrFgColor: '#123456', campaignName: 'Launch', securitySettingsVersion: 1 });
+    expect(saved).toMatchObject({ qrFgColor: '#123456', campaignName: 'Launch', securitySettingsVersion: 1, superLink: true });
     const redirect = await request(app).get('/u/my-guide');
     expect(redirect.headers.location).toBe('https://example.org/guide?ref=story&utm_source=instagram&utm_medium=social&utm_campaign=new+guide#read');
     expect((await submit(fields)).text).toContain('Existing link');
@@ -266,6 +266,39 @@ describe('Short-link creation and public redirect journey', () => {
     expect(noCsrf.status).toBe(403);
     expect(await Url.countDocuments({ userId: ownerId })).toBe(0);
   });
+  it('persists Super Link through create/edit, enforces gates and counts one handoff visit', async () => {
+    const created = await call('post', '/api/urls').send({ redirectUrl: destination, superLink: true, customSlug: 'super-journey' });
+    expect(created.status).toBe(201);
+    expect(created.body.link.superLink).toBe(true);
+    const path = '/u/super-journey';
+    const mobile = await request(app).get(path).set('User-Agent', 'iPhone');
+    expect(mobile.status).toBe(200);
+    expect(mobile.text).toContain('id="open-app"');
+    expect(mobile.text).toContain('id="continue-web"');
+    expect(mobile.headers['cache-control']).toContain('no-store');
+    expect(mobile.headers.vary).toContain('User-Agent');
+    expect((await Url.findOne({ shortId: 'super-journey' })).totalClicks).toBe(1);
+    const desktop = await request(app).get(path);
+    expect(desktop.status).toBe(302);
+    expect(desktop.headers.location).toBe(destination);
+    expect((await call('patch', '/api/urls/super-journey', otherCookie).send({ superLink: false })).status).toBe(403);
+    expect((await call('patch', '/api/urls/super-journey').send({ superLink: 'yes' })).status).toBe(400);
+    const disabled = await call('patch', '/api/urls/super-journey').send({ superLink: false });
+    expect(disabled.body.link.superLink).toBe(false);
+    expect((await request(app).get(path).set('User-Agent', 'Android')).headers.location).toBe(destination);
+    await call('patch', '/api/urls/super-journey').send({ superLink: true, password: 'safe-pass' });
+    const locked = await request(app).get(path).set('User-Agent', 'Android');
+    expect(locked.text).not.toContain('id="open-app"');
+    expect(locked.text).toContain('password');
+    const unlocked = await call('post', path).set('User-Agent', 'Android').send({ password: 'safe-pass' });
+    expect(unlocked.status).toBe(200);
+    expect(unlocked.text).toContain('id="open-app"');
+    await Url.updateOne({ shortId: 'super-journey' }, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+    expect((await request(app).get(path).set('User-Agent', 'Android')).status).toBe(410);
+    await Url.updateOne({ shortId: 'super-journey' }, { $set: { archived: true } });
+    expect((await request(app).get(path).set('User-Agent', 'Android')).status).toBe(404);
+  });
+
 });
 
 test('parallel public redirects count every click and keep only the latest 1000 events', async () => {

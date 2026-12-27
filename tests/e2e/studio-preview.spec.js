@@ -79,7 +79,7 @@ test('draft and template previews can switch devices without changing the draft'
   await page.locator('#fullscreen-preview').click();
   await checkCenter(page, dialog);
   await expect(page.locator('#apply-preview-template')).toBeHidden();
-  await expect(frame).toHaveCSS('width', '1440px');
+  await expect(frame).toHaveCSS('width', '390px');
   await page.screenshot({ path: info.outputPath('expand.png') });
   await dialog.locator('[data-width=phone]').click();
   await expect(frame).toHaveCSS('width', '390px');
@@ -98,7 +98,7 @@ test('draft and template previews can switch devices without changing the draft'
     await expect(frame).toHaveCSS('width', '1280px');
     await expect.poll(async () => (await frame.boundingBox()).width).toBeLessThanOrEqual(width + 1);
     await dialog.locator('[data-width=wide]').click();
-    await expect.poll(async () => (await frame.contentFrame().locator('html').evaluate(el => el.clientWidth))).toBe(await dialog.locator('.preview-canvas').evaluate(el => el.clientWidth));
+    await expect.poll(async () => (await frame.contentFrame().locator('html').evaluate(el => el.clientWidth))).toBe(390);
     await expect(dialog).toBeVisible();
     expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     await page.screenshot({ path: info.outputPath('template-' + width + '.png') });
@@ -106,7 +106,7 @@ test('draft and template previews can switch devices without changing the draft'
   await page.keyboard.press('Escape');
   await page.locator('#mobile-preview').click();
   await expect(page.locator('#apply-preview-template')).toBeHidden();
-  await expect(dialog.locator('[data-width=wide]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.locator('[data-width=phone]')).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
 });
 

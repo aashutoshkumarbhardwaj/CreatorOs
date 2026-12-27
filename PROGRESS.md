@@ -1,10 +1,28 @@
 # CreatorOS progress
 
+## Super Links and exact preview destinations
+
+- Added optional Super Link checkboxes to Titli, My Links creation/editing and Smart Bio. Enabled mobile HTTPS visits show an explicit app action and exact web fallback. Android intents map exact YouTube, Instagram, Spotify, Amazon India and Flipkart hosts to their official packages. Other destinations use their HTTPS app/universal links. Desktop, HTTP, email and phone retain ordinary redirects. Browser and installed-app restrictions are stated in the UI.
+- Public Bio icons and content blocks resolve the published destination. Real draft previews resolve the same types against the private draft and open them in separate tabs with no CreatorOS analytics; gallery samples and forms remain inert. Expanded and saved previews start at 390 px and retain phone width when Full screen is selected. Tablet and desktop remain explicit options.
+- Existing ownership, CSRF, password, expiry, archive and revision/publication checks remain in place. MCP create/update/read actions and assistant creation expose the boolean, with existing scoped reviews. Approval snapshots and atomic writes bind the flag, including legacy records with no field. Receipts include the flag. Independent review identified the legacy race and receipt omissions; both were corrected and re-reviewed.
+- The expanded shortener regression uncovered a hidden lazy QR image waiting indefinitely to load. Requested QR previews now load eagerly on demand. No destination HTML or provider API is fetched by Super Link.
+- Local Node 24 LTS verification passed 94 checks across five Jest suites, including a real MongoDB concurrent-toggle regression on a legacy record, exact URL fragments and native form settings. A Node 25 combined run reproduced the checkout's intermittent mismatched test responses; the same suites passed together on Node 24.
+- Browser evidence and reviewed mobile handoff/full-screen screenshots are under artifacts/harness/super-links-verified and artifacts/harness/super-links-final. The first capture batch hit local ENOSPC and a later seven-journey batch passed all assertions but could not write its final report. The final shortener/Super Link batch passed all four journeys with a clean exit. The remaining seven regression journeys also passed cleanly, including the complete Smart Bio publication/recovery flow, Creator Pages and all 48 Smart Bio designs at four widths. Build, syntax (228 files), route inventory (318 declarations) and whitespace checks passed.
+- [Plan and platform sources](docs/execution-plans/active/super-links.md). Physical iOS/Android app launches and hosted deployment remain unverified. Embedded browsers can require a second tap or opening the system browser; no forced app-launch claim is made.
+
+
+## Compact Smart Bio and profile verification
+
+- Smart Bio uses a centred column up to 512 px wide, smaller profile typography and a compact link stack. Social and email icons sit below the username. Empty URL blocks stay in the draft editor and are omitted from the visitor and preview markup until configured. The 48 theme palettes, artwork and button treatments remain available.
+- Shared-profile browser checks cover inheritance from Smart Bio to Creator Pages and back, original public destinations, visible SVGs, persisted account selections and publication boundaries.
+- Page and file descriptions accept 500 words with a 20,000-character ceiling. The body keeps its earlier 5,000-word limit. Invalid updates preserve saved descriptions. File descriptions can be edited in the library and appear as three-line previews.
+- Verification passed 12 distinct Chromium journeys across isolated fixture batches and 87 Jest checks across three suites. The gallery checks cover 48 templates in both services at five widths. New cases cover profile reuse, public redirects, draft publication boundaries, 500/501-word descriptions and saved appearance controls. Six representative themes were captured at 390 and 1440 px and reviewed. Build, syntax, route inventory and whitespace checks passed. Evidence is in the local artifacts/harness/profile-verification directory. Hosted deployment and physical-device checks remain outside this verification.
+
 ## Shared profile icons and text limits
 
 - Social profiles and portfolio addresses appear as accessible icons below the username in Smart Bio and Pages & Files. Website content blocks retain their readable titles and frames. The profile credit stays at the bottom of short pages.
 - A common owner-scoped query supplies saved profiles across both editors. New pages start with saved selections. Existing pages retain explicit choices, including hiding every account. Publishing continues to require an explicit action.
-- Smart Bio accepts letters, Unicode marks, numbers and whitespace in the bio. Link titles use the same characters and allow up to 19 words. Pasted URLs are removed in the editor and rejected by the API. Pages & Files has a 500-word body limit with save and publish validation.
+- Smart Bio accepts letters, Unicode marks, numbers and whitespace in the bio. Link titles use the same characters and allow up to 19 words. Pasted URLs are removed in the editor and rejected by the API. The subsequent description-limit correction is recorded above.
 - Verification passed 86 Jest checks across three suites and seven Chromium journeys. The browser checks include all 48 themes at four widths, publication and reload, hidden selections, and the credit position. A separate Pages check verifies that the SVG drawing elements remain visible. Build, 318-route inventory and whitespace checks passed. Production OAuth discovery and the MCP sign-in challenge were verified in the preceding release.
 
 ## Smart Bio and Pages & Files publishing checks

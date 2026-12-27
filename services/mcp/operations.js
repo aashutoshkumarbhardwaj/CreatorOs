@@ -47,9 +47,9 @@ async function review(tool, input, userId) {
     binding.booking = data.booking;
   } else if (tool === 'update_link') {
     data = { ...input,current:await require('../../model/url').findOne({shortId:input.shortId,userId})
-      .select('title redirectUrl archived expiresAt').lean() };
+      .select('title redirectUrl archived expiresAt superLink').lean() };
     if (!data.current) fail(404,'Link missing');
-    binding.expectedLink = data.current;
+    binding.expectedLink = { ...data.current, superLink: data.current.superLink === true ? true : { $ne:true } };
   }
   return {data,binding,snapshot:digest({data,binding})};
 }
@@ -75,7 +75,7 @@ async function run(op,g,tool,input,binding) {
     await record(g,tool.name,'started',op.digest);
     const result = await tool.run(input,actor,{ ...binding, grantId:g._id });
     const minimal = {};
-    for (const k of ['id','_id','title','status','revision','draftVersion','shortId','shortUrl','publicUrl','publicPath','previewUrl','published','publishedRevision','scheduledAt','calendarOnly','timezone','updatedAt','duplicate','pageId','taskId','dealId','workflowId','changed','archived','important','read']) {
+    for (const k of ['id','_id','title','status','revision','draftVersion','shortId','shortUrl','publicUrl','publicPath','previewUrl','published','publishedRevision','scheduledAt','calendarOnly','timezone','updatedAt','duplicate','superLink','pageId','taskId','dealId','workflowId','changed','archived','important','read']) {
       if (result?.[k] !== undefined) minimal[k] = result[k];
     }
     op.receipt = minimal;

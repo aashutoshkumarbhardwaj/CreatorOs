@@ -7,15 +7,15 @@
   hideCta: true,
   searchPlaceholder: 'Search shortened links...',
   extraHead: `
-    <link rel="stylesheet" href="/css/smart-bio-editor.css?v=profile-icons-1">
+    <link rel="stylesheet" href="/css/smart-bio-editor.css?v=super-links-1">
     <link rel="stylesheet" href="/css/studio-preview.css">
-    <script src="/js/studio-preview.js" defer></script>
+    <script src="/js/studio-preview.js?v=super-links-1" defer></script>
     <script id="bio-bootstrap" type="application/json" nonce="${nonce}">${bootstrap}</script>
     <script src="/js/bio-registry.js?v=profile-icons-1" defer></script>
     <script src="/js/bio-text.js?v=profile-icons-1" defer></script>
-    <script src="/js/bio-renderer.js?v=profile-icons-1" defer></script>
+    <script src="/js/bio-renderer.js?v=super-links-1" defer></script>
     <script src="/js/bio-block-editor.js?v=profile-icons-1" defer></script>
-    <script src="/js/bio-editor.js?v=profile-icons-1" defer></script>
+    <script src="/js/bio-editor.js?v=super-links-1" defer></script>
   `
 }) %>
 <a href="#editor-main" class="bio-skip">Skip to editor</a>
@@ -127,6 +127,8 @@
                   </div>
                 </div>
               </div>
+              <label class="bio-super-link"><input type="checkbox" id="bio-super-link" data-path="superLink"> Enable Super Link (beta)</label>
+              <p class="bio-hint">Offer visitors app opening for your links on mobile, with a web fallback. Save and publish to activate. Device and browser support varies.</p>
               <details class="bio-advanced-media">
                 <summary>Cover photo &amp; image URLs</summary>
                 <div class="bio-advanced-body">
@@ -234,7 +236,7 @@
           <button type="button" data-device="1280" aria-pressed="false">Desktop</button>
         </div>
         <div class="bio-preview-viewport" id="preview-viewport">
-          <iframe id="live-preview" title="Your draft page preview" sandbox="allow-same-origin"></iframe>
+          <iframe id="live-preview" title="Your draft page preview" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
         </div>
         <p class="bio-preview-note">Preview clicks aren't counted.</p>
         <button type="button" class="bio-button small" id="open-preview-page">Open saved preview ↗</button>
@@ -284,7 +286,7 @@
   </div>
   <%- include('partials/preview-sizes') %>
   <div class="preview-canvas">
-    <iframe id="large-preview" title="Full-screen draft preview" sandbox="allow-same-origin"></iframe>
+    <iframe id="large-preview" title="Full-screen draft preview" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
   </div>
 </dialog>
 <div id="bio-toast" class="bio-toast" role="status" aria-live="polite" hidden></div>

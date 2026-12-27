@@ -4,7 +4,7 @@ const resourcePageSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   slug: { type: String, required: true, lowercase: true, trim: true },
   title: { type: String, required: true, maxlength: 120, default: "Untitled resource" },
-  description: { type: String, maxlength: 300, default: "" },
+  description: { type: String, maxlength: 20000, validate: { validator: require("../src/creator-pages/limits").validDescription, message: "Description must be 500 words or fewer." }, default: "" },
   templateId: { type: String, default: "aurora", enum: require("../public/js/bio-registry").templates.map(t => t.id) },
   typography: { type: String, enum: ["theme", "sans", "serif", "mono"], default: "theme" },
   socialsConfigured: { type: Boolean, default: false },

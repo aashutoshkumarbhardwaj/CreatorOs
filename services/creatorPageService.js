@@ -1,5 +1,5 @@
 const { savedProfiles } = require('./savedProfiles');
-const { MAX_PAGE_WORDS, documentWords } = require('../src/creator-pages/limits');
+const { MAX_PAGE_WORDS, documentWords, descriptionText } = require('../src/creator-pages/limits');
 const crypto = require("crypto");
 const ResourcePage = require("../model/resourcePage");
 const User = require("../model/user");
@@ -47,7 +47,7 @@ function normalizeDocument(value) {
   const document = clean(value);
   if (!document || document.type !== "doc") { const error = new Error("Page content format is invalid."); error.status = 400; throw error; }
   if (documentWords(document) > MAX_PAGE_WORDS) {
-    throw Object.assign(new Error('Page content must be 500 words or fewer. Shorten the draft to save it.'), { status: 400 });
+    throw Object.assign(new Error('Page content must be 5,000 words or fewer. Shorten the draft to save it.'), { status: 400 });
   }
   return document;
 }
@@ -80,7 +80,7 @@ async function saveDraft(userId, id, changes) {
     update.templateId = changes.templateId;
   }
   if (typeof changes.title === "string") update.title = changes.title.trim().slice(0, 120) || "Untitled resource";
-  if (typeof changes.description === "string") update.description = changes.description.trim().slice(0, 300);
+  if (typeof changes.description === "string") update.description = descriptionText(changes.description);
   if (changes.content) update.content = normalizeDocument(changes.content);
   if (changes.creator && typeof changes.creator === "object") {
     update.socialsConfigured = true;
@@ -104,6 +104,7 @@ function versionMatch(version) {
 
 async function publishPage(page, version = page.draftVersion || 0) {
   normalizeDocument(page.content);
+  descriptionText(page.description || "");
   const published = await ResourcePage.findOneAndUpdate(
     { _id: page._id, userId: page.userId, draftVersion: versionMatch(version) },
     { $set: { publishedContent: pageSnapshot(page), publishedAt: new Date(), status: "published" } },
