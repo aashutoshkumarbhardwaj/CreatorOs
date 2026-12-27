@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./bio-registry'));
-  else root.BioRenderer = factory(root.BioRegistry);
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (registry) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./bio-registry'), require('./bio-text'));
+  else root.BioRenderer = factory(root.BioRegistry, root.BioText);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (registry, textRules) {
   'use strict';
   const fontStylesheet = 'https://fonts.googleapis.com/css2?family=Petrona:wght@400;600;700&family=Source+Sans+3:wght@400;500;600;700&family=Azeret+Mono:wght@400;600&display=swap';
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -87,34 +87,32 @@
           ${b.type !== 'newsletter' ? `<label>${b.type === 'collaboration' ? 'Tell me about your project' : 'Message'}<textarea name="message" maxlength="2000"${ctx.preview ? ' disabled' : ''}></textarea></label>` : ''}
           <label class="bio-consent"><input type="checkbox" name="consent" value="true" required${ctx.preview ? ' disabled' : ''}><span>${esc(c.consentText || 'Add a consent statement before publishing.')}</span></label>
           <button type="submit"${ctx.preview ? ' disabled' : ''}>${b.type === 'newsletter' ? 'Subscribe' : 'Send message'}</button><p class="bio-form-status" role="status"></p></form>`;
-        default: return linked(`${img(c.imageUrl, c.alt || c.title)}<span class="bio-link-copy"><strong>${esc(c.title || registry.blocks[b.type]?.label || 'Link')}</strong>${body}${c.price ? `<span class="bio-price">${esc(c.price)}</span>` : ''}${b.type === 'affiliate' ? '<small>Affiliate link · I may earn a commission</small>' : ''}</span>${c.url ? icon : ''}`);
+        default: return linked(`${img(c.imageUrl, c.alt || c.title)}<span class="bio-link-copy"><strong>${esc(textRules.clean(c.title, 19) || 'Website')}</strong>${body}${c.price ? `<span class="bio-price">${esc(c.price)}</span>` : ''}${b.type === 'affiliate' ? '<small>Affiliate link · I may earn a commission</small>' : ''}</span>${c.url ? icon : ''}`);
       }
     }
     let bg = '';
     if (t.backgroundType === 'image' && safeUrl(t.backgroundImage)) bg = `<div class="bio-backdrop">${img(t.backgroundImage, '')}<span style="opacity:${Number(t.overlay) || 0}"></span></div>`;
     const activeBlocks = content.blocks.filter(block => block.enabled);
     const accounts = (p.socials || []).filter(account => /^https?:\/\//i.test(account.url) && safeUrl(account.url));
-    const accountsOnly = !activeBlocks.length && accounts.length > 0;
     const platforms = accounts.map(account => registry.recognizeSocial(account.url));
     const social = accounts.map((account, index) => {
       const name = platforms[index];
       const address = new URL(account.url);
       const domain = address.hostname.replace(/^www\./, '');
       const label = name === 'Website' ? domain : name;
-      const repeated = accountsOnly && platforms.filter(platform => platform === name).length > 1;
       const detail = domain + address.pathname.replace(/\/$/, '');
       const cls = 'bio-social bio-social-' + name.toLowerCase().replace(/[^a-z]/g, '');
-      const text = accountsOnly ? esc(repeated ? detail : label) : '<span>' + esc(label) + '</span>';
+      const text = '<span>' + esc(label) + '</span>';
       return a(tracked(account.id), socialGlyph(name) + text, cls, false, detail);
     }).join('');
     const avatar = ctx.preview && ctx.sample ? `<span class="bio-avatar demo-portrait portrait-${t.portrait}" aria-hidden="true"></span>` : safeUrl(p.avatarUrl) ? `<img class="bio-avatar" src="${esc(safeUrl(p.avatarUrl))}" alt="${esc(p.name)}" width="96" height="96" fetchpriority="high" decoding="async" referrerpolicy="no-referrer">` : `<span class="bio-avatar bio-initials" aria-hidden="true">${esc((p.name || '?').split(/\s+/).map(n => n[0]).join('').slice(0, 2))}</span>`;
     return `<div data-look="${esc(t.id)}"${featured ? '' : ' data-edition'}${customBackground ? ' data-custom-background' : ''} data-overrides="${overrides.join(' ')}" class="bio-surface ${ctx.preview && ctx.thumbnail ? 'sample-phone ' : ''}bio-template-${esc(content.templateId)} bio-style-${esc(t.styleId || content.templateId)} bio-layout-${esc(t.layout)} bio-header-${esc(custom.header || 'center')} bio-font-${esc(t.font)} bio-shadow-${esc(t.shadow || 'none')} bio-bg-${esc(t.backgroundType || 'solid')} bio-avatar-${esc(t.avatarShape || 'circle')} bio-icons-${esc(t.iconStyle)}${t.glass ? ' bio-glass' : ''}${t.border ? ' bio-bordered' : ''}" style="${esc(styles(t))}">${bg}
-      <main class="bio-page" id="bio-content">${p.coverImageUrl ? img(p.coverImageUrl, '', 'bio-cover') : ''}<header class="bio-profile">${avatar}<div class="bio-profile-copy"><h1>${esc(p.name)}</h1>${ctx.username ? `<p class="bio-handle">@${esc(ctx.username)}</p>` : ''}${p.profession ? `<p class="bio-profession">${esc(p.profession)}</p>` : ''}${p.bio ? `<p class="bio-description">${rich(p.bio)}</p>` : ''}${p.location ? `<p class="bio-location">${esc(p.location)}</p>` : ''}</div>${social ? `<nav class="bio-socials${accountsOnly ? ' bio-account-links' : ''}" aria-label="Social accounts">${social}</nav>` : ''}${p.contactEmail ? `<a href="mailto:${esc(encodeURIComponent(p.contactEmail).replace('%40', '@'))}" class="bio-contact">Contact ${esc(p.name)}</a>` : ''}</header>
+      <main class="bio-page" id="bio-content">${p.coverImageUrl ? img(p.coverImageUrl, '', 'bio-cover') : ''}<header class="bio-profile">${avatar}<div class="bio-profile-copy"><h1>${esc(p.name)}</h1>${ctx.username ? `<p class="bio-handle">@${esc(ctx.username)}</p>` : ''}${social ? `<nav class="bio-socials" aria-label="Social accounts">${social}</nav>` : ''}${p.profession ? `<p class="bio-profession">${esc(p.profession)}</p>` : ''}${p.bio ? `<p class="bio-description">${esc(textRules.clean(p.bio))}</p>` : ''}${p.location ? `<p class="bio-location">${esc(p.location)}</p>` : ''}</div>${p.contactEmail ? `<a href="mailto:${esc(encodeURIComponent(p.contactEmail).replace('%40', '@'))}" class="bio-contact">Contact ${esc(p.name)}</a>` : ''}</header>
       <div class="bio-blocks">${activeBlocks.map(b => `<section id="block-${esc(b.id)}" class="bio-block bio-block-${esc(b.type)}${b.appearance?.span === 'wide' ? ' bio-wide' : ''}">${renderBlock(b)}</section>`).join('') || (social || p.contactEmail ? '' : '<p class="bio-empty">Something good is on the way. Check back soon.</p>')}</div>
       <footer class="bio-footer"><a class="bio-credit" href="/">Made with CreatorOS</a>${!ctx.preview ? `<a href="/bio/report/${esc(ctx.pageId)}">Report this page</a><a href="/bio/privacy">Privacy</a>` : '<span>Preview · interactions and analytics disabled</span>'}</footer></main></div>`;
   }
   function previewDocument(content, ctx = {}) {
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="${esc(fontStylesheet)}"><link rel="stylesheet" href="/css/smart-bio-public.css"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css"><link rel="stylesheet" href="/css/bio-layout.css"></head><body>${render(content, { ...ctx, preview: true })}</body></html>`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="${esc(fontStylesheet)}"><link rel="stylesheet" href="/css/smart-bio-public.css"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css"><link rel="stylesheet" href="/css/bio-layout.css?v=profile-icons-1"></head><body>${render(content, { ...ctx, preview: true })}</body></html>`;
   }
   return { render, previewDocument, tokens, esc, embed, fontStylesheet };
 });

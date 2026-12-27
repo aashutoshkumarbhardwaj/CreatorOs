@@ -152,7 +152,7 @@ export function setupPreview(page, scheduleSave) {
     get('profile-summary').textContent = [name, handle].filter(Boolean).join(' · ');
     get('profile-hint').hidden = !((get('creator-avatar').value && !c.avatarUrl) || (get('creator-website').value && !c.website));
     get('creator-editor').querySelector('.initial').textContent = find('.portrait span').textContent = Array.from(name)[0].toUpperCase();
-    find('.author-socials').innerHTML = window.resourceReader.socials(c.socials);
+    find('.author-socials').innerHTML = window.resourceReader.socials([...c.socials, c.website].filter(Boolean));
     const img = find('.portrait img');
     if ((img.getAttribute('src') || '') !== c.avatarUrl) {
       img.hidden = !c.avatarUrl;
@@ -162,10 +162,6 @@ export function setupPreview(page, scheduleSave) {
     find('.byline strong').textContent = name;
     find('.byline span').textContent = handle;
     find('.author-bio').textContent = c.description;
-    const site = find('.author-site');
-    site.hidden = !c.website;
-    if (c.website) site.href = c.website;
-    else site.removeAttribute('href');
     find('.reader-title').textContent = data.title.trim() || 'Untitled resource';
     find('.reader-intro').textContent = data.description.trim();
     if (previous !== editor.state.doc) {

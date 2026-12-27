@@ -1,3 +1,4 @@
+const textRules = require('../public/js/bio-text');
 const mongoose = require('mongoose');
 const crypto = require('crypto');
 const BioProfile = require('../model/bioProfile');
@@ -22,7 +23,7 @@ function publicOrigin() {
   } catch { return null; }
 }
 function blankContent(name = 'Your name', bio = '') {
-  return parse(snapshot, { profile: { name: String(name || 'Your name').trim().slice(0, 100) || 'Your name', bio: truncateBioWords(bio) }, blocks: [] });
+  return parse(snapshot, { profile: { name: String(name || 'Your name').trim().slice(0, 100) || 'Your name', bio: textRules.clean(truncateBioWords(bio)) }, blocks: [] });
 }
 function legacyContent(doc) {
   const content = blankContent(String(doc.name || doc.handle).slice(0, 100), String(doc.bio || '').slice(0, 500));
@@ -81,6 +82,8 @@ async function create(ownerId, rawUsername, initialDraft) {
   if (!user) fail(401, 'UNAUTHORIZED', 'Your account was not found. Please sign in again.');
   const content = initialDraft ? parse(snapshot, initialDraft) : blankContent(user.name, user.bio || '');
   assertBioWordLimit(content);
+  const textIssue = textRules.issue(content);
+  if (textIssue) fail(400, "PROFILE_TEXT", textIssue.message, [textIssue]);
   try {
     const doc = await BioProfile.create({ userId: ownerId, handle: check.clean, name: content.profile.name || user.name, schemaVersion: 2, revision: 0, publishingStatus: 'draft', draftContent: content });
     return doc.toObject();
@@ -91,7 +94,11 @@ async function create(ownerId, rawUsername, initialDraft) {
 }
 async function mutate(ownerId, revision, updates, pageId) {
   requirePersistence();
-  if (updates?.draftContent) assertBioWordLimit(updates.draftContent);
+  if (updates?.draftContent) {
+    assertBioWordLimit(updates.draftContent);
+    const textIssue = textRules.issue(updates.draftContent);
+    if (textIssue) fail(400, 'PROFILE_TEXT', textIssue.message, [textIssue]);
+  }
   if (!Number.isSafeInteger(revision) || revision < 0) fail(400, 'REVISION_REQUIRED', 'A valid page revision is required.');
   const filter = { userId: ownerId, schemaVersion: 2, revision };
   if (pageId) {
@@ -109,6 +116,8 @@ async function mutate(ownerId, revision, updates, pageId) {
 function checkPublish(content) {
   parse(snapshot, content);
   assertBioWordLimit(content);
+  const textIssue = textRules.issue(content);
+  if (textIssue) fail(400, "PROFILE_TEXT", textIssue.message, [textIssue]);
   const errors = [];
   if (!content.profile.name.trim()) errors.push({ path: 'profile.name', message: 'Enter a display name before publishing.' });
   const theme = require('../public/js/bio-renderer').tokens(content);

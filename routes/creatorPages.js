@@ -1,3 +1,4 @@
+const { savedProfiles } = require('../services/savedProfiles');
 const express = require("express");
 const multer = require("multer");
 const fs = require("fs/promises");
@@ -7,9 +8,6 @@ const mongoose = require("mongoose");
 const { protect, preventContributorWrites } = require("../middleware/auth");
 const ResourcePage = require("../model/resourcePage");
 const readerMarkup = require("../public/js/pages/creator-resource-public");
-const BioProfile = require("../model/bioProfile");
-const Creator = require("../model/creator");
-const DmConnectedAccount = require("../model/dmConnectedAccount");
 const VaultFile = require("../model/vaultFile");
 const Upload = require("../model/upload");
 const User = require("../model/user");
@@ -46,41 +44,13 @@ function validFileSignature(file) {
   return false;
 }
 
-async function accountSuggestions(userId) {
-  const [accounts, bios, creator] = await Promise.all([
-    DmConnectedAccount.find({ ownerId: userId, provider: "instagram", status: "connected" })
-      .select("username -_id").limit(20).lean(),
-    BioProfile.find({ userId }).sort({ updatedAt: -1 }).limit(10)
-      .select("draftContent.profile.socials.url publishedContent.profile.socials.url socials.url -_id").lean(),
-    Creator.findOne({ userId }).select("profileUrl username platform -_id").lean(),
-  ]);
-  const links = accounts.filter(a => a.username && /^[a-z0-9_.]{1,30}$/i.test(a.username))
-    .map(a => "https://instagram.com/" + a.username);
-  if (creator?.profileUrl) links.push(creator.profileUrl);
-  else if (creator?.username) {
-    const prefixes = { instagram: "instagram.com/", youtube: "youtube.com/@", tiktok: "tiktok.com/@", twitter: "x.com/" };
-    const handle = creator.username.replace(/^@/, "");
-    if (prefixes[creator.platform] && /^[\w.-]+$/.test(handle)) links.push("https://" + prefixes[creator.platform] + handle);
-  }
-  for (const bio of bios) {
-    const socials = bio.draftContent?.profile?.socials ?? bio.publishedContent?.profile?.socials ?? bio.socials;
-    if (Array.isArray(socials)) links.push(...socials.map(link => link?.url));
-  }
-  const suggestions = new Set();
-  for (const link of links) {
-    if (typeof link !== "string" || link.length > 500 || !URL.canParse(link)) continue;
-    const url = new URL(link);
-    if (url.protocol === "https:" && !url.username && !url.password && url.href.length <= 500) {
-      suggestions.add(url.href);
-    }
-  }
-  return [...suggestions];
-}
-
 router.get("/pages/:id/edit", protect, run(async (req, res) => {
   const page = await ResourcePage.findOne({ _id: req.params.id, userId: req.user.id }).lean();
   if (!page) return res.status(404).render("bio-message", { title: "Page not found", message: "This resource page is unavailable.", back: "/file-upload", csrfToken: res.locals.csrfToken });
-  const suggestedSocials = await accountSuggestions(req.user.id);
+  const suggestedSocials = await savedProfiles(req.user.id);
+  if (!page.socialsConfigured && !(page.creator?.socials?.length)) {
+    page.creator = { ...page.creator, socials: suggestedSocials.slice(0, 15) };
+  }
   return res.render("creator-page-editor", { title: page.title, page, templates, suggestedSocials, user: req.user, csrfToken: res.locals.csrfToken });
 }));
 router.get("/pages", protect, run(async (req, res) => {
@@ -141,7 +111,13 @@ router.post("/pages/:id/publish", protect, preventContributorWrites, run(async (
   if (version !== undefined && version !== (page.draftVersion || 0)) {
     return jsonError(res, 409, "The draft changed before publishing. Reload and review it first.");
   }
-  const published = await require("../services/creatorPageService").publishPage(page);
+  let published;
+  try {
+    published = await require("../services/creatorPageService").publishPage(page);
+  } catch (error) {
+    if ([400, 409].includes(error.status)) return jsonError(res, error.status, error.message);
+    throw error;
+  }
   return res.json({ success: true, url: `/resources/${published.slug}`, page: published });
 }));
 router.delete("/pages/:id", protect, preventContributorWrites, run(async (req, res) => {

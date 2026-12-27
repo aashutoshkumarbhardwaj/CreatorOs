@@ -40,7 +40,7 @@ export function setupAccounts(page, scheduleSave) {
     tick.checked = selected.has(url);
     tick.value = url;
     tick.onchange = () => {
-      if (tick.checked && selected.size >= 8) {
+      if (tick.checked && selected.size >= 15) {
         tick.checked = false;
         showError('Untick an account before selecting another.');
         return;
@@ -99,8 +99,8 @@ export function setupAccounts(page, scheduleSave) {
       existing.focus();
       return showError('This account is already listed.');
     }
-    if (selected.size >= 8) return showError('Untick a profile to make space for another.');
-    if (manual.size >= 8) return showError('Remove a profile before adding another. You can add up to eight.');
+    if (selected.size >= 15) return showError('Untick a profile to make space for another.');
+    if (manual.size >= 15) return showError('Remove a profile before adding another. You can add up to fifteen.');
     manual.add(url);
     selected.add(url);
     row(url);

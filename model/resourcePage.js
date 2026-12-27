@@ -7,6 +7,7 @@ const resourcePageSchema = new mongoose.Schema({
   description: { type: String, maxlength: 300, default: "" },
   templateId: { type: String, default: "aurora", enum: require("../public/js/bio-registry").templates.map(t => t.id) },
   typography: { type: String, enum: ["theme", "sans", "serif", "mono"], default: "theme" },
+  socialsConfigured: { type: Boolean, default: false },
   socialOptions: { type: [String], default: [] },
   creator: {
     name: { type: String, maxlength: 80, default: "" },

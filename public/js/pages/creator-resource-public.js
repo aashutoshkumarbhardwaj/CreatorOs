@@ -83,7 +83,7 @@
   }
 
   function socials(urls) {
-    return urls.filter(url => /^https:\/\//i.test(url) && URL.canParse(url)).map(url => {
+    return [...new Set(urls)].filter(url => /^https:\/\//i.test(url) && URL.canParse(url)).map(url => {
       const platform = registry.recognizeSocial(url);
       const address = new URL(url);
       const parts = address.pathname.split('/').filter(Boolean);

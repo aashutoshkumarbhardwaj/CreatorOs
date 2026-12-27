@@ -1,5 +1,12 @@
 # CreatorOS progress
 
+## Shared profile icons and text limits
+
+- Social profiles and portfolio addresses appear as accessible icons below the username in Smart Bio and Pages & Files. Website content blocks retain their readable titles and frames. The profile credit stays at the bottom of short pages.
+- A common owner-scoped query supplies saved profiles across both editors. New pages start with saved selections. Existing pages retain explicit choices, including hiding every account. Publishing continues to require an explicit action.
+- Smart Bio accepts letters, Unicode marks, numbers and whitespace in the bio. Link titles use the same characters and allow up to 19 words. Pasted URLs are removed in the editor and rejected by the API. Pages & Files has a 500-word body limit with save and publish validation.
+- Verification passed 86 Jest checks across three suites and seven Chromium journeys. The browser checks include all 48 themes at four widths, publication and reload, hidden selections, and the credit position. A separate Pages check verifies that the SVG drawing elements remain visible. Build, 318-route inventory and whitespace checks passed. Production OAuth discovery and the MCP sign-in challenge were verified in the preceding release.
+
 ## Smart Bio and Pages & Files publishing checks
 
 - Smart Bio uses the shared profile layout in the editor, saved preview and visitor view. Account-only profiles show named links with vector icons. Pages with blocks retain their social bar. The bio limit is 100 words and 5,000 characters.

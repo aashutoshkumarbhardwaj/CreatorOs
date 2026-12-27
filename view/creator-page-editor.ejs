@@ -1,4 +1,4 @@
-<%- include('partials/layout/header', { activeNav: 'file-upload', title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="/css/creator-editor.css?v=phone-6"><link rel="stylesheet" href="/css/studio-preview.css"><script src="/js/studio-preview.js" defer></script><link rel="stylesheet" href="/css/creator-reader.css"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">' }) %>
+<%- include('partials/layout/header', { activeNav: 'file-upload', title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="/css/creator-editor.css?v=profile-icons-1"><link rel="stylesheet" href="/css/studio-preview.css"><script src="/js/studio-preview.js" defer></script><link rel="stylesheet" href="/css/creator-reader.css?v=profile-icons-1"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">' }) %>
 <%- include('partials/resource-themes') %>
 <% const creator = page.creator || {};
 const tools = [
@@ -44,7 +44,7 @@ const tools = [
             <span>Social accounts <small id="account-summary"></small></span>
             <span class="profile-edit">Edit</span>
           </summary>
-          <p class="guide" id="account-help">Tick up to eight accounts to show on this page.</p>
+          <p class="guide" id="account-help">Tick up to fifteen accounts to show on this page.</p>
           <div id="social-list" role="group" aria-labelledby="account-help"></div>
           <div class="add-social">
             <select id="social-network" aria-label="Social platform">
@@ -158,7 +158,7 @@ const tools = [
 </div>
 <script type="application/json" id="initial-page"><%- JSON.stringify({ _id: page._id, draftVersion: page.draftVersion || 0, content: page.content, templateId: page.templateId, templates,
   suggestedSocials, socialOptions: page.socialOptions || [], selectedSocials: creator.socials || [] }).replace(/</g, '\\u003c') %></script>
-<script src="/js/bio-registry.js" defer></script>
-<script src="/js/pages/creator-resource-public.js" defer></script>
-<script src="/js/creator-pages-editor.js?v=phone-6" defer></script>
+<script src="/js/bio-registry.js?v=profile-icons-1" defer></script>
+<script src="/js/pages/creator-resource-public.js?v=profile-icons-1" defer></script>
+<script src="/js/creator-pages-editor.js?v=profile-icons-1" defer></script>
 <%- include('partials/layout/footer') %>

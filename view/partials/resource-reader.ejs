@@ -11,12 +11,12 @@
         <div class="byline">
           <strong><%= creator.name || 'Creator' %></strong>
           <span><%= creator.username ? '@' + creator.username : '' %></span>
+        <div class="author-links">
+          <nav class="author-socials" aria-label="Social accounts"><% if (isPublic) { %><%- readerMarkup.socials([...(creator.socials || []), creator.website].filter(Boolean)) %><% } %></nav>
+        </div>
         </div>
         <p class="author-bio"><%= creator.description || '' %></p>
-        <div class="author-links">
-          <nav class="author-socials" aria-label="Social accounts"><% if (isPublic) { %><%- readerMarkup.socials(creator.socials || []) %><% } %></nav>
-          <a class="author-site" target="_blank" rel="noopener noreferrer" <% if (creator.website) { %>href="<%= creator.website %>"<% } else { %>hidden<% } %>>Visit website ↗</a>
-        </div>
+
       </div>
     </header>
     <article>

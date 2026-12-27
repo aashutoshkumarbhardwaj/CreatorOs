@@ -36,7 +36,7 @@ test('a real creator builds, publishes, shares, measures, updates, and unpublish
   const first100Words = Array.from({ length: 100 }, (_, index) => `word${index}`).join(' ');
   await expect(bioField).toHaveValue(first100Words);
   await expect(page.locator('#bio-word-counter')).toHaveText('100 / 100 words');
-  await bioField.fill('Designer and educator sharing practical ideas for creative work.');
+  await bioField.fill('Designer and educator sharing practical ideas for creative work');
   await expect(page.locator('#save-status')).toHaveText('Saved');
   await page.locator('#publish').click();
   await expect(page.locator('#publishing-status')).toHaveText('Published');
@@ -49,6 +49,9 @@ test('a real creator builds, publishes, shares, measures, updates, and unpublish
   await expect(page.locator('#bio-alert')).toBeHidden();
   await email.fill('');
   await expect(page.locator('#save-status')).toHaveText('Saved');
+  while (await page.locator('#social-accounts .bio-social-act.is-remove').count()) {
+    await page.locator('#social-accounts .bio-social-act.is-remove').first().click();
+  }
   await page.locator('#add-social').click();
   await page.locator('#social-platforms').getByRole('button', { name: 'Email', exact: true }).click();
   await page.getByLabel('Email address').fill('hello@taylor.example');
@@ -66,12 +69,12 @@ test('a real creator builds, publishes, shares, measures, updates, and unpublish
   const chooser = page.waitForEvent('filechooser'); await page.getByRole('button', { name: 'Upload profile photo' }).click();
   await (await chooser).setFiles({ name: 'profile.png', mimeType: 'image/png', buffer: image });
   await expect(page.locator('[data-path="profile.avatarUrl"]')).toHaveValue(/bio-media/);
-  const onlySocials = page.frameLocator('#live-preview').locator('.bio-account-links');
+  const onlySocials = page.frameLocator('#live-preview').locator('.bio-profile .bio-socials');
   await expect(onlySocials.locator('a')).toHaveCount(5);
   await expect(onlySocials.locator('svg text')).toHaveCount(0);
   await expect(page.frameLocator('#live-preview').locator('.bio-empty')).toHaveCount(0);
   const accounts = await onlySocials.locator('a').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().toJSON()));
-  expect(accounts.every((rect, i) => !i || rect.top >= accounts[i - 1].bottom)).toBe(true);
+  expect(accounts.every(rect => Math.abs(rect.top - accounts[0].top) < 1)).toBe(true);
   await page.locator('#live-preview').screenshot({ path: info.outputPath('account-list.png') });
   await page.locator('#bio-nav [data-section=blocks]').click();
   await page.locator('#add-block').click();
@@ -206,13 +209,13 @@ test('a real creator builds, publishes, shares, measures, updates, and unpublish
   const href = await visitor.getByRole('link', { name: /My portfolio/ }).getAttribute('href');
   const redirect = await anonymous.request.get(href, { maxRedirects: 0 });
   expect(redirect.status()).toBe(302); expect(redirect.headers().location).toBe('https://example.org/portfolio');
-  await page.getByLabel('Bio', { exact: true }).fill('A new draft that is not live yet.');
+  await page.getByLabel('Bio', { exact: true }).fill('A new draft that is not live yet');
   await page.locator('#save').click();
   await expect(page.locator('#save-status')).toHaveText('Saved');
-  await visitor.reload(); await expect(visitor.getByText('A new draft that is not live yet.')).toHaveCount(0);
+  await visitor.reload(); await expect(visitor.getByText('A new draft that is not live yet')).toHaveCount(0);
   await page.locator('#publish').click();
   await expect(page.locator('#save-status')).toHaveText('Saved');
-  await visitor.reload(); await expect(visitor.getByText('A new draft that is not live yet.')).toBeVisible();
+  await visitor.reload(); await expect(visitor.getByText('A new draft that is not live yet')).toBeVisible();
   expect(bioAssetFailures).toEqual([]);
   expect(errors).toEqual([]);
   const stats = await page.request.get('/bio/api/analytics');
@@ -248,10 +251,10 @@ test('network recovery retains edits and conflicting tabs cannot silently overwr
   await Promise.all([page.waitForURL(/dashboard/), page.locator('form[action="/login"] button[type="submit"]').click()]);
   await page.goto('/bio');
   await page.route('**/bio/api/draft', route => route.abort());
-  await page.getByLabel('Bio', { exact: true }).fill('My edits survive a network interruption.');
+  await page.getByLabel('Bio', { exact: true }).fill('My edits survive a network interruption');
   await page.locator('#save').click();
   await expect(page.locator('#bio-alert')).toContainText('Network interrupted');
-  await expect(page.getByLabel('Bio', { exact: true })).toHaveValue('My edits survive a network interruption.');
+  await expect(page.getByLabel('Bio', { exact: true })).toHaveValue('My edits survive a network interruption');
   await page.unroute('**/bio/api/draft');
   await page.locator('#save').click(); await expect(page.locator('#save-status')).toHaveText('Saved');
   const other = await context.newPage(); await other.goto('/bio');
