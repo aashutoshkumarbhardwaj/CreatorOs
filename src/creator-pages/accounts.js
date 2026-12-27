@@ -1,4 +1,5 @@
 const get = id => document.getElementById(id);
+import { platforms, profileURL } from '../../public/js/social-profile-fields';
 
 export function setupAccounts(page, scheduleSave) {
   const list = get('social-list');
@@ -6,6 +7,13 @@ export function setupAccounts(page, scheduleSave) {
   const network = get('social-network');
   const error = get('social-error');
   const registry = window.BioRegistry;
+  const useSaved = get('use-saved-profiles');
+  for (const [name,prefix] of platforms) {
+    const option=document.createElement('option'); option.value=prefix; option.textContent=name; network.append(option);
+  }
+  useSaved.checked=page.useSavedProfiles;
+  const website=get('creator-website');
+  website.addEventListener('input',()=>{page.useSavedProfiles=false;useSaved.checked=false;});
   function validProfile(url) {
     return /^https:\/\//i.test(url) && URL.canParse(url);
   }
@@ -47,6 +55,7 @@ export function setupAccounts(page, scheduleSave) {
       }
       if (tick.checked) selected.add(url);
       else selected.delete(url);
+      page.useSavedProfiles=false; useSaved.checked=false;
       refresh();
     };
     const icon = document.createElement('span');
@@ -74,6 +83,22 @@ export function setupAccounts(page, scheduleSave) {
     list.append(item);
   }
   for (const url of new Set([...selected, ...manual, ...suggested])) row(url);
+  useSaved.onchange=() => {
+    if (useSaved.checked && website.value.trim()) {
+      const url=profileURL('',website.value);
+      if (url && !list.querySelector('input[value="'+CSS.escape(url)+'"]')) {
+        if (manual.size>=15) {useSaved.checked=false;return showError('Remove an unused profile option before using saved defaults.');}
+        manual.add(url);row(url);
+      }
+      website.value='';
+    }
+    page.useSavedProfiles=useSaved.checked;
+    if (useSaved.checked) {
+      selected.clear(); for (const url of [...suggested].slice(0,15)) selected.add(url);
+      for (const tick of list.querySelectorAll('input')) tick.checked=selected.has(tick.value);
+    }
+    refresh();
+  };
   updateSummary();
   input.oninput = () => { error.hidden = true; };
   network.onchange = () => {
@@ -83,16 +108,7 @@ export function setupAccounts(page, scheduleSave) {
   };
   function add() {
     const raw = input.value.trim();
-    let url;
-    try {
-      if (network.value && !/^@?[a-z0-9_][a-z0-9_.-]*$/i.test(raw)) {
-        return showError('Enter a handle or choose Profile URL for a full link.');
-      }
-      const path = network.value ? network.value + raw.replace(/^@/, '') : raw;
-      const parsed = new URL(path.includes('://') ? path : 'https://' + path);
-      if (parsed.protocol === 'https:' && parsed.hostname.includes('.') && !parsed.username && !parsed.password &&
-          !/\s/.test(path) && parsed.href.length <= 500) url = parsed.href;
-    } catch { /* Show validation feedback below. */ }
+    const url=profileURL(network.value,raw);
     if (!url) return showError('Enter a valid HTTPS profile URL.');
     const existing = Array.from(list.querySelectorAll('input')).find(box => box.value === url);
     if (existing) {
@@ -103,6 +119,7 @@ export function setupAccounts(page, scheduleSave) {
     if (manual.size >= 15) return showError('Remove a profile before adding another. You can add up to fifteen.');
     manual.add(url);
     selected.add(url);
+    page.useSavedProfiles=false; useSaved.checked=false;
     row(url);
     input.value = '';
     input.focus();

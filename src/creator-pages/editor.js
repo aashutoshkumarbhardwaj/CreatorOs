@@ -43,7 +43,7 @@ if (root) {
   function payload() {
     return { title: title.value, description: description.value, templateId: page.templateId,
       typography: document.getElementById('reader-font').value,
-      socialOptions: page.socialOptions, content: editor.getJSON(), creator: profile() };
+      useSavedProfiles: page.useSavedProfiles, socialOptions: page.socialOptions, content: editor.getJSON(), creator: profile() };
   }
   function render() { update(payload(), editor); }
   let revision = 0;
@@ -60,7 +60,7 @@ if (root) {
           throw new Error(result?.error?.message || 'Could not save. Check your connection and sign-in, then retry.');
         }
         page.draftVersion = result.page.draftVersion;
-        if (revision === current) saveState.textContent = 'Saved as draft';
+        if (revision === current) saveState.textContent = result.page.profileSyncWarning || 'Saved as draft';
         return current === revision;
       } catch (error) { saveState.textContent = error.message; saveState.classList.add('cp-save-error'); return false; }
     });

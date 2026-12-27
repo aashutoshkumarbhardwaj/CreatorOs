@@ -13,14 +13,16 @@ test('sourced Instagram rate comparison, CRM handoff and unsupported-platform sc
     page.locator('form[action="/login"] button[type="submit"]').click(),
   ]);
   await page.goto('/services/sponsorship-calculator');
-  await expect(page.getByRole('heading', { name: /Sponsorship & Monetization Studio/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Sponsorship Rate Calculator/ })).toBeVisible();
   await page.locator('[name="followers"]').fill('25000');
   await page.locator('[name="market"]').selectOption('IN');
   await page.locator('[name="currency"]').selectOption('INR');
   await page.locator('[name="platform"]').selectOption('instagram');
   await page.locator('[name="contentType"]').selectOption('reel');
+  await page.locator('#deal-details summary').click();
   await page.locator('[name="deliverables"]').fill('1');
   await page.locator('[name="productionCost"]').fill('4000');
+  await page.locator('[name="campaignDuration"]').fill('30');
   await page.locator('[name="minimumAcceptableRate"]').fill('30000');
   const calculation = page.waitForResponse((response) => response.url().endsWith('/api/sponsorship/calculate') && response.request().method() === 'POST');
   await page.locator('#sponsorship-calculator-form button[type="submit"]').click();
@@ -36,6 +38,7 @@ test('sourced Instagram rate comparison, CRM handoff and unsupported-platform sc
   await page.getByRole('button', { name: 'Save this estimate' }).click();
   const savedEstimate = await savedEstimateResponse;
   expect(savedEstimate.status()).toBe(201);
+  expect((await savedEstimate.json()).data.inputs.campaignDuration).toBe(30);
   await expect(page.locator('#saved-estimates-list')).toContainText('evidence_benchmark');
 
   const crmCreate = page.waitForResponse((r) => r.url().endsWith('/api/crm/deals') && r.request().method() === 'POST');

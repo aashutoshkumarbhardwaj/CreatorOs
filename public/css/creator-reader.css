@@ -148,3 +148,10 @@
 .reader .byline .author-socials a:hover { background:color-mix(in srgb,currentColor 10%,transparent) }
 .reader .byline .author-socials a span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
 .reader .byline .author-socials a svg { width:22px; height:22px; color:inherit; flex:none }
+
+/* Fill short readers so the credit follows content and rests at the bottom. */
+.reader[data-look]{display:flex;flex-direction:column}
+.reader[data-look] .reader-inner{flex:1;display:flex;flex-direction:column}
+.reader[data-look] .reader-inner>article{margin-bottom:24px}
+.reader[data-look] .reader-inner>footer{margin-top:auto}
+@container(min-width:750px){.reader[data-look][data-layout=bento] .reader-inner{display:grid;grid-template-rows:1fr auto}}

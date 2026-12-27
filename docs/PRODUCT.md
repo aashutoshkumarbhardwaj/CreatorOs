@@ -20,6 +20,10 @@ Permanent service requirements:
   reversible. Share public resources without visitor accounts. Store bytes in
   object storage, with validated uploads, signed private access, passwords,
   expiry, previews, download tracking, and storage limits; never database blobs.
+  Page bodies and page/file descriptions have a 500-word maximum with no minimum.
+  Preserve older oversized bodies and allow incremental shortening; reject growth
+  and publication until within the limit. Never silently truncate stored content.
+  Keep CreatorOS credits at the bottom of short readers, following longer content.
 - **Smart Bio:** preserve its working publishing journey. Incrementally improve
   templates, social icons, mobile performance, customization and analytics.
   Real draft links open their saved destinations without analytics. Expanded
@@ -27,6 +31,19 @@ Permanent service requirements:
   Super Link follows draft/public snapshot boundaries.
   Attach pages, files and short links; make supported operations available to
   the assistant. Run regressions before shared changes.
+- **Shared social profiles:** Settings owns up to 60 validated public HTTPS
+  profile URLs. Smart Bio and Pages remember successful additions for reuse.
+  Pages inherit up to 15 defaults unless the creator chooses page-specific icons.
+  Empty legacy drafts inherit too. Icons sit horizontally below name/username
+  and open the exact account destination. Explicit Settings removals must not
+  reappear through unchanged older drafts. Preserve intentional hidden selections.
+  Settings changes never republish existing public snapshots. Publishing an
+  inherited draft requires saving the displayed, current defaults first.
+- **Integrations:** expose client setup, server/permission details, read-only
+  discovery handshake, real authorizations, disconnect, copyable prompts and real
+  activity. Distinguish configuration, verified handshake and authorized clients;
+  do not fabricate online status, latency or events. Preserve scoped consent and
+  exact-payload approval. Missing configuration must remain visibly unavailable.
 - **Analytics:** one central intelligence system for native services, authorized
   social/ad accounts, imports, content, CRM and revenue. Support public URL and
   creative analysis where sources permit. Label actual/calculated/estimated/
@@ -55,6 +72,11 @@ Permanent service requirements:
   source dates, samples and limitations; anecdotes are not benchmarks. Explain
   confidence and negotiation/package adjustments; offer rate cards, proposals,
   media kits, CRM deals and voluntary privacy-preserving outcome feedback.
+  The calculator keeps a compact account/deliverable form beside a quote card
+  with anchor, range, effective CPM, breakdown and source notes. Preserve manual,
+  evidence and heuristic distinctions in the UI and exports. Reset synchronizes
+  all platform controls; changed inputs invalidate old quote actions. Optional
+  campaign duration is saved as context only, never an implicit rate multiplier.
 - **AI Creator Assistant:** global toggle/panel and full workspace with page
   context, attachments, history, plans, progress, previews, approvals and results.
   Use a small orchestration layer over shared typed/validated tools and existing

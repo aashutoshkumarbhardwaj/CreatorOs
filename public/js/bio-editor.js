@@ -142,7 +142,7 @@
       pages = pages.some(p => p.id === result.id) ? pages.map(p => p.id === result.id ? result : p) : [...pages, result];
       renderPageSwitcher();
       if (JSON.stringify(draft) === submitted) { draft = structuredClone(result.draft); saved = JSON.stringify(draft); } else saved = submitted;
-      alert(); updateMeta();
+      alert(result.profileSyncWarning || ''); updateMeta();
     }).catch(error => { if (error.status === 409) conflict = true; throw error; }).finally(() => { saving = null; updateMeta(); });
     await saving;
     if (dirty()) return save();
@@ -177,7 +177,7 @@
     $('page-panels').hidden = false;
     $('claim-panel').hidden = !!page;
     renderPageSwitcher();
-    $('save-status').textContent = conflict ? 'Edit conflict · reload' : !navigator.onLine && dirty() ? 'Offline · unsaved' : publishing ? 'Publishing…' : saving ? 'Saving…' : dirty() ? 'Unsaved changes' : page ? 'Saved' : 'Draft ready';
+    $('save-status').textContent = conflict ? 'Edit conflict · reload' : !navigator.onLine && dirty() ? 'Offline · unsaved' : publishing ? 'Publishing…' : saving ? 'Saving…' : dirty() ? 'Unsaved changes' : page ? page.profileSyncWarning ? 'Saved · profiles need attention' : 'Saved' : 'Draft ready';
     $('publishing-status').textContent = status === 'published' ? 'Published' : status === 'unpublished' ? 'Unpublished' : 'Draft';
     $('publishing-status').classList.toggle('published', status === 'published');
     $('public-url').textContent = page ? page.publicUrl || 'Publish with a public domain to enable sharing.' : 'Claim a username below when ready to publish';

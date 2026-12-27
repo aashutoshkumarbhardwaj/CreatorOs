@@ -1,5 +1,65 @@
 [
   {
+    "id": "SPONSORSHIP-REFERENCE-001",
+    "route": "/services/sponsorship-calculator",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Reference-led Sponsorship Rate Calculator",
+    "fixture": "Synthetic creators, disposable MongoDB and Chromium",
+    "symptom": "The oversized form and wrapping amount cards obscured pricing context; formatted copy was missing and reset did not synchronize platform controls.",
+    "expected": "Compact reference layout with working inputs, anchor/range/CPM, reconciled breakdown, source notes, reset/copy/download, saved estimates and CRM draft handoff.",
+    "evidence": {
+      "reviewer": "sponsorship_review independent code and visual review",
+      "plan": "docs/execution-plans/active/sponsorship-reference.md",
+      "before": "artifacts/harness/sponsorship-before",
+      "after": "artifacts/harness/sponsorship-verified",
+      "logs": "artifacts/harness/sponsorship-handoff",
+      "tests": ["tests/e2e/sponsorship-intelligence.spec.js", "tests/e2e/sponsorship-reference.spec.js", "tests/routes/sponsorshipCalculator.test.js", "tests/services/sponsorshipPricingService.test.js"]
+    },
+    "verification": "34 checks in three suites, four Chromium journeys and the build passed. Browser checks cover nine platforms/16 formats, seven widths, dark mode, negative adjustments, duration persistence, stale responses and hidden invalid metrics. Independent findings fixed and re-reviewed with no remaining actionable findings.",
+    "nextAction": "Review the local changes; verify hosted behavior and physical-device interaction after an authorized deployment. Preserve benchmark provenance and heuristic limitations."
+  },
+  {
+    "id": "PROFILE-SETTINGS-001",
+    "route": "/settings#social-profiles",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Reusable social profiles, concise pages and bottom credits",
+    "fixture": "Synthetic creators, disposable MongoDB and Chromium",
+    "symptom": "Profiles added in Smart Bio were missing from older empty Pages and there was no canonical Settings list. Page body limits and short-reader credits did not match the requested behavior.",
+    "expected": "Settings owns reusable profiles, Pages inherits defaults with explicit custom choices, icons open exact destinations, bodies are at most 500 words and short readers keep credits at the bottom.",
+    "evidence": {
+      "plan": "docs/execution-plans/active/shared-profile-settings.md",
+      "screenshots": [
+        "artifacts/harness/profile-settings-complete/profile-settings-Smart-Bio-32de8--default-on-an-earlier-page/settings-card-390.png",
+        "artifacts/harness/profile-settings-complete/profile-settings-Smart-Bio-32de8--default-on-an-earlier-page/page-bottom-credit-390.png"
+      ],
+      "tests": ["tests/routes/sharedProfileSettings.test.js", "tests/routes/creatorPages.test.js", "tests/e2e/profile-settings.spec.js", "tests/e2e/shared-profiles.spec.js"]
+    },
+    "verification": "Combined final checks passed 136 tests across seven suites and 18 distinct browser journeys across isolated batches. Independent review findings were corrected and re-reviewed. Build, syntax and route inventory passed. Mobile Settings drawer and bottom-credit captures reviewed.",
+    "nextAction": "Review the local changes and verify hosted profile migration and physical-device behavior after an authorized deployment. Secondary profile-sync warnings require manual Settings repair."
+  },
+  {
+    "id": "INTEGRATIONS-UI-001",
+    "route": "/integrations",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Reference Integrations layout with real MCP controls",
+    "fixture": "Enabled and disabled isolated MCP configuration, synthetic authorizations and local Google simulator",
+    "symptom": "Integrations lacked the supplied reference layout and guided setup, status and workflow controls.",
+    "expected": "Responsive setup/copy, permissions, a read-only handshake, real authorizations and activity, disconnect and copyable prompts preserve consent and exact-action approvals.",
+    "evidence": {
+      "plan": "docs/execution-plans/active/integrations-page.md",
+      "screenshots": [
+        "artifacts/harness/integrations-layout-verified/integrations-page-client-s-384ef-very-and-responsive-layouts/integrations-1440.png",
+        "artifacts/harness/integrations-layout-verified/integrations-page-client-s-384ef-very-and-responsive-layouts/integrations-390.png"
+      ],
+      "tests": ["tests/routes/integrations-page.test.js", "tests/e2e/integrations-page.spec.js", "tests/e2e/integrations-disabled.spec.js", "tests/e2e/mcp.spec.js"]
+    },
+    "verification": "Included in the final 136 checks and 18 distinct browser journeys. Setup, enabled/disabled discovery, real grant controls, activity, six widths and dark mode passed. Independent code and visual review completed locally. No fabricated uptime, latency or native-client proof.",
+    "nextAction": "Verify native Cursor/Windsurf sign-in and real provider interoperability with authorized test clients, then hosted behavior after an authorized deployment."
+  },
+  {
     "id": "SUPER-LINKS-001",
     "route": "/bio",
     "priority": "P2",

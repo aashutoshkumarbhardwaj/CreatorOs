@@ -56,6 +56,9 @@ const userSchema = new mongoose.Schema(
             type: String,
             maxlength: 50,
         },
+        socialProfiles: { type:[String], default:[] },
+        socialProfilesConfigured: { type:Boolean, default:false },
+        socialProfilesRevision: { type:Number, default:0 },
         
         bio: {
             type: String,

@@ -69,6 +69,12 @@ router.post('/integrations/consent',guard,async(req,res)=>{
   }
   res.redirect(303,target.href);
 });
+// Browser diagnostics expose configuration, never credentials or an OAuth grant.
+router.get('/integrations/status',async(req,res)=>{
+  const base = origin();
+  const {catalog} = require('../services/mcp/catalog');
+  res.json({enabled:Boolean(base),endpoint:base ? base+'/mcp':null,toolCount:base ? catalog.size+2:0});
+});
 router.get('/integrations',async(req,res)=>{
   const filter = {owner:req.user.id};
   const [grants,events,queue] = await Promise.all([
@@ -76,7 +82,7 @@ router.get('/integrations',async(req,res)=>{
     Event.find(filter).sort({createdAt:-1}).limit(15).lean(),
     Operation.find({...filter,status:'pending',reviewUntil:{$gt:new Date()}}).select('+input').sort({createdAt:-1}).limit(20).lean()
   ]);
-  const {permissions} = require('../services/mcp/catalog');
+  const {permissions,catalog} = require('../services/mcp/catalog');
   const reviews = await Promise.all(queue.map(async op=>{
     const grant = grants.find(g=>String(g._id)===String(op.grant));
     if (!grant || !origin()) return null;
@@ -90,6 +96,7 @@ router.get('/integrations',async(req,res)=>{
   const notices = {expired:'Request expired. Restart sign-in from your agent.',revoked:'Access revoked.',rejected:'Request declined.',
     completed:'Change saved.',failed:'Could not confirm this change. Check its current status.',stale:'Request changed or expired. Ask for a new preview.'};
   res.render('integrations',{pending:null,grants,events,reviews:reviews.filter(Boolean),permissions,
+    toolCount:origin() ? catalog.size+2:0,
     endpoint:origin() ? origin()+'/mcp':null,notice:Object.hasOwn(notices,req.query.notice)?notices[req.query.notice]:''});
 });
 router.post('/integrations/revoke',async(req,res)=>{

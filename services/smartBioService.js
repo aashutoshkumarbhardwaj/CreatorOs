@@ -69,7 +69,7 @@ function state(doc) {
   if (!doc) return null;
   const origin = publicOrigin();
   doc.draftContent = parse(snapshot, doc.draftContent);
-  return { id: String(doc._id), username: doc.handle, revision: doc.revision, publishedRevision: doc.publishedRevision, hasUnpublishedChanges: JSON.stringify(doc.draftContent) !== JSON.stringify(doc.publishedContent), status: doc.publishingStatus, publishedAt: doc.publishedAt || null, updatedAt: doc.updatedAt, draft: doc.draftContent, publicUrl: origin ? `${origin}/b/${encodeURIComponent(doc.handle)}` : null };
+  return { ...(doc.profileSyncWarning ? {profileSyncWarning:doc.profileSyncWarning} : {}), id: String(doc._id), username: doc.handle, revision: doc.revision, publishedRevision: doc.publishedRevision, hasUnpublishedChanges: JSON.stringify(doc.draftContent) !== JSON.stringify(doc.publishedContent), status: doc.publishingStatus, publishedAt: doc.publishedAt || null, updatedAt: doc.updatedAt, draft: doc.draftContent, publicUrl: origin ? `${origin}/b/${encodeURIComponent(doc.handle)}` : null };
 }
 async function create(ownerId, rawUsername, initialDraft) {
   requirePersistence();
@@ -86,7 +86,9 @@ async function create(ownerId, rawUsername, initialDraft) {
   if (textIssue) fail(400, "PROFILE_TEXT", textIssue.message, [textIssue]);
   try {
     const doc = await BioProfile.create({ userId: ownerId, handle: check.clean, name: content.profile.name || user.name, schemaVersion: 2, revision: 0, publishingStatus: 'draft', draftContent: content });
-    return doc.toObject();
+    const result=doc.toObject();
+    result.profileSyncWarning=await require('./savedProfiles').rememberForDraft(ownerId, content.profile.socials.map(account => account.url));
+    return result;
   } catch (error) {
     if (error.code === 11000) fail(409, 'USERNAME_TAKEN', 'This username is already claimed. Choose another handle.');
     throw error;
@@ -105,11 +107,17 @@ async function mutate(ownerId, revision, updates, pageId) {
     if (!mongoose.isValidObjectId(pageId)) fail(400, 'INVALID_PAGE_ID', 'Invalid Smart Bio page ID.');
     filter._id = pageId;
   }
+  const previous = updates.draftContent ? await BioProfile.findOne(filter).select('draftContent.profile.socials.url').lean() : null;
   const doc = await BioProfile.findOneAndUpdate(filter, { $set: updates, $inc: { revision: 1 } }, { new: true, runValidators: true }).lean();
   if (!doc) {
     const existsFilter = pageId ? { _id: pageId, userId: ownerId } : { userId: ownerId };
     if (!await BioProfile.exists(existsFilter)) fail(404, 'NOT_FOUND', 'Create your page first.');
     fail(409, 'REVISION_CONFLICT', 'This page changed in another tab. Download your draft, then reload the latest version.');
+  }
+  if (updates.draftContent) {
+    const normalize=require('./savedProfiles').normalizeProfile;
+    const known = new Set((previous?.draftContent?.profile?.socials || []).map(account => normalize(account.url)));
+    doc.profileSyncWarning=await require('./savedProfiles').rememberForDraft(ownerId, doc.draftContent.profile.socials.map(account => account.url).filter(url => !known.has(normalize(url))));
   }
   return doc;
 }

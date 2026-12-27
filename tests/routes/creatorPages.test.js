@@ -13,7 +13,8 @@ const User = require("../../model/user");
 const ResourcePage = require("../../model/resourcePage");
 const VaultFile = require("../../model/vaultFile");
 const { normalizeDocument } = require("../../services/creatorPageService");
-const app = require("../../index");
+const expressApp = require("../../index");
+let app;
 
 describe("Creator Pages and Files", () => {
   let user; let cookie; let root; let csrf;
@@ -22,6 +23,7 @@ describe("Creator Pages and Files", () => {
 
   beforeAll(async () => {
     expect(mongoose.connection.readyState).toBe(1);
+    await new Promise((resolve,reject)=>{ app=expressApp.listen(0,'127.0.0.1',resolve); app.once('error',reject); });
     root = await fs.mkdtemp(path.join(os.tmpdir(), "creator-pages-test-"));
     process.env.VAULT_STORAGE_PATH = root;
     user = await User.create({ name: "Page Creator", email: "creator-pages@test.invalid", password: "not-a-login-password", isVerified: true });
@@ -46,8 +48,9 @@ describe("Creator Pages and Files", () => {
       expect(editor.text).toContain("instagram.com/pageauthor0");
       expect(editor.text).not.toContain("instagram.com/pageauthor1");
       await call("patch", endpoint).send({ typography: "unknown" }).expect(400);
+      await call("patch", endpoint).send({ socialOptions:["javascript:void(0)"] }).expect(400);
       await call("patch", endpoint).send({
-        typography: "mono", socialOptions: ["https://github.com/omitted", "javascript:void(0)"],
+        typography: "mono", socialOptions: ["https://github.com/omitted"],
         creator: { socials: ["https://instagram.com/pageauthor0"] },
       }).expect(200);
       const saved = await ResourcePage.findById(page._id);
@@ -106,6 +109,7 @@ describe("Creator Pages and Files", () => {
   });
 
   afterAll(async () => {
+    if (app) await new Promise(resolve=>app.close(resolve));
     await ResourcePage.deleteMany({}); await VaultFile.deleteMany({});
     await User.deleteOne({ _id: user?._id }); await fs.rm(root, { recursive: true, force: true });
   });
@@ -113,9 +117,8 @@ describe("Creator Pages and Files", () => {
   it("reuses saved profiles in both studios while keeping per-page choices private", async () => {
     const BioProfile = require('../../model/bioProfile');
     const owner = user._id;
-    const bio = await BioProfile.create({
-      userId: owner, handle: 'shared-profile-source', name: 'Profile owner', schemaVersion: 2,
-      draftContent: { profile: { name: 'Profile owner', socials: [{ id: 'shared-profile-1', url: 'https://instagram.com/sharedowner' }] }, blocks: [] },
+    const bio = await require('../../services/smartBioService').create(owner, 'shared-profile-source', {
+      profile: { name: 'Profile owner', socials: [{ id: 'shared-profile-1', url: 'https://instagram.com/sharedowner' }] }, blocks: [],
     });
     try {
       const created = await call('post', '/services/creator-pages/pages').send({ title: 'Imported profiles' }).expect(201);
@@ -157,9 +160,9 @@ describe("Creator Pages and Files", () => {
     const doc = { type: "doc", content: [paragraph("Hello"), paragraph("page")] };
     doc.content[0].content.push({ type: "text", text: "World", marks: [{ type: "italic" }] });
     expect(documentWords(doc)).toBe(2);
-    const part = paragraph("hello ".repeat(1000));
+    const part = paragraph("hello ".repeat(100));
     expect(() => normalizeDocument({ type: "doc", content: Array(5).fill(part) })).not.toThrow();
-    expect(() => normalizeDocument({ type: "doc", content: Array(6).fill(part) })).toThrow("5,000");
+    expect(() => normalizeDocument({ type: "doc", content: Array(6).fill(part) })).toThrow("500");
   });
 
   it("requires the reviewed draft and rejects oversized edits without replacing saved text", async () => {

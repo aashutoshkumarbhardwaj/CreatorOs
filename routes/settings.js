@@ -13,6 +13,18 @@ const { deleteAccount } = require('../services/accountDeletionService');
 const asyncHandler = fn => (req, res, next) =>
     Promise.resolve(fn(req, res, next)).catch(next);
 
+router.get('/social-profiles', asyncHandler(async (req,res) => {
+    res.set('Cache-Control','private, no-store');
+    res.json(await require('../services/savedProfiles').profileState(req.user.id));
+}));
+router.put('/social-profiles', preventContributorWrites, asyncHandler(async (req,res) => {
+    const { z } = require('zod');
+    const result = z.object({ revision:z.number().int().min(0), profiles:z.array(z.string().max(500)).max(60) }).strict().safeParse(req.body);
+    if (!result.success) return res.status(400).json({error:'Choose up to 60 profiles and a valid revision.'});
+    res.set('Cache-Control','private, no-store');
+    res.json(await require('../services/savedProfiles').writeProfiles(req.user.id,result.data.revision,result.data.profiles));
+}));
+
 function buildBillingPayload(user) {
     const sub = user.subscription || {};
     const nextInvoice = sub.nextInvoiceDate ? new Date(sub.nextInvoiceDate) : null;
