@@ -355,8 +355,8 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/changelog.ejs | `/`, `/css/style.css` | — | 0 |
 | view/coming-soon.ejs | `/`, `/css/coming-soon.css` | — | 0 |
 | view/confirm-deletion.ejs | `/settings` | — | 0 |
-| view/content-os.ejs | `/css/content-os.css`, `/integrations`, `/services/file-upload` | `ai`, `calendar`, `folders`, `ideas`, `integrations`, `kanban`, `script` | 0 |
-| view/creator-crm.ejs | `/api/crm/contacts/export.csv`, `/css/crm.css`, `/services/task-manager` | `brands`, `contacts`, `invoices`, `mediakit`, `pipeline`, `tasks` | 5 |
+| view/content-os.ejs | `/css/content-os.css?v=production-1`, `/integrations`, `/services/file-upload` | `ai`, `calendar`, `folders`, `ideas`, `integrations`, `kanban`, `script` | 1 |
+| view/creator-crm.ejs | `/api/crm/contacts/export.csv`, `/css/crm.css?v=grounded-1`, `/services/task-manager` | `brands`, `contacts`, `invoices`, `mediakit`, `pipeline`, `tasks` | 5 |
 | view/creator-page-editor.ejs | `/css/creator-editor.css?v=super-links-1`, `/css/creator-reader.css?v=shared-settings-1`, `/css/editions.css`, `/css/signature.css`, `/css/studio-preview.css`, `/file-upload`, `/settings#social-profiles` | — | 4 |
 | view/creator-resource-public.ejs | `/css/creator-reader.css?v=shared-settings-1`, `/css/editions.css`, `/css/signature.css` | — | 0 |
 | view/dashboard.ejs | `/css/dashboard.css?v=overview2`, `/my-links`, `/services/dm-automation` | — | 0 |

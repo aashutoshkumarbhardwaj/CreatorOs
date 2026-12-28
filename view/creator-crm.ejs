@@ -1,7 +1,7 @@
 <%- include('partials/layout/header', {
     activeNav: 'creator-crm',
-    title: 'Creator CRM',
-    extraHead: '<meta name="csrf-token" content="' + (typeof csrfToken === 'string' ? csrfToken : '') + '"><link rel="stylesheet" href="/css/crm.css"><script src="/js/pages/crm.js" defer></script>'
+    title: 'Creator CRM', bodyClass:'crm-workspace', csrfMeta:true,
+    extraHead: '<link rel="stylesheet" href="/css/crm.css?v=grounded-1"><script src="/js/pages/crm.js?v=grounded-1" defer></script>'
 }) %>
 
 <% function crmFormatMoney(value, currency) { %>
@@ -25,8 +25,8 @@
       <!-- DASHBOARD HEAD & STATS -->
       <div class="dashboard-head">
         <div>
-          <h1>🤝 Creator CRM</h1>
-          <p>Manage brand partnerships, campaign pipelines, lead tracking, invoices, and contracts.</p>
+          <span class="crm-version">v2.0 Brand CRM</span><h1>Creator CRM</h1>
+          <p>Manage brand partnerships, deal pipelines, contacts, contracts, and invoices in one workspace.</p>
         </div>
         <div class="crm-actions-bar">
           <button type="button" class="crm-btn-primary" data-open-crm-modal="add-deal-modal">
@@ -86,14 +86,14 @@
 
       <section class="panel-retro crm-today-panel" aria-labelledby="crm-today-title">
         <div class="panel-retro-title-row">
-          <div><h2 id="crm-today-title">Next actions</h2><p>Overdue and due within the next seven days</p></div>
+          <div><h2 id="crm-today-title">Next Actions &amp; Follow-ups</h2><p>Overdue and due within the next seven days</p></div>
           <a class="crm-btn-secondary" href="/services/task-manager">Open task manager</a>
         </div>
         <% const crmUpcomingTasks = (typeof upcomingTasks !== 'undefined' && Array.isArray(upcomingTasks)) ? upcomingTasks : []; %>
         <% if (crmUpcomingTasks.length) { %>
           <ul class="crm-today-list">
             <% crmUpcomingTasks.forEach(function(task) { %>
-              <li><span><strong><%= task.title %></strong><% if (task.description) { %><small><%= task.description %></small><% } %></span><time datetime="<%= task.dueDate ? new Date(task.dueDate).toISOString() : '' %>"><%= task.dueDate ? new Date(task.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'No due date' %></time></li>
+              <li><button type="button" class="crm-complete-task" data-complete-task="<%= task._id %>" aria-label="Complete <%= task.title %>">○</button><span><strong><%= task.title %></strong><% if (task.description) { %><small><%= task.description %></small><% } %></span><time datetime="<%= task.dueDate ? new Date(task.dueDate).toISOString() : '' %>"><%= task.dueDate ? new Date(task.dueDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'No due date' %></time></li>
             <% }); %>
           </ul>
         <% } else { %>
@@ -101,14 +101,36 @@
         <% } %>
       </section>
 
+      <!-- CRM TABS BAR -->
+      <div class="crm-tabs-bar">
+        <button type="button" class="crm-tab-btn active" data-tab="pipeline">
+          ▣ Campaign Pipeline
+        </button>
+        <button type="button" class="crm-tab-btn" data-tab="brands">
+          ▦ Brands & Sponsors
+        </button>
+        <button type="button" class="crm-tab-btn" data-tab="contacts">
+          ▣ Contacts
+        </button>
+        <button type="button" class="crm-tab-btn" data-tab="invoices">
+          ▤ Invoices & Payments
+        </button>
+        <button type="button" class="crm-tab-btn" data-tab="tasks">
+          ▤ Tasks & Contracts
+        </button>
+        <button type="button" class="crm-tab-btn" data-tab="mediakit">
+          ▣ Media Kit
+        </button>
+      </div>
+
       <!-- CONTROLS & SEARCH BAR -->
       <div class="crm-controls-header">
         <div class="crm-search-box">
           <svg class="crm-search-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="text" id="crm-search-input" placeholder="Search brands, deals, contacts, invoices..." />
+          <input type="text" id="crm-search-input" aria-label="Search CRM" placeholder="Search brands, deals, contacts, invoices..." />
         </div>
         <div class="crm-actions-bar">
-          <label style="font-size:0.8rem; font-weight:700;">Category Filter:</label>
+          <label class="sr-only" for="crm-category-filter">Category filter</label>
           <select id="crm-category-filter" class="crm-filter-select">
             <option value="all">All Categories</option>
             <option value="Tech">Tech</option>
@@ -117,35 +139,15 @@
             <option value="Lifestyle">Lifestyle</option>
             <option value="Education">Education</option>
           </select>
+          <label class="sr-only" for="crm-priority-filter">Priority filter</label><select id="crm-priority-filter" class="crm-filter-select"><option value="all">All Priorities</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select>
         </div>
       </div>
 
-      <!-- CRM TABS BAR -->
-      <div class="crm-tabs-bar">
-        <button type="button" class="crm-tab-btn active" data-tab="pipeline">
-          📊 Campaign Pipeline
-        </button>
-        <button type="button" class="crm-tab-btn" data-tab="brands">
-          🏢 Brand & Sponsor Database
-        </button>
-        <button type="button" class="crm-tab-btn" data-tab="contacts">
-          👥 People
-        </button>
-        <button type="button" class="crm-tab-btn" data-tab="invoices">
-          💳 Invoices & Payments
-        </button>
-        <button type="button" class="crm-tab-btn" data-tab="tasks">
-          ☑️ Tasks & Contracts
-        </button>
-        <button type="button" class="crm-tab-btn" data-tab="mediakit">
-          🧰 Media Kit & Integrations
-        </button>
-      </div>
-
+      <p id="crm-workspace-status" role="status" aria-live="polite"></p>
       <!-- TAB 1: PIPELINE BOARD -->
       <div id="tab-pipeline" class="crm-tab-pane active">
         <div class="pipeline">
-          <% 
+          <%
             const stages = [
               { id: 'lead', name: 'New lead' },
               { id: 'qualified', name: 'Qualified' },
@@ -161,13 +163,16 @@
             const dealsList = crmViewData.deals;
           %>
 
-          <% stages.forEach(function(stg) { 
-            const stageDeals = dealsList.filter(d => d.stage === stg.id);
+          <% const primaryGroups=[{id:'lead',name:'Lead',keys:['lead','qualified']},{id:'outreach',name:'Outreach',keys:['contacted','meeting_scheduled','outreach']},{id:'proposal_sent',name:'Proposal Sent',keys:['proposal_sent']},{id:'negotiation',name:'Negotiation',keys:['negotiation','contract']},{id:'closed_won',name:'Won / Active',keys:['closed_won']}];
+          const groups=[...primaryGroups,{id:'closed_lost',name:'Lost',keys:['closed_lost','lost']}];
+          groups.forEach(function(stg) {
+            const stageDeals=dealsList.filter(d=>stg.keys.includes(d.stage));if(stg.id==='closed_lost'&&!stageDeals.length)return;
+            const stageTotals={};stageDeals.forEach(d=>{const currency=d.currency||'Unspecified';stageTotals[currency]=(stageTotals[currency]||0)+Number(d.amount||0);});
           %>
-            <div class="pipeline-col">
+            <section class="pipeline-col <%= stg.id === 'closed_lost' ? 'crm-lost-lane' : '' %>" data-pipeline-stage="<%= stg.id %>">
               <div class="col-header">
-                <span class="col-title"><%= stg.name %> (<%= stageDeals.length %>)</span>
-                <button type="button" class="col-header-action" title="Add Deal" data-open-crm-modal="add-deal-modal">
+                <div><span class="col-title"><%= stg.name %> <span class="lane-count"><%= stageDeals.length %></span></span><small class="lane-total"><%= crmFormatCurrencyGroups(stageTotals, '₹0') %></small></div>
+                <button type="button" class="col-header-action" title="Add Deal" aria-label="Add deal to <%= stg.name %>" data-new-deal-stage="<%= stg.id === 'outreach' ? 'contacted' : stg.id %>">
                   <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
                 </button>
               </div>
@@ -177,22 +182,22 @@
                   <div style="font-size:0.78rem; color:var(--muted-2); text-align:center; padding:1.5rem 0;">No deals in stage</div>
                 <% } else { %>
                   <% stageDeals.forEach(function(deal) { %>
-                    <div class="deal-card" data-category="<%= deal.category || '' %>">
+                    <article class="deal-card" data-category="<%= deal.category || '' %>" data-priority="<%= deal.priority || 'medium' %>" data-amount="<%= Number(deal.amount || 0) %>" data-currency="<%= deal.currency || '' %>">
                       <% if (deal.emailedBadge) { %>
                         <span class="emailed-badge">Emailed</span>
                       <% } %>
                       <div class="deal-top">
-                        <span class="category-tag tag-<%= (deal.category || 'tech').toLowerCase() %>"><%= (deal.category || 'TECH').toUpperCase() %></span>
+                        <span class="category-tag tag-<%= (deal.category || 'tech').toLowerCase() %>"><%= deal.category || 'General' %></span>
                         <span class="deal-amount"><%= crmFormatMoney(deal.amount, deal.currency) %></span>
                       </div>
-                      <div class="deal-name"><%= deal.companyName %></div>
-                      <div class="deal-sub"><%= deal.dealName %> <%= deal.deliverables ? '· ' + deal.deliverables : '' %></div>
+                      <button type="button" class="deal-name crm-edit-record" data-edit-crm-type="deal" data-crm-record="<%= encodeURIComponent(JSON.stringify(deal)) %>" aria-label="Edit <%= deal.dealName %>"><%= deal.dealName %></button><span class="deal-company"><%= deal.companyName %></span>
+                      <div class="deal-sub"><%= deal.deliverables || 'Add deliverables' %></div>
                       <div class="crm-deal-meta">
                         <span><%= (deal.pipelineType || 'general').replace('_', ' ') %> · <%= (deal.priority || 'medium').toUpperCase() %> priority</span>
                         <% if (deal.expectedCloseDate) { %><span>Expected close <time datetime="<%= new Date(deal.expectedCloseDate).toISOString() %>"><%= new Date(deal.expectedCloseDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %></time></span><% } %>
                         <% if (!['closed_won', 'closed_lost', 'lost'].includes(deal.stage) && deal.updatedAt && Date.now() - new Date(deal.updatedAt).getTime() > 7 * 86400000) { %><span class="crm-stale-deal">No update in 7+ days</span><% } %>
                       </div>
-                      
+
                       <% if (deal.statusTag) { %>
                         <div class="deal-status-row" style="display:flex;">
                           <div class="deal-status-tag">
@@ -205,6 +210,7 @@
                       <% } %>
 
                       <div class="deal-footer">
+                        <span class="priority-pill priority-<%= deal.priority || 'medium' %>"><%= deal.priority || 'medium' %></span>
                         <div class="contact-row">
                           <div class="contact-avatar">
                             <%= (deal.contactName || deal.companyName).split(' ').slice(0, 2).map(n => n[0]).join('').toUpperCase() %>
@@ -213,15 +219,15 @@
                         </div>
                         <button type="button" class="crm-btn-secondary crm-followup-small" data-crm-followup-deal="<%= deal._id %>" data-crm-followup-title="<%= deal.dealName %>" aria-label="Schedule follow-up for <%= deal.dealName %>">Follow-up</button>
                         <label class="sr-only" for="deal-stage-<%= deal._id %>">Move <%= deal.dealName %> to stage</label>
-                        <select id="deal-stage-<%= deal._id %>" class="crm-stage-select" data-update-deal-stage="<%= deal._id %>" value="<%= deal.stage %>">
+                        <select id="deal-stage-<%= deal._id %>" class="crm-stage-select" data-update-deal-stage="<%= deal._id %>" data-version="<%= deal.updatedAt ? new Date(deal.updatedAt).toISOString() : '' %>" value="<%= deal.stage %>">
                           <% stages.forEach(function(option) { %><option value="<%= option.id %>" <%= deal.stage === option.id ? 'selected' : '' %>><%= option.name %></option><% }); %>
                         </select>
                       </div>
-                    </div>
+                    </article>
                   <% }) %>
                 <% } %>
               </div>
-            </div>
+            </section>
           <% }) %>
         </div>
       </div>
@@ -267,6 +273,7 @@
                         </div>
                       </td>
                       <td>
+                        <button type="button" class="crm-btn-secondary" data-edit-crm-type="brand" data-crm-record="<%= encodeURIComponent(JSON.stringify(b)) %>" aria-label="Edit brand <%= b.companyName %>">Edit</button>
                         <button type="button" class="crm-btn-secondary crm-contact-history" style="padding:0.25rem 0.55rem; font-size:0.75rem;" data-brand-id="<%= b._id %>" data-company="<%= b.companyName %>" data-history="<%= encodeURIComponent(JSON.stringify(b.contactHistory || [])) %>">
                           Notes (<%= (b.contactHistory || []).length %>)
                         </button>
@@ -348,6 +355,7 @@
                       </td>
                       <td>
                         <% if (inv.status !== 'paid') { %>
+                          <button type="button" class="crm-btn-secondary" data-edit-crm-type="invoice" data-crm-record="<%= encodeURIComponent(JSON.stringify(inv)) %>" aria-label="Edit invoice <%= inv.invoiceName %>">Edit</button>
                           <button type="button" class="crm-btn-secondary" style="padding:0.25rem 0.55rem; font-size:0.75rem;" data-record-invoice-payment="<%= inv._id %>" data-invoice-balance="<%= Math.max(0, Number(inv.amount || 0) - Number(inv.amountPaid || 0)) %>">Record payment</button>
                           <button type="button" class="crm-btn-primary" style="padding:0.25rem 0.55rem; font-size:0.75rem;" data-mark-invoice-paid="<%= inv._id %>">Mark Paid</button>
                         <% } else { %>
@@ -392,7 +400,7 @@
               <span class="panel-title">Campaign Deliverable Tasks</span>
             </div>
             <div style="padding:1.5rem; display:flex; flex-direction:column; gap:0.75rem;">
-              <% 
+              <%
                 const allDeals = crmViewData.deals;
                 let hasTasks = false;
                 allDeals.forEach(function(d) {
@@ -407,7 +415,7 @@
                         </div>
                         <span class="history-type type-<%= t.priority || 'medium' %>"><%= t.priority || 'medium' %></span>
                       </div>
-              <% 
+              <%
                     });
                   }
                 });
@@ -423,7 +431,7 @@
               <span class="panel-title">Contracts &amp; Agreements</span>
             </div>
             <div style="padding:1.5rem; display:flex; flex-direction:column; gap:0.75rem;">
-              <% 
+              <%
                 let hasContracts = false;
                 allDeals.forEach(function(d) {
                   if (d.contracts && d.contracts.length > 0) {
@@ -437,7 +445,7 @@
                         </div>
                         <span class="status-chip chip-partner"><%= (c.status || 'draft').toUpperCase() %></span>
                       </div>
-              <% 
+              <%
                     });
                   }
                 });
@@ -454,14 +462,14 @@
       <div id="tab-mediakit" class="crm-tab-pane">
         <% const mk = crmViewData.mediaKit; %>
         <div style="display:flex; flex-direction:column; gap:1.5rem;">
-          
+
           <div class="panel-retro">
             <div class="panel-retro-title-row">
               <h2>🧰 Creator Media Kit Overview</h2>
               <span class="badge-retro"><%= mk ? 'CREATOR PROFILE' : 'NOT CONFIGURED' %></span>
             </div>
             <p><%= mk && mk.bio ? mk.bio : 'Add a creator bio before sharing a media kit.' %></p>
-            
+
             <div class="status-grid-retro" style="margin-top:0.5rem;">
               <div class="status-card-retro pending">
                 <h3>Total Audience</h3>
@@ -535,24 +543,24 @@
       <h3>New Campaign Deal / Lead</h3>
       <button type="button" class="crm-modal-close" data-close-modal>&times;</button>
     </div>
-    <form id="form-add-deal">
+    <form id="form-add-deal"><input type="hidden" name="recordId"><input type="hidden" name="updatedAt"><p class="crm-save-feedback" role="status"></p>
       <div class="crm-modal-body">
         <div class="crm-form-group">
-          <label>Company / Brand Name</label>
-          <input type="text" name="companyName" required placeholder="e.g. Adobe Creative Cloud" />
+          <label for="crm-field-1">Company / Brand Name</label>
+          <input id="crm-field-1" type="text" name="companyName" required placeholder="e.g. Adobe Creative Cloud" />
         </div>
         <div class="crm-form-group">
-          <label>Deal / Campaign Title</label>
-          <input type="text" name="dealName" required placeholder="e.g. Summer Video Series" />
+          <label for="crm-field-2">Deal / Campaign Title</label>
+          <input id="crm-field-2" type="text" name="dealName" required placeholder="e.g. Summer Video Series" />
         </div>
         <div class="crm-form-group">
-          <label>Associated person</label>
-          <select name="contactId"><option value="">No person linked</option><% crmContactsList.forEach(function(contact) { %><option value="<%= contact._id %>"><%= contact.name %><%= contact.companyId?.companyName ? ' · ' + contact.companyId.companyName : '' %></option><% }); %></select>
+          <label for="crm-field-3">Associated person</label>
+          <select id="crm-field-3" name="contactId"><option value="">No person linked</option><% crmContactsList.forEach(function(contact) { %><option value="<%= contact._id %>"><%= contact.name %><%= contact.companyId?.companyName ? ' · ' + contact.companyId.companyName : '' %></option><% }); %></select>
         </div>
         <div class="crm-form-row">
           <div class="crm-form-group">
-            <label>Category</label>
-            <select name="category">
+            <label for="crm-field-4">Category</label>
+            <select id="crm-field-4" name="category">
               <option value="Tech">Tech</option>
               <option value="Gaming">Gaming</option>
               <option value="Fintech">Fintech</option>
@@ -561,8 +569,8 @@
             </select>
           </div>
           <div class="crm-form-group">
-            <label>Stage</label>
-            <select name="stage">
+            <label for="crm-field-5">Stage</label>
+            <select id="crm-field-5" name="stage">
               <option value="lead">New Lead</option>
               <option value="qualified">Qualified</option>
               <option value="contacted">Contacted</option>
@@ -575,31 +583,31 @@
           </div>
         </div>
         <div class="crm-form-row">
-          <div class="crm-form-group"><label>Pipeline</label><select name="pipelineType"><option value="general">General</option><option value="agency">Agency client</option><option value="sponsorship">Sponsorship</option><option value="freelance">Freelance project</option><option value="collaboration">Creator collaboration</option></select></div>
-          <div class="crm-form-group"><label>Priority</label><select name="priority"><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select></div>
+          <div class="crm-form-group"><label for="crm-field-6">Pipeline</label><select id="crm-field-6" name="pipelineType"><option value="general">General</option><option value="agency">Agency client</option><option value="sponsorship">Sponsorship</option><option value="freelance">Freelance project</option><option value="collaboration">Creator collaboration</option></select></div>
+          <div class="crm-form-group"><label for="crm-field-7">Priority</label><select id="crm-field-7" name="priority"><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select></div>
         </div>
-        <div class="crm-form-group"><label>Expected close date</label><input type="date" name="expectedCloseDate" /></div>
+        <div class="crm-form-group"><label for="crm-field-8">Expected close date</label><input id="crm-field-8" type="date" name="expectedCloseDate" /></div>
         <div class="crm-form-row">
           <div class="crm-form-group">
-            <label>Deal Amount</label>
-            <input type="number" name="amount" placeholder="5000" />
+            <label for="crm-field-9">Deal Amount</label>
+            <input id="crm-field-9" type="number" name="amount" placeholder="5000" />
           </div>
           <div class="crm-form-group">
-            <label>Currency</label>
-            <select name="currency"><option value="INR">INR · ₹</option><option value="USD">USD · $</option><option value="EUR">EUR · €</option><option value="GBP">GBP · £</option><option value="AUD">AUD</option><option value="CAD">CAD</option></select>
+            <label for="crm-field-10">Currency</label>
+            <select id="crm-field-10" name="currency"><option value="INR">INR · ₹</option><option value="USD">USD · $</option><option value="EUR">EUR · €</option><option value="GBP">GBP · £</option><option value="AUD">AUD</option><option value="CAD">CAD</option></select>
           </div>
         </div>
         <div class="crm-form-group">
-          <label>Contact Name</label>
-          <input type="text" name="contactName" placeholder="e.g. Sarah Miller" />
+          <label for="crm-field-11">Contact Name</label>
+          <input id="crm-field-11" type="text" name="contactName" placeholder="e.g. Sarah Miller" />
         </div>
         <div class="crm-form-group">
-          <label>Deliverables</label>
-          <input type="text" name="deliverables" placeholder="e.g. 1 Dedicated Video + 2 Reels" />
+          <label for="crm-field-12">Deliverables</label>
+          <input id="crm-field-12" type="text" name="deliverables" placeholder="e.g. 1 Dedicated Video + 2 Reels" />
         </div>
         <div class="crm-form-group">
-          <label>Notes</label>
-          <textarea name="notes" rows="2" placeholder="Campaign goals, discount terms, notes..."></textarea>
+          <label for="crm-field-13">Notes</label>
+          <textarea id="crm-field-13" name="notes" rows="2" placeholder="Campaign goals, discount terms, notes..."></textarea>
         </div>
         <div class="crm-form-group"><label>Lost reason <span class="crm-people-caption">Optional until marked lost</span></label><input type="text" name="lostReason" maxlength="500" placeholder="Budget, timing, not a fit…" /></div>
       </div>
@@ -618,16 +626,16 @@
       <h3>Add Brand Contact</h3>
       <button type="button" class="crm-modal-close" data-close-modal>&times;</button>
     </div>
-    <form id="form-add-brand">
+    <form id="form-add-brand"><input type="hidden" name="recordId"><input type="hidden" name="updatedAt"><p class="crm-save-feedback" role="status"></p>
       <div class="crm-modal-body">
         <div class="crm-form-group">
-          <label>Company Name</label>
-          <input type="text" name="companyName" required placeholder="e.g. Razer Global" />
+          <label for="crm-field-14">Company Name</label>
+          <input id="crm-field-14" type="text" name="companyName" required placeholder="e.g. Razer Global" />
         </div>
         <div class="crm-form-row">
           <div class="crm-form-group">
-            <label>Category</label>
-            <select name="category">
+            <label for="crm-field-15">Category</label>
+            <select id="crm-field-15" name="category">
               <option value="Tech">Tech</option>
               <option value="Gaming">Gaming</option>
               <option value="Fintech">Fintech</option>
@@ -636,8 +644,8 @@
             </select>
           </div>
           <div class="crm-form-group">
-            <label>Status</label>
-            <select name="status">
+            <label for="crm-field-16">Status</label>
+            <select id="crm-field-16" name="status">
               <option value="lead">Lead</option>
               <option value="contacted">Contacted</option>
               <option value="negotiating">Negotiating</option>
@@ -647,18 +655,19 @@
         </div>
         <div class="crm-form-row">
           <div class="crm-form-group">
-            <label>Primary Contact Name</label>
-            <input type="text" name="contactName" placeholder="e.g. James Chen" />
+            <label for="crm-field-17">Primary Contact Name</label>
+            <input id="crm-field-17" type="text" name="contactName" placeholder="e.g. James Chen" />
           </div>
           <div class="crm-form-group">
-            <label>Contact Email</label>
-            <input type="email" name="contactEmail" placeholder="james@brand.com" />
+            <label for="crm-field-18">Contact Email</label>
+            <input id="crm-field-18" type="email" name="contactEmail" placeholder="james@brand.com" />
           </div>
         </div>
         <div class="crm-form-group">
-          <label>Website</label>
-          <input type="url" name="website" placeholder="https://brand.com" />
+          <label for="crm-field-19">Website</label>
+          <input id="crm-field-19" type="url" name="website" placeholder="https://brand.com" />
         </div>
+        <fieldset class="crm-brand-socials"><legend>Brand social profiles</legend><% for (const key of ['linkedin','instagram','twitter']) { %><div class="crm-form-group"><label for="brand-social-<%= key %>"><%= key %></label><input id="brand-social-<%= key %>" type="url" name="<%= key %>" placeholder="https://…"></div><% } %></fieldset>
       </div>
       <div class="crm-modal-footer">
         <button type="button" class="crm-btn-secondary" data-close-modal>Cancel</button>
@@ -675,27 +684,28 @@
       <h3>Create New Invoice</h3>
       <button type="button" class="crm-modal-close" data-close-modal>&times;</button>
     </div>
-    <form id="form-add-invoice">
+    <form id="form-add-invoice"><input type="hidden" name="recordId"><input type="hidden" name="updatedAt"><p class="crm-save-feedback" role="status"></p>
       <div class="crm-modal-body">
         <div class="crm-form-group">
-          <label>Company Name</label>
-          <input type="text" name="companyName" required placeholder="e.g. Skillshare" />
+          <label for="crm-field-20">Company Name</label>
+          <input id="crm-field-20" type="text" name="companyName" required placeholder="e.g. Skillshare" />
         </div>
         <div class="crm-form-group">
-          <label>Invoice Item / Title</label>
-          <input type="text" name="invoiceName" required placeholder="e.g. Skillshare · Annual Sponsorship" />
+          <label for="crm-field-21">Invoice Item / Title</label>
+          <input id="crm-field-21" type="text" name="invoiceName" required placeholder="e.g. Skillshare · Annual Sponsorship" />
         </div>
         <div class="crm-form-row">
           <div class="crm-form-group">
-            <label>Amount</label>
-            <input type="number" name="amount" required placeholder="12000" />
+            <label for="crm-field-22">Amount</label>
+            <input id="crm-field-22" type="number" name="amount" required placeholder="12000" />
           </div>
           <div class="crm-form-group">
-            <label>Currency</label>
-            <select name="currency"><option value="INR">INR · ₹</option><option value="USD">USD · $</option><option value="EUR">EUR · €</option><option value="GBP">GBP · £</option><option value="AUD">AUD</option><option value="CAD">CAD</option></select>
+            <label for="crm-field-23">Currency</label>
+            <select id="crm-field-23" name="currency"><option value="INR">INR · ₹</option><option value="USD">USD · $</option><option value="EUR">EUR · €</option><option value="GBP">GBP · £</option><option value="AUD">AUD</option><option value="CAD">CAD</option></select>
           </div>
         </div>
-        <div class="crm-form-group"><label>Due Date</label><input type="date" name="dueDate" /></div>
+        <div class="crm-form-group"><label for="crm-field-24">Due Date</label><input id="crm-field-24" type="date" name="dueDate" /></div>
+        <div class="crm-form-group"><label for="invoice-edit-notes">Notes</label><textarea id="invoice-edit-notes" name="notes" rows="3" maxlength="2000"></textarea></div>
       </div>
       <div class="crm-modal-footer">
         <button type="button" class="crm-btn-secondary" data-close-modal>Cancel</button>
@@ -740,7 +750,7 @@
 <div id="add-contact-modal" class="crm-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="crm-contact-modal-title">
   <div class="crm-modal-card">
     <div class="crm-modal-header"><h3 id="crm-contact-modal-title">Add a person</h3><button type="button" class="crm-modal-close" data-close-modal aria-label="Close">×</button></div>
-    <form id="form-add-contact">
+    <form id="form-add-contact"><input type="hidden" name="recordId"><input type="hidden" name="updatedAt">
       <div class="crm-modal-body">
         <div class="crm-form-row">
           <div class="crm-form-group"><label for="crm-contact-name">Name</label><input id="crm-contact-name" name="name" required maxlength="150" autocomplete="name" /></div>

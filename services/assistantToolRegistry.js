@@ -20,6 +20,8 @@ const Task = require('../model/task');
 const { buildCrmSummary } = require('../controller/creatorCrmController');
 const ContentBrandProfile = require('../model/contentBrandProfile');
 const ContentOs = require('../model/contentOs');
+const contentWorkspace = require('./contentWorkspaceService');
+const crmWorkspace = require('./crmWorkspaceService');
 const { AssistantExecution, AssistantApproval } = require('../model/assistantExecution');
 const AssistantIdempotency = require('../model/assistantIdempotency');
 
@@ -359,37 +361,24 @@ const tools = {
     },
   },
   create_contact: {
-    description: 'Create an owner-scoped CRM contact draft. AI-created contacts always start with unknown consent; consent must never be inferred.',
-    risk: 'low',
-    input: z.object({ name: z.string().trim().min(1).max(150), email: z.string().trim().email().max(254).optional(), phone: z.string().trim().max(40).optional(), jobTitle: z.string().trim().max(120).optional(), companyId: z.string().refine(mongoose.isValidObjectId).optional(), leadSource: z.string().trim().max(120).optional(), tags: z.array(z.string().trim().min(1).max(40)).max(20).optional() }).strict(),
-    execute: async (input, context) => {
-      const email = input.email?.toLowerCase();
-      if (input.companyId && !(await CrmBrand.exists({ _id: input.companyId, creatorId: context.actorId }))) { const error = new Error('Company not found.'); error.status = 404; throw error; }
-      if (email && await CrmContact.exists({ creatorId: context.actorId, email })) { const error = new Error('A CRM contact with this email already exists.'); error.status = 409; throw error; }
-      const contact = await CrmContact.create({ ...input, email, consent: { status: 'unknown', source: '', capturedAt: null }, creatorId: context.actorId });
-      return { id: String(contact._id), name: contact.name, email: contact.email || null, consent: contact.consent.status };
-    },
+    description:'Create an owned CRM contact with business profiles, notes and custom fields. Consent always starts unknown.',risk:'low',input:crmWorkspace.contactInput,
+    execute:async(input,context)=>{const item=await crmWorkspace.create(context.actorId,'contact',input);return {...item,consent:item.consent.status};},
   },
   create_company: {
-    description: 'Create a company or brand in the signed-in creator’s CRM.',
-    risk: 'low',
-    input: z.object({ companyName: z.string().trim().min(1).max(150), category: z.string().trim().max(80).optional(), website: z.string().url().max(500).optional() }).strict(),
-    execute: async (input, context) => {
-      const existing = await CrmBrand.findOne({ creatorId: context.actorId, companyName: new RegExp(`^${input.companyName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }).select('_id companyName').lean();
-      if (existing) { const error = new Error('This company already exists in the CRM.'); error.status = 409; throw error; }
-      const company = await CrmBrand.create({ creatorId: context.actorId, companyName: input.companyName, category: input.category || 'Other', website: input.website || '', status: 'lead' });
-      return { id: String(company._id), companyName: company.companyName, status: company.status };
-    },
+    description:'Create an owned CRM company or brand with contact details, social profiles and relationship notes.',risk:'low',input:crmWorkspace.brandInput,
+    execute:(input,context)=>crmWorkspace.create(context.actorId,'brand',input),
   },
   create_deal: {
-    description: 'Create an owner-scoped deal draft with an initial stage record. Amount is expected value, not received revenue.',
-    risk: 'low',
-    input: z.object({ dealName: z.string().trim().min(1).max(200), companyName: z.string().trim().min(1).max(150), amount: z.number().min(0).max(100000000000).default(0), currency: z.enum(['INR', 'USD', 'EUR', 'GBP', 'AUD', 'CAD']).default('INR'), stage: z.enum(['lead', 'qualified', 'contacted', 'meeting_scheduled', 'proposal_sent', 'negotiation', 'closed_won', 'closed_lost']).default('lead'), pipelineType: z.enum(['agency', 'sponsorship', 'freelance', 'collaboration', 'general']).default('general'), contactId: z.string().refine(mongoose.isValidObjectId).optional(), expectedCloseDate: z.string().datetime().optional(), priority: z.enum(['low', 'medium', 'high', 'urgent']).default('medium') }).strict(),
-    execute: async (input, context) => {
-      if (input.contactId && !(await CrmContact.exists({ _id: input.contactId, creatorId: context.actorId }))) { const error = new Error('Contact not found.'); error.status = 404; throw error; }
-      const deal = await CrmDeal.create({ ...input, creatorId: context.actorId, expectedCloseDate: input.expectedCloseDate || null, stageHistory: [{ stage: input.stage, changedBy: context.actorId, reason: 'Deal created through Creator Assistant' }] });
-      return { id: String(deal._id), dealName: deal.dealName, companyName: deal.companyName, stage: deal.stage, expectedAmount: deal.amount, currency: deal.currency };
-    },
+    description:'Create an owned deal draft with estimated value, deliverables, linked contacts and stage history. No received revenue is recorded.',risk:'low',input:crmWorkspace.dealInput,
+    execute:async(input,context)=>{const item=await crmWorkspace.create(context.actorId,'deal',input);return {...item,expectedAmount:item.amount};},
+  },
+  get_crm_record: {
+    description:'Read an owned brand, contact or deal with its current updatedAt version. Contract file URLs are excluded.',risk:'read',input:crmWorkspace.getInput,
+    execute:(input,context)=>crmWorkspace.get(context.actorId,input),
+  },
+  update_crm_record: {
+    description:'Edit owned brand/contact/deal draft details at their current updatedAt version. Keeps stage history; cannot change consent, payments, invoices or contracts.',risk:'low',input:crmWorkspace.updateInput,
+    execute:(input,context)=>crmWorkspace.update(context.actorId,input),
   },
   update_deal_stage: {
     description: 'Move an owned CRM deal to a stage and append the actual stage transition to its timeline.',
@@ -523,13 +512,36 @@ const tools = {
     execute: async (input, context) => runContentGeneration('script', input, context),
   },
   save_content_draft: {
-    description: 'Save creator-approved content as a private Content OS idea or draft. Never schedules or publishes.',
-    risk: 'low',
-    input: z.object({ title: z.string().trim().min(1).max(200), description: z.string().max(5000).default(''), platform: z.enum(['instagram', 'youtube', 'youtube_shorts', 'twitter', 'x', 'tiktok', 'linkedin', 'facebook', 'reddit', 'blog', 'general']).default('general'), type: z.enum(['idea', 'script', 'post', 'draft']).default('draft'), tags: z.array(z.string().trim().min(1).max(40)).max(20).default([]), scriptDetails: z.object({ hook: z.string().max(500).optional(), body: z.string().max(6000).optional(), cta: z.string().max(500).optional(), teleprompterNotes: z.string().max(1000).optional(), scenes: z.array(z.object({ seconds: z.number().min(0).max(600), visual: z.string().max(500), voiceover: z.string().max(1000), onScreen: z.string().max(300) }).strict()).max(20).optional() }).strict().optional() }).strict(),
+    description: 'Create a private Content OS item with editable production fields. Never schedules or publishes.',
+    risk: 'low', input: contentWorkspace.createInput,
     execute: async (input, context) => {
-      const item = await ContentOs.create({ ...input, userId: context.actorId, status: 'idea', aiGenerated: false });
-      return { id: String(item._id), title: item.title, status: item.status, published: false };
+      const item = await contentWorkspace.create(context.actorId,input);
+      return { ...item, id:String(item._id), published:false };
     },
+  },
+  list_content_items: {
+    description: 'Read owned Content OS ideas, scripts, checklist progress, assets and dates. Results are bounded; use filters to narrow them.',
+    risk: 'read',
+    input: z.object({limit:z.number().int().min(1).max(100).default(50),status:z.enum(['idea','scripting','filming','editing','ready','scheduled','published']).optional(),platform:contentWorkspace.fields.platform.optional(),search:z.string().trim().max(120).optional(),folderId:contentWorkspace.id.optional()}).strict(),
+    execute: (input,context) => contentWorkspace.list(context.actorId,input),
+  },
+  get_content_item: {
+    description: 'Read a complete owned content item and its updatedAt version before editing.', risk:'read',
+    input:z.object({itemId:contentWorkspace.id}).strict(), execute:(input,context)=>contentWorkspace.get(context.actorId,input.itemId),
+  },
+  update_content_draft: {
+    description: 'Edit a private unscheduled content item, including script, checklist, sponsorship, assets, deadline and folder. Match updatedAt; scheduling and publication are forbidden.',risk:'low',
+    input:z.object({itemId:contentWorkspace.id,updatedAt:contentWorkspace.time,changes:contentWorkspace.patchInput}).strict(),
+    execute:(input,context)=>contentWorkspace.update(context.actorId,input),
+  },
+  list_content_folders: {
+    description:'Read up to 100 owned Content OS folders and their updatedAt versions.',risk:'read',input:z.object({}).strict(),execute:(_input,context)=>contentWorkspace.listFolders(context.actorId),
+  },
+  create_content_folder: {
+    description:'Create an owned Content OS folder.',risk:'low',input:contentWorkspace.folderInput,execute:(input,context)=>contentWorkspace.createFolder(context.actorId,input),
+  },
+  update_content_folder: {
+    description:'Edit an owned Content OS folder name, color or description at its updatedAt version.',risk:'low',input:z.object({folderId:contentWorkspace.id,updatedAt:contentWorkspace.time,changes:contentWorkspace.folderInput.partial().refine(value=>Object.keys(value).length>0)}).strict(),execute:(input,context)=>contentWorkspace.updateFolder(context.actorId,input),
   },
   calculate_sponsorship_rate: {
     description: 'Calculate an evidence-labeled sponsorship reference or a user-input scenario. Never treats an estimate as agreed or guaranteed income.',

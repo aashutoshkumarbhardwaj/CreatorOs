@@ -7,8 +7,7 @@ const validateBrand = validateRequest([
     .notEmpty()
     .withMessage('Company name is required')
     .isLength({ max: 150 })
-    .withMessage('Company name cannot exceed 150 characters')
-    .escape(),
+    .withMessage('Company name cannot exceed 150 characters'),
   body('contactEmail')
     .optional({ checkFalsy: true })
     .trim()
@@ -17,8 +16,7 @@ const validateBrand = validateRequest([
     .normalizeEmail(),
   body('contactPhone')
     .optional({ checkFalsy: true })
-    .trim()
-    .escape(),
+    .trim(),
   body('website')
     .optional({ checkFalsy: true })
     .trim()
@@ -27,14 +25,13 @@ const validateBrand = validateRequest([
   body('status')
     .optional()
     .trim()
-    .isIn(['lead', 'contacted', 'negotiating', 'partner', 'declined', 'all'])
+    .isIn(['lead', 'contacted', 'negotiating', 'partner', 'declined', 'inactive', 'all'])
     .withMessage('Invalid status value'),
   body('notes')
     .optional()
     .trim()
     .isLength({ max: 2000 })
-    .withMessage('Notes cannot exceed 2000 characters')
-    .escape(),
+    .withMessage('Notes cannot exceed 2000 characters'),
 ]);
 
 const validateDeal = validateRequest([
@@ -44,12 +41,10 @@ const validateDeal = validateRequest([
     .notEmpty()
     .withMessage('Deal name is required')
     .isLength({ max: 200 })
-    .withMessage('Deal name cannot exceed 200 characters')
-    .escape(),
+    .withMessage('Deal name cannot exceed 200 characters'),
   body('companyName')
     .optional()
-    .trim()
-    .escape(),
+    .trim(),
   body('stage')
     .optional()
     .trim()
@@ -73,8 +68,7 @@ const validateDeal = validateRequest([
   body('lostReason').optional().trim().isLength({ max: 500 }),
   body('category')
     .optional()
-    .trim()
-    .escape(),
+    .trim(),
   body('contactEmail')
     .optional({ checkFalsy: true })
     .trim()
@@ -86,13 +80,11 @@ const validateInvoice = validateRequest([
   body('invoiceName')
     .optional()
     .trim()
-    .isLength({ max: 200 })
-    .escape(),
+    .isLength({ max: 200 }),
   body('invoiceNumber')
     .optional()
     .trim()
-    .isLength({ max: 50 })
-    .escape(),
+    .isLength({ max: 50 }),
   body('amount')
     .optional()
     .isFloat({ min: 0 })
@@ -116,13 +108,11 @@ const validateMediaKit = validateRequest([
   body('displayName')
     .optional()
     .trim()
-    .isLength({ max: 100 })
-    .escape(),
+    .isLength({ max: 100 }),
   body('bio')
     .optional()
     .trim()
-    .isLength({ max: 1000 })
-    .escape(),
+    .isLength({ max: 1000 }),
 ]);
 
 const validateContact = validateRequest([

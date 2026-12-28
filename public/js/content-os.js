@@ -7,6 +7,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let contentFolders = [];
     let activeScriptItem = null;
     let selectedTagFilter = '';
+    let boardFilter = 'all';
+    let modalReturnFocus = null;
     let currentCalDate = new Date();
     let currentCalView = 'month'; // 'month' | 'week' | 'day'
     let generatedContentDraft = null;
@@ -46,8 +48,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const tab = window.location.pathname === '/services/content-calendar' ? 'calendar' : urlParams.get('tab');
         if (['calendar', 'script', 'folders'].includes(tab)) switchTab(tab);
 
-        await loadWorkspaceData();
-        await loadBrandProfiles();
+        await Promise.all([loadWorkspaceData(), loadBrandProfiles()]);
     }
 
     function setupTabListeners() {
@@ -72,7 +73,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function setupEventListeners() {
         // Filters & Search
-        if (searchInput) searchInput.addEventListener('input', renderAllViews);
+        if (searchInput) { let timer; searchInput.addEventListener('input', () => { clearTimeout(timer); timer=setTimeout(renderAllViews,180); }); }
+        document.getElementById('workspace-retry')?.addEventListener('click', loadWorkspaceData);
+        document.querySelectorAll('[data-add-status]').forEach(button => button.addEventListener('click',()=>openItemModal({status:button.dataset.addStatus})));
+        document.querySelectorAll('[data-board-filter]').forEach(button => button.addEventListener('click',()=>{
+            boardFilter=button.dataset.boardFilter;
+            document.querySelectorAll('[data-board-filter]').forEach(b=>{b.classList.toggle('active',b===button);b.setAttribute('aria-pressed',String(b===button));});
+            renderAllViews();
+        }));
+        document.addEventListener('keydown', event=>{
+            if (event.key==='Escape' && modalItemBackdrop.style.display!=='none') closeItemModal();
+            if(event.key==='Tab' && modalItemBackdrop.style.display!=='none') {
+                const controls=[...modalItemBackdrop.querySelectorAll('button,input,select,textarea,[tabindex="0"]')].filter(el=>!el.disabled && el.getClientRects().length);
+                const first=controls[0], last=controls.at(-1);
+                if(event.shiftKey && document.activeElement===first){event.preventDefault();last?.focus();}
+                else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first?.focus();}
+            }
+        });
         if (filterPlatform) filterPlatform.addEventListener('change', renderAllViews);
         if (filterFolder) filterFolder.addEventListener('change', renderAllViews);
 
@@ -182,23 +199,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function toggleModal(modalEl, show) {
-        if (modalEl) modalEl.style.display = show ? 'flex' : 'none';
+        if (!modalEl) return;
+        if (show) modalReturnFocus=document.activeElement;
+        modalEl.style.display=show?'flex':'none';
+        if (show) modalEl.querySelector('input:not([type=hidden]),button')?.focus();
+        else modalReturnFocus?.focus();
     }
 
     async function loadWorkspaceData() {
+        const status=document.getElementById('workspace-status');
+        const retry=document.getElementById('workspace-retry');
         try {
-            const [itemsRes, foldersRes] = await Promise.all([
-                fetch('/services/content-os/api/items').then(r => r.json()),
-                fetch('/services/content-os/api/folders').then(r => r.json())
-            ]);
-
-            if (itemsRes.success) contentItems = itemsRes.items || [];
-            if (foldersRes.success) contentFolders = foldersRes.folders || [];
-
+            const [itemsRes,foldersRes]=await Promise.all(['/services/content-os/api/items','/services/content-os/api/folders'].map(async url=>{
+                const response=await fetch(url,{signal:AbortSignal.timeout(15000)});
+                const data=await response.json(); if(!response.ok || !data.success) throw new Error(data.message||'Could not load workspace.'); return data;
+            }));
+            contentItems=itemsRes.items||[]; contentFolders=foldersRes.folders||[];
+            const exports=document.getElementById('export-item-select'), selectedExport=exports.value;
+            exports.innerHTML='<option value="">Choose an item</option>'+contentItems.map(item=>`<option value="${escapeHtml(item._id)}">${escapeHtml(item.title)}</option>`).join('');exports.value=selectedExport;
+            status.textContent=''; retry.hidden=true;
+            const select=document.getElementById('os-filter-folder'), previous=select.value;
+            select.innerHTML='<option value="">All Folders</option>'+contentFolders.map(f=>`<option value="${escapeHtml(f._id)}">${escapeHtml(f.name)}</option>`).join('');
+            select.value=previous;
             renderAllViews();
-        } catch (err) {
-            console.error('Failed loading Content OS data:', err);
-        }
+        } catch(err) { status.textContent=err.message||'Workspace unavailable. Retry to load your content.';retry.hidden=false; }
     }
 
     function getFilteredItems() {
@@ -207,6 +231,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const folderId = filterFolder?.value || '';
 
         return contentItems.filter(item => {
+            if (boardFilter==='sponsored' && !item.sponsored) return false;
+            if (boardFilter==='due') {
+                const start=new Date(); start.setHours(0,0,0,0); start.setDate(start.getDate()-((start.getDay()+6)%7));
+                const end=new Date(start);end.setDate(end.getDate()+7);
+                if(!item.deadlineAt || new Date(item.deadlineAt)<start || new Date(item.deadlineAt)>=end) return false;
+            }
             if (platform && item.platform !== platform) return false;
             if (folderId && item.folderId?.toString() !== folderId) return false;
             if (selectedTagFilter && (!item.tags || !item.tags.includes(selectedTagFilter))) return false;
@@ -222,6 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderAllViews() {
         updateStatsRibbon();
+        updateContextStats();
         renderKanban();
         renderCalendar();
         renderIdeaVault();
@@ -239,68 +270,44 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------
     // RENDER: KANBAN BOARD
     // -------------------------------------------------------------
-    function renderKanban() {
-        const filtered = getFilteredItems();
-        const columns = ['idea', 'scripting', 'filming', 'editing', 'ready', 'scheduled'];
-
-        columns.forEach(col => {
-            const container = document.getElementById(`col-${col}`);
-            if (!container) return;
-
-            const colItems = filtered.filter(i => i.status === col);
-            const countEl = container.closest('.kanban-col')?.querySelector('.col-count');
-            if (countEl) countEl.textContent = colItems.length;
-
-            if (colItems.length === 0) {
-                container.innerHTML = `<div style="font-size:0.75rem; color:#9ca3af; text-align:center; padding:1rem;">Empty</div>`;
-                return;
-            }
-
-            container.innerHTML = colItems.map(item => `
-                <div class="kanban-card" data-id="${item._id}">
-                    <div class="card-title">${escapeHtml(item.title)}</div>
-                    <div style="font-size:0.8rem; color:#4b5563;">${escapeHtml(item.description || '')}</div>
-                    <div class="card-meta">
-                        <span class="platform-pill">${item.platform || 'General'}</span>
-                        <button type="button" class="neo-btn sm btn-quick-convert" data-id="${item._id}">➔</button>
-                    </div>
-                </div>
-            `).join('');
-        });
-
-        // Quick Convert Button Listener
-        document.querySelectorAll('.btn-quick-convert').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const id = btn.getAttribute('data-id');
-                quickConvertItem(id);
-            });
-        });
-
-        // Click Card to Edit
-        document.querySelectorAll('.kanban-card').forEach(card => {
-            card.addEventListener('click', () => {
-                const id = card.getAttribute('data-id');
-                const item = contentItems.find(i => i._id === id);
-                if (item) openItemModal(item);
-            });
-        });
+    function updateContextStats() {
+        const weekAgo=new Date(Date.now()-7*86400000);
+        document.getElementById('stat-context-ideas').textContent=`+${contentItems.filter(i=>i.status==='idea' && new Date(i.createdAt)>=weekAgo).length} created in 7 days`;
+        const due=contentItems.filter(i=>i.status==='scripting' && i.deadlineAt).sort((a,b)=>new Date(a.deadlineAt)-new Date(b.deadlineAt))[0];
+        document.getElementById('stat-context-scripts').textContent=due?'Next due: '+new Date(due.deadlineAt).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'No script deadline';
+        document.getElementById('stat-context-ready').textContent=`${contentItems.filter(i=>i.status==='ready' && i.sponsored).length} sponsored`;
+        const next=contentItems.filter(i=>i.status==='scheduled' && new Date(i.scheduledAt)>=new Date()).sort((a,b)=>new Date(a.scheduledAt)-new Date(b.scheduledAt))[0];
+        document.getElementById('stat-context-scheduled').textContent=next?'Next: '+new Date(next.scheduledAt).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'No upcoming schedule';
     }
-
-    async function quickConvertItem(id) {
-        try {
-            const res = await csrfFetch(`/services/content-os/api/items/${id}/convert`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({})
-            }).then(r => r.json());
-
-            if (res.success) {
-                await loadWorkspaceData();
-            }
-        } catch (err) {
-            console.error('Error converting item:', err);
+    function renderKanban() {
+        const filtered=getFilteredItems();
+        const stages=['idea','scripting','filming','editing','ready','scheduled'];
+        const names={general:'General',youtube:'YouTube',youtube_shorts:'Shorts',instagram:'Reels',twitter:'X',x:'X',linkedin:'LinkedIn',tiktok:'TikTok',facebook:'Facebook',reddit:'Reddit',blog:'Blog'};
+        for(const stage of stages) {
+            const container=document.getElementById(`col-${stage}`); if(!container)continue;
+            const items=filtered.filter(i=>i.status===stage || (stage==='scheduled' && i.status==='published'));
+            container.closest('.kanban-col').querySelector('.col-count').textContent=items.length;
+            if(stage==='scheduled') document.getElementById('scheduled-count').textContent=items.length;
+            container.innerHTML=items.length?items.map(item=>{
+                const done=['idea','script','filming','editing'].filter(key=>item.productionChecklist?.[key]).length;
+                const date=item.deadlineAt||item.scheduledAt;
+                return `<article class="kanban-card" data-id="${escapeHtml(item._id)}"><div class="card-topline"><span class="platform-pill">${escapeHtml(names[item.platform]||item.platform)}</span>${date?`<time datetime="${escapeHtml(date)}">${new Date(date).toLocaleDateString(undefined,{month:'short',day:'2-digit'})}</time>`:''}</div><button type="button" class="card-edit" data-edit-item="${escapeHtml(item._id)}">${escapeHtml(item.title)}</button><div class="production-progress"><progress max="4" value="${done}" aria-label="${escapeHtml(item.title)} production checklist"></progress><span>${done}/4</span></div><footer class="card-meta"><span>${item.sponsored?'<span class="sponsor-pill">Sponsor</span>':escapeHtml((item.description||'Add production notes').slice(0,45))}</span><button type="button" class="btn-quick-convert" data-id="${escapeHtml(item._id)}" aria-label="${stage==='ready'||stage==='scheduled'?'Edit':'Move to next stage:'} ${escapeHtml(item.title)}">${stage==='scheduled'?escapeHtml(item.status):'→'}</button></footer></article>`;
+            }).join(''):'<p class="lane-empty">No matching items.<br>Use + to add one.</p>';
         }
+        document.querySelectorAll('[data-edit-item]').forEach(button=>button.addEventListener('click',()=>openItemModal(contentItems.find(i=>i._id===button.dataset.editItem))));
+        document.querySelectorAll('.btn-quick-convert').forEach(button=>button.addEventListener('click',()=>quickConvertItem(button.dataset.id)));
+    }
+    async function quickConvertItem(id) {
+        const item=contentItems.find(i=>i._id===id);
+        const stages=['idea','scripting','filming','editing','ready'];
+        const next=stages[stages.indexOf(item.status)+1];
+        if(!next) {openItemModal(item);return;}
+        const button=document.querySelector(`.btn-quick-convert[data-id="${id}"]`);button.disabled=true;
+        try {
+            const response=await csrfFetch(`/services/content-os/api/items/${id}/convert`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({targetStatus:next})});
+            const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||'Could not move item.');
+            await loadWorkspaceData();
+        }catch(err){document.getElementById('workspace-status').textContent=err.message;button.disabled=false;}
     }
 
     // -------------------------------------------------------------
@@ -606,12 +613,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const scripts = contentItems.filter(i => i.status === 'scripting' || i.type === 'script');
 
         listContainer.innerHTML = scripts.map(s => `
-            <li class="${activeScriptItem && activeScriptItem._id === s._id ? 'active' : ''}" data-id="${s._id}">
+            <li role="button" tabindex="0" class="${activeScriptItem && activeScriptItem._id === s._id ? 'active' : ''}" data-id="${s._id}">
                 ${escapeHtml(s.title)}
             </li>
         `).join('');
 
         document.querySelectorAll('#script-items-list li').forEach(li => {
+            li.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();li.click();}});
             li.addEventListener('click', () => {
                 const id = li.getAttribute('data-id');
                 const item = scripts.find(i => i._id === id);
@@ -652,6 +660,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function handleSaveCurrentScript() {
         if (!activeScriptItem) return;
+        const submit=document.getElementById('btn-save-script');if(submit.disabled)return;submit.disabled=true;
+        const feedback=document.getElementById('script-save-status');feedback.textContent='Saving…';
 
         const title = document.getElementById('script-title-input').value.trim() || activeScriptItem.title;
         const hook = document.getElementById('script-hook-input').value;
@@ -664,6 +674,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
+                    updatedAt:activeScriptItem.updatedAt,
                     title,
                     status: 'scripting',
                     type: 'script',
@@ -671,13 +682,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             }).then(r => r.json());
 
+            if(!res.success)throw new Error(res.message||'Could not save script.');
             if (res.success) {
-                alert('Script saved successfully!');
+                activeScriptItem=res.item;
+                feedback.textContent='Script saved.';
                 await loadWorkspaceData();
             }
         } catch (err) {
-            console.error('Error saving script:', err);
-        }
+            feedback.textContent=err.message||'Could not save script.';
+        } finally {submit.disabled=false;}
     }
 
     function applyScriptTemplate(tplType) {
@@ -860,8 +873,23 @@ document.addEventListener('DOMContentLoaded', () => {
     // -------------------------------------------------------------
     let currentModalItem = null;
 
+    function localInputTime(value) {
+        if(!value)return '';const date=new Date(value);
+        return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+    }
+    function acceptCommentVersion(next) {
+        const fields=['title','description','type','status','platform','folderId','tags','scriptDetails','sponsored','productionChecklist','deadlineAt','scheduledAt','performance'];
+        if(fields.every(key=>JSON.stringify(currentModalItem[key])===JSON.stringify(next[key])))currentModalItem.updatedAt=next.updatedAt;
+        else document.getElementById('item-save-status').textContent='This item changed elsewhere. Copy your edits and reload before saving.';
+    }
     function openItemModal(presetData = {}) {
         currentModalItem = presetData;
+        document.getElementById('item-save-status').textContent='';
+        document.getElementById('modal-input-sponsored').checked=Boolean(presetData.sponsored);
+        document.querySelectorAll('[data-production-step]').forEach(el=>el.checked=Boolean(presetData.productionChecklist?.[el.dataset.productionStep]));
+        const folders=document.getElementById('modal-input-folder');
+        folders.innerHTML='<option value="">No folder</option>'+contentFolders.map(f=>`<option value="${escapeHtml(f._id)}">${escapeHtml(f.name)}</option>`).join('');
+        folders.value=presetData.folderId||'';
 
         document.getElementById('modal-item-id').value = presetData._id || '';
         document.getElementById('modal-input-title').value = presetData.title || '';
@@ -872,8 +900,8 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('modal-input-tags').value = (presetData.tags || []).join(', ');
 
         // Format ISO dates for datetime-local picker
-        document.getElementById('modal-input-scheduled').value = presetData.scheduledAt ? new Date(presetData.scheduledAt).toISOString().slice(0, 16) : '';
-        document.getElementById('modal-input-deadline').value = presetData.deadlineAt ? new Date(presetData.deadlineAt).toISOString().slice(0, 16) : '';
+        document.getElementById('modal-input-scheduled').value = localInputTime(presetData.scheduledAt);
+        document.getElementById('modal-input-deadline').value = localInputTime(presetData.deadlineAt);
 
         // Multi-Platform checkboxes
         const selectedPlatforms = presetData.platforms || (presetData.platform ? [presetData.platform] : ['general']);
@@ -900,7 +928,7 @@ document.addEventListener('DOMContentLoaded', () => {
             commentsSec.style.display = 'none';
         }
 
-        document.getElementById('modal-item-title').textContent = presetData._id ? '⚡ Edit Content Item' : '⚡ Create Content Item';
+        document.getElementById('modal-item-title').textContent = presetData._id ? 'Edit content item' : 'Create content item';
         toggleModal(modalItemBackdrop, true);
     }
 
@@ -977,6 +1005,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (res.success) {
                 textInput.value = '';
+                acceptCommentVersion(res.item);
                 currentModalItem.comments = res.item.comments || [];
                 renderCommentsThread(currentModalItem.comments);
                 await loadWorkspaceData();
@@ -995,6 +1024,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }).then(r => r.json());
 
             if (res.success) {
+                acceptCommentVersion(res.item);
                 currentModalItem.comments = res.item.comments || [];
                 renderCommentsThread(currentModalItem.comments);
                 await loadWorkspaceData();
@@ -1010,6 +1040,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function handleSaveItem(e) {
         e.preventDefault();
+        const submit=e.target.querySelector('[type=submit]'); if(submit.disabled)return; submit.disabled=true;
+        const feedback=document.getElementById('item-save-status');feedback.textContent='Saving…';
         const id = document.getElementById('modal-item-id').value;
         const title = document.getElementById('modal-input-title').value.trim();
         const type = document.getElementById('modal-input-type').value;
@@ -1029,6 +1061,10 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const payload = {
+            updatedAt:currentModalItem?.updatedAt,
+            sponsored:document.getElementById('modal-input-sponsored').checked,
+            productionChecklist:Object.fromEntries([...document.querySelectorAll('[data-production-step]')].map(el=>[el.dataset.productionStep,el.checked])),
+            folderId:document.getElementById('modal-input-folder').value||null,
             title,
             type,
             status,
@@ -1036,8 +1072,8 @@ document.addEventListener('DOMContentLoaded', () => {
             platforms: platforms.length > 0 ? platforms : [platform],
             description,
             tags,
-            scheduledAt,
-            deadlineAt,
+            scheduledAt:scheduledAt?new Date(scheduledAt).toISOString():null,
+            deadlineAt:deadlineAt?new Date(deadlineAt).toISOString():null,
             performance,
             scriptDetails: currentModalItem?.scriptDetails || undefined,
             aiGenerated: Boolean(currentModalItem?.aiGenerated)
@@ -1053,13 +1089,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 body: JSON.stringify(payload)
             }).then(r => r.json());
 
+            if (!res.success) throw new Error(res.message||'Could not save content.');
             if (res.success) {
                 closeItemModal();
                 await loadWorkspaceData();
             }
         } catch (err) {
-            console.error('Error saving item:', err);
-        }
+            feedback.textContent=err.message||'Could not save content.';
+        } finally {submit.disabled=false;}
     }
 
     function openFolderModal() {
@@ -1091,25 +1128,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function exportIntegration(integration) {
-        if (contentItems.length === 0) {
-            alert('Please create at least one content item before exporting.');
-            return;
-        }
-
-        const item = contentItems[0];
+        const itemId=document.getElementById('export-item-select').value;
+        const feedback=document.getElementById('export-status');
+        if(!itemId){feedback.textContent='Choose the content item to export first.';document.getElementById('export-item-select').focus();return;}
+        const buttons=document.querySelectorAll('.btn-export-int');buttons.forEach(b=>b.disabled=true);
         try {
-            const res = await csrfFetch('/services/content-os/api/integrations/export', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ itemId: item._id, integration })
-            }).then(r => r.json());
-
-            if (res.success) {
-                alert(`Successfully generated export payload for ${integration.toUpperCase()}!\n\nPayload:\n${JSON.stringify(res.exportPayload, null, 2)}`);
-            }
-        } catch (err) {
-            console.error('Export error:', err);
-        }
+            const response=await csrfFetch('/services/content-os/api/integrations/export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({itemId,integration})});
+            const data=await response.json();if(!response.ok||!data.success)throw new Error(data.message||'Export failed.');
+            const url=URL.createObjectURL(new Blob([JSON.stringify(data.exportPayload,null,2)],{type:'application/json'}));
+            const link=document.createElement('a');link.href=url;link.download=`creatoros-${integration}-export.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+            feedback.textContent='Payload downloaded. No external provider was contacted.';
+        }catch(err){feedback.textContent=err.message;}
+        finally{buttons.forEach(b=>b.disabled=false);}
     }
 
     function escapeHtml(str) {

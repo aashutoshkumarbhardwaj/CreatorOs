@@ -62,10 +62,24 @@ Permanent service requirements:
   clients require workspace isolation and roles. AI research, audits, proposals
   and drafts need evidence; external sending needs approval. Expose secure,
   validated tools. Review open-source licenses before reuse.
+  Keep summaries, follow-ups and grouped lanes tied to actual CRM records. Preserve
+  stages, currencies, profiles, custom fields, raw text and unchanged consent
+  provenance during edits. Clearing optional values must persist; unknown currency
+  must not be silently reassigned. Private agent edits require owner/relationship
+  checks and current versions. Do not implicitly expand financial write permissions.
 - **Captions:** prefer integration with Content OS/assistant if a separate tool
   adds little value. Platform-aware hooks, CTAs, tone/style and English/Hindi/
   Hinglish; use authorized performance and observable keyword evidence. Preserve
   existing routes/data; no invented popularity, volume or viral guarantees.
+- **Content OS:** maintain a responsive five-stage production board, real summary
+  counters, sponsor/due/search/platform/folder filters and editable four-step
+  checklist progress. Retain calendar, ideas, scripts, folders, AI and integration
+  views; keep scheduled/published records accessible. Browser and agent edits use
+  current versions to prevent lost changes. Date editors must round-trip the
+  creator's local time to the same stored instant. Expose validated owner-scoped
+  draft/folder tools through the assistant and MCP, while preserving reviewed
+  scheduling and publishing. Exports must select a specific item and label payload
+  downloads honestly rather than claiming an external connection or delivery.
 - **Sponsorship intelligence:** INR-first, evidence-backed ranges for supported
   platforms. Consider views, engagement, audience, niche, effort, formats,
   deliverables, duration, rights, exclusivity and voluntary past rates. Store

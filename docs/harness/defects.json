@@ -1,5 +1,45 @@
 [
   {
+    "id": "CRM-REFERENCE-001",
+    "route": "/services/creator-crm",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Creator CRM reference and reliable record editing",
+    "fixture": "Synthetic creators, disposable MongoDB, MCP operations and Chromium",
+    "symptom": "The CRM did not match the requested reference and lacked consistent browser/agent edits. Blank relations, profile clearing, consent rewrites, legacy currency, email clearing and HTML encoding could corrupt edit intent.",
+    "expected": "Responsive grouped pipeline and real summaries retain data and provenance; owner/version-checked edits persist across browser and agent paths without expanding financial permissions.",
+    "evidence": {
+      "reviewer": "crm_review independent source and visual review",
+      "plan": "docs/execution-plans/active/crm-reference.md",
+      "before": "artifacts/harness/crm-before",
+      "after": "artifacts/harness/crm-release",
+      "logs": "artifacts/harness/crm-handoff",
+      "tests": ["tests/e2e/creator-crm.spec.js", "tests/e2e/crm-reference.spec.js", "tests/services/crmWorkspaceService.test.js", "tests/routes/crmContacts.test.js", "tests/routes/crmMassAssignment.test.js", "tests/routes/mcp.test.js"]
+    },
+    "verification": "67 tests across seven suites, both Chromium journeys, seven widths, dark contrast and production build passed. Independent findings corrected with no remaining actionable issues. Previous Content OS changes preserved.",
+    "nextAction": "Review local changes; native Hermes, physical devices and hosted/provider behavior remain unverified. Financial/payment/contract writes remain outside MCP."
+  },
+  {
+    "id": "CONTENT-PRODUCTION-001",
+    "route": "/services/content-os",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Content production board and shared agent editing",
+    "fixture": "Synthetic creators, disposable MongoDB, MCP operation engine and Chromium",
+    "symptom": "The workspace lacked the requested production layout, saved sponsor/checklist fields and full private draft/folder agent editing. Script saves could overwrite newer changes and date editing shifted non-UTC instants.",
+    "expected": "Responsive reference board, real counters, saved production progress and versioned owner-scoped UI/agent editing preserve scheduling approvals and date instants.",
+    "evidence": {
+      "reviewer": "content_review independent code and visual review",
+      "plan": "docs/execution-plans/active/content-os-reference.md",
+      "before": "artifacts/harness/content-board-before",
+      "after": "artifacts/harness/content-visual-final",
+      "logs": "artifacts/harness/content-handoff",
+      "tests": ["tests/e2e/content-reference.spec.js", "tests/e2e/content-intelligence.spec.js", "tests/services/contentWorkspaceService.test.js", "tests/routes/mcp.test.js"]
+    },
+    "verification": "61 checks across six suites and three distinct Chromium journeys across final batches passed. Seven widths, immediate dark contrast, script conflicts, comments, non-UTC dates, exports and MCP replay/owner/scope/version/approval boundaries covered. Independent findings were corrected; build, syntax and inventory passed.",
+    "nextAction": "Review local changes and verify native Hermes plus hosted behavior after authorization. External integration cards generate payload downloads; no provider connection is implied."
+  },
+  {
     "id": "SPONSORSHIP-REFERENCE-001",
     "route": "/services/sponsorship-calculator",
     "priority": "P2",

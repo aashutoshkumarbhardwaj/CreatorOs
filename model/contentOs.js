@@ -45,6 +45,11 @@ const contentOsSchema = new mongoose.Schema(
                 type: String,
             },
         ],
+        sponsored: { type: Boolean, default: false },
+        productionChecklist: {
+            idea: { type: Boolean, default: false }, script: { type: Boolean, default: false },
+            filming: { type: Boolean, default: false }, editing: { type: Boolean, default: false },
+        },
         priority: {
             type: String,
             enum: ["low", "medium", "high", "urgent"],
@@ -157,6 +162,8 @@ class MockContentOsModel {
         this.platforms = Array.isArray(data.platforms) && data.platforms.length > 0
             ? data.platforms
             : (data.platform ? [data.platform] : ["general"]);
+        this.sponsored = data.sponsored === true;
+        this.productionChecklist = { idea:false, script:false, filming:false, editing:false, ...data.productionChecklist };
         this.priority = data.priority || "medium";
         this.folderId = data.folderId || null;
         this.tags = data.tags || [];
