@@ -51,6 +51,31 @@ The protocol accepts Streamable HTTP POST at `/mcp`. Discovery uses `/.well-know
 
 Use `MCP_DISABLED_TOOLS` for comma-separated tool names. Restart after changing configuration. To retire the service, revoke connections first, disable MCP and restart. The feature switch stops calls but does not erase grants. Do not re-enable after an incident until affected grants are revoked. Shared account deletion clears grants, reviews, recovery data and activity. Per-minute limits are 120 requests per client and 240 per owner, with further limits per owner and tool of 60 reads, 15 writes or 5 AI actions. Tool results are capped at 100,000 bytes before protocol duplication.
 
+## Account consent
+
+The browser displays **Continue as [your signed-in name]**, your account email and
+the requesting client's self-reported name. Review only the access requested by
+that client, arranged in five groups:
+
+1. **Links & Publishing:** short links, analytics, Smart Bio, Creator Pages and files.
+2. **Content & AI:** content drafts and configured AI generation.
+3. **Business & Finance:** CRM records and financial reads.
+4. **Messages & Automations:** DM rules, saved messages and notifications.
+5. **Planning & Connection:** tasks, meetings and optional ongoing access.
+
+Use **Select all requested permissions**, select an individual group, or expand a
+group to choose individual permissions. Partially selected groups show a mixed
+checkbox. Groups not requested by the client remain informational and grant
+nothing. Ongoing access is never checked by default; selecting its group or all
+requested permissions includes it only if the client requested it. At least one
+workspace permission is required. Cancel returns no authorization code.
+
+Grouping does not change canonical scopes or consequential-action reviews. With
+scripts unavailable, native disclosures, individual checkboxes and submission
+still work. The [consent plan](execution-plans/active/mcp-consent-groups.md) records
+local Google-simulator, email/2FA, subset-grant and responsive verification; these
+checks do not establish real Google or native-client compatibility.
+
 ## Coverage and approval boundaries
 
 The [catalog](../services/mcp/catalog.js) and [service handlers](../services/mcp/workflows.js) define 79 actions under 27 permission choices including ongoing access. Five AI actions require a configured provider. Clients with writes can also discover `get_operation` and `cancel_operation` (81 tools total). New internal tools are private until classified. The two infrastructure health tools stay internal.

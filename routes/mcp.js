@@ -44,7 +44,8 @@ router.get('/integrations/consent',guard,async(req,res)=>{
   const pending = await Request.findOneAndUpdate(flow(req),{$set:{consentOwner:req.user.id}},{new:true});
   if (!pending) return res.redirect('/integrations?notice=expired');
   const {permissions} = require('../services/mcp/catalog');
-  res.render('integrations',{pending,permissions,endpoint:pending.resource});
+  const {consentGroups} = require('../services/mcp/consent');
+  res.render('integrations',{pending,permissions,consentGroups:consentGroups(pending.scopes),endpoint:pending.resource});
 });
 router.post('/integrations/consent',guard,async(req,res)=>{
   if (req.body.account!==String(req.user.id)) return res.sendStatus(403);

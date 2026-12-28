@@ -33,11 +33,11 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/reset-password` | inspect handler | routes/auth.js:407 |
 | POST | `/reset-password` | inspect handler | routes/auth.js:481 |
 | GET | `/integrations/consent` | protect | routes/mcp.js:43 |
-| POST | `/integrations/consent` | protect | routes/mcp.js:49 |
-| GET | `/integrations/status` | protect | routes/mcp.js:73 |
-| GET | `/integrations` | protect | routes/mcp.js:78 |
-| POST | `/integrations/revoke` | protect | routes/mcp.js:102 |
-| POST | `/integrations/decision` | protect | routes/mcp.js:112 |
+| POST | `/integrations/consent` | protect | routes/mcp.js:50 |
+| GET | `/integrations/status` | protect | routes/mcp.js:74 |
+| GET | `/integrations` | protect | routes/mcp.js:79 |
+| POST | `/integrations/revoke` | protect | routes/mcp.js:103 |
+| POST | `/integrations/decision` | protect | routes/mcp.js:113 |
 | GET | `/suggestions` | protect | routes/suggestionRoutes.js:23 |
 | POST | `/suggestions` | protect | routes/suggestionRoutes.js:43 |
 | GET | `/services/creator-crm` | protect | routes/collaboration.js:24 |
@@ -367,7 +367,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/home.ejs | `/analytics`, `/css/titli.css?v=super-links-1`, `/my-links`, `/services/url-shortener` | — | 0 |
 | view/inbox.ejs | `/css/inbox.css` | — | 0 |
 | view/index.html | `/apple-touch-icon.png?v=studio-key`, `/assets/branding/icon-dark.svg`, `/assets/branding/icon-light.svg`, `/favicon-16x16.png?v=studio-key`, `/favicon-32x32.png?v=studio-key`, `/favicon-48x48.png?v=studio-key`, `/favicon-64x64.png?v=studio-key`, `/favicon.ico?v=studio-key`, `/site.webmanifest?v=studio-key` | — | 0 |
-| view/integrations.ejs | `/bio/preview`, `/css/integrations.css?v=reference-1`, `/integrations`, `/logout` | — | 0 |
+| view/integrations.ejs | `/bio/preview`, `/css/integrations.css?v=consent-groups-1`, `/integrations` | — | 0 |
 | view/invite-accept.ejs | `/`, `/login` | — | 0 |
 | view/login.ejs | `/`, `/auth/google`, `/forgot-password`, `/login`, `/signup` | — | 0 |
 | view/my-links.ejs | `#`, `/`, `/css/my-links.css`, `/services/url-shortener`, `/settings` | — | 1 |
@@ -378,11 +378,12 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/partials/dashboard/_sidebar.ejs | `#main-content`, `/dashboard` | — | 0 |
 | view/partials/dashboard/_topbar.ejs | `/logout`, `/profile` | — | 0 |
 | view/partials/dashboard/dashboard.ejs | `/services/url-shortener` | — | 0 |
+| view/partials/integrations/consent.ejs | `/logout` | — | 0 |
 | view/partials/layout/back-to-top.ejs | `#` | — | 0 |
 | view/partials/layout/feature-dialog.ejs | `/css/upcoming-tools.css` | — | 1 |
 | view/partials/layout/feature-links.ejs | `/integrations` | — | 0 |
 | view/partials/layout/footer.ejs | `/css/global-assistant.css`, `/services/ai-assistant` | — | 1 |
-| view/partials/layout/header.ejs | `/css/dashboard-layout.css` | — | 0 |
+| view/partials/layout/header.ejs | `/css/dashboard-layout.css?v=workspace-navigation-1` | — | 0 |
 | view/partials/layout/sidebar-links.ejs | `/css/sidebar.css` | — | 0 |
 | view/partials/layout/sidebar.ejs | `#main-content`, `/dashboard` | — | 0 |
 | view/partials/layout/topbar.ejs | `/profile`, `/services/smart-notifications` | — | 0 |

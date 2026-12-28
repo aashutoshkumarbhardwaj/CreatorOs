@@ -44,6 +44,11 @@ Permanent service requirements:
   activity. Distinguish configuration, verified handshake and authorized clients;
   do not fabricate online status, latency or events. Preserve scoped consent and
   exact-payload approval. Missing configuration must remain visibly unavailable.
+  MCP consent must show the actual signed-in account and five permission groups,
+  with global/group selection and individual review of only requested scopes.
+  Ongoing access is explicit and optional; group presentation must not expand
+  grants or replace the separate approval for consequential actions. Preserve
+  native consent submission when enhancement scripts are unavailable.
 - **Analytics:** one central intelligence system for native services, authorized
   social/ad accounts, imports, content, CRM and revenue. Support public URL and
   creative analysis where sources permit. Label actual/calculated/estimated/
@@ -143,6 +148,16 @@ case-insensitive filesystems because historical `performance.md` already exists)
 Verify transfer size, LCP/layout stability and API
 latency after shared shell or asset changes. Treat localhost bursts as synthetic
 diagnostics, never as production capacity evidence.
+
+Workspace navigation must give immediate accessible feedback while a native page
+request is pending, preserve modified clicks/downloads, browser history and
+unsaved-edit confirmation, and clear loading state after arrival or cancellation.
+Initial Content OS rendering reuses safely escaped owner-scoped response data;
+refreshes after mutations still read current versions. Authentication is checked
+afresh on every request and private HTML/bootstrap data remains `private, no-store`.
+Legacy Vercel build configurations explicitly emit public static assets before
+the function fallback. Version changed shared CSS/JS URLs together so existing
+browser caches cannot mix old loading behavior with new markup.
 
 Production security rules: never grant a synthetic identity outside explicit
 non-production mock mode; mock DNS/domain verification is development-only;

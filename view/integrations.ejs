@@ -1,4 +1,4 @@
-<%- include('partials/layout/header',{ activeNav:'integrations',title:'Integrations',bodyClass:'integrations-page',extraHead:'<link rel="stylesheet" href="/css/integrations.css?v=reference-1">' }) %>
+<%- include('partials/layout/header',{ activeNav:'integrations',title:'Integrations',bodyClass:'integrations-page',extraHead:'<link rel="stylesheet" href="/css/integrations.css?v=consent-groups-1">' }) %>
 <% const displayDate = value => value.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})+' IST';
 const reviewLabels = {
   publish_smart_bio:'Publish Smart Bio',unpublish_smart_bio:'Take Smart Bio offline',publish_resource_page:'Publish Creator Page',
@@ -8,26 +8,7 @@ const reviewLabels = {
 }; %>
 <div class="agent-hub">
   <% if (pending) { %>
-  <section class="agent-consent">
-    <span class="agent-kicker">CREATOROS / CONNECTION REQUEST</span>
-    <h1>Connect <%= pending.name %>?</h1>
-    <p><strong><%= user.name %></strong> · <%= user.email %></p>
-    <a href="/logout">Switch account</a>
-    <p>This local client provided its own name. Only continue if you started this sign-in. Selected data can be sent to the agent and its provider.</p>
-    <details><summary>Connection details</summary><p>Client ID <code><%= pending.clientId %></code></p><p>Callback <code><%= pending.redirect %></code></p></details>
-    <form method="post" action="/integrations/consent">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <input type="hidden" name="account" value="<%= user.id %>">
-      <input type="hidden" name="requestId" value="<%= pending._id %>">
-      <fieldset><legend>Choose permissions</legend>
-      <% for(const key of pending.scopes) { %>
-        <label><input type="checkbox" name="scopes" value="<%= key %>" <%= key==='links:read'?'checked':'' %>><span><%= permissions[key] %></span></label>
-      <% } %>
-      </fieldset>
-      <p>Access lasts 15 minutes unless you allow ongoing access. Public changes require a separate review. You can disconnect at any time.</p>
-      <div class="agent-row"><button name="decision" value="allow" class="agent-primary">Allow selected</button><button name="decision" value="deny">Cancel</button></div>
-    </form>
-  </section>
+  <%- include('partials/integrations/consent') %>
   <% } else { %>
   <header class="agent-banner">
     <div><div class="agent-row"><h1>Integrations</h1><span class="agent-kicker">MCP Beta</span></div>
@@ -150,4 +131,4 @@ codex mcp login creatoros</pre>
   <script defer src="/js/pages/integrations.js?v=reference-1"></script>
   <% } %>
 </div>
-<%- include('partials/layout/footer') %>
+<%- include('partials/layout/footer',{hideFloatingTools:Boolean(pending)}) %>

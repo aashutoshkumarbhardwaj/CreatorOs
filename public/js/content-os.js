@@ -48,7 +48,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const tab = window.location.pathname === '/services/content-calendar' ? 'calendar' : urlParams.get('tab');
         if (['calendar', 'script', 'folders'].includes(tab)) switchTab(tab);
 
-        await Promise.all([loadWorkspaceData(), loadBrandProfiles()]);
+        let hydrated = false;
+        try {
+            const initial = JSON.parse(document.getElementById('content-workspace-bootstrap')?.textContent || 'null');
+            if (Array.isArray(initial?.items) && Array.isArray(initial?.folders)) {
+                applyWorkspaceData(initial.items, initial.folders);
+                hydrated = true;
+            }
+        } catch { /* Older or malformed bootstrap falls back to the API. */ }
+        await Promise.all([hydrated ? Promise.resolve() : loadWorkspaceData(), loadBrandProfiles()]);
     }
 
     function setupTabListeners() {
@@ -214,15 +222,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 const response=await fetch(url,{signal:AbortSignal.timeout(15000)});
                 const data=await response.json(); if(!response.ok || !data.success) throw new Error(data.message||'Could not load workspace.'); return data;
             }));
-            contentItems=itemsRes.items||[]; contentFolders=foldersRes.folders||[];
-            const exports=document.getElementById('export-item-select'), selectedExport=exports.value;
-            exports.innerHTML='<option value="">Choose an item</option>'+contentItems.map(item=>`<option value="${escapeHtml(item._id)}">${escapeHtml(item.title)}</option>`).join('');exports.value=selectedExport;
-            status.textContent=''; retry.hidden=true;
-            const select=document.getElementById('os-filter-folder'), previous=select.value;
-            select.innerHTML='<option value="">All Folders</option>'+contentFolders.map(f=>`<option value="${escapeHtml(f._id)}">${escapeHtml(f.name)}</option>`).join('');
-            select.value=previous;
-            renderAllViews();
+            applyWorkspaceData(itemsRes.items || [], foldersRes.folders || []);
         } catch(err) { status.textContent=err.message||'Workspace unavailable. Retry to load your content.';retry.hidden=false; }
+    }
+
+    function applyWorkspaceData(items, folders) {
+        contentItems = items;
+        contentFolders = folders;
+        const exports = document.getElementById('export-item-select'), selectedExport = exports.value;
+        exports.innerHTML = '<option value="">Choose an item</option>' + contentItems.map(item => `<option value="${escapeHtml(item._id)}">${escapeHtml(item.title)}</option>`).join('');
+        exports.value = selectedExport;
+        document.getElementById('workspace-status').textContent = '';
+        document.getElementById('workspace-retry').hidden = true;
+        const select = document.getElementById('os-filter-folder'), previous = select.value;
+        select.innerHTML = '<option value="">All Folders</option>' + contentFolders.map(folder => `<option value="${escapeHtml(folder._id)}">${escapeHtml(folder.name)}</option>`).join('');
+        select.value = previous;
+        renderAllViews();
     }
 
     function getFilteredItems() {

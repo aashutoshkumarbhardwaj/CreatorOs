@@ -60,18 +60,20 @@ function computeScriptMetrics(scriptDetails = {}) {
  */
 async function renderPage(req, res) {
     try {
+        const startedAt = performance.now();
         const userId = req.user.id;
-        const userDoc = await User.findById(userId).select("name email alias").lean();
 
         // Seed mock items for demonstration if using mock DB
         if (process.env.USE_MOCK_DB === "true") {
             ContentOsModel.seedForUser(userId);
         }
 
-        const [items, folders] = await Promise.all([
+        const [userDoc, items, folders] = await Promise.all([
+            req.verifiedAccount ?? User.findById(userId).select("name email alias").lean(),
             ContentOsModel.find({ userId }).sort({ updatedAt: -1 }).lean(),
             ContentFolderModel.find({ userId }).lean(),
         ]);
+        res.locals?.recordServerTiming?.("workspace_data", performance.now() - startedAt);
 
         const stats = {
             totalIdeas: items.filter((i) => i.status === "idea").length,

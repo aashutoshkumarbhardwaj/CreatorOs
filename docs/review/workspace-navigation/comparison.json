@@ -1,0 +1,53 @@
+{
+  "conditions": "Chromium1440x950,120ms find/aggregate-only delay,disposable Mongo,3 samples/route,1 cold+2 warm,baseline navigation-before vs cache-versioned workspace-navigation-handoff",
+  "rows": [
+    {
+      "route": "/services/url-shortener",
+      "beforeMedianTtfbMs": 130.3,
+      "afterMedianTtfbMs": 126.9,
+      "changePercent": -2.6
+    },
+    {
+      "route": "/file-upload",
+      "beforeMedianTtfbMs": 127.6,
+      "afterMedianTtfbMs": 126.7,
+      "changePercent": -0.7
+    },
+    {
+      "route": "/bio",
+      "beforeMedianTtfbMs": 624.7,
+      "afterMedianTtfbMs": 379.1,
+      "changePercent": -39.3
+    },
+    {
+      "route": "/services/dm-automation",
+      "beforeMedianTtfbMs": 127.1,
+      "afterMedianTtfbMs": 125.1,
+      "changePercent": -1.6
+    },
+    {
+      "route": "/services/creator-crm",
+      "beforeMedianTtfbMs": 498.9,
+      "afterMedianTtfbMs": 257.2,
+      "changePercent": -48.4
+    },
+    {
+      "route": "/services/content-os",
+      "beforeMedianTtfbMs": 373,
+      "afterMedianTtfbMs": 251.5,
+      "changePercent": -32.6
+    },
+    {
+      "route": "/my-links",
+      "beforeMedianTtfbMs": 127.4,
+      "afterMedianTtfbMs": 126.2,
+      "changePercent": -0.9
+    },
+    {
+      "route": "/dashboard",
+      "beforeMedianTtfbMs": 506.3,
+      "afterMedianTtfbMs": 514.6,
+      "changePercent": 1.6
+    }
+  ]
+}

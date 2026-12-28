@@ -553,6 +553,7 @@
     </div>
 </div>
 
-<script src="/js/content-os.js?v=production-1" defer></script>
+<script id="content-workspace-bootstrap" type="application/json" nonce="<%= nonce %>"><%- JSON.stringify({ items, folders }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %></script>
+<script src="/js/content-os.js?v=workspace-hydration-1" defer></script>
 
 <%- include('partials/layout/footer') %>

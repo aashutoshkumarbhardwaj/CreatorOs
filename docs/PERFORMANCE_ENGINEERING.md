@@ -1,5 +1,15 @@
 # CreatorOS performance engineering report
 
+Latest: [workspace navigation investigation](execution-plans/active/workspace-navigation-performance.md)
+and [paint/timing evidence](review/workspace-navigation/README.md). The December
+28 probe restored public production reachability; authenticated hosted traces
+remain unavailable. Matched local 120 ms find/aggregate-delay measurements show
+material server gains on Smart Bio, CRM and Content OS, and Content OS no longer
+repeats its initial items/folders reads. Other pages receive shared navigation
+feedback and deployment asset-routing corrections, with no claimed server-speed
+gain beyond measurement noise. The historical reports below retain their original
+conditions and limitations.
+
 Date: 2026-12-17 (Asia/Kolkata)
 
 See the [December 22 p99 investigation](execution-plans/active/p99-latency.md)
