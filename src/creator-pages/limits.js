@@ -1,5 +1,5 @@
 // Count words across inline marks, with block boundaries separating words.
-const MAX_PAGE_WORDS = 5000;
+const MAX_PAGE_WORDS = 500;
 
 function documentWords(doc) {
   function read(node) {

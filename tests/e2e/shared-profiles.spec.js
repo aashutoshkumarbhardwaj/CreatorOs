@@ -14,6 +14,8 @@ test('saved social and portfolio profiles work across both editors and public sn
   await page.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
   const csrf = await login(page);
   const headers = { 'x-csrf-token': csrf };
+  const shared = await (await page.request.get('/api/settings/social-profiles')).json();
+  expect((await page.request.put('/api/settings/social-profiles', { headers, data: { revision: shared.revision, profiles: [] } })).ok()).toBe(true);
   const username = 'shared-' + Date.now().toString(36);
   const content = snapshot.parse({ profile: { name: 'Profile Studio', bio: 'Design and thoughtful work', socials: [
     { id: 'shared-ig', url: 'https://instagram.com/profile.studio' },

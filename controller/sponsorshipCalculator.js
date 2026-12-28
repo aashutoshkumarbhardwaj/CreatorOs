@@ -37,7 +37,7 @@ const saveEstimate = asyncHandler(async (req, res) => {
   const inputs = Object.fromEntries([
     "estimateMode", "market", "currency", "platform", "contentType", "followers", "subredditSize",
     "avgViews", "engagementRate", "avgShares", "avgReplies", "avgBookmarks", "avgUpvotes", "avgComments",
-    "deliverables", "manualRate", "productionCost", "usageRightsFee", "exclusivityFee",
+    "deliverables", "campaignDuration", "manualRate", "productionCost", "usageRightsFee", "exclusivityFee",
     "agencyCommissionPercent", "minimumAcceptableRate",
   ].filter((key) => input[key] !== undefined).map((key) => [key, input[key]]));
   const creatorId = String(req.user?._id || req.user?.id || req.user);

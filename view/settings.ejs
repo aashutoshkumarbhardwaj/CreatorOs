@@ -2,10 +2,11 @@
     activeNav: 'settings', 
     title: 'Settings',
     bodyClass: 'settings-page density-' + user.preferences.interfaceDensity + ' appearance-' + user.preferences.appearanceMode + (user.preferences.motionEffects ? '' : ' no-motion'),
-    bodyAttributes: "data-user='" + JSON.stringify({ name: user.name, alias: user.alias, bio: user.bio, initials: user.initials, twoFactorEnabled: user.twoFactorEnabled, preferences: user.preferences, passwordAgeDays: user.passwordAgeDays, billing: user.billing, isGuestContributor: isGuestContributor, scheduledDeletionAt: user.scheduledDeletionAt, deletionConfirmed: user.deletionConfirmed }) + "'",
+    bodyAttributes: "data-user='" + JSON.stringify({ name: user.name, alias: user.alias, bio: user.bio, initials: user.initials, twoFactorEnabled: user.twoFactorEnabled, preferences: user.preferences, passwordAgeDays: user.passwordAgeDays, billing: user.billing, isGuestContributor: isGuestContributor, scheduledDeletionAt: user.scheduledDeletionAt, deletionConfirmed: user.deletionConfirmed }).replace(/&/g, '&amp;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + "'",
     layoutClass: 'settings-layout',
     mainClass: 'workspace-main settings-main',
-    extraHead: '<link rel="stylesheet" href="/css/workspace-shell.css"><link rel="stylesheet" href="/css/settings.css">' 
+    csrfMeta: true,
+    extraHead: '<link rel="stylesheet" href="/css/workspace-shell.css"><link rel="stylesheet" href="/css/settings.css?v=shared-settings-1">'
 }) %>
 
             <div class="settings-content">
@@ -23,6 +24,7 @@
                 <div class="content-layout">
                 <nav class="sub-nav" aria-label="Settings sections">
                     <a href="#profile" class="sub-nav-item active">Profile Information</a>
+                    <a href="#social-profiles" class="sub-nav-item">Social Profiles</a>
                     <a href="#security" class="sub-nav-item">Security &amp; Access</a>
                     <a href="#billing" class="sub-nav-item">Billing &amp; Usage</a>
                     <a href="#global" class="sub-nav-item">Global Preferences</a>
@@ -60,6 +62,24 @@
                         </form>
                     </section>
 
+                    <section id="social-profiles" class="section-card">
+                      <div class="section-header"><h2 class="section-title">Social profiles</h2></div>
+                      <p>Save your social accounts and website once. Pages &amp; Files selects them by default. Profiles added in Smart Bio are remembered here.</p>
+                      <form id="social-profiles-form">
+                        <fieldset disabled>
+                          <ul id="shared-social-list" aria-label="Saved social profiles"></ul>
+                          <p id="shared-social-empty" hidden>No profiles yet. Choose a platform and enter your handle below.</p>
+                          <div class="shared-social-entry">
+                            <label>Platform<select id="shared-social-network" class="form-input" aria-label="Platform"></select></label>
+                            <label>Profile URL or handle<input id="shared-social-address" class="form-input" maxlength="500" placeholder="https://example.com" autocapitalize="off" spellcheck="false"></label>
+                            <button type="button" id="shared-social-add" class="btn-secondary">Add profile</button>
+                          </div>
+                          <button type="submit" class="btn-action">Save profiles</button>
+                        </fieldset>
+                        <p id="shared-social-status" role="status" aria-live="polite"></p>
+                        <button type="button" id="shared-social-retry" class="btn-secondary" hidden>Reload profiles</button>
+                      </form>
+                    </section>
                     <section id="security" class="section-card">
                         <div class="section-header">
                             <h2 class="section-title">Security &amp; Access</h2>
@@ -310,6 +330,8 @@
     </div>
 
     <script src="/js/pages/settings.js" defer></script>
+    <script src="/js/bio-registry.js?v=shared-settings-1" defer></script>
+    <script src="/js/social-profile-fields.js?v=shared-settings-1" defer></script>
+    <script src="/js/pages/social-profile-settings.js?v=shared-settings-1" defer></script>
     <script src="/js/pages/smart-bio-settings.js" defer></script>
-    <%- include('partials/layout/scripts') %>
 <%- include('partials/layout/footer') %>

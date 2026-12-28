@@ -9,6 +9,7 @@
     }) %>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <% if (typeof csrfMeta !== 'undefined' && csrfMeta) { %><meta name="csrf-token" content="<%= csrfToken %>"><% } %>
     <%- include('../_brand_head') %>
     <%- include('../_fonts') %>
     <link href="/css/dashboard-layout.css" rel="stylesheet">

@@ -1,4 +1,4 @@
-<%- include('partials/layout/header', { activeNav: 'file-upload', title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="/css/creator-editor.css?v=super-links-1"><link rel="stylesheet" href="/css/studio-preview.css"><script src="/js/studio-preview.js?v=super-links-1" defer></script><link rel="stylesheet" href="/css/creator-reader.css?v=profile-icons-1"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">' }) %>
+<%- include('partials/layout/header', { activeNav: 'file-upload', title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="/css/creator-editor.css?v=super-links-1"><link rel="stylesheet" href="/css/studio-preview.css"><script src="/js/studio-preview.js?v=super-links-1" defer></script><link rel="stylesheet" href="/css/creator-reader.css?v=shared-settings-1"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">' }) %>
 <%- include('partials/resource-themes') %>
 <% const creator = page.creator || {};
 const tools = [
@@ -44,17 +44,11 @@ const tools = [
             <span>Social accounts <small id="account-summary"></small></span>
             <span class="profile-edit">Edit</span>
           </summary>
-          <p class="guide" id="account-help">Tick up to fifteen accounts to show on this page.</p>
+          <label class="saved-profile-toggle"><input type="checkbox" id="use-saved-profiles"> Use saved profiles</label>
+          <p class="guide" id="account-help">Saved profiles are selected by default. Untick a profile to customize this page. Manage the reusable list in <a href="/settings#social-profiles">Settings</a>.</p>
           <div id="social-list" role="group" aria-labelledby="account-help"></div>
           <div class="add-social">
-            <select id="social-network" aria-label="Social platform">
-              <option value="">Profile URL</option>
-              <% for (const [platform, prefix] of [
-                ['Instagram','instagram.com/'], ['YouTube','youtube.com/@'], ['X','x.com/'],
-                ['LinkedIn','linkedin.com/in/'], ['TikTok','tiktok.com/@'], ['Facebook','facebook.com/'],
-                ['Threads','threads.net/@'], ['GitHub','github.com/'], ['Telegram','t.me/']
-              ]) { %><option value="<%= prefix %>"><%= platform %></option><% } %>
-            </select>
+            <select id="social-network" aria-label="Social platform"></select>
             <input id="social-address" aria-label="Profile URL or handle" maxlength="500" autocapitalize="off" spellcheck="false" placeholder="instagram.com/yourname">
             <button type="button" id="add-social">+ Add</button>
           </div>
@@ -79,7 +73,7 @@ const tools = [
         <div id="attached-files-list"></div>
       </div>
       <p class="guide">Select text for quick edits. Paste a URL to link it, or type / for blocks. Files stay private until shared.</p>
-      <p class="guide">Your draft saves automatically. Publish to make the current version public.</p>
+      <p class="guide">Keep page content to 500 words or fewer. Older long drafts are retained while you shorten them. Your draft saves automatically; publish when ready.</p>
     </section>
     <aside class="monitor" aria-label="Design and preview">
       <div class="section-head"><h2>Live preview</h2><button class="browse" id="browse"><%= templates.length %> templates ↗</button></div>
@@ -157,8 +151,8 @@ const tools = [
   </dialog>
 </div>
 <script type="application/json" id="initial-page"><%- JSON.stringify({ _id: page._id, draftVersion: page.draftVersion || 0, content: page.content, templateId: page.templateId, templates,
-  suggestedSocials, socialOptions: page.socialOptions || [], selectedSocials: creator.socials || [] }).replace(/</g, '\\u003c') %></script>
+  useSavedProfiles: page.useSavedProfiles, suggestedSocials, socialOptions: page.socialOptions || [], selectedSocials: creator.socials || [] }).replace(/</g, '\\u003c') %></script>
 <script src="/js/bio-registry.js?v=profile-icons-1" defer></script>
 <script src="/js/pages/creator-resource-public.js?v=profile-icons-1" defer></script>
-<script src="/js/creator-pages-editor.js?v=profile-icons-1" defer></script>
+<script src="/js/creator-pages-editor.js?v=shared-settings-1" defer></script>
 <%- include('partials/layout/footer') %>

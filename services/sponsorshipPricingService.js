@@ -98,7 +98,7 @@ function classifyEngagementTier(engagementRate, target) {
 }
 
 function calculatePlatformHeuristic(input, normalized) {
-  const { platform, format, market, currency, deliverables, followers, productionCost, usageRightsFee, exclusivityFee, agencyCommissionPercent, minimumAcceptableRate } = normalized;
+  const { platform, format, market, currency, deliverables, followers, campaignDuration, productionCost, usageRightsFee, exclusivityFee, agencyCommissionPercent, minimumAcceptableRate } = normalized;
   const model = PLATFORM_HEURISTIC_MODELS[platform];
   if (!model) {
     throw new TypeError(`Metric-based heuristic estimation is supported for: ${Object.keys(PLATFORM_HEURISTIC_MODELS).join(", ")}`);
@@ -224,6 +224,7 @@ function calculatePlatformHeuristic(input, normalized) {
       avgViews,
       engagementRate: effectiveErForTier,
       deliverables,
+      campaignDuration,
       productionCost,
       usageRightsFee,
       exclusivityFee,
@@ -308,6 +309,8 @@ async function calculateCreatorValuation(input) {
   if (!FORMATS[platform].has(format)) throw new TypeError("format is not supported for this platform");
   const deliverables = parseInteger(input.deliverables ?? 1, "deliverables", { min: 1, max: 100 });
   const followers = parseInteger(input.followers ?? 0, "followers");
+  const campaignDuration = input.campaignDuration === undefined || input.campaignDuration === ""
+    ? null : parseInteger(input.campaignDuration, "campaignDuration", { min: 1, max: 365 });
   const productionCost = parseMoney(input.productionCost, "productionCost");
   const usageRightsFee = parseMoney(input.usageRightsFee, "usageRightsFee");
   const exclusivityFee = parseMoney(input.exclusivityFee, "exclusivityFee");
@@ -327,6 +330,7 @@ async function calculateCreatorValuation(input) {
       currency,
       deliverables,
       followers,
+      campaignDuration,
       productionCost,
       usageRightsFee,
       exclusivityFee,
@@ -356,7 +360,7 @@ async function calculateCreatorValuation(input) {
       message: "No sufficiently documented benchmark is available for this market, format and audience tier. Enter your own base quote to model a scenario.",
       methodologyVersion: "scenario.v1",
       breakdown: [],
-      assumptions: { followers, deliverables, productionCost, usageRightsFee, exclusivityFee, agencyCommissionPercent, minimumAcceptableRate },
+      assumptions: { followers, deliverables, campaignDuration, productionCost, usageRightsFee, exclusivityFee, agencyCommissionPercent, minimumAcceptableRate },
     };
   }
 
@@ -408,7 +412,7 @@ async function calculateCreatorValuation(input) {
       methodology: appliedBenchmark.methodology,
       limitations: appliedBenchmark.limitations,
     } : null,
-    assumptions: { followers, deliverables, productionCost, usageRightsFee, exclusivityFee, agencyCommissionPercent, minimumAcceptableRate, performanceAdjusted: false },
+    assumptions: { followers, deliverables, campaignDuration, productionCost, usageRightsFee, exclusivityFee, agencyCommissionPercent, minimumAcceptableRate, performanceAdjusted: false },
     methodologyVersion: "creator-valuation.v1",
     disclaimer: isBenchmark
       ? "Evidence-based comparison of published asking rates, not guaranteed income or a prediction of your final deal. The source does not provide view or engagement adjustments."
