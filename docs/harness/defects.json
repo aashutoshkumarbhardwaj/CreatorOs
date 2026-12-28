@@ -1,5 +1,25 @@
 [
   {
+    "id": "AUTODM-OVERVIEW-001",
+    "route": "/services/dm-automation",
+    "priority": "P2",
+    "status": "VERIFIED",
+    "feature": "Compact AutoDM reference overview",
+    "fixture": "Disposable MongoDB, synthetic connected/disconnected creators, Chromium; no live provider calls",
+    "symptom": "Heavy fragmented cards did not match the requested professional reference. Refreshing after pause lost keyboard focus; mobile navigation, table headers and theme transitions needed correction.",
+    "expected": "Firmer warm dashboard with recorded summaries, accessible responsive table, filters, keyword chips and status controls that preserve exact saved activation approval.",
+    "evidence": {
+      "reviewer": "autodm_review independent source and final visual acceptance",
+      "plan": "docs/execution-plans/active/autodm-reference.md",
+      "before": "artifacts/harness/autodm-before-overview",
+      "after": "artifacts/harness/autodm-complete",
+      "screenshots": "docs/review/autodm-overview/README.md",
+      "tests": ["tests/e2e/autodm-reference.spec.js", "tests/e2e/dm-automation.spec.js", "tests/routes/dmStudio.test.js", "tests/dmIncomingAutomation.test.js", "tests/dmDeliveryService.test.js", "tests/routes/instagramDmTriggerIdor.test.js"]
+    },
+    "verification": "51 Jest checks, four Chromium journeys, seven widths, dark contrast, mobile navigation, build, syntax and route inventory passed. Independent findings corrected and final source/visual review accepted with no remaining actionable findings.",
+    "nextAction": "Review local changes. Live Meta/AI provider behavior, hosted worker and physical-device checks require a configured approved environment."
+  },
+  {
     "id": "CRM-REFERENCE-001",
     "route": "/services/creator-crm",
     "priority": "P2",
