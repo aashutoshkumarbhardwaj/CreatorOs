@@ -23,12 +23,17 @@ function bioHeaders(req, res, next) {
 }
 async function editor(req, res) {
   service.requirePersistence();
+  const startedAt = performance.now();
   const isNewMode = req.query.new === '1';
   const requestedPageId = typeof req.query.page === 'string' && req.query.page.trim() ? req.query.page.trim() : null;
-  const allDocs = await service.listOwned(req.user.id);
+  const [allDocs, user, suggestions] = await Promise.all([
+    service.listOwned(req.user.id),
+    req.verifiedAccount ?? User.findById(req.user.id).select('name email bio avatar').lean(),
+    savedProfiles(req.user.id),
+  ]);
+  res.locals.recordServerTiming?.('workspace_data', performance.now() - startedAt);
   const pages = allDocs.map(doc => service.state(doc));
   const page = isNewMode ? null : (requestedPageId ? pages.find(p => p.id === requestedPageId) || null : (pages[0] || null));
-  const user = await User.findById(req.user.id).select('name email bio avatar').lean();
   if (!user) service.fail(401, 'UNAUTHORIZED', 'Sign in to edit your page.');
   const displayName = user.name || 'Creator';
   const initials = displayName
@@ -37,7 +42,6 @@ async function editor(req, res) {
     .slice(0, 2)
     .map(part => part[0]?.toUpperCase() || '')
     .join('') || 'C';
-  const suggestions = await savedProfiles(req.user.id);
   const draft = structuredClone(page?.draft || service.blankContent(user.name, user.bio || ''));
   if (!draft.profile.socialsConfigured && !draft.profile.socials.length) {
     draft.profile.socials = suggestions.slice(0, 15).map(url => ({ id: crypto.randomUUID(), url }));

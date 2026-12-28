@@ -2,6 +2,7 @@ const jwt = require("jsonwebtoken");
 const connectDB = require("../connect");
 const { wantsHtml } = require("../utils/requestType");
 const { isEmailTransportConfigured } = require("../utils/email");
+const { performance } = require("node:perf_hooks");
 
 /**
  * @function protect
@@ -12,6 +13,9 @@ const { isEmailTransportConfigured } = require("../utils/email");
  * @returns {Promise<void>|void}
  */
 const protect = async (req, res, next) => {
+    const startedAt = performance.now();
+    // Private HTML/bootstrap data must never become a shared CDN response.
+    res.setHeader?.("Cache-Control", "private, no-store");
     try {
         const authHeader = req.headers.authorization || "";
         const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
@@ -52,7 +56,7 @@ const protect = async (req, res, next) => {
         } else {
             const User = require("../model/user");
             const user = await User.findOne({ email: decoded.email },
-                "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt createdAt subscription scheduledDeletionAt deletionConfirmed isVerified authProvider",
+                "name email alias bio avatar twoFactorEnabled preferences passwordChangedAt updatedAt createdAt subscription scheduledDeletionAt deletionConfirmed isVerified authProvider",
                 { lean: true });
 
             if (!user) {
@@ -95,7 +99,7 @@ const protect = async (req, res, next) => {
         }
 
         req.user = decoded;
-
+        res.locals?.recordServerTiming?.("auth", performance.now() - startedAt);
         next();
     } catch (error) {
         if (wantsHtml(req)) return res.redirect("/login");

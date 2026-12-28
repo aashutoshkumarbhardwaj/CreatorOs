@@ -6,6 +6,7 @@
   const list = document.getElementById('library-list');
   const status = document.getElementById('library-status');
   const search = document.getElementById('library-search');
+  const retry = document.getElementById('library-retry');
   let items = [];
   let filter = 'all';
   const formatSize = bytes => bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
@@ -69,13 +70,23 @@
     });
   }
   async function load() {
+    list.setAttribute('aria-busy', 'true');
+    retry.hidden = true;
+    status.classList.remove('cp-error');
     try {
       const data = await request(`${api}/pages`, { headers: {} });
       items = [...data.pages.map(page => ({ id: page._id, kind: 'pages', name: page.title, description: page.description, status: page.status, updatedAt: page.updatedAt, slug: page.slug })), ...data.files.map(file => ({ id: file._id, kind: 'files', name: file.originalName, description: file.description, size: file.size, visibility: file.visibility, shareToken: file.shareToken, updatedAt: file.updatedAt })), ...data.legacyFiles.map(file => ({ id: file._id, kind: 'legacy', filename: file.filename, name: file.filename, url: file.url, size: file.size, updatedAt: file.createdAt }))];
       document.getElementById('storage-summary').textContent = `Your library · ${data.pages.length} ${data.pages.length === 1 ? 'page' : 'pages'} · ${data.files.length + data.legacyFiles.length} ${data.files.length + data.legacyFiles.length === 1 ? 'file' : 'files'} · ${formatSize(data.storage.used)} of ${formatSize(data.storage.quota)} managed in Creator Pages storage`;
       render();
-    } catch (error) { status.textContent = error.message; status.classList.add('cp-error'); }
+    } catch (error) {
+      list.querySelector('.workspace-skeleton')?.remove();
+      status.hidden = false;
+      status.textContent = error.message;
+      status.classList.add('cp-error');
+      retry.hidden = false;
+    } finally { list.setAttribute('aria-busy', 'false'); }
   }
+  retry.addEventListener('click', load);
   document.getElementById('create-page').addEventListener('click', async () => {
     const button = document.getElementById('create-page'); button.disabled = true;
     try { const result = await request(`${api}/pages`, { method: 'POST', body: JSON.stringify({ title: 'Untitled resource' }) }); location.href = `${api}/pages/${result.page._id}/edit`; }
