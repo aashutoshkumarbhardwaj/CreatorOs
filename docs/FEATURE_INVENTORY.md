@@ -2,11 +2,18 @@
 
 The first column lists reviewed read-only entry pages. The discovery tool intersects it with mounted GET declarations and the service catalog before emitting browser candidates. Dialogs, fixture-dependent public URLs and API endpoints need separate workflow evidence. Access describes the expected local persona. Verification results belong in the [quality scorecard](QUALITY_SCORE.md).
 
+Shared workspace navigation provides a painted loading skeleton while a native
+page response is pending. Check normal arrival, Back, canceled unsaved-change
+prompts, in-page tabs, mobile/dark layouts and the Pages & Files library's actual
+loading/error/retry state. Content OS hydrates the initial board from its private
+response snapshot; later mutation refreshes retain current server data. See
+[navigation evidence](review/workspace-navigation/README.md).
+
 | Browser entry pages | Feature and purpose | Access | Controls and workflows to exercise |
 | --- | --- | --- | --- |
 | `/`, `/services`, `/about`, `/privacy`, `/terms`, `/changelog` | Public site and service discovery | Visitor | Follow navigation and policy links. Check authenticated landing redirect. |
 | `/signup`, `/login`, `/forgot-password`, `/resend-verification` | Account creation and access | Visitor | Form labels, validation, login and first dashboard visit. Delivery and token redemption need isolated mail fixtures. |
-| `/integrations` | Agent connections and one-time reviews | Verified owner | Choose Codex, Claude, Hermes or a custom client; copy command/config and workflow prompts. Inspect permissions, run a read-only discovery handshake, refresh authorizations, disconnect and inspect real activity. Cursor/Windsurf setup follows current vendor formats; native login remains unverified. Consent requires a pending browser transaction; exact-action approvals remain separate. Check disabled, pending, error, dark and mobile states. |
+| `/integrations`, `/integrations/consent` | Agent connections and one-time reviews | Verified owner | Choose Codex, Claude, Hermes or a custom client; copy command/config and workflow prompts. Inspect permissions, run a read-only discovery handshake, refresh authorizations, disconnect and inspect real activity. Consent shows the real account and five requested-scope groups, global/group selection, mixed states and individual native checkboxes. Test no-JavaScript fallback, ongoing-access choice, subset grants and cancellation. Cursor/Windsurf setup follows current vendor formats; native login remains unverified. Consent requires a pending browser transaction; exact-action approvals remain separate. Check disabled, pending, error, dark and mobile states. |
 | `/dashboard` | Creator overview and starting point after signup | Creator | Service shortcuts, QR dialog, invites and empty-data summaries. Open Coming Soon from expanded, collapsed and mobile sidebars. Check four groups, preview links, unavailable labels and keyboard focus. Dedicated onboarding route unverified. |
 | `/services/url-shortener`, `/my-links` | Titli links and management | Creator | Switch between short links and QR codes, preview UTM tags, reuse duplicates, export PNG/SVG and check redirects and shared click totals. Try beta keyword, number and emoji aliases and local Photo QR PNGs in Titli. Copy, edit, search, protect and expire synthetic links. Toggle Super Link, verify mobile app handoff and exact web fallback, then disable it from My Links. |
 | `/file-upload`, `/services/file-upload`, `/vault` | Creator Pages and Files | Creator | Select and format text, paste web links, review AI suggestions, inherit saved Settings profiles or choose custom icons, add a platform/handle or website, choose from 48 templates and check live preview. Verify exact icon links, 500-word body/description limits, legacy shortening and bottom credits. Save and publish a synthetic local resource and verify its file link; Settings changes must not rewrite public snapshots. |

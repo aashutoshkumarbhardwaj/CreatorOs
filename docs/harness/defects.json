@@ -1,5 +1,45 @@
 [
   {
+    "id": "MCP-CONSENT-GROUPS-001",
+    "route": "/integrations/consent",
+    "priority": "P2",
+    "status": "VERIFIED",
+    "feature": "Account identity and five grouped MCP permission choices",
+    "fixture": "Disposable MongoDB, synthetic creator, local Google simulator and Chromium; no live agents/providers",
+    "symptom": "Up to 27 flat choices were difficult to scan; identity scrolled away and no group or global select-all existed.",
+    "expected": "Show the current signed-in name at the top, exactly five groups, global/group/individual choices and optional ongoing access while preserving every grant and action approval boundary.",
+    "evidence": {
+      "reviewer": "consent_review independent source and paired visual acceptance",
+      "plan": "docs/execution-plans/active/mcp-consent-groups.md",
+      "before": "artifacts/harness/mcp-consent-before",
+      "after": "artifacts/harness/mcp-consent-handoff",
+      "screenshots": "docs/review/mcp-consent/README.md",
+      "tests": ["tests/routes/mcp-consent.test.js", "tests/routes/mcp.test.js", "tests/routes/integrations-page.test.js", "tests/e2e/mcp-consent.spec.js", "tests/e2e/mcp.spec.js", "tests/e2e/integrations-page.spec.js"]
+    },
+    "verification": "31 backend checks and eight browser journeys passed; final three consent journeys repeated. Exact scope partition/filtering, escaped identity, CSRF/account binding, request replay, subset tokens, ongoing access, cancellation, native fallback, keyboard, seven widths and dark states covered. Fixed stale no-JavaScript count and removed consent overlays. Independent source/visual review, build, syntax and inventory passed.",
+    "nextAction": "Review local work, then verify an explicitly authorized deployment and live Google configuration separately. Native clients and hosted behavior were not retested."
+  },
+  {
+    "id": "WORKSPACE-NAV-LATENCY-001",
+    "route": "workspace pages",
+    "priority": "P1",
+    "status": "IN_REVIEW",
+    "feature": "Workspace navigation performance and visible loading",
+    "fixture": "Disposable MongoDB, synthetic creators, Chromium; 120 ms find/aggregate-only delay for matched timing; read-only public hosted probes",
+    "symptom": "User reports 6–7 second service navigation with no feedback. Code has redundant/serial account and workspace reads, duplicate initial Content OS fetches, and only a function build output for public assets.",
+    "expected": "Reduce measured critical-path work, route public static outputs separately, show immediate painted loading feedback, preserve auth freshness, owner isolation, unsaved changes, history and actual data/error states.",
+    "evidence": {
+      "reviewer": "navigation_performance_review independent source and final visual acceptance",
+      "plan": "docs/execution-plans/active/workspace-navigation-performance.md",
+      "before": "artifacts/harness/navigation-before",
+      "after": "artifacts/harness/workspace-navigation-handoff",
+      "screenshots": "docs/review/workspace-navigation/README.md",
+      "tests": ["tests/performance/workspaceReads.test.js", "tests/performance/staticDeployment.test.js", "tests/e2e/workspace-latency.spec.js", "tests/e2e/workspace-loading.spec.js"]
+    },
+    "verification": "79 backend checks, 14 combined browser journeys, eight-route profile and overlapping five-check handoff passed. Local Bio/CRM/Content median TTFB improved 39/48/33 percent; other paths within noise. Actual painted desktop/mobile feedback, safe hydration and zero duplicate initial board reads verified. Build, syntax, inventory and independent review passed.",
+    "nextAction": "Review local changes, then verify an explicitly authorized deployment: authenticated hosted timing, function cold starts/database region and static CDN behavior. Production 6–7 second symptom is not yet verified resolved."
+  },
+  {
     "id": "AUTODM-OVERVIEW-001",
     "route": "/services/dm-automation",
     "priority": "P2",
