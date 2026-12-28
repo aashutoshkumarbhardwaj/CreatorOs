@@ -250,6 +250,24 @@ describe("Sponsorship Rate Card & Pricing Engine Unit Tests", () => {
           })
         ).toThrow(RangeError);
       });
+
+      it("should reject inherited Object.prototype keys for usageRightsOption and exclusivityOption", () => {
+        for (const key of ["toString", "constructor", "valueOf", "__proto__"]) {
+          expect(() =>
+            calculateSponsorshipQuote({
+              deliverables: sampleDeliverables,
+              usageRightsOption: key,
+            })
+          ).toThrow(RangeError);
+
+          expect(() =>
+            calculateSponsorshipQuote({
+              deliverables: sampleDeliverables,
+              exclusivityOption: key,
+            })
+          ).toThrow(RangeError);
+        }
+      });
     });
   });
 
@@ -416,6 +434,36 @@ describe("Sponsorship Rate Card & Pricing Engine Unit Tests", () => {
       expect(res.data.quote.subtotal).toBe(0);
       expect(res.data.quote.finalTotal).toBe(0);
       expect(res.data.quote.deliverablesCount).toBe(0);
+    });
+
+    it("should return HTTP 400 when usageRightsOption or exclusivityOption is an inherited prototype key", async () => {
+      const req = {
+        body: {
+          deliverables: [{ basePrice: 1000 }],
+          usageRightsOption: "toString",
+        },
+      };
+      const res = mockResponse();
+
+      await calculateQuote(req, res);
+
+      expect(res.statusCode).toBe(400);
+      expect(res.data.success).toBe(false);
+      expect(res.data.message).toMatch(/Invalid usageRightsOption/i);
+
+      const req2 = {
+        body: {
+          deliverables: [{ basePrice: 1000 }],
+          exclusivityOption: "constructor",
+        },
+      };
+      const res2 = mockResponse();
+
+      await calculateQuote(req2, res2);
+
+      expect(res2.statusCode).toBe(400);
+      expect(res2.data.success).toBe(false);
+      expect(res2.data.message).toMatch(/Invalid exclusivityOption/i);
     });
   });
 });
