@@ -91,12 +91,9 @@
 .agent-activity td:last-child,.agent-activity th:last-child { text-align:right; white-space:nowrap; padding-right:0 }
 .agent-activity td code { font-size:11px }
 .agent-activity time { font-size:10px }
-.agent-consent { max-width:690px; margin:0 auto }
-.agent-consent h1,.agent-review h2 { margin-top:15px }
+.agent-review h2 { margin-top:15px }
 .agent-hub fieldset { border:0; margin:16px 0; padding:0 }
 .agent-hub legend { font-weight:650; padding-bottom:10px }
-.agent-consent label { display:flex; align-items:center; gap:10px; padding:11px 0; min-height:44px; border-top:1px solid var(--agent-border) }
-.agent-consent input { width:18px; height:18px; flex:none; accent-color:var(--agent-accent) }
 .agent-review { margin:20px 0 }
 .agent-review:target { outline:3px solid var(--agent-accent); scroll-margin:100px }
 .agent-hub p.agent-notice { padding:12px 16px; margin:16px 0; color:var(--agent-good); border:1px solid var(--agent-border); border-radius:10px; background:var(--agent-card) }
@@ -112,3 +109,55 @@
 @media(prefers-reduced-motion:reduce){.agent-hub button{transition:none}.agent-prompt:hover{transform:none}}
 
 @media(max-width:900px){.agent-hub button,.agent-hub select,.agent-hub summary{min-height:44px}.agent-hub .agent-check{min-height:44px;display:inline-flex;align-items:center}}
+
+/* The OAuth form enhances native checkboxes; scopes remain individually reviewable. */
+.agent-hub .agent-consent { max-width:1000px; margin:8px auto; padding:32px; border-radius:16px; box-shadow:0 8px 32px #30292306 }
+.consent-heading { padding-bottom:24px; border-bottom:1px solid var(--agent-border) }
+.consent-brand { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:15px; font-weight:650; margin-bottom:24px }
+.consent-brand>span { display:grid; place-items:center; width:28px; height:28px; border-radius:8px; background:var(--agent-text); color:var(--agent-card); font-size:24px }
+.consent-brand small { margin-left:auto; font-weight:450; letter-spacing:.02em }
+.agent-consent h1 { font-size:30px; letter-spacing:-.035em; text-wrap:balance }
+.consent-heading p { margin-bottom:0 }
+.consent-heading strong { color:var(--agent-text) }
+.consent-grid { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.4fr); gap:32px; padding:28px 0 }
+.consent-context { min-width:0; padding-right:24px; border-right:1px solid var(--agent-border) }
+.consent-account { display:flex; align-items:center; gap:12px; padding:12px; background:var(--agent-soft); border:1px solid var(--agent-border); border-radius:12px }
+.consent-avatar { display:grid; place-items:center; flex:none; width:36px; height:36px; border-radius:50%; background:var(--agent-text); color:var(--agent-card); font-size:16px }
+.consent-account>div { min-width:0 }
+.consent-account strong { display:block; font-size:13px }
+.consent-account div>span { display:block; margin-top:4px; font-size:12px; color:var(--agent-muted) }
+.agent-consent .consent-switch { display:inline-flex; align-items:center; min-height:44px; color:var(--agent-accent) }
+.consent-trust { margin-top:20px }
+.agent-consent .consent-trust h2 { font-size:16px; letter-spacing:-.02em }
+.agent-consent .consent-trust p,.agent-consent .consent-safeguard { font-size:12px }
+.agent-consent .consent-connection { margin:20px 0; border-block:1px solid var(--agent-border) }
+.agent-consent .consent-connection summary { display:list-item; min-height:44px; padding:12px 0 }
+.consent-connection code { display:block; margin-top:4px; font-size:11px; overflow-wrap:anywhere; white-space:normal }
+.consent-permissions { min-width:0 }
+.consent-permissions-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px }
+.consent-total { font-size:11px; color:var(--agent-muted); white-space:nowrap }
+.agent-consent label { display:flex; align-items:center; gap:12px; min-height:44px; cursor:pointer; font-weight:450; line-height:1.5 }
+.agent-consent input[type="checkbox"] { width:18px; height:18px; flex:none; accent-color:var(--agent-accent); cursor:pointer; margin:0 }
+.agent-consent [hidden] { display:none!important }
+.agent-consent .consent-select-all { padding:12px; background:var(--agent-soft); border:1px solid var(--agent-border); border-radius:8px; font-weight:600 }
+.consent-select-all small,.consent-scope small { display:block; font-weight:400; margin-top:4px; font-size:11px }
+.agent-consent .consent-group { margin:20px 0 0; padding:0 0 16px; border-bottom:1px solid var(--agent-border); min-width:0 }
+.consent-group legend { display:flex; align-items:center; gap:8px; max-width:100%; font-size:14px; padding:0; line-height:1.5 }
+.consent-group-number { font:10px ui-monospace,monospace; color:var(--agent-muted); border:1px solid var(--agent-border); border-radius:4px; padding:4px }
+.agent-consent .consent-group>p { margin:8px 0 4px; font-size:12px }
+.consent-group-controls { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap }
+.consent-group-controls>span { font-size:11px; color:var(--agent-muted) }
+.agent-consent .consent-scope-details { margin:0 }
+.agent-consent .consent-scope-details summary { min-height:44px; padding:12px 0; color:var(--agent-accent) }
+.agent-consent .consent-scope { padding:12px 8px; border-top:1px solid var(--agent-border); align-items:flex-start }
+.consent-scope input { margin-top:2px!important }
+.consent-unrequested { display:block; font-size:11px; color:var(--agent-muted); padding-top:8px }
+.consent-footer { display:flex; align-items:center; justify-content:space-between; gap:24px; padding-top:20px; border-top:1px solid var(--agent-border) }
+.consent-footer>div:first-child { max-width:440px }
+.agent-consent .consent-footer p { margin:0; font-size:12px }
+.agent-consent #consent-selection-help { margin-top:8px; color:var(--agent-accent) }
+.consent-actions { display:flex; align-items:center; flex:none; gap:8px }
+.agent-consent .consent-actions button { min-height:44px; border-radius:8px }
+.agent-consent .consent-actions button:disabled { cursor:not-allowed }
+@media(max-width:1100px){.consent-grid{grid-template-columns:1fr;gap:24px}.consent-context{border-right:0;border-bottom:1px solid var(--agent-border);padding:0 0 16px}.consent-trust{margin-top:12px}.consent-footer{align-items:stretch;flex-direction:column;gap:16px}.consent-actions{justify-content:flex-end}}
+@media(max-width:520px){.agent-hub .agent-consent{padding:20px 16px;margin:0}.agent-consent h1{font-size:26px}.consent-grid{padding:20px 0}.consent-heading{padding-bottom:20px}.consent-brand{margin-bottom:20px}.consent-group legend{font-size:13px}.consent-actions{display:grid;grid-template-columns:1fr 1.6fr}.consent-brand small{font-size:10px}}

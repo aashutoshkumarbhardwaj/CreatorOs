@@ -1,0 +1,60 @@
+<section class="agent-consent" aria-labelledby="consent-title">
+  <header class="consent-heading">
+    <div class="consent-brand"><span aria-hidden="true">ϟ</span> CreatorOS <small>Agent sign-in</small></div>
+    <h1 id="consent-title">Continue as <%= user.name %></h1>
+    <p>Choose what <strong><%= pending.name %></strong> can access in your workspace.</p>
+  </header>
+  <form method="post" action="/integrations/consent" id="mcp-consent-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="account" value="<%= user.id %>">
+    <input type="hidden" name="requestId" value="<%= pending._id %>">
+    <div class="consent-grid">
+      <aside class="consent-context" aria-label="Account and connection">
+        <div class="consent-account">
+          <span class="consent-avatar" aria-hidden="true"><%= user.initials %></span>
+          <div><strong><%= user.name %></strong><span><%= user.email %></span></div>
+        </div>
+        <a href="/logout" class="consent-switch">Switch account</a>
+        <div class="consent-trust">
+          <h2>You control the connection</h2>
+          <p>This client provided its own name. Continue only if you started this sign-in and trust the client.</p>
+          <p>Selected data can be sent to the agent and its provider. Private drafts and messages may contain personal information.</p>
+        </div>
+        <details class="consent-connection"><summary>Connection details</summary>
+          <p>Client ID <code><%= pending.clientId %></code></p>
+          <p>Callback <code><%= pending.redirect %></code></p>
+        </details>
+        <p class="consent-safeguard">Public changes still need a separate review. Disconnect the agent at any time from Integrations.</p>
+      </aside>
+      <div class="consent-permissions">
+        <div class="consent-permissions-heading"><h2>Choose permissions</h2><span class="consent-total" id="consent-count" role="status" aria-live="polite"><%= pending.scopes.length %> permissions requested</span></div>
+        <p>Five groups. Open any group to choose individual permissions.</p>
+        <label class="consent-select-all" data-consent-enhancement hidden>
+          <input type="checkbox" id="consent-select-all"><span>Select all requested permissions<small>Includes ongoing access if requested below.</small></span>
+        </label>
+        <% for (const [index,group] of consentGroups.entries()) { %>
+        <fieldset class="consent-group" data-consent-group="<%= group.id %>">
+          <legend><span aria-hidden="true" class="consent-group-number"><%= String(index+1).padStart(2,'0') %></span><%= group.title %></legend>
+          <p><%= group.description %></p>
+          <% if (group.scopes.length) { %>
+            <div class="consent-group-controls" data-consent-enhancement hidden>
+              <label><input type="checkbox" data-consent-group-all aria-label="Select all <%= group.title %> permissions"><span>Select all in group</span></label>
+              <span data-consent-group-count><%= group.scopes.includes('links:read') ? 1 : 0 %>/<%= group.scopes.length %> selected</span>
+            </div>
+            <details class="consent-scope-details"><summary>Review <%= group.scopes.length %> <%= group.scopes.length===1 ? 'permission' : 'permissions' %></summary>
+              <% for (const key of group.scopes) { %>
+                <label class="consent-scope"><input type="checkbox" name="scopes" value="<%= key %>" <%= key==='links:read' ? 'checked' : '' %>><span><%= permissions[key] %><% if(key==='offline_access'){ %><small>Allows refresh tokens for up to 30 days. Optional; never selected by default.</small><% } %></span></label>
+              <% } %>
+            </details>
+          <% } else { %><span class="consent-unrequested">Not requested by this agent</span><% } %>
+        </fieldset>
+        <% } %>
+      </div>
+    </div>
+    <footer class="consent-footer">
+      <div><p id="consent-duration">Access tokens last up to 15 minutes. Selecting ongoing access allows renewal for up to 30 days.</p><p id="consent-selection-help">Choose at least one workspace permission to continue.</p></div>
+      <div class="consent-actions"><button name="decision" value="deny">Cancel</button><button name="decision" value="allow" class="agent-primary">Allow selected access</button></div>
+    </footer>
+  </form>
+</section>
+<script defer src="/js/pages/mcp-consent.js?v=groups-1"></script>
