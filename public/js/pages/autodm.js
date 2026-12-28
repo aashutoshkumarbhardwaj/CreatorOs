@@ -61,11 +61,13 @@
     return result;
   }
   let pageNumber = 1;
+  let commentOnly = false;
   function filtered() {
     const query = el('search').value.trim().toLowerCase();
     return data.rules
       .filter(
         (r) =>
+          (!commentOnly || Boolean(r.publicReply)) &&
           (!el('status').value || el('status').value === r.status) &&
           (!el('filter').value || el('filter').value === r.accountId) &&
           [
@@ -110,39 +112,36 @@
     el('home').textContent = 'Automations (' + data.rules.length + ')';
     el('export').disabled = !rows.length;
     el('list').innerHTML = rows.length
-      ? rows
+      ? `<table class="ad-table"><caption class="sr-only">${commentOnly ? 'Automations with public comment replies' : 'Saved automations'} · All-time recorded results</caption><thead><tr><th scope="col">Automation</th><th scope="col">Trigger &amp; keywords</th><th scope="col">Follows observed</th><th scope="col">Runs</th><th scope="col">Clicks</th><th scope="col">Status &amp; actions</th></tr></thead><tbody>` + rows
           .map(
-            (r) => `<article class="ad-row" data-id="${r.id}">
-      ${icon(r.kind)}
-      <div><h3>${esc(r.name)}</h3><p>${esc(handle(r.accountId))} · ${labels[r.kind]} · ${r.kind === 'mention' ? 'Mentioned you' : r.kind === 'share' ? 'Shared your media' : r.any ? 'Any text' : esc(r.keywords.join(', '))}</p>
-      ${r.status === 'active' && problem(r) ? '<small>Delivery blocked</small>' : ''}</div>
-      <div class="ad-performance">${['runs', 'clicks', 'emails', 'followers'].map((key, i) => `<span><strong>${r.stats?.[key] ?? (r.legacy ? '—' : 0)}</strong>${['Runs', 'Clicks', 'Emails', 'Follows'][i]}</span>`).join('')}</div>
-      <span title="Confirmed DMs">${r.stats?.sent != null ? count(r.stats.sent) : r.legacy ? '—' : '0'} sent</span>
-      <b class="ad-tag ${r.status}">${r.status}</b>
-      <div class="ad-actions">
-        ${r.status === 'active' ? '<button data-action="pause">Pause</button>' : !r.legacy ? '<button data-action="review">Review</button>' : ''}
-        ${!r.legacy ? '<button data-action="copy" aria-label="Duplicate automation" title="Duplicate">⧉</button>' : ''}
-        <button data-action="edit">${r.legacy ? 'Copy' : 'Edit'}</button>
-        ${r.status !== 'active' ? '<button data-action="delete">Delete</button>' : ''}
-      </div>
-      ${
-        r.legacy
-          ? ''
-          : `<details class="ad-details"><summary>More options</summary><div class="ad-actions">
+            (r) => `<tr class="ad-row" data-id="${r.id}">
+      <td class="ad-identity"><div class="ad-identity-main">${icon(r.kind)}<div><h3>${esc(r.name)}</h3><p>${esc(handle(r.accountId))} · <span class="${r.gate ? 'ad-follow' : ''}">${r.gate === 'follow' ? 'Follow-gate on' : r.gate === 'email' ? 'Email gate on' : 'Direct delivery'}</span></p>
+      ${r.status === 'active' && problem(r) ? '<small class="ad-blocked">Delivery blocked</small>' : ''}</div></div>
+      <details class="ad-details"><summary>More options</summary><div class="ad-record-metrics">${r.stats?.sent != null ? count(r.stats.sent) : r.legacy ? '—' : '0'} confirmed DMs · ${r.stats?.emails ?? (r.legacy ? '—' : 0)} emails · ${r.stats?.publicSent ?? (r.legacy ? '—' : 0)} public replies</div><div class="ad-actions">
+      ${!r.legacy ? `<button data-action="copy" aria-label="Duplicate automation">Duplicate</button>
       <button data-action="rename">Rename</button>
       ${r.publicReply ? '<button data-action="silence">Disable comment replies</button>' : ''}
       ${r.permalink ? `<a class="ad-btn" target="_blank" rel="noopener noreferrer" href="${esc(r.permalink)}">View on Instagram ↗</a>` : ''}
-      ${r.gate === 'email' ? '<button data-action="contacts">View collected emails</button>' : ''}
-      </div></details>`
-      }
-      </article>`,
+      ${r.gate === 'email' ? '<button data-action="contacts">View collected emails</button>' : ''}` : '<span>Legacy record · Copy to use the guided editor.</span>'}
+      </div></details></td>
+      <td data-label="Trigger &amp; keywords"><span class="ad-trigger-label">${labels[r.kind]}</span><div class="ad-keywords">${r.kind === 'mention' ? '<span>Mentioned you</span>' : r.kind === 'share' ? '<span>Shared media</span>' : r.any ? '<span>Any text</span>' : r.keywords.map((k) => `<span>${esc(k)}</span>`).join('')}</div></td>
+      ${['followers','runs','clicks'].map((key) => `<td class="ad-number" data-label="${{followers:'Follows observed', runs:'Runs', clicks:'Clicks'}[key]}">${r.stats?.[key] != null ? count(r.stats[key]) : r.legacy ? '—' : '0'}</td>`).join('')}
+      <td class="ad-status-cell" data-label="Status"><div class="ad-status-line"><b class="ad-tag ${r.status}">${r.status}</b>
+      ${r.status === 'active' || !r.legacy ? `<button class="ad-switch" type="button" role="switch" aria-checked="${r.status === 'active'}" aria-label="${r.status === 'active' ? 'Pause' : 'Review activation for'} ${esc(r.name)}" data-action="${r.status === 'active' ? 'pause' : 'review'}"><span></span></button>` : ''}</div><div class="ad-actions ad-edit-actions">
+      ${r.status !== 'active' && !r.legacy ? '<button data-action="review">Review</button>' : ''}<button data-action="edit" aria-label="${r.legacy ? 'Copy' : 'Edit'} ${esc(r.name)}">${r.legacy ? 'Copy' : 'Edit'} <span aria-hidden="true">›</span></button>
+      ${r.status !== 'active' ? '<button data-action="delete">Delete</button>' : ''}
+      </div></td></tr>`,
           )
-          .join('')
+          .join('') + '</tbody></table>'
       : `<div class="ad-empty">${icon('dm')}<h2>${data.rules.length ? 'No matching automations' : 'Create your first reply'}</h2><p>${data.rules.length ? 'Try another keyword or status.' : 'Pick a trigger, write your message and preview it before sending.'}</p>
         ${data.rules.length ? '<button data-action="clear">Clear filters</button>' : connected().length ? '<button data-action="new" class="ad-primary">Create automation</button>' : connect}</div>`;
   }
-  async function load() {
+  async function load(focusRuleId) {
+    const focused = document.activeElement?.closest('[data-action]');
+    const focusId = typeof focusRuleId === 'string' ? focusRuleId : focused?.closest('[data-id]')?.dataset.id;
     el('error').textContent = '';
+    el('reload').hidden = true;
+    el('list').setAttribute('aria-busy', 'true');
     try {
       data = await api('/studio');
       const filter = el('filter').value;
@@ -156,7 +155,6 @@
       for (const [id, n] of Object.entries({
         sent,
         emails: data.totals.emails,
-        clicks: data.totals.clicks,
         followers: data.totals.followers,
       })) {
         el(id).textContent = count(n);
@@ -168,10 +166,10 @@
         const peak = Math.max(...values);
         if (!peak) continue;
         const info = data.days.map((day, i) => day + ' · ' + values[i]).join(', ');
+        const points = values.map((v, i) => [2 + i * 14, 32 - (28 * v) / peak]);
         parent.insertAdjacentHTML(
           'beforeend',
-          `<svg role="img" aria-label="Seven days UTC. ${esc(info)}" class="ad-trend" viewBox="0 0 90 36"><title>${esc(info)}</title>
-          ${values.map((v, i) => `<rect x="${i * 13}" y="${35 - (33 * v) / peak}" width="9" height="${1 + (33 * v) / peak}" rx="2"/>`).join('')}</svg>`,
+          `<svg role="img" aria-label="Seven days UTC. ${esc(info)}" class="ad-trend" viewBox="0 0 90 36"><title>${esc(info)}</title><polyline points="${points.map((p) => p.join(',')).join(' ')}"/><circle cx="${points.at(-1)[0]}" cy="${points.at(-1)[1]}" r="2"/></svg>`,
         );
       }
       el('summary').textContent =
@@ -185,19 +183,25 @@
         ' connected account' +
         (connected().length === 1 ? '' : 's');
       el('health').textContent =
-        data.worker !== 'healthy'
-          ? 'Worker offline · Drafts available'
+        active.length + ' active · ' + (data.worker !== 'healthy'
+          ? 'Worker offline'
           : blocks
             ? 'Check account permissions'
-            : 'Worker online';
+            : 'Worker online');
+      el('health').classList.toggle('ad-healthy', data.worker === 'healthy' && !blocks);
+      el('account-state').textContent = connected().length === 1
+        ? handle(connected()[0].id) + ' · Connected'
+        : connected().length ? connected().length + ' accounts connected' : 'No account connected';
+      el('account-state').classList.toggle('ad-healthy', connected().length > 0);
       el('note').textContent = [
-        'All-time results. Bars show the last seven UTC days, including today. Runs count confirmed first messages. Follows count a change observed between two checks. Clicks count tracked visits. Older results may lack a rule ID.',
+        'All-time results. Trends show the last seven UTC days, including today. Runs count confirmed first messages. Follows are observed changes, not attributed growth. Clicks count tracked visits, not unique people. Older results may lack a rule ID.',
         unknown && unknown + ' DM outcomes unknown.',
         publicIssues && publicIssues + ' public replies unconfirmed.',
       ]
         .filter(Boolean)
         .join(' ');
       el('connections').innerHTML =
+        `<section class="ad-safety ad-card"><h2>Safety &amp; delivery limits</h2><p>Activation requires a separate review of the exact saved reply. Sending stays blocked while permissions, Meta review or the delivery worker are unavailable.</p><ul><li>Only qualifying user-initiated conversations are eligible.</li><li>Private comment replies expire after seven days; DM conversations use the 24-hour window. Live replies require an active broadcast.</li><li>STOP opts the sender out. Follow-ups, quotas and duplicate-send checks remain enforced by the delivery worker.</li><li>Email replies are resource opt-ins. Request separate consent before marketing.</li></ul><a href="?mode=simulator" class="ad-btn">Test in the simulator</a></section>` +
         `<div class="ad-line"><div><h2>Instagram accounts</h2><p>Connect a Business or Creator account using Instagram Login.</p></div>${connect}</div>` +
         data.accounts
           .map(
@@ -221,9 +225,20 @@
           .join('') +
         '<p>Facebook Messenger and WhatsApp are unavailable. Only verified Instagram permissions are used for delivery.</p>';
       list();
+      if (focusId && !dialog.open) {
+        const row = el('list').querySelector(`[data-id="${focusId}"]`);
+        (row?.querySelector('.ad-edit-actions button') || el(commentOnly ? 'comments' : 'home')).focus({ preventScroll: true });
+      }
     } catch (e) {
       el('error').textContent = e.message;
       el('health').textContent = 'Status unavailable';
+      el('health').classList.remove('ad-healthy');
+      el('account-state').textContent = 'Account status unavailable';
+      el('account-state').classList.remove('ad-healthy');
+      el('reload').hidden = false;
+      if (el('list').querySelector('.ad-loading')) el('list').textContent = 'Automations could not be loaded. Use Retry loading to try again.';
+    } finally {
+      el('list').setAttribute('aria-busy', 'false');
     }
   }
   const presets = [
@@ -241,7 +256,7 @@
     ['mention', 'Thank a story mention', '', 'Thank you for mentioning me in your story!', { any: true }],
     ['dm', 'Welcome a follower', 'hello', 'Welcome, {{name}}! Thanks for being here.', { gate: 'follow' }],
   ];
-  const sections = ['home', 'agents', 'basics', 'audience', 'settings'];
+  const sections = ['home', 'comments', 'agents', 'basics', 'audience', 'settings'];
   let audienceRule,
     audience = [],
     after = null;
@@ -542,17 +557,33 @@
   }
   for (const id of ['agents', 'basics', 'audience']) el(id).onclick = () => extra(id);
   function tab(settings) {
+    commentOnly = false;
     el('extra').hidden = true;
     el('extra').textContent = '';
     audience = [];
-    for (const id of ['agents', 'basics', 'audience']) el(id).setAttribute('aria-pressed', false);
+    for (const id of ['agents', 'basics', 'audience', 'comments']) el(id).setAttribute('aria-pressed', false);
     el('connections').hidden = !settings;
     el('library').hidden = settings;
     el('home').setAttribute('aria-pressed', !settings);
     el('settings').setAttribute('aria-pressed', settings);
   }
-  el('home').onclick = () => tab(false);
+  el('home').onclick = () => { tab(false); list(); };
+  el('comments').onclick = () => {
+    tab(false);
+    commentOnly = true;
+    el('home').setAttribute('aria-pressed', false);
+    el('comments').setAttribute('aria-pressed', true);
+    pageNumber = 1;
+    list();
+  };
   el('settings').onclick = () => tab(true);
+  el('reload').onclick = load;
+  el('ask-form').onsubmit = (event) => {
+    event.preventDefault();
+    extra('agents');
+    el('brief').value = el('ask').value.trim();
+    el('brief').focus();
+  };
   for (const id of ['search', 'status', 'sort', 'filter', 'size'])
     el(id).oninput = () => {
       pageNumber = 1;
@@ -692,7 +723,7 @@
           name,
           disablePublic: action === 'silence',
         });
-        await load();
+        await load(r.id);
       } catch (e) {
         el('error').textContent = e.message;
       } finally {
@@ -737,7 +768,7 @@
         await api(path(r) + (action === 'pause' ? '/pause' : ''), action === 'pause' ? 'POST' : 'DELETE', {
           version: r.version,
         });
-      await load();
+      await load(r?.id);
     } catch (e) {
       el('error').textContent = e.message;
     } finally {

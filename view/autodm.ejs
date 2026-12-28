@@ -1,5 +1,5 @@
 <%- include('partials/layout/header', {
-  activeNav:'dm-automation', title:'AutoDM',
+  activeNav:'dm-automation', title:'AutoDM', bodyClass:'autodm-workspace',
   extraHead:'<link rel="stylesheet" href="/css/autodm.css">'
 }) %>
 <%
@@ -11,46 +11,45 @@
   };
 %>
 <section class="auto" id="auto" data-token="<%= csrfToken %>">
-  <div class="ad-line">
-    <div><h1>AutoDM</h1><p>Turn Instagram conversations into personal replies.</p></div>
-    <div class="ad-actions">
-      <a class="ad-btn" href="?mode=simulator">Simulator</a>
+  <div class="ad-line ad-heading">
+    <div><div class="ad-title-line"><h1>AutoDM</h1><span id="ad-account-state" class="ad-account-state">Checking accounts…</span></div><p>Turn Instagram comments, story replies and DM keywords into automated conversations.</p></div>
+    <div class="ad-actions ad-header-actions">
+      <form id="ad-ask-form" class="ad-ask"><label class="sr-only" for="ad-ask">Ask AI about your DMs</label><span aria-hidden="true">✧</span><input id="ad-ask" maxlength="800" placeholder="Ask AI about your DMs…"><button type="submit" aria-label="Prepare an AI automation draft">↑</button></form>
       <button class="ad-primary" id="ad-create"><span aria-hidden="true">＋</span> Create automation</button>
     </div>
   </div>
   <% if (Object.hasOwn(notices, query.instagram)) { %><p class="ad-info" role="status"><%= notices[query.instagram] %></p><% } %>
-  <div class="ad-stats">
-    <% for (const [id, label, path] of [
-      ['sent','DMs sent','M3 3 22 12 3 21 6 12Z M6 12H21'],
-      ['emails','Emails collected','M2 5H22V19H2Z M2 5L12 13L22 5'],
-      ['clicks','Button clicks','M4 3L20 11L13 13L11 20Z M14 14L21 21'],
-      ['followers','New follows observed','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21a8 7 0 1 1 16 0']
+  <div class="ad-stats" aria-label="Recorded automation results">
+    <% for (const [id, label, path, context, badge] of [
+      ['sent','DMs sent','M3 3 22 12 3 21 6 12Z M6 12H21','Confirmed delivery · All time','Recorded'],
+      ['emails','Emails collected','M2 5H22V19H2Z M2 5L12 13L22 5','Resource opt-ins · All time','Opt-ins'],
+      ['followers','Follows observed','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21a8 7 0 1 1 16 0','Changes between follow checks','Observed']
     ]) { %>
-      <div><svg aria-hidden="true" viewBox="0 0 24 24"><path d="<%= path %>"/></svg><div><span><%= label %></span><strong id="ad-<%= id %>">—</strong></div></div>
+      <div class="ad-stat"><div class="ad-stat-label"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="<%= path %>"/></svg><span><%= label %></span><small class="ad-metric-badge"><%= badge %></small></div><strong id="ad-<%= id %>">—</strong><p><%= context %></p></div>
     <% } %>
   </div>
-  <nav class="ad-line" aria-label="AutoDM sections">
-    <div class="ad-actions"><button aria-pressed="true" id="ad-home">Automations</button><button aria-pressed="false" id="ad-agents">Agents</button><button aria-pressed="false" id="ad-basics">Basics</button><button aria-pressed="false" id="ad-audience">Audience</button><button aria-pressed="false" id="ad-settings">Settings</button></div>
+  <nav class="ad-line ad-navigation" aria-label="AutoDM sections">
+    <div class="ad-actions ad-sections"><button aria-pressed="true" id="ad-home">Automations</button><a class="ad-btn" href="?mode=simulator" aria-label="Simulator">Live simulator</a><button aria-pressed="false" id="ad-comments">Comment replies</button><button aria-pressed="false" id="ad-audience">Audience &amp; leads</button><button aria-pressed="false" id="ad-settings">Safety &amp; accounts</button></div>
     <span id="ad-health" role="status">Checking delivery…</span>
   </nav>
+  <div class="ad-utilities"><p id="ad-summary"></p><div class="ad-actions"><button aria-pressed="false" id="ad-agents">AI &amp; inbox tools</button><button aria-pressed="false" id="ad-basics">Templates &amp; chat tools</button><button id="ad-reload" hidden>Retry loading</button></div></div>
   <div id="ad-error" role="alert"></div>
   <div id="ad-extra" hidden></div>
   <div id="ad-library">
-    <p id="ad-summary"></p>
     <div class="ad-actions ad-tools">
-      <input type="search" id="ad-search" placeholder="Search names, messages, keywords or captions" aria-label="Search automations">
+      <label class="ad-search"><span aria-hidden="true">⌕</span><input type="search" id="ad-search" placeholder="Search automations, keywords or messages…" aria-label="Search automations"></label>
       <select id="ad-filter" aria-label="Filter by Instagram account"><option value="">All accounts</option></select>
       <select id="ad-status"  aria-label="Filter by status"><option value="">All statuses</option><option value="active">Active</option><option value="paused">Paused</option><option value="draft">Drafts</option></select>
       <select id="ad-sort" aria-label="Sort automations"><option value="time">Last updated</option><option value="new">Newest first</option><option value="old">Oldest first</option><option value="sent">Most sent</option><option value="clicks">Most clicks</option><option value="name">Name A–Z</option></select>
       <button id="ad-export">Export CSV</button>
     </div>
-    <div id="ad-list" aria-live="polite"></div>
+    <div id="ad-list" aria-live="polite" aria-busy="true"><div class="ad-loading" role="status">Loading your automations…<span></span><span></span><span></span></div></div>
     <div class="ad-line" id="ad-pages" hidden>
       <label>Rows per page <select id="ad-size"><option>12</option><option>24</option><option>48</option></select></label>
       <div class="ad-actions"><button id="ad-prev">Previous</button><span id="ad-page" aria-live="polite"></span><button id="ad-forward">Next</button></div>
     </div>
-    <p id="ad-note"></p>
   </div>
+  <p id="ad-note"></p>
   <div id="ad-connections" hidden></div>
   <dialog aria-labelledby="ad-title" id="ad-dialog">
     <div class="ad-line ad-top"><div><small id="ad-step"></small><h2 id="ad-title" tabindex="-1"></h2></div><button id="ad-close" aria-label="Close editor">✕</button></div>
