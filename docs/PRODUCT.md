@@ -56,6 +56,11 @@ Permanent service requirements:
   workflows with triggers, conditions, actions, permitted delays and approvals.
   Enforce messaging windows, opt-outs, quotas and platform restrictions; no
   unsolicited bulk messaging. Mark missing credentials/app review as blocked.
+  Keep the overview compact with three recorded summaries, trend provenance,
+  searchable/filterable automation rows, public-comment replies, audience and
+  safety/account views. Status switches pause or open the saved activation review;
+  they cannot bypass approval. Retain templates, inbox/chat tools and the separate
+  local simulator. Mobile layouts preserve table semantics and touch targets.
 - **Creator CRM:** creator/agency contacts, brands, clients, sponsorship leads,
   deals, communications, notes, follow-ups, tasks, deliverables, values, invoices,
   revenue, custom fields, tags and filters. Kanban/table/detail views. Agency

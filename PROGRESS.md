@@ -1,5 +1,11 @@
 # CreatorOS progress
 
+## AutoDM reference overview with firmer controls
+
+- Rebuilt the mounted overview with the supplied warm visual direction, 6–8 px corners, three recorded summaries, actual seven-day line trends, account/worker state and a compact automation table. Added keyword chips, a public-comment-reply view, AI brief entry, safety guidance and loading/error retry. Existing templates, inbox/chat tools, account operations, audience controls, CSV, filters, pagination and simulator remain accessible.
+- Status switches preserve the versioned approval flow: inactive records open review and active records pause through the protected endpoint. Fixed lost keyboard focus after pause, shrinking mobile navigation, missing accessible headers, small touch targets, email-gate labels and transient dark contrast. Create/edit/review/delete and local simulation retain the existing safeguards.
+- Verification: 51 tests across four Jest suites, four Chromium journeys, production build (230 runtime files), route inventory (321 declarations) and whitespace checks passed. Seven widths from 320–1920 px, mobile navigation, dark contrast, disconnected/loading/error/retry, filters/export and persistence were covered. Independent source and final visual review accepted with no remaining actionable findings. [Plan](docs/execution-plans/active/autodm-reference.md) and [screenshots](docs/review/autodm-overview/README.md) include fixture caveats and reproduction. Live Meta/AI providers, hosted workers and physical devices remain unverified. Prepared for workspace PR review; no manual deployment performed.
+
 ## Creator CRM reference and reliable record editing
 
 - Rebuilt CRM around the supplied warm reference: six real summaries, actionable follow-ups, six tabs, category/priority/search filters and five primary stage groups. All original and legacy/lost stages retain their stored meaning. Totals remain separated by currency; expected deal value is distinct from paid revenue.
