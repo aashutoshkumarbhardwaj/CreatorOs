@@ -87,4 +87,28 @@ describe('CRM Mass Assignment Security Tests', () => {
     expect(updated.stage).toBe('qualified');
     expect(updated.stageHistory.map(entry => entry.stage)).toEqual(['lead', 'qualified']);
   });
+
+  test('browser edit accepts unlinked contact and empty optional close date',async()=>{
+    const deal=await CrmDeal.create({creatorId:testUserId,companyName:'Browser fields',dealName:'Original',currency:'INR',amount:100});
+    const response=await request(app).put('/api/crm/deals/'+deal._id).send({dealName:'Edited',companyName:'Browser fields',contactId:'',expectedCloseDate:'',updatedAt:deal.updatedAt.toISOString()});
+    expect(response.status).toBe(200);expect(response.body.data.contactId).toBeNull();expect(response.body.data.expectedCloseDate).toBeNull();
+  });
+  test('inactive brands retain social links through browser edits',async()=>{
+    const brand=await CrmBrand.create({creatorId:testUserId,companyName:'Inactive fixture',status:'inactive',socialLinks:{instagram:'https://instagram.com/fixture'}});
+    const response=await request(app).put('/api/crm/brands/'+brand._id).send({companyName:brand.companyName,status:'inactive',contactName:'Updated',updatedAt:brand.updatedAt.toISOString()});
+    expect(response.status).toBe(200);expect(response.body.data.socialLinks.instagram).toBe('https://instagram.com/fixture');
+  });
+
+  test('edits without an explicit currency preserve legacy unrecorded currency',async()=>{
+    const deal=await CrmDeal.create({creatorId:testUserId,companyName:'Legacy',dealName:'Unknown currency',amount:100,currency:null});
+    const response=await request(app).put('/api/crm/deals/'+deal._id).send({companyName:'Legacy',dealName:'Edited',updatedAt:deal.updatedAt.toISOString()});
+    expect(response.status).toBe(200);expect((await CrmDeal.findById(deal._id).lean()).currency).toBeNull();
+  });
+
+  test('agent-created raw text is preserved when edited through browser API validation',async()=>{
+    const workspace=require('../../services/crmWorkspaceService');
+    const brand=await workspace.create(testUserId,'brand',{companyName:'Studio & Co <Lab>',status:'lead'});
+    const response=await request(app).put('/api/crm/brands/'+brand._id).send({companyName:brand.companyName,contactName:'Asha & Team',updatedAt:new Date(brand.updatedAt).toISOString()});
+    expect(response.status).toBe(200);expect(response.body.data.companyName).toBe('Studio & Co <Lab>');expect(response.body.data.contactName).toBe('Asha & Team');
+  });
 });

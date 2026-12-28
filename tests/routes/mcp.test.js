@@ -182,6 +182,24 @@ test('CRM and task writes persist and stay separate from cash receipts',async()=
   expect(await read('list_pending_tasks')).toHaveLength(1);
 });
 
+test('MCP clients manage complete Content OS drafts and folders with scoped versioned edits',async()=>{
+  const folder=await write('create_content_folder',{name:'Agent production',color:'#f2e9e1'});
+  const created=await write('save_content_draft',{title:'Agent camera guide',platform:'youtube',status:'filming',folderId:String(folder._id),sponsored:true,productionChecklist:{idea:true,script:true,filming:false,editing:false},scriptDetails:{hook:'A clear setup',body:'Explain the lighting',cta:'Save this'},mediaAssets:[{url:'https://example.org/lighting.png',name:'Lighting',type:'image'}]});
+  const item=await read('get_content_item',{itemId:created.id});
+  expect(item.sponsored).toBe(true); expect(item.status).toBe('filming');
+  const args={itemId:created.id,updatedAt:new Date(item.updatedAt).toISOString(),changes:{productionChecklist:{idea:true,script:true,filming:true,editing:true},status:'ready',deadlineAt:after(3600).toISOString()},requestKey:randomUUID()};
+  const completed=await read('update_content_draft',args);
+  expect(completed.status).toBe('completed');
+  expect((await read('update_content_draft',args)).operationId).toBe(completed.operationId);
+  const actual=await read('get_content_item',{itemId:created.id});
+  expect(actual.productionChecklist.editing).toBe(true); expect(actual.scriptDetails.hook).toBe('A clear setup');
+  expect((await read('list_content_items',{search:'Agent camera',limit:10})).items).toHaveLength(1);
+  expect((await read('list_content_folders')).folders.some(row=>row.name==='Agent production')).toBe(true);
+  const scoped={...g.toObject(),scopes:['content:read']};
+  await expect(invoke(scoped,actor,'update_content_draft',{...args,requestKey:randomUUID()})).rejects.toMatchObject({status:403});
+  expect((await change('update_content_draft',{itemId:created.id,updatedAt:new Date(item.updatedAt).toISOString(),changes:{title:'Stale'}})).status).toBe('failed');
+});
+
 test('Content OS saves only private drafts until a schedule is approved',async()=>{
   const profile=await require('../../model/contentBrandProfile').create({userId:actor.id,name:'Studio',niche:'Design'});
   await write('update_brand_voice',{profileId:profile.id,voice:{tone:'Calm'}});
@@ -365,6 +383,24 @@ test('expired or changed requests cannot execute',async()=>{
     await Operation.updateOne({_id:op.operationId},{$set:patch});
     await expect(approve(op.operationId)).rejects.toMatchObject({status:409});
   }
+});
+
+test('MCP CRM draft edits preserve fields, ownership, versions and financial boundaries',async()=>{
+  const brand=await write('create_company',{companyName:'MCP Audio Studio',contactName:'Asha',category:'Audio',notes:'Relationship notes'});
+  const contact=await write('create_contact',{name:'MCP Asha',companyId:brand.id,notes:'Warm introduction',website:'https://example.org/asha'});
+  expect((await read('get_crm_record',{kind:'contact',recordId:contact.id})).consent.status).toBe('unknown');
+  const deal=await write('create_deal',{dealName:'MCP Audio review',companyName:'MCP Audio Studio',brandId:brand.id,contactId:contact.id,deliverables:'One dedicated review',amount:60000,currency:'INR',priority:'high'});
+  const current=await read('get_crm_record',{kind:'deal',recordId:deal.id});
+  expect(current.deliverables).toBe('One dedicated review');
+  const args={kind:'deal',recordId:deal.id,updatedAt:new Date(current.updatedAt).toISOString(),changes:{notes:'Updated private proposal',stage:'proposal_sent'},requestKey:randomUUID()};
+  const changed=await read('update_crm_record',args);expect(changed.status).toBe('completed');
+  expect((await read('update_crm_record',args)).operationId).toBe(changed.operationId);
+  const afterEdit=await read('get_crm_record',{kind:'deal',recordId:deal.id});
+  expect(afterEdit.notes).toBe('Updated private proposal');expect(afterEdit.deliverables).toBe('One dedicated review');
+  expect((await change('update_crm_record',{...args,requestKey:randomUUID(),changes:{notes:'Stale'}})).status).toBe('failed');
+  const scoped={...g.toObject(),scopes:['crm:read']};
+  await expect(invoke(scoped,actor,'update_crm_record',{...args,requestKey:randomUUID()})).rejects.toMatchObject({status:403});
+  expect(catalog.has('record_invoice_payment')).toBe(false);
 });
 
 test('revocation cancels pending changes and audit records contain no raw input',async()=>{
