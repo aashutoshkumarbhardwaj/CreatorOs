@@ -299,4 +299,30 @@ describe("Creator Pages and Files", () => {
     expect(unavailable.status).toBe(503);
     expect(unavailable.body.error).toMatch(/No AI provider is configured/);
   });
+
+  it("collapses creator bio by default, validates linksLayout, and renders standalone links below prose", async () => {
+    const page = (await call("post", "/services/creator-pages/pages").send({ title: "Gear Guide" })).body.page;
+    const endpoint = "/services/creator-pages/pages/" + page._id;
+    await call("patch", endpoint).send({ linksLayout: "diagonal" }).expect(400);
+    await call("patch", endpoint).send({
+      linksLayout: "horizontal",
+      creator: { name: "Aashu", username: "ashu.creates", description: "Filmmaker and creator tools builder.", socials: [] },
+      content: {
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "My daily desk setup notes." }] },
+          { type: "paragraph", content: [{ type: "text", text: "Key Light Affiliate", marks: [{ type: "link", attrs: { href: "https://amazon.in/dp/example" } }] }] },
+          { type: "paragraph", content: [{ type: "text", text: "Camera Lens Link", marks: [{ type: "link", attrs: { href: "https://example.org/lens" } }] }] },
+        ],
+      },
+    }).expect(200);
+    const published = await call("post", endpoint + "/publish").expect(200);
+    const html = (await request(app).get(published.body.url).expect(200)).text;
+    expect(html).toContain('data-links-layout="horizontal"');
+    expect(html).toContain('class="author-bio-toggle" aria-expanded="false"');
+    expect(html).toContain('id="author-bio-panel" hidden');
+    expect(html).toContain('<section class="reader-links"');
+    expect(html.indexOf("My daily desk setup notes.")).toBeLessThan(html.indexOf('<section class="reader-links"'));
+    expect(html).toContain('data-host="amazon.in"');
+  });
 });

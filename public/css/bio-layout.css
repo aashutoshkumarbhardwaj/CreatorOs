@@ -155,10 +155,22 @@
   gap: 12px;
 }
 .bio-surface[data-look]:not(.sample-phone) .bio-block .bio-link {
-  min-height: 52px;
+  min-height: 56px;
   font-size: 14px;
   line-height: 1.4;
   padding: 14px 16px;
+}
+/* A link is one compact full-width row, rather than a padded card containing
+   another padded button. Rich text, media and grouped blocks keep their space. */
+.bio-surface[data-look]:not(.sample-phone) .bio-block:has(> .bio-link) {
+  width:100%;
+  padding:0;
+}
+.bio-surface[data-look]:not(.sample-phone):not([data-overrides~="header"]) .bio-profile {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
 }
 .bio-surface[data-edition]:not(.sample-phone) {
   --size: min(100%, 640px) auto;

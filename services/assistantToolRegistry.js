@@ -192,7 +192,7 @@ const tools = {
     description: 'Read the signed-in creator’s Smart Bio draft and publication state.',
     risk: 'read',
     input: z.object({}).strict(),
-    execute: async (_input, context) => bioService.state(await bioService.owned(context.actorId)),
+    execute: async (_input, context) => bioService.state(await bioService.withSharedProfiles(context.actorId, await bioService.owned(context.actorId))),
   },
   update_smart_bio_draft: {
     description: 'Save an owned Smart Bio draft with optimistic revision checks. This never publishes the page.',
@@ -246,10 +246,14 @@ const tools = {
     }),
   },
   change_bio_template: {
-    description: 'Change the signed-in creator’s Smart Bio draft template while preserving profile, links, blocks and current design overrides.',
+    description: 'Choose a Smart Bio template ID or describe its background. Preserves profile, socials and blocks; resets appearance to the selected design unless resetAppearance is false. Saves only the private draft.',
     risk: 'low',
-    input: z.object({ revision: z.number().int().min(0), templateId: z.enum(bioRegistry.templates.map(template => template.id)) }).strict(),
-    execute: async ({ revision, templateId }, context) => updateBioDraft(context.actorId, revision, content => { content.templateId = templateId; return content; }),
+    input: z.object({ revision: z.number().int().min(0), templateId: z.enum(bioRegistry.templates.map(template => template.id)).optional(), backgroundDescription: z.string().trim().min(1).max(500).optional(), resetAppearance: z.boolean().default(true) }).strict().refine(input => input.templateId || input.backgroundDescription, 'Provide a template ID or background description.'),
+    execute: async ({ revision, templateId, backgroundDescription, resetAppearance }, context) => updateBioDraft(context.actorId, revision, content => {
+      content.templateId = require('./bioTemplates').selectTemplate({ templateId, backgroundDescription }).id;
+      if (resetAppearance) content.appearance = {};
+      return content;
+    }),
   },
   update_bio_design: {
     description: 'Update safe visual settings on the signed-in creator’s Smart Bio draft. Content and published state are preserved.',

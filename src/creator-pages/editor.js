@@ -43,6 +43,7 @@ if (root) {
   function payload() {
     return { title: title.value, description: description.value, templateId: page.templateId,
       typography: document.getElementById('reader-font').value,
+      linksLayout: document.getElementById('reader-links-layout')?.value || 'vertical',
       useSavedProfiles: page.useSavedProfiles, socialOptions: page.socialOptions, content: editor.getJSON(), creator: profile() };
   }
   function render() { update(payload(), editor); }

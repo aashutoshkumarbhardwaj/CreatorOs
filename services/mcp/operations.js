@@ -75,7 +75,7 @@ async function run(op,g,tool,input,binding) {
     await record(g,tool.name,'started',op.digest);
     const result = await tool.run(input,actor,{ ...binding, grantId:g._id });
     const minimal = {};
-    for (const k of ['id','_id','title','status','revision','draftVersion','shortId','shortUrl','publicUrl','publicPath','previewUrl','published','publishedRevision','scheduledAt','calendarOnly','timezone','updatedAt','duplicate','superLink','pageId','taskId','dealId','workflowId','changed','archived','important','read']) {
+    for (const k of ['id','_id','title','status','revision','templateId','draftVersion','shortId','shortUrl','publicUrl','publicPath','previewUrl','published','publishedRevision','scheduledAt','calendarOnly','timezone','updatedAt','duplicate','superLink','pageId','taskId','dealId','workflowId','changed','archived','important','read']) {
       if (result?.[k] !== undefined) minimal[k] = result[k];
     }
     op.receipt = minimal;

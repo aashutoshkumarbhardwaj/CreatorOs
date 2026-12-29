@@ -1,5 +1,4 @@
 const { savedProfiles } = require('../services/savedProfiles');
-const crypto = require('node:crypto');
 const mongoose = require('mongoose');
 const { z } = require('zod');
 const BioProfile = require('../model/bioProfile');
@@ -42,10 +41,7 @@ async function editor(req, res) {
     .slice(0, 2)
     .map(part => part[0]?.toUpperCase() || '')
     .join('') || 'C';
-  const draft = structuredClone(page?.draft || service.blankContent(user.name, user.bio || ''));
-  if (!draft.profile.socialsConfigured && !draft.profile.socials.length) {
-    draft.profile.socials = suggestions.slice(0, 15).map(url => ({ id: crypto.randomUUID(), url }));
-  }
+  const draft = service.inheritProfiles(page?.draft || service.blankContent(user.name, user.bio || ''), suggestions);
   noCache(res);
   return res.render('bio-studio', {
     bootstrap: jsonForHtml({
@@ -73,12 +69,12 @@ async function listPages(req, res) {
 async function getPage(req, res) {
   noCache(res);
   const pageId = typeof req.query.pageId === 'string' && req.query.pageId ? req.query.pageId : undefined;
-  return ok(res, service.state(await service.owned(req.user.id, pageId)));
+  return ok(res, service.state(await service.withSharedProfiles(req.user.id, await service.owned(req.user.id, pageId))));
 }
 async function create(req, res) {
   noCache(res);
-  const input = parse(z.object({ username: z.string().max(64), content: z.any().optional() }).strict(), req.body);
-  return ok(res, service.state(await service.create(req.user.id, input.username, input.content)), 201);
+  const input = parse(z.object({ username: z.string().max(64), content: z.any().optional(), templateId: z.enum(require('../public/js/bio-registry').templates.map(template => template.id)).optional(), backgroundDescription: z.string().trim().min(1).max(500).optional() }).strict(), req.body);
+  return ok(res, service.state(await service.create(req.user.id, input.username, input.content, input)), 201);
 }
 async function availability(req, res) {
   service.requirePersistence(); noCache(res);
@@ -127,7 +123,8 @@ async function preview(req, res) {
   const pageId = typeof req.query.page === 'string' && req.query.page ? req.query.page : (typeof req.query.pageId === 'string' && req.query.pageId ? req.query.pageId : undefined);
   const doc = await service.owned(req.user.id, pageId);
   if (!doc) return res.redirect('/bio');
-  return publicHtml(req, res, doc, doc.draftContent, true);
+  const displayed = await service.withSharedProfiles(req.user.id, doc);
+  return publicHtml(req, res, doc, displayed.draftContent, true);
 }
 async function redirect(req, res) {
   service.requirePersistence(); noCache(res);

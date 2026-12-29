@@ -62,18 +62,18 @@ module.exports = add => {
       ]).option({maxTimeMS:3000});
       return {start,end,items,source:'Retained CreatorOS visit events only. Totals may exceed retained history.'};
     });
-  add('create_smart_bio','bio:draft','write','Claim a username and create a private profile.',obj({username:text}),
-    async ({username},a)=>{
-      const profile = await require('../smartBioService').create(a.id,username);
-      return {revision:profile.revision,previewUrl:origin()+'/bio/preview',published:false};
+  add('create_smart_bio','bio:draft','write','Claim a username and create a private Sky Ticket profile with saved social icons. Optionally choose a template ID from list_templates or describe the background; exact ID takes priority. Never publishes.',obj({username:text,templateId:z.enum(require('../../public/js/bio-registry').templates.map(template=>template.id)).optional(),backgroundDescription:z.string().trim().min(1).max(500).optional()}),
+    async ({username,...design},a)=>{
+      const profile = await require('../smartBioService').create(a.id,username,undefined,design);
+      return {id:String(profile._id),revision:profile.revision,templateId:profile.draftContent.templateId,previewUrl:origin()+'/bio/preview?page='+profile._id,published:false};
     },{requires:['bio:read']});
   add('unpublish_smart_bio','bio:publish_request','review','Remove an existing profile from public view without deleting it.',
     obj({revision:z.number().int().nonnegative()}),async ({revision},a)=>{
       const profile = await require('../smartBioService').mutate(a.id,revision,{publishingStatus:'unpublished'});
       return {revision:profile.revision,status:profile.publishingStatus,published:false};
     },{requires:['bio:read']});
-  add('list_templates','bio:read','read','List design IDs for Smart Bio and Creator Pages.',empty,
-    () => pages.templates.map(({id,name})=>({id,name})));
+  add('list_templates','bio:read','read','List Smart Bio and Creator Pages design IDs, colors and background descriptions. Use these IDs to create or change a bio template.',empty,
+    () => require('../../public/js/bio-registry').templates.map(({id,name,category,description,background})=>({id,name,category,description,background,default:id===require('../../public/js/bio-registry').defaultTemplateId})));
   add('get_resource_page','pages:read','read','Read a private draft and its version.',obj({ pageId:id }),
     async ({pageId},a) => {
       const page = checked(await Page.findOne({_id:pageId,userId:a.id}));

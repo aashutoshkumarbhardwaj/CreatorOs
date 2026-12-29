@@ -8,6 +8,18 @@
     document.addEventListener('error', event => {
       if (event.target.matches?.('.portrait img')) event.target.hidden = true;
     }, true);
+    document.addEventListener('click', event => {
+      const btn = event.target.closest?.('.author-bio-toggle');
+      if (!btn) return;
+      const author = btn.closest('.author');
+      const panel = author?.querySelector('.author-bio-wrap');
+      if (!panel) return;
+      const expanded = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!expanded));
+      panel.hidden = expanded;
+      const label = btn.querySelector('.toggle-label');
+      if (label) label.textContent = expanded ? 'About' : 'Less';
+    });
   }
 })(function (registry) {
   const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -27,6 +39,21 @@
     return mark?.type === 'link' && typeof href === 'string' && /^https?:\/\//i.test(href) && URL.canParse(href);
   }
 
+  function isActionParagraph(node) {
+    if (node?.type !== 'paragraph') return false;
+    const children = Array.isArray(node.content) ? node.content : [];
+    const child = children[0];
+    return children.length === 1 && child?.type === 'text' && isLink(child.marks?.[0]);
+  }
+
+  function hostLabel(href) {
+    try {
+      return new URL(href).hostname.replace(/^www\./i, '');
+    } catch {
+      return '';
+    }
+  }
+
   function text(node, action) {
     let html = escape(node.text);
     const formats = Array.isArray(node.marks) ? node.marks : [];
@@ -36,24 +63,24 @@
       if (!isLink(mark)) continue;
       const href = mark.attrs.href;
       const icon = action ? registry.socialGlyph(registry.recognizeSocial(href)) : '';
-      const style = action ? ' class="page-button"' : '';
+      const host = action ? hostLabel(href) : '';
+      const style = action ? ' class="page-button"' + (host ? ' data-host="' + escape(host) + '"' : '') : '';
       html = '<a' + style + ' href="' + escape(href) + '" ' + external + '>' + icon + html + '</a>';
     }
     return html;
   }
 
-  function render(node) {
+  function renderNode(node) {
     if (!node) return '';
     const attrs = node.attrs || {};
     const children = Array.isArray(node.content) ? node.content : [];
-    const content = () => children.map(render).join('');
+    const content = () => children.map(renderNode).join('');
     switch (node.type) {
       case 'doc': return content();
       case 'text': return text(node, false);
       case 'paragraph': {
-        const child = children[0];
-        if (children.length === 1 && child?.type === 'text' && isLink(child.marks?.[0])) {
-          return '<p class="action-paragraph">' + text(child, true) + '</p>';
+        if (isActionParagraph(node)) {
+          return '<p class="action-paragraph">' + text(children[0], true) + '</p>';
         }
         break;
       }
@@ -80,6 +107,23 @@
     }
     const tag = tags.get(node.type);
     return tag ? '<' + tag + '>' + content() + '</' + tag + '>' : '';
+  }
+
+  // Render prose content first, then group standalone link blocks (affiliate/resource links)
+  // into a dedicated links section below the page content so the creator can display them
+  // in either vertical or horizontal layout.
+  function render(node) {
+    if (!node) return '';
+    if (node.type !== 'doc' || !Array.isArray(node.content)) return renderNode(node);
+    const prose = [];
+    const links = [];
+    for (const child of node.content) {
+      if (isActionParagraph(child)) links.push(renderNode(child));
+      else prose.push(renderNode(child));
+    }
+    const proseHtml = prose.join('');
+    if (!links.length) return proseHtml;
+    return proseHtml + '<section class="reader-links" aria-label="Links"><div class="reader-links-grid">' + links.join('') + '</div></section>';
   }
 
   function socials(urls) {

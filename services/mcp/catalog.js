@@ -57,7 +57,7 @@ function share(scope, mode, names, extra = {}) {
           ? require('../smartBioService').publicOrigin() || origin() : origin();
         return { ...result, publicUrl:base+result.publicPath };
       }
-      if (scope === 'bio:draft') return { revision:result.revision, previewUrl:origin()+'/bio/preview', published:false };
+      if (scope === 'bio:draft') return { revision:result.revision, templateId:result.draft?.templateId, previewUrl:origin()+'/bio/preview'+(result.id ? '?page='+result.id : ''), published:false };
       if (name === 'generate_qr_code') return { shortId:result.shortId, passwordProtected:result.passwordProtected, expiresAt:result.expiresAt, png:result.dataUrl };
       return result;
     }, extra);

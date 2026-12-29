@@ -3,7 +3,7 @@
   title: 'Story & Hook Sticker Studio — Fake Tools',
   bodyClass: 'fake-tools-studio',
   csrfMeta: true,
-  extraHead: '<link rel="stylesheet" href="/css/fake-tools.css?v=1"><script src="/js/pages/fake-tools.js?v=1" defer></script>'
+  extraHead: '<link rel="stylesheet" href="/css/fake-tools.css?v=2"><script src="/js/pages/fake-tools.js?v=2" defer></script>'
 }) %>
 <%
   const defaultHandle = (user && user.alias) ? user.alias.replace(/^@+/, '') : 'ashu.creates';
@@ -170,11 +170,12 @@
           </div>
 
           <div class="ft-field">
-            <span class="ft-field-label">Header Accent</span>
-            <div class="ft-swatch-row" role="group" aria-label="Question box accent color">
-              <button type="button" class="ft-swatch is-active" data-q-accent="classic" aria-pressed="true" title="Classic Neutral"><span class="ft-swatch-dot ft-swatch-classic"></span>Classic</button>
-              <button type="button" class="ft-swatch" data-q-accent="instagram" aria-pressed="false" title="Instagram Gradient"><span class="ft-swatch-dot ft-swatch-ig"></span>Gradient</button>
-              <button type="button" class="ft-swatch" data-q-accent="amber" aria-pressed="false" title="Warm Amber"><span class="ft-swatch-dot ft-swatch-amber"></span>Amber</button>
+            <span class="ft-field-label">Card Color</span>
+            <div class="ft-swatch-row" role="group" aria-label="Question box card color">
+              <button type="button" class="ft-swatch is-active" data-q-accent="classic" aria-pressed="true" title="Classic White / Dark"><span class="ft-swatch-dot ft-swatch-classic"></span>Classic</button>
+              <button type="button" class="ft-swatch" data-q-accent="instagram" aria-pressed="false" title="Instagram Gradient"><span class="ft-swatch-dot ft-swatch-ig"></span>IG Gradient</button>
+              <button type="button" class="ft-swatch" data-q-accent="sunset" aria-pressed="false" title="Instagram Sunset"><span class="ft-swatch-dot ft-swatch-amber"></span>Sunset</button>
+              <button type="button" class="ft-swatch" data-q-accent="blue" aria-pressed="false" title="Instagram Blue"><span class="ft-swatch-dot ft-swatch-blue"></span>Blue</button>
               <button type="button" class="ft-swatch" data-q-accent="emerald" aria-pressed="false" title="Studio Emerald"><span class="ft-swatch-dot ft-swatch-emerald"></span>Emerald</button>
             </div>
           </div>

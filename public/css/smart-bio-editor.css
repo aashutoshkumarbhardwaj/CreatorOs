@@ -2580,7 +2580,8 @@
   width:21px; height:21px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8;
 }
 .bio-admin #social-picker .bio-actions button { min-height:44px; flex:1; padding-inline:10px }
-.bio-admin .bio-preview-viewport { margin-inline:auto; max-width:390px }
+.bio-admin .bio-preview-viewport { margin-inline:auto; width:100%; max-width:390px; min-width:0 }
+.bio-admin .bio-preview-viewport iframe { max-width:none; min-width:0; margin:0; transform-origin:top left }
 .bio-admin .bio-live-preview .bio-preview-devices button { padding:6px 3px; min-width:0 }
 .bio-admin .bio-live-preview #fullscreen-preview { min-height:38px; white-space:nowrap }
 .bio-admin #preview-dialog .bio-dialog-heading { margin:0; padding:12px 18px }
