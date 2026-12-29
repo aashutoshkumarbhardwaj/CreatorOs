@@ -1,0 +1,236 @@
+<%- include('partials/layout/header', {
+  activeNav: 'billing',
+  title: 'Plan & Billing',
+  bodyClass: 'billing-studio',
+  csrfMeta: true,
+  extraHead: '<link rel="stylesheet" href="/css/billing.css?v=1"><script src="/js/pages/billing.js?v=1" defer></script>'
+}) %>
+<%
+  const cur = billing.currentPlan;
+  const activePrice = billing.billingCycle === 'annual' ? cur.annualMonthlyInr : cur.monthlyInr;
+  const linksPct = Math.min(100, Math.round((billing.usage.links.used / Math.max(1, billing.usage.links.limit)) * 100));
+  const pagesPct = Math.min(100, Math.round((billing.usage.pages.used / Math.max(1, billing.usage.pages.limit)) * 100));
+  const storagePct = Math.min(100, Math.round((billing.usage.storageMb.used / Math.max(1, billing.usage.storageMb.limit)) * 100));
+%>
+<div class="content bl-content" data-razorpay-link="<%= billing.razorpayLink %>" data-current-plan="<%= cur.id %>" data-billing-cycle="<%= billing.billingCycle %>">
+  <!-- Header -->
+  <header class="bl-header">
+    <div>
+      <div class="bl-eyebrow">
+        <span class="bl-pill"><span class="bl-dot" aria-hidden="true"></span> <%= cur.name %> · <%= billing.status === 'free' ? 'Free' : 'Active' %></span>
+        <span class="bl-eyebrow-meta"><%= billing.nextInvoiceDate ? `Renews ${billing.nextInvoiceDate}` : 'Upgrade anytime · Instant Razorpay UPI / Cards' %></span>
+      </div>
+      <h1>Plan &amp; Billing</h1>
+      <p>Manage your CreatorOS subscription, monitor monthly usage quotas, update tax details, and download GST invoices.</p>
+    </div>
+    <div class="bl-cycle-toggle" role="group" aria-label="Billing cycle">
+      <button type="button" class="bl-cycle-btn <%= billing.billingCycle === 'monthly' ? 'is-active' : '' %>" data-cycle="monthly" aria-pressed="<%= billing.billingCycle === 'monthly' %>">Monthly</button>
+      <button type="button" class="bl-cycle-btn <%= billing.billingCycle === 'annual' ? 'is-active' : '' %>" data-cycle="annual" aria-pressed="<%= billing.billingCycle === 'annual' %>">Annual <span class="bl-save-badge">-20%</span></button>
+    </div>
+  </header>
+
+  <!-- Top 2-Column Summary -->
+  <div class="bl-top-grid">
+    <!-- Current Plan & Quotas -->
+    <section class="bl-card" aria-labelledby="bl-current-plan-title">
+      <div class="bl-card-body">
+        <div class="bl-plan-top">
+          <div>
+            <div class="bl-plan-name-row">
+              <h2 id="bl-current-plan-title"><%= cur.name %></h2>
+              <span class="bl-mint-badge">Current Plan</span>
+            </div>
+            <p class="bl-muted"><%= cur.description %></p>
+          </div>
+          <div class="bl-price-big">
+            <strong>₹<%= activePrice.toLocaleString('en-IN') %></strong>
+            <span>/ mo</span>
+          </div>
+        </div>
+
+        <div class="bl-quotas">
+          <div class="bl-quota">
+            <div class="bl-quota-row">
+              <span>Shortened Links</span>
+              <strong><%= billing.usage.links.used.toLocaleString('en-IN') %> / <%= billing.usage.links.limit.toLocaleString('en-IN') %></strong>
+            </div>
+            <div class="bl-bar"><span style="width:<%= linksPct %>%"></span></div>
+          </div>
+          <div class="bl-quota">
+            <div class="bl-quota-row">
+              <span>Pages &amp; Files</span>
+              <strong><%= billing.usage.pages.used.toLocaleString('en-IN') %> / <%= billing.usage.pages.limit.toLocaleString('en-IN') %></strong>
+            </div>
+            <div class="bl-bar"><span style="width:<%= pagesPct %>%"></span></div>
+          </div>
+          <div class="bl-quota">
+            <div class="bl-quota-row">
+              <span>Pages Storage</span>
+              <strong><%= billing.usage.storageMb.used %> MB / <%= billing.usage.storageMb.limit >= 1024 ? (billing.usage.storageMb.limit / 1024).toFixed(0) + ' GB' : billing.usage.storageMb.limit + ' MB' %></strong>
+            </div>
+            <div class="bl-bar"><span style="width:<%= storagePct %>%"></span></div>
+          </div>
+        </div>
+      </div>
+      <footer class="bl-card-foot">
+        <span class="bl-muted"><%= billing.nextInvoiceDate ? `Next renewal of ₹${activePrice.toLocaleString('en-IN')} on ${billing.nextInvoiceDate}` : 'Starting paid plan at just ₹199 / mo' %></span>
+        <button type="button" class="bl-btn bl-btn-secondary" id="bl-manage-btn">Manage Subscription</button>
+      </footer>
+    </section>
+
+    <!-- Payment Method & Tax Info -->
+    <section class="bl-card" aria-labelledby="bl-payment-title">
+      <div class="bl-card-body">
+        <div class="bl-row-between">
+          <h2 id="bl-payment-title" class="bl-sm-title">Payment Method</h2>
+          <a href="<%= billing.razorpayLink %>" target="_blank" rel="noopener noreferrer" class="bl-text-link">Pay via Razorpay ↗</a>
+        </div>
+
+        <div class="bl-method-box">
+          <span class="bl-rzp-chip">RAZORPAY</span>
+          <div class="bl-method-copy">
+            <strong>UPI, Cards &amp; NetBanking</strong>
+            <span>razorpay.me/@aashutoshkumarbhardwaj</span>
+          </div>
+          <span class="bl-default-pill">Default</span>
+        </div>
+
+        <div class="bl-kv-list">
+          <div class="bl-kv"><span>Billing Email</span><strong id="bl-tax-email-val"><%= billing.billingEmail || 'Not set' %></strong></div>
+          <div class="bl-kv"><span>GSTIN</span><strong id="bl-tax-gstin-val" class="bl-mono"><%= billing.gstin || 'Not provided' %></strong></div>
+        </div>
+      </div>
+      <footer class="bl-card-foot">
+        <span class="bl-muted">Instant UPI &amp; card payments via Razorpay</span>
+        <button type="button" class="bl-text-btn" id="bl-edit-tax-btn">Edit Tax Info</button>
+      </footer>
+    </section>
+  </div>
+
+  <!-- Compare Plans -->
+  <section class="bl-compare-section" aria-labelledby="bl-compare-title">
+    <div class="bl-section-head">
+      <h2 id="bl-compare-title">Compare Plans</h2>
+      <span class="bl-muted">Starting at ₹199 / mo · Pay securely via Razorpay</span>
+    </div>
+
+    <div class="bl-plans-grid">
+      <% for (const plan of billing.plans) {
+        const isCurrent = plan.id === cur.id; %>
+        <article class="bl-card bl-plan-card <%= isCurrent ? 'is-current' : '' %>" data-plan-card="<%= plan.id %>">
+          <div class="bl-plan-card-head">
+            <h3><%= plan.name %></h3>
+            <span class="bl-plan-badge <%= isCurrent ? 'is-active' : plan.id === 'agency_scale' ? 'is-warm' : '' %>"><%= isCurrent ? 'Active' : plan.badge %></span>
+          </div>
+          <div class="bl-plan-price">
+            <strong data-plan-price="<%= plan.id %>" data-monthly="<%= plan.monthlyInr %>" data-annual="<%= plan.annualMonthlyInr %>">₹<%= (billing.billingCycle === 'annual' ? plan.annualMonthlyInr : plan.monthlyInr).toLocaleString('en-IN') %></strong>
+            <span>/ mo</span>
+          </div>
+          <p class="bl-plan-sub" data-plan-annual-note="<%= plan.id %>" <%= billing.billingCycle === 'annual' && plan.annualTotalInr > 0 ? '' : 'hidden' %>>Billed ₹<%= plan.annualTotalInr.toLocaleString('en-IN') %> yearly (save 20%)</p>
+          <p class="bl-muted bl-plan-desc"><%= plan.description %></p>
+          <ul class="bl-feature-list">
+            <% for (const feat of plan.features) { %>
+              <li><span aria-hidden="true">✓</span> <%= feat %></li>
+            <% } %>
+          </ul>
+          <div class="bl-plan-cta-wrap">
+            <% if (isCurrent) { %>
+              <button type="button" class="bl-btn bl-btn-soft bl-btn-full" disabled>Current Plan</button>
+            <% } else if (plan.id === 'starter') { %>
+              <button type="button" class="bl-btn bl-btn-soft bl-btn-full" data-select-plan="starter">Downgrade to Starter</button>
+            <% } else { %>
+              <button type="button" class="bl-btn bl-btn-primary bl-btn-full" data-select-plan="<%= plan.id %>" data-plan-name="<%= plan.name %>" data-monthly="<%= plan.monthlyInr %>" data-annual-total="<%= plan.annualTotalInr %>">
+                Upgrade to <%= plan.name %>
+              </button>
+            <% } %>
+          </div>
+        </article>
+      <% } %>
+    </div>
+  </section>
+
+  <!-- Billing History -->
+  <section class="bl-card bl-history-card" aria-labelledby="bl-history-title">
+    <div class="bl-history-head">
+      <h2 id="bl-history-title">Billing History</h2>
+      <span class="bl-mono bl-muted"><%= billing.invoices.length %> invoice<%= billing.invoices.length === 1 ? '' : 's' %></span>
+    </div>
+    <% if (!billing.invoices.length) { %>
+      <div class="bl-empty-history">
+        <p>No invoices yet. Once you upgrade via Razorpay and record your payment reference, your downloadable GST PDF receipts will appear here.</p>
+      </div>
+    <% } else { %>
+      <div class="bl-table-wrap">
+        <table class="bl-table">
+          <thead>
+            <tr><th>Invoice</th><th>Date</th><th>Plan</th><th>Amount</th><th>Status</th><th>Receipt</th></tr>
+          </thead>
+          <tbody>
+            <% for (const inv of billing.invoices) { %>
+              <tr>
+                <td class="bl-mono"><strong><%= inv.id %></strong></td>
+                <td><%= new Date(inv.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) %></td>
+                <td><%= inv.planLabel %></td>
+                <td class="bl-mono">₹<%= Number(inv.amountInr || 0).toLocaleString('en-IN') %>.00</td>
+                <td><span class="bl-mint-badge"><%= inv.status || 'Paid' %></span></td>
+                <td><a href="/api/billing/invoices/<%= encodeURIComponent(inv.id) %>/pdf" class="bl-pdf-link">⬇ PDF</a></td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+
+  <!-- Razorpay Checkout Modal -->
+  <dialog id="bl-razorpay-dialog" class="bl-dialog" aria-labelledby="bl-rzp-title">
+    <div class="bl-dialog-head">
+      <div>
+        <h2 id="bl-rzp-title">Upgrade with Razorpay</h2>
+        <p class="bl-muted" id="bl-rzp-subtitle">Pay via UPI, Card, or NetBanking</p>
+      </div>
+      <button type="button" class="bl-close-btn" data-close-dialog aria-label="Close">×</button>
+    </div>
+    <div class="bl-rzp-summary">
+      <div class="bl-kv"><span>Selected Plan</span><strong id="bl-rzp-plan-name">Creator Pro</strong></div>
+      <div class="bl-kv"><span>Billing Cycle</span><strong id="bl-rzp-cycle">Monthly</strong></div>
+      <div class="bl-kv"><span>Amount Payable</span><strong id="bl-rzp-amount" class="bl-mono">₹199</strong></div>
+    </div>
+    <a id="bl-rzp-open-btn" href="<%= billing.razorpayLink %>" target="_blank" rel="noopener noreferrer" class="bl-btn bl-btn-primary bl-btn-full" style="text-decoration:none;margin:14px 0;">
+      Pay on Razorpay (razorpay.me/@aashutoshkumarbhardwaj) ↗
+    </a>
+    <form id="bl-record-payment-form" class="bl-form">
+      <label>
+        <span>After paying, enter your Razorpay Payment ID or UPI UTR</span>
+        <input type="text" id="bl-payment-ref" maxlength="80" placeholder="e.g. pay_Px9K2mN8qR or UTR4123456789" required>
+      </label>
+      <p class="bl-muted" id="bl-rzp-status" role="status" aria-live="polite"></p>
+      <div class="bl-dialog-actions">
+        <button type="button" class="bl-btn bl-btn-secondary" data-close-dialog>Cancel</button>
+        <button type="submit" class="bl-btn bl-btn-primary" id="bl-confirm-payment-btn">Activate Plan &amp; Generate Invoice</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Edit Tax Info Modal -->
+  <dialog id="bl-tax-dialog" class="bl-dialog" aria-labelledby="bl-tax-title">
+    <div class="bl-dialog-head">
+      <h2 id="bl-tax-title">Billing &amp; GST Tax Info</h2>
+      <button type="button" class="bl-close-btn" data-close-dialog aria-label="Close">×</button>
+    </div>
+    <form id="bl-tax-form" class="bl-form">
+      <label><span>Billing Name / Company</span><input type="text" id="bl-tax-name" maxlength="100" value="<%= billing.billingName %>" placeholder="Your name or company"></label>
+      <label><span>Billing Email</span><input type="email" id="bl-tax-email" maxlength="120" value="<%= billing.billingEmail %>" placeholder="billing@example.com"></label>
+      <label><span>GSTIN (Optional, 15 characters)</span><input type="text" id="bl-tax-gstin" maxlength="15" value="<%= billing.gstin %>" placeholder="27AABCU9603R1ZM"></label>
+      <p class="bl-muted" id="bl-tax-status" role="status" aria-live="polite"></p>
+      <div class="bl-dialog-actions">
+        <button type="button" class="bl-btn bl-btn-secondary" data-close-dialog>Cancel</button>
+        <button type="submit" class="bl-btn bl-btn-primary" id="bl-tax-save-btn">Save Tax Info</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="bl-toast" id="bl-toast" role="status" aria-live="polite" hidden></div>
+</div>
+</main></div>
+<%- include('partials/layout/footer') %>

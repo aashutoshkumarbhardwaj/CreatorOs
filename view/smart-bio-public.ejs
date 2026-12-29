@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <%- include('partials/_seo', {
+    title: pageMeta.title,
+    description: pageMeta.description,
+    canonical: canonical,
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+  }) %>
+  <%- include('partials/_brand_head') %>
+  <%- include('partials/_fonts') %>
+  <link rel="stylesheet" href="/css/sponsorship-public.css?v=2">
+  <% for (const schema of jsonLd) { %>
+    <script type="application/ld+json"><%- JSON.stringify(schema).replace(/</g, '\\u003c') %></script>
+  <% } %>
+  <%- include('partials/_telemetry') %>
+</head>
+<body class="sp-public-body">
+  <header class="sp-pub-nav">
+    <div class="sp-pub-wrap sp-pub-nav-inner">
+      <a class="sp-pub-brand" href="/" aria-label="CreatorOS Home">
+        <img src="<%= BRAND.logo %>" alt="CreatorOS" width="140" height="29">
+      </a>
+      <nav class="sp-pub-links" aria-label="Primary">
+        <a href="/smart-bio">Smart Bio</a>
+        <a href="/instatools">InstaTools</a>
+        <a href="/sponsorship-calculator">Sponsorship Rates</a>
+        <a href="/bio" class="sp-pub-cta">Create Free Smart Bio →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="sp-pub-wrap sp-pub-main" id="main-content">
+    <nav class="sp-breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="/smart-bio">Smart Bio</a>
+      <% if (pageMeta.slug) { %>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page"><%= pageMeta.name %></span>
+      <% } %>
+    </nav>
+
+    <section class="sp-hero">
+      <span class="sp-pill"><span class="sp-dot" aria-hidden="true"></span> <%= totalTemplates %>+ Free Templates · SEO &amp; AI-Search Ready</span>
+      <h1><%= pageMeta.h1 %></h1>
+      <p class="sp-subtitle"><%= pageMeta.subtitle %></p>
+      <div class="sp-platform-links" role="navigation" aria-label="Smart Bio guides">
+        <a href="/smart-bio" class="sp-plat-chip <%= !pageMeta.slug ? 'is-active' : '' %>">Overview</a>
+        <% for (const p of subpages) { %>
+          <a href="/smart-bio/<%= p.slug %>" class="sp-plat-chip <%= pageMeta.slug === p.slug ? 'is-active' : '' %>"><%= p.name %></a>
+        <% } %>
+      </div>
+      <div style="margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;">
+        <a href="/bio" class="sp-pub-cta" style="text-decoration:none;display:inline-flex;align-items:center;min-height:44px;padding:10px 20px;">Build Your Smart Bio Free →</a>
+        <a href="/smart-bio/templates" class="sp-plat-chip" style="display:inline-flex;align-items:center;min-height:44px;">Browse <%= totalTemplates %>+ Templates</a>
+      </div>
+    </section>
+
+    <section class="sp-card" aria-labelledby="sb-features-heading">
+      <h2 id="sb-features-heading">Why Creators Choose CreatorOS Smart Bio</h2>
+      <div class="sp-table-wrap">
+        <table>
+          <thead>
+            <tr><th>Capability</th><th>CreatorOS Smart Bio</th><th>Typical Link-in-Bio</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Templates</strong></td><td><%= totalTemplates %>+ Signature &amp; Edition themes (free)</td><td>Mostly paywalled</td></tr>
+            <tr><td><strong>Social Link Layouts</strong></td><td>1-click Horizontal Icons, Vertical Stack, or Both</td><td>Fixed layout only</td></tr>
+            <tr><td><strong>Analytics &amp; QR Codes</strong></td><td>Privacy-first clicks, referrers &amp; PNG/SVG QR included</td><td>Paid add-on</td></tr>
+            <tr><td><strong>SEO &amp; AI Discovery</strong></td><td>ProfilePage/Person JSON-LD, sitemaps &amp; /llms.txt</td><td>Minimal metadata</td></tr>
+            <tr><td><strong>Creator Ecosystem</strong></td><td>Bundled with InstaTools, Sponsorship Rates &amp; CRM</td><td>Single-purpose tool</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sp-card" aria-labelledby="sb-templates-heading">
+      <h2 id="sb-templates-heading">Curated Smart Bio Templates (<%= featuredTemplates.length %> shown of <%= totalTemplates %>)</h2>
+      <p class="sp-muted">Switch templates anytime without losing your social links, bio, or blocks.</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">
+        <% for (const t of featuredTemplates) { %>
+          <article style="border:1px solid #e4dbd5;border-radius:14px;padding:14px;background:#fbf2ec;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+              <strong style="font-size:14.5px;"><%= t.name %></strong>
+              <span style="font-size:11px;padding:2px 8px;border-radius:999px;background:#fff;border:1px solid #e4dbd5;color:#6d625c;"><%= t.category %></span>
+            </div>
+            <p style="margin:0;font-size:12.5px;color:#524944;line-height:1.45;"><%= t.description %></p>
+          </article>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="sp-card" aria-labelledby="sb-howto-heading">
+      <h2 id="sb-howto-heading">How to launch your Smart Bio in 2 minutes</h2>
+      <ol style="margin:0;padding-left:20px;display:grid;gap:8px;font-size:14.5px;color:#3d3632;">
+        <% for (const step of pageMeta.howToSteps) { %>
+          <li><%= step %></li>
+        <% } %>
+      </ol>
+    </section>
+
+    <section class="sp-card sp-faq" aria-labelledby="sb-faq-heading">
+      <h2 id="sb-faq-heading">Frequently Asked Questions</h2>
+      <div class="sp-faq-list">
+        <% for (const item of pageMeta.faqs) { %>
+          <details>
+            <summary><%= item.q %></summary>
+            <p><%= item.a %></p>
+          </details>
+        <% } %>
+      </div>
+    </section>
+  </main>
+
+  <footer class="sp-pub-footer">
+    <div class="sp-pub-wrap sp-pub-footer-inner">
+      <span>© <%= new Date().getFullYear() %> <%= BRAND.name %> · Smart Bio</span>
+      <div>
+        <a href="/sitemap.xml">Sitemap</a>
+        <a href="/sitemap-smart-bio.xml">Smart Bio Sitemap</a>
+        <a href="/llms.txt">AI Reference (llms.txt)</a>
+        <a href="/privacy">Privacy</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

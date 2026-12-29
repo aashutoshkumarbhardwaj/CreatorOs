@@ -14,6 +14,8 @@ const User = require("../model/user");
 const { aiGenerationLimiter, uploadLimiter } = require("../middleware/rateLimiters");
 const { createPage, saveDraft, pageSnapshot, templates } = require("../services/creatorPageService");
 const { generateResourcePageDraft } = require("../services/aiAssistantService");
+const { generateSmartSeo } = require("../services/aiSeoService");
+const { getSiteUrl } = require("../utils/sponsorshipSeo");
 
 const router = express.Router();
 const publicRouter = express.Router();
@@ -113,14 +115,27 @@ router.post("/pages/:id/publish", protect, preventContributorWrites, run(async (
   if (version !== undefined && version !== (page.draftVersion || 0)) {
     return jsonError(res, 409, "The draft changed before publishing. Reload and review it first.");
   }
+  let seoApplied = null;
+  let extraSet = {};
+  if (req.body?.enableAiSeo === true) {
+    seoApplied = await generateSmartSeo({ kind: "creator_page", data: page.toObject ? page.toObject() : page });
+    page.seo = {
+      title: seoApplied.title,
+      description: seoApplied.description,
+      keywords: seoApplied.keywords || [],
+      indexable: true,
+      aiGenerated: true,
+    };
+    extraSet = { seo: page.seo };
+  }
   let published;
   try {
-    published = await require("../services/creatorPageService").publishPage(page);
+    published = await require("../services/creatorPageService").publishPage(page, page.draftVersion || 0, extraSet);
   } catch (error) {
     if ([400, 409].includes(error.status)) return jsonError(res, error.status, error.message);
     throw error;
   }
-  return res.json({ success: true, url: `/resources/${published.slug}`, page: published });
+  return res.json({ success: true, url: `/resources/${published.slug}`, page: published, ...(seoApplied ? { seoApplied } : {}) });
 }));
 router.delete("/pages/:id", protect, preventContributorWrites, run(async (req, res) => {
   const deleted = await ResourcePage.deleteOne({ _id: req.params.id, userId: req.user.id });
@@ -180,7 +195,8 @@ publicRouter.get("/:slug", run(async (req, res) => {
   const page = await ResourcePage.openPublished(req.params.slug, req.method === "GET");
   if (!page?.publishedContent) return res.status(404).render("bio-message", { title: "Resource not found", message: "This creator resource is not published or is no longer available.", back: "/" });
   const theme = templates.find(t => t.id === page.publishedContent.templateId) || templates.find(t => t.id === "aurora");
-  return res.render("creator-resource-public", { page: page.publishedContent, templates: [theme], readerMarkup, cache: true });
+  const canonical = `${getSiteUrl(req)}/resources/${encodeURIComponent(req.params.slug)}`;
+  return res.render("creator-resource-public", { page: page.publishedContent, templates: [theme], readerMarkup, canonical, cache: true });
 }));
 publicRouter.get("/files/:token", run(async (req, res) => {
   const file = await VaultFile.findOne({ shareToken: req.params.token, visibility: "public" }).lean();

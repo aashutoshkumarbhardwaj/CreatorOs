@@ -2,6 +2,15 @@
 
 const renderer = require('../../public/js/bio-renderer');
 const { snapshot } = require('../../utils/smartBioValidation');
+const {
+  SMART_BIO_SUBPAGES,
+  buildSmartBioJsonLd,
+  buildPublishedProfileJsonLd,
+  buildSmartBioSitemapXml,
+  buildLlmsTxt,
+  buildLlmsFullTxt,
+  getSmartBioSeo,
+} = require('../../utils/smartBioSeo');
 
 describe('Smart Bio — Horizontal Icons & Vertical Stack Socials', () => {
   const baseDraft = {
@@ -71,5 +80,52 @@ describe('Smart Bio — Horizontal Icons & Vertical Stack Socials', () => {
       profile: { ...baseDraft.profile, socialsLayout: 'diagonal' },
     });
     expect(invalid.success).toBe(false);
+  });
+});
+
+describe('Smart Bio — SEO, Sitemap & AI Discovery (llms.txt / JSON-LD)', () => {
+  test('generates 4 valid JSON-LD schemas for Smart Bio hub and all subpages', () => {
+    const pages = [getSmartBioSeo(''), ...SMART_BIO_SUBPAGES];
+    for (const meta of pages) {
+      const schemas = buildSmartBioJsonLd(meta, 'https://creatoros.com');
+      expect(schemas.map((s) => s['@type'])).toEqual(['WebApplication', 'HowTo', 'BreadcrumbList', 'FAQPage']);
+    }
+    expect(getSmartBioSeo('unknown-subpage')).toBeNull();
+  });
+
+  test('generates ProfilePage + Person JSON-LD with sameAs socials for published creator bios', () => {
+    const ld = buildPublishedProfileJsonLd(
+      {
+        profile: {
+          name: 'Aashutosh',
+          bio: 'Creator tools builder',
+          socials: [{ url: 'https://github.com/aashutosh' }, { url: 'javascript:alert(1)' }],
+        },
+        seo: { title: 'Aashutosh · CreatorOS', indexable: true },
+      },
+      'https://creatoros.com/b/aashutosh',
+      'aashutosh'
+    );
+    expect(ld['@type']).toBe('ProfilePage');
+    expect(ld.mainEntity['@type']).toBe('Person');
+    expect(ld.mainEntity.sameAs).toEqual(['https://github.com/aashutosh']);
+  });
+
+  test('builds scalable Smart Bio XML sitemap including published creator handles and valid llms.txt', () => {
+    const xml = buildSmartBioSitemapXml('https://creatoros.com', [
+      { handle: 'aashutosh', updatedAt: '2026-12-29T00:00:00.000Z' },
+      { handle: '../bad-handle', updatedAt: '2026-12-29T00:00:00.000Z' },
+    ]);
+    expect(xml).toContain('https://creatoros.com/smart-bio</loc>');
+    expect(xml).toContain('https://creatoros.com/smart-bio/vs-linktree</loc>');
+    expect(xml).toContain('https://creatoros.com/b/aashutosh</loc>');
+    expect(xml).not.toContain('../bad-handle');
+
+    const llms = buildLlmsTxt('https://creatoros.com');
+    const llmsFull = buildLlmsFullTxt('https://creatoros.com');
+    expect(llms).toContain('https://creatoros.com/smart-bio');
+    expect(llms).toContain('https://creatoros.com/sitemap-smart-bio.xml');
+    expect(llmsFull).toContain('Linktree alternative');
+    expect(llmsFull).toContain('ProfilePage');
   });
 });

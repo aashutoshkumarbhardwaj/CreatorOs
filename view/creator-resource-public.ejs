@@ -1,6 +1,25 @@
 <!doctype html>
 <html lang="en"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <%
+    const seoTitle = (page.seo && page.seo.title) ? page.seo.title : `${page.title} · CreatorOS`;
+    const seoDesc = (page.seo && page.seo.description) ? page.seo.description : (page.description || '');
+    const seoKeywords = Array.isArray(page.seo?.keywords) ? page.seo.keywords.filter(Boolean).join(', ') : '';
+    const seoRobots = page.seo?.indexable === false ? 'noindex, nofollow' : 'index, follow, max-image-preview:large, max-snippet:-1';
+    const articleJsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: seoTitle,
+      description: seoDesc || undefined,
+      url: typeof canonical !== 'undefined' ? canonical : undefined,
+      author: {
+        '@type': 'Person',
+        name: page.creator?.name || page.creator?.username || 'Creator',
+        sameAs: Array.isArray(page.creator?.socials) && page.creator.socials.length ? page.creator.socials : undefined,
+      },
+      publisher: { '@type': 'Organization', name: 'CreatorOS' },
+    };
+  %>
   <%- include('./partials/_icons') %>
   <script nonce="<%= nonce %>">
     document.addEventListener('error', e => { if (e.target.matches?.('.portrait img')) e.target.hidden = true; }, true);
@@ -16,11 +35,19 @@
       if (label) label.textContent = open ? 'About' : 'Less';
     });
   </script>
-  <title><%= page.title %> · CreatorOS</title><meta name="description" content="<%= page.description %>">
+  <title><%= seoTitle %></title>
+  <meta name="description" content="<%= seoDesc %>">
+  <% if (seoKeywords) { %><meta name="keywords" content="<%= seoKeywords %>"><% } %>
+  <meta name="robots" content="<%= seoRobots %>">
+  <% if (typeof canonical !== 'undefined' && canonical) { %><link rel="canonical" href="<%= canonical %>"><meta property="og:url" content="<%= canonical %>"><% } %>
   <meta property="og:type" content="article">
-  <meta property="og:title" content="<%= page.title %>">
-  <meta property="og:description" content="<%= page.description %>">
+  <meta property="og:title" content="<%= seoTitle %>">
+  <meta property="og:description" content="<%= seoDesc %>">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<%= seoTitle %>">
+  <meta name="twitter:description" content="<%= seoDesc %>">
   <meta name="theme-color" content="<%= templates[0].background %>">
+  <script type="application/ld+json"><%- JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') %></script>
   <link rel="stylesheet" href="/css/creator-reader.css?v=apple-glass-1">
   <link rel="stylesheet" href="/css/signature.css">
   <% if (templates[0].category !== 'Signature') { %><link rel="stylesheet" href="/css/editions.css"><% } %>

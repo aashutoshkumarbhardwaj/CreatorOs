@@ -20,6 +20,13 @@ const resourcePageSchema = new mongoose.Schema({
     website: { type: String, maxlength: 500, default: "" },
   },
   content: { type: mongoose.Schema.Types.Mixed, default: { type: "doc", content: [{ type: "paragraph" }] } },
+  seo: {
+    title: { type: String, maxlength: 120, default: "" },
+    description: { type: String, maxlength: 220, default: "" },
+    keywords: { type: [String], default: [] },
+    indexable: { type: Boolean, default: true },
+    aiGenerated: { type: Boolean, default: false },
+  },
   draftVersion: { type: Number, default: 0 },
   publishedContent: { type: mongoose.Schema.Types.Mixed, default: null },
   status: { type: String, enum: ["draft", "published"], default: "draft", index: true },
