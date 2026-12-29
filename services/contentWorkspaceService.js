@@ -12,7 +12,7 @@ const fields = {
   title:z.string().trim().min(1).max(200), description:z.string().max(5000),
   type:z.enum(['idea','script','post','template','draft']),
   status:z.enum(['idea','scripting','filming','editing','ready']),
-  platform:z.enum(['instagram','youtube','youtube_shorts','twitter','x','tiktok','linkedin','facebook','reddit','blog','general']),
+  platform:z.enum(['instagram','youtube','youtube_shorts','twitter','x','threads','tiktok','linkedin','facebook','reddit','blog','general']),
   priority:z.enum(['low','medium','high','urgent']), folderId:id.nullable(),
   tags:z.array(z.string().trim().min(1).max(40)).max(20),
   scriptDetails:script, deadlineAt:time.nullable(), sponsored:z.boolean(),productionChecklist:checklist,
