@@ -487,13 +487,13 @@ const tools = {
   generate_caption: {
     description: 'Generate editable, evidence-labeled caption drafts using an owned brand profile where selected.',
     risk: 'low',
-    input: z.object({ prompt: z.string().trim().min(3).max(2000), platform: z.enum(['instagram', 'youtube', 'youtube_shorts', 'linkedin', 'x', 'twitter', 'facebook', 'reddit']).default('instagram'), profileId: z.string().refine(mongoose.isValidObjectId).optional(), language: z.string().trim().max(40).default('English'), tone: z.string().trim().max(120).default('natural'), objective: z.string().trim().max(100).default('engagement') }).strict(),
+    input: z.object({ prompt: z.string().trim().min(3).max(2000), platform: z.enum(['instagram', 'youtube', 'youtube_shorts', 'linkedin', 'x', 'twitter', 'threads', 'tiktok', 'facebook', 'reddit']).default('instagram'), profileId: z.string().refine(mongoose.isValidObjectId).optional(), language: z.string().trim().max(40).default('English'), tone: z.string().trim().max(120).default('natural'), objective: z.string().trim().max(100).default('engagement') }).strict(),
     execute: async (input, context) => runContentGeneration('caption', input, context),
   },
   research_hashtags: {
     description: 'Suggest topic-relevant tags and keywords using AI inference only; no search-volume or trend claims are returned.',
     risk: 'low',
-    input: z.object({ prompt: z.string().trim().min(3).max(2000), platform: z.enum(['instagram', 'youtube', 'youtube_shorts', 'linkedin', 'x', 'twitter', 'facebook', 'reddit']).default('instagram'), profileId: z.string().refine(mongoose.isValidObjectId).optional() }).strict(),
+    input: z.object({ prompt: z.string().trim().min(3).max(2000), platform: z.enum(['instagram', 'youtube', 'youtube_shorts', 'linkedin', 'x', 'twitter', 'threads', 'tiktok', 'facebook', 'reddit']).default('instagram'), profileId: z.string().refine(mongoose.isValidObjectId).optional() }).strict(),
     execute: async (input, context) => {
       const result = await runContentGeneration('caption', input, context);
       return { hashtags: result.result.hashtags, keywords: result.result.keywords, evidence: result.result.hashtagEvidence, guidance: result.result.hashtagGuidance, generatedAt: result.generatedAt };

@@ -38,8 +38,9 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/integrations` | protect | routes/mcp.js:79 |
 | POST | `/integrations/revoke` | protect | routes/mcp.js:103 |
 | POST | `/integrations/decision` | protect | routes/mcp.js:113 |
-| GET | `/suggestions` | protect | routes/suggestionRoutes.js:23 |
-| POST | `/suggestions` | protect | routes/suggestionRoutes.js:43 |
+| GET | `/suggestions` | protect | routes/suggestionRoutes.js:28 |
+| POST | `/suggestions` | protect | routes/suggestionRoutes.js:49 |
+| POST | `/suggestions/drafts` | protect | routes/suggestionRoutes.js:50 |
 | GET | `/services/creator-crm` | protect | routes/collaboration.js:24 |
 | POST | `/services/creator-crm/invite` | protect | routes/collaboration.js:42 |
 | GET | `/services/qr-code-generator` | protect | routes/qrCode.js:19 |
@@ -400,7 +401,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/signup.ejs | `/`, `/auth/google`, `/login` | — | 0 |
 | view/smart-notifications.ejs | `/css/smart-notifications.css` | `analytics`, `feed`, `prefs` | 0 |
 | view/sponsorship-calculator.ejs | `/css/sponsorship-calculator.css?v=grounded-1` | — | 0 |
-| view/suggestions.ejs | `/css/suggestions.css`, `/dashboard`, `/services/content-os?tab=ai`, `/services/url-shortener`, `/suggestions` | — | 0 |
+| view/suggestions.ejs | `/css/suggestions.css?v=studio-1`, `/services/content-os`, `/services/content-os?tab=ai` | — | 0 |
 | view/super-link.ejs | `/css/super-link.css` | — | 0 |
 | view/task-manager.ejs | `/api/tasks/export/calendar`, `/css/task-manager.css` | `archive`, `calendar`, `gantt`, `kanban`, `list` | 0 |
 | view/terms.ejs | `/`, `/css/style.css` | — | 0 |

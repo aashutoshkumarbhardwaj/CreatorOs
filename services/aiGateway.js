@@ -55,12 +55,24 @@ function configuredProvider(env = process.env) {
     openrouter: "OPENROUTER_API_KEY",
     cloudflare: "CLOUDFLARE_API_TOKEN",
     ollama: "",
+    huggingface: "HF_INFERENCE_TOKEN",
   };
   const key = keyNames[provider] ? env[keyNames[provider]] : null;
   if (!provider) return null;
   if (provider === "cloudflare" && !hasWorkersAi) return null;
   if (provider !== "ollama" && !key) return null;
+  if (provider === 'huggingface' && !approvedHuggingFaceModel(env)) return null;
   return { provider, key, accountId: (env.CLOUDFLARE_ACCOUNT_ID || "").trim() || null };
+}
+
+// Exact operator-approved model/provider pairs only. Never auto-route or reuse
+// the separate dataset-upload token. No model or endpoint comes from a browser.
+function approvedHuggingFaceModel(env = process.env) {
+  const model = (env.CREATOROS_AI_MODEL || '').trim();
+  const allowed = (env.HF_INFERENCE_ALLOWED_MODELS || '').split(',').map(value=>value.trim()).filter(Boolean);
+  const provider = model.split(':')[1];
+  return /^[\w.-]+\/[\w.-]+:[a-z0-9-]+$/.test(model)
+    && !['auto','fastest','cheapest','preferred'].includes(provider) && allowed.includes(model);
 }
 
 function getGatewayHeaders(env = process.env) {
@@ -114,6 +126,16 @@ async function completeJson({ messages, maxTokens = 1200, timeoutMs = 30000 }) {
   const baseUrl = resolveProviderBaseUrl(config.provider);
 
   try {
+    if (config.provider === 'huggingface') {
+      const response = await fetchWithTimeout('https://router.huggingface.co/v1/chat/completions', {
+        method:'POST',timeoutMs,breakerName:'ai-huggingface',
+        headers:{'content-type':'application/json',Authorization:`Bearer ${config.key}`},
+        body:JSON.stringify({model:model.trim(),messages,max_tokens:maxTokens,temperature:0.4,response_format:{type:'json_object'}}),
+      });
+      if (!response.ok) throw Object.assign(new Error('The approved Hugging Face model is unavailable. Check its provider and server configuration.'),{status:503,code:'AI_PROVIDER_ERROR'});
+      const data = await response.json();
+      return {content:data.choices?.[0]?.message?.content || '',usage:data.usage || null,provider:'huggingface',model};
+    }
     if (config.provider === "cloudflare") {
       if (!baseUrl) {
         const error = new Error("CLOUDFLARE_ACCOUNT_ID is required for Cloudflare Workers AI.");
@@ -253,4 +275,5 @@ module.exports = {
   getGatewayHeaders,
   getStatus,
   completeJson,
+  approvedHuggingFaceModel,
 };

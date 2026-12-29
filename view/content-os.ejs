@@ -79,16 +79,7 @@
             </div>
             <div class="quick-filters" role="group" aria-label="Content filters"><button type="button" class="active" data-board-filter="all" aria-pressed="true">All</button><button type="button" data-board-filter="sponsored" aria-pressed="false">Sponsored</button><button type="button" data-board-filter="due" aria-pressed="false">Due this week</button></div>
             <div class="filter-controls">
-                <select id="os-filter-platform" aria-label="Filter platform" class="neo-select">
-                    <option value="">All Platforms</option>
-                    <option value="instagram">Instagram</option>
-                    <option value="youtube">YouTube</option>
-                    <option value="twitter">Twitter / X</option>
-                    <option value="tiktok">TikTok</option>
-                    <option value="linkedin">LinkedIn</option>
-                    <option value="blog">Blog</option>
-                    <option value="general">General</option>
-                </select>
+                <select id="os-filter-platform" aria-label="Filter platform" class="neo-select"><option value="">All Platforms</option><option value="instagram">Instagram</option><option value="youtube">YouTube</option><option value="youtube_shorts">YouTube Shorts</option><option value="twitter">Twitter / X (legacy)</option><option value="x">X</option><option value="threads">Threads</option><option value="tiktok">TikTok</option><option value="linkedin">LinkedIn</option><option value="facebook">Facebook</option><option value="reddit">Reddit</option><option value="blog">Blog</option><option value="general">General</option></select>
 
                 <select id="os-filter-folder" aria-label="Filter folder" class="neo-select">
                     <option value="">All Folders</option>
@@ -280,15 +271,8 @@
                         <div class="form-group">
                             <label class="font-label" for="ai-platform-select">TARGET PLATFORM</label>
                             <select id="ai-platform-select" class="neo-select">
-                                <option value="general">General</option>
-                                <option value="instagram">Instagram Reel</option>
-                                <option value="youtube">YouTube Short / Video</option>
-                                <option value="twitter">X Post / Thread</option>
-                                <option value="linkedin">LinkedIn</option>
-                                <option value="facebook">Facebook</option>
-                                <option value="reddit">Reddit</option>
-                                <option value="tiktok">TikTok</option>
-                            </select>
+<option value="general">General</option><option value="instagram">Instagram</option><option value="youtube">YouTube</option><option value="youtube_shorts">YouTube Shorts</option><option value="twitter">Twitter / X (legacy)</option><option value="x">X</option><option value="threads">Threads</option><option value="tiktok">TikTok</option><option value="linkedin">LinkedIn</option><option value="facebook">Facebook</option><option value="reddit">Reddit</option><option value="blog">Blog</option>
+</select>
                         </div>
                     </div>
                     <button type="submit" class="neo-btn warning full-width" id="btn-submit-ai">⚡ GENERATE WITH AI</button>
@@ -402,14 +386,8 @@
                 <div class="form-group">
                     <label class="font-label" for="modal-input-platform">PRIMARY PLATFORM</label>
                     <select id="modal-input-platform" class="neo-select">
-                        <option value="general">General</option>
-                        <option value="instagram">Instagram</option>
-                        <option value="youtube">YouTube</option>
-                        <option value="twitter">Twitter / X</option>
-                        <option value="tiktok">TikTok</option>
-                        <option value="linkedin">LinkedIn</option>
-                        <option value="blog">Blog</option>
-                    </select>
+<option value="general">General</option><option value="instagram">Instagram</option><option value="youtube">YouTube</option><option value="youtube_shorts">YouTube Shorts</option><option value="twitter">Twitter / X (legacy)</option><option value="x">X</option><option value="threads">Threads</option><option value="tiktok">TikTok</option><option value="linkedin">LinkedIn</option><option value="facebook">Facebook</option><option value="reddit">Reddit</option><option value="blog">Blog</option>
+</select>
                 </div>
             </div>
 
@@ -417,13 +395,19 @@
             <div class="form-group">
                 <label class="font-label">TARGET DISTRIBUTION PLATFORMS</label>
                 <div class="platforms-checkbox-group font-sans" id="modal-platforms-checkboxes">
-                    <label class="platform-check-pill"><input type="checkbox" value="instagram" class="platform-checkbox"> 📸 Instagram</label>
-                    <label class="platform-check-pill"><input type="checkbox" value="youtube" class="platform-checkbox"> 📺 YouTube</label>
-                    <label class="platform-check-pill"><input type="checkbox" value="twitter" class="platform-checkbox"> 🐦 Twitter/X</label>
-                    <label class="platform-check-pill"><input type="checkbox" value="tiktok" class="platform-checkbox"> 🎵 TikTok</label>
-                    <label class="platform-check-pill"><input type="checkbox" value="linkedin" class="platform-checkbox"> 💼 LinkedIn</label>
-                    <label class="platform-check-pill"><input type="checkbox" value="blog" class="platform-checkbox"> 📝 Blog</label>
-                </div>
+<label class="platform-check-pill"><input type="checkbox" value="general" class="platform-checkbox"> General</label>
+<label class="platform-check-pill"><input type="checkbox" value="instagram" class="platform-checkbox"> Instagram</label>
+<label class="platform-check-pill"><input type="checkbox" value="youtube" class="platform-checkbox"> YouTube</label>
+<label class="platform-check-pill"><input type="checkbox" value="youtube_shorts" class="platform-checkbox"> YouTube Shorts</label>
+<label class="platform-check-pill"><input type="checkbox" value="twitter" class="platform-checkbox"> Twitter / X (legacy)</label>
+<label class="platform-check-pill"><input type="checkbox" value="x" class="platform-checkbox"> X</label>
+<label class="platform-check-pill"><input type="checkbox" value="threads" class="platform-checkbox"> Threads</label>
+<label class="platform-check-pill"><input type="checkbox" value="tiktok" class="platform-checkbox"> TikTok</label>
+<label class="platform-check-pill"><input type="checkbox" value="linkedin" class="platform-checkbox"> LinkedIn</label>
+<label class="platform-check-pill"><input type="checkbox" value="facebook" class="platform-checkbox"> Facebook</label>
+<label class="platform-check-pill"><input type="checkbox" value="reddit" class="platform-checkbox"> Reddit</label>
+<label class="platform-check-pill"><input type="checkbox" value="blog" class="platform-checkbox"> Blog</label>
+</div>
             </div>
 
             <!-- Platform Formatting Advice Box -->

@@ -22,6 +22,8 @@ const contentOsSchema = new mongoose.Schema(
             default: "",
             trim: true,
         },
+        studioDraftKey: { type:String, select:false },
+        studioDraftDigest: { type:String, select:false },
         type: {
             type: String,
             enum: ["idea", "script", "post", "template", "draft"],
@@ -36,7 +38,7 @@ const contentOsSchema = new mongoose.Schema(
         },
         platform: {
             type: String,
-            enum: ["instagram", "youtube", "youtube_shorts", "twitter", "x", "tiktok", "linkedin", "facebook", "reddit", "blog", "general"],
+            enum: ["instagram", "youtube", "youtube_shorts", "twitter", "x", "threads", "tiktok", "linkedin", "facebook", "reddit", "blog", "general"],
             default: "general",
             index: true,
         },
@@ -143,6 +145,7 @@ const contentOsSchema = new mongoose.Schema(
 
 contentOsSchema.index({ userId: 1, status: 1 });
 contentOsSchema.index({ userId: 1, platform: 1 });
+contentOsSchema.index({userId:1,studioDraftKey:1},{unique:true,partialFilterExpression:{studioDraftKey:{$type:'string'}}});
 
 const MongooseContentOsModel =
     mongoose.models.ContentOs || mongoose.model("ContentOs", contentOsSchema);
