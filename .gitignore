@@ -19,6 +19,10 @@ Thumbs.db
 # IDE and editor folders
 .vscode/
 .idea/
+# Locally installed agent skills and Codex setup (existing tracked files remain tracked)
+/.agents/skills/
+/.codex/agents/
+/.codex/hooks.json
 *.sublime-workspace
 *.sublime-project
 

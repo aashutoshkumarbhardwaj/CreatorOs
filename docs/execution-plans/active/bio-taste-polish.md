@@ -39,6 +39,16 @@ landing-page assumptions that do not apply to this existing creator application.
 
 ## Installation and review findings
 
+- PR #1647's follow-up cleanup removes imported skills and local Codex agents/hooks
+  from Git tracking only. All 253 files remain installed locally and are ignored;
+  app changes, tests, screenshots and useful setup/provenance docs remain versioned.
+  Optional installation commands and upstream links live in
+  [the skill guide](../../AGENT_SKILLS.md#requested-design-tool-setup).
+  Cleanup verification passed: all local tool hashes unchanged; application,
+  tests and rebuilt assets unchanged from the verified PR head; build/syntax
+  (247 files), route inventory (351), 83 documentation link targets, JSON parsing
+  and final-diff whitespace checks passed. Prior browser/backend results remain
+  applicable because this cleanup changes only tracking, ignore rules and docs.
 - Explicitly installed Design Anti-Slop for this project, initialized UI UX Pro
   Max for Codex with CLI 2.15.0, installed project Impeccable 4.13.22 and its Codex
   agent/hook files, and installed Hallmark 2.0.0 globally. Design Taste Frontend

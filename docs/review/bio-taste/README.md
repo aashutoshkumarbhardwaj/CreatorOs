@@ -9,8 +9,11 @@ zero alignment findings; Hallmark's broader static/theme findings remain open.
 - Design Taste Frontend 2.5.1 was already installed. Installed project Design
   Anti-Slop, UI UX Pro Max (CLI 2.15.0) and Impeccable 4.13.22, plus global Hallmark
   2.0.0. Global Puppeteer Core 26.3.0 supports Hallmark's render tier. Project
-  agent/hook files are installed; reload Codex and approve the Impeccable hook in
-  `/hooks`. This session used the project launcher directly.
+  agent/hook files remain installed locally and are ignored by Git, along with
+  the imported skill libraries. They are not included in the final PR diff.
+  Reload Codex and approve the local Impeccable hook in `/hooks`. This session
+  used the local project launcher directly. Optional setup commands are in the
+  [skill guide](../../AGENT_SKILLS.md#requested-design-tool-setup).
 - Preserved the supplied reference's compact centered profile, horizontal social
   accounts and equal-width link rows. All 48 designs remain available.
 - Eight authentic CC0 marks replace their approximate counterparts. Monochrome

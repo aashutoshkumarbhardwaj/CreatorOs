@@ -1,8 +1,13 @@
 # CreatorOS progress
 
+## Bio PR tooling cleanup
+
+- PR #1647 now excludes the 253 imported skill/config files from its final diff. Removed them from Git tracking only, with byte-for-byte local preservation, and ignored locally installed skill libraries plus Codex agents/hooks. Previously tracked files remain unchanged. Application code, tests, screenshots, icon provenance and useful design/setup notes remain in the PR.
+- Setup guidance uses upstream links and optional local installation commands instead of links into unversioned skill folders. Verification passed: all 253 local SHA-256 hashes unchanged; no app, test, dependency or generated-asset changes relative to the tested PR head; production build/syntax (247 files), 351-route inventory, 83 local documentation link targets, JSON parsing and full final-diff whitespace checks. The existing 71 backend checks and six Chromium journeys still apply; no functional code changed in this cleanup. Update the same PR; no merge or manual deployment.
+
 ## Design-tool and bio PR handoff
 
-- Publication of all current changes is authorized. Main now contains PR #1646 and has the same file tree as this work's starting commit `7b8b203`; place the new tooling and bio/publish commits on that main revision without duplicating the merged work. Include project skills and Codex hook/agent manifests, app fixes, tests, provenance and paired evidence. Global Hallmark/Puppeteer and the existing global Taste installation are documented host setup, not repository runtime dependencies.
+- PR #1647 contains bio/publish fixes, tests, provenance and paired evidence on main after PR #1646. The subsequent cleanup above supersedes the original inclusion of project skills and Codex hook/agent manifests. Global Hallmark/Puppeteer and the existing global Taste installation are documented host setup, not repository runtime dependencies.
 - Verification remains six final Chromium journeys, 71 backend checks, build/syntax (247 runtime files), 351-route inventory and independent acceptance. Preserve explicit hook trust and the recorded non-passing Taste/Hallmark audit findings. Merge, manual deployment and hosted verification remain separate.
 
 ## Requested design skills and bio finish pass

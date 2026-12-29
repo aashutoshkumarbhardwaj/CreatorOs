@@ -65,9 +65,9 @@ The following setup was explicitly requested after the historical inventory abov
 | Tool | Verified installation | Use in CreatorOS |
 | --- | --- | --- |
 | Design Taste Frontend 2.5.1 | Already present globally | Supplied reference geometry, equal edges, real brand marks and responsive finish checks |
-| [Design Anti-Slop](../.agents/skills/design-anti-slop/SKILL.md) | Installed for this project | Audit existing work across conceptual, structural and visual layers; do not manufacture findings or replace working layouts |
-| [UI UX Pro Max](../.agents/skills/ui-ux-pro-max/SKILL.md) | Initialized for Codex with `ui-ux-pro-max-cli@2.15.0` | Search specific interaction/accessibility outcomes, then adapt guidance to EJS/vanilla JS |
-| [Impeccable](../.agents/skills/impeccable/SKILL.md) 4.13.22 | Project skills, Codex agents and hook manifest installed | Scoped polish, alignment review, real states, overflow and keyboard checks |
+| [Design Anti-Slop](https://github.com/prathameshagrawal/design-anti-slop) | Installed locally for this checkout; not versioned | Audit existing work across conceptual, structural and visual layers; do not manufacture findings or replace working layouts |
+| [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | Initialized locally for Codex with `ui-ux-pro-max-cli@2.15.0`; not versioned | Search specific interaction/accessibility outcomes, then adapt guidance to EJS/vanilla JS |
+| [Impeccable](https://github.com/pbakaus/impeccable) 4.13.22 | Local skills, Codex agents and hook manifest; not versioned | Scoped polish, alignment review, real states, overflow and keyboard checks |
 | [Hallmark](https://github.com/Nutlope/hallmark) 2.0.0 | Installed globally for Codex | Named audits and future design work; preserve the current material and task flow during refinement |
 
 GitHub skills were copied with the Codex skill-installer helper. UI UX Pro Max and
@@ -77,9 +77,24 @@ Puppeteer Core 26.3.0 was installed globally for Hallmark's documented render ti
 the existing isolated Chromium is used. The Impeccable installer also supplied
 supporting design, brand, banner, slides, UI-styling and design-system skills.
 Installation does not mean every supporting skill has been applied or audited.
-Imported skill files retain upstream formatting, including Windows CRLF and
-whitespace in code examples. Application/documentation whitespace checks are
-separate from those unmodified third-party files.
+Installed skill libraries and local Codex agent/hook configuration are excluded
+from Git. They remain on the developer's machine; a fresh clone needs its own
+optional installation. Existing files tracked before this setup remain tracked.
+No application build or test requires these design tools.
+
+Optional local setup, run from the checkout root:
+
+```sh
+npx skills add https://github.com/Leonxlnx/taste-skill --skill design-taste-frontend
+npx skills add https://github.com/prathameshagrawal/design-anti-slop --skill design-anti-slop
+npx --yes ui-ux-pro-max-cli@2.15.0 init --ai codex
+npx --yes impeccable@4.13.22 install --providers=codex --scope=project
+npx skills add nutlope/hallmark -g
+```
+
+The two versioned CLI commands reproduce the recorded installer versions;
+repository-based skill commands follow their upstream default branches and can
+change. The table records the versions used for this review, not a dependency lock.
 
 Reload Codex to refresh skill discovery. Impeccable's project hook additionally
 requires approval in Codex's `/hooks` UI, including after a hook update. Installation
