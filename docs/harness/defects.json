@@ -1,5 +1,28 @@
 [
   {
+    "id": "BIO-TASTE-FINISH-001",
+    "route": "/bio, Creator Pages editor/reader",
+    "priority": "P2",
+    "status": "VERIFIED",
+    "feature": "Reference bio controls and current-draft publication",
+    "fixture": "Disposable MongoDB, synthetic creator, isolated Chromium; optional live AI SEO disabled",
+    "symptom": "Small social controls and approximate brand marks; reviewed mono conversion lost cut-outs, themed badges hid long labels, and the current confirmation bypassed autosave.",
+    "expected": "Named 44px horizontal icons, correct marks, readable centered profile, fitted previews, badge clearance and confirmation through the revision-aware save queue.",
+    "evidence": {
+      "reviewer": "bio_taste_review independent final source and paired visual acceptance",
+      "plan": "docs/execution-plans/active/bio-taste-polish.md",
+      "screenshots": "docs/review/bio-taste/README.md",
+      "after": "artifacts/harness/bio-taste-handoff",
+      "tests": [
+        "tests/utils/bioBrandMarks.test.js",
+        "tests/e2e/bio-profile-consistency.spec.js",
+        "tests/e2e/profile-settings.spec.js"
+      ]
+    },
+    "verification": "71 backend checks/six suites and six final browser journeys passed. Build247, route inventory351, source/visual review and unchanged compiled CSS budget verified. External design-tool findings remain explicitly open, not application gate passes.",
+    "nextAction": "Review local changes; reload Codex and approve its hook in /hooks. No push/deployment. Broader legacy token/form audit and hosted checks remain separate."
+  },
+  {
     "id": "PAGE-SPECIFIC-LOADING-001",
     "route": "/dashboard → workspace services",
     "priority": "P1",

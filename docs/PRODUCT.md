@@ -39,6 +39,10 @@ Permanent service requirements:
   reappear through unchanged older drafts. Preserve intentional hidden selections.
   Settings changes never republish existing public snapshots. Publishing an
   inherited draft requires saving the displayed, current defaults first.
+  Creator Page publish confirmations must flush the editor's existing save queue
+  and send the current draft version. A failed save or edit during that save
+  blocks publication; a missing/stale publisher bundle requests reload. Keep
+  the explicit confirmation and optional AI SEO choice.
 - **Integrations:** expose client setup, server/permission details, read-only
   discovery handshake, real authorizations, disconnect, copyable prompts and real
   activity. Distinguish configuration, verified handshake and authorized clients;

@@ -1,5 +1,41 @@
 const {test,expect}=require('@playwright/test');
 
+test('publish confirmation waits for current edits to save and never publishes after a save failure', async ({page,context}) => {
+  await context.route('https://fonts.googleapis.com/**',route=>route.fulfill({contentType:'text/css',body:''}));
+  await page.goto('/login');await page.locator('[name=email]').fill('creator@bio.test');await page.locator('[name=password]').fill('BioBrowserTest123!');
+  await Promise.all([page.waitForURL('**/dashboard'),page.locator('form[action="/login"] button[type=submit]').click()]);
+  const headers={'x-csrf-token':(await context.cookies()).find(cookie=>cookie.name==='_csrf').value};
+  const created=await (await page.request.post('/services/creator-pages/pages',{headers,data:{title:'Confirmed current edits'}})).json();
+  const endpoint='/services/creator-pages/pages/'+created.page._id;
+  await page.goto(endpoint+'/edit');
+  await page.locator('.identity:not(.accounts) summary').click();
+  let failSave=false;const events=[],publishes=[];
+  await page.route('**'+endpoint,async route=>{
+    if(route.request().method()==='PATCH') {
+      if(failSave)return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:{message:'Fixture save unavailable'}})});
+      await new Promise(resolve=>setTimeout(resolve,300));
+    }
+    return route.continue();
+  });
+  page.on('response',response=>{if(new URL(response.url()).pathname===endpoint && response.request().method()==='PATCH' && response.ok())events.push('saved');});
+  page.on('request',request=>{if(new URL(request.url()).pathname===endpoint+'/publish'){events.push('publish');publishes.push(request.postDataJSON());}});
+  await page.locator('#creator-name').fill('Current confirmed creator');
+  await page.getByRole('button',{name:'Publish',exact:true}).click();
+  await page.locator('#cp-publish-ai-seo-check').uncheck();
+  const publishedResponse=page.waitForResponse(response=>new URL(response.url()).pathname===endpoint+'/publish');
+  await page.getByRole('button',{name:'Publish now',exact:true}).click();
+  await expect(page.locator('#save-state')).toContainText('Published');
+  expect(events.indexOf('saved')).toBeGreaterThanOrEqual(0);expect(events.indexOf('publish')).toBeGreaterThan(events.indexOf('saved'));
+  expect(publishes).toHaveLength(1);expect(publishes[0]).toMatchObject({enableAiSeo:false,draftVersion:expect.any(Number)});
+  const stored=await (await publishedResponse).json();
+  expect(stored.page.publishedContent.creator.name).toBe('Current confirmed creator');
+  failSave=true;await page.locator('#creator-name').fill('Unpublished failed save');
+  await page.getByRole('button',{name:'Publish',exact:true}).click();
+  await page.getByRole('button',{name:'Publish now',exact:true}).click();
+  await expect(page.locator('#save-state')).toContainText('Fixture save unavailable');
+  expect(publishes).toHaveLength(1);
+});
+
 test('Smart Bio accounts persist in Settings and appear by default on an earlier page',async({page,context,browser,baseURL},info)=>{
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await context.route('https://fonts.googleapis.com/**',route=>route.fulfill({contentType:'text/css',body:''}));
@@ -45,6 +81,9 @@ test('Smart Bio accounts persist in Settings and appear by default on an earlier
   const popup=await opened;
   await expect(popup).toHaveURL('https://github.com/sharedstudio');await popup.close();
   await page.getByRole('button',{name:'Publish',exact:true}).click();
+  await expect(page.locator('#publish-seo-dialog')).toBeVisible();
+  await page.locator('#cp-publish-ai-seo-check').uncheck();
+  await page.getByRole('button',{name:'Publish now',exact:true}).click();
   await expect(page.getByRole('status')).toContainText('Published');
   const publicPath=await page.locator('#published-link a').getAttribute('href');
   for(const width of [1440,390,320]){

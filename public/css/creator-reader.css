@@ -171,14 +171,14 @@
 }
 .reader .byline .author-links:has(.author-socials:empty):has(.author-bio-toggle[hidden]) { display:none }
 .reader .byline .author-socials {
-  display:flex; flex-flow:row nowrap; gap:6px; justify-content:flex-start;
-  overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch;
+  display:flex; flex-flow:row wrap; gap:8px; justify-content:flex-start;
+  overflow:visible;
   flex:0 1 auto; min-width:0; padding:2px 0;
 }
 .reader .byline .author-socials::-webkit-scrollbar { display:none }
 .reader .byline .author-socials a {
   display:inline-flex; align-items:center; justify-content:center;
-  flex:0 0 38px; width:38px; height:38px; min-width:38px; min-height:38px; padding:8px;
+  flex:0 0 44px; width:44px; height:44px; min-width:44px; min-height:44px; padding:10px;
   border:1px solid color-mix(in srgb,var(--ink) 12%,transparent);
   background:color-mix(in srgb,var(--ink) 6%,transparent);
   color:inherit; border-radius:50%;
@@ -192,6 +192,11 @@
 }
 .reader .byline .author-socials a span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
 .reader .byline .author-socials a svg { width:19px; height:19px; color:inherit; flex:none }
+.reader .byline .author-socials a svg[data-brand-mark] { fill:currentColor; stroke:none; stroke-width:0 }
+.reader .byline .author-socials a:focus-visible { outline:2px solid currentColor; outline-offset:2px }
+@media (prefers-reduced-motion:reduce) {
+  .reader .byline .author-socials a { transition:none; transform:none }
+}
 
 /* Dedicated Links Section below page content: Vertical (default) or Horizontal */
 .reader .reader-links {

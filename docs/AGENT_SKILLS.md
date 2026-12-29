@@ -58,7 +58,46 @@ do not treat the whole reference list as installed or applied. This preference
 update installs no additional skills and leaves the historical inventory above
 unchanged.
 
-## Applied during setup
+## Requested design-tool setup
+
+The following setup was explicitly requested after the historical inventory above:
+
+| Tool | Verified installation | Use in CreatorOS |
+| --- | --- | --- |
+| Design Taste Frontend 2.5.1 | Already present globally | Supplied reference geometry, equal edges, real brand marks and responsive finish checks |
+| [Design Anti-Slop](../.agents/skills/design-anti-slop/SKILL.md) | Installed for this project | Audit existing work across conceptual, structural and visual layers; do not manufacture findings or replace working layouts |
+| [UI UX Pro Max](../.agents/skills/ui-ux-pro-max/SKILL.md) | Initialized for Codex with `ui-ux-pro-max-cli@2.15.0` | Search specific interaction/accessibility outcomes, then adapt guidance to EJS/vanilla JS |
+| [Impeccable](../.agents/skills/impeccable/SKILL.md) 4.13.22 | Project skills, Codex agents and hook manifest installed | Scoped polish, alignment review, real states, overflow and keyboard checks |
+| [Hallmark](https://github.com/Nutlope/hallmark) 2.0.0 | Installed globally for Codex | Named audits and future design work; preserve the current material and task flow during refinement |
+
+GitHub skills were copied with the Codex skill-installer helper. UI UX Pro Max and
+Impeccable used their verified, version-pinned CLI installers. Hallmark's archive
+download stalled and was stopped before completing its filtered Git install.
+Puppeteer Core 26.3.0 was installed globally for Hallmark's documented render tier;
+the existing isolated Chromium is used. The Impeccable installer also supplied
+supporting design, brand, banner, slides, UI-styling and design-system skills.
+Installation does not mean every supporting skill has been applied or audited.
+Imported skill files retain upstream formatting, including Windows CRLF and
+whitespace in code examples. Application/documentation whitespace checks are
+separate from those unmodified third-party files.
+
+Reload Codex to refresh skill discovery. Impeccable's project hook additionally
+requires approval in Codex's `/hooks` UI, including after a hook update. Installation
+does not grant that trust automatically. This session invokes the project
+launcher directly; an older global Impeccable installation remains untouched.
+
+Keep agent tools separate from runtime dependencies and Tailwind source detection.
+The app's dependency manifests are unchanged. Read the user brief and current
+`docs/PRODUCT.md` / `docs/DESIGN.md` before generic skill defaults. In particular,
+the public bio's 48 templates retain their chosen palettes and creator content;
+the workspace shell has its own established visual system. Do not introduce a
+new framework, replace a template catalog, fabricate proof, add navigation waits
+or bypass publication approval to satisfy a marketing-page checker.
+
+The [bio finish plan](execution-plans/active/bio-taste-polish.md) records which
+guidance and checks were actually used, their evidence and limitations.
+
+## Historical setup evidence
 
 `using-agent-skills` guided workflow selection. `context-engineering` and
 `documentation-and-adrs` were used to create the root `AGENTS.md`, verify its

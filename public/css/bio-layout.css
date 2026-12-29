@@ -126,7 +126,8 @@
 .bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-handle {
   font-size: 13px;
   margin-block: 4px 6px;
-  opacity: .8;
+  color:inherit;
+  opacity:1;
 }
 .bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-description {
   font-size: 14px;
@@ -136,7 +137,8 @@
 }
 .bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-location {
   font-size: 12px;
-  opacity: .8;
+  color:inherit;
+  opacity:1;
 }
 .bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-socials {
   display:flex !important;
@@ -159,30 +161,33 @@
   justify-content:center;
   visibility:visible !important;
   opacity:1 !important;
-  width:42px;
-  height:42px;
-  min-width:42px;
-  min-height:42px;
-  padding:9px;
-  border:1px solid color-mix(in srgb,var(--bio-foreground,currentColor) 26%,transparent) !important;
-  background:color-mix(in srgb,var(--bio-card,transparent) 80%,transparent) !important;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  padding:11px;
+  border:0 !important;
+  background:transparent !important;
   color:var(--bio-foreground,currentColor) !important;
   border-radius:50%;
   cursor:pointer;
   pointer-events:auto !important;
-  transition:transform .16s ease, background .16s ease, border-color .16s ease;
+  transition:transform .15s ease, background-color .15s ease;
 }
 .bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social:hover {
-  transform:translateY(-2px);
-  border-color:currentColor !important;
+  background:color-mix(in srgb,var(--bio-foreground,currentColor) 10%,transparent) !important;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social:focus-visible {
+  outline:2px solid currentColor;
+  outline-offset:2px;
+  background:color-mix(in srgb,var(--bio-foreground,currentColor) 10%,transparent) !important;
 }
 .bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social svg,
 .bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social .bio-brand-icon {
   display:block !important;
-  width:20px !important;
-  height:20px !important;
+  width:22px !important;
+  height:22px !important;
   color:var(--bio-foreground,currentColor) !important;
-  stroke:currentColor !important;
   opacity:1 !important;
   visibility:visible !important;
   flex:none;
@@ -224,8 +229,8 @@
 }
 .bio-surface[data-look]:not(.sample-phone) .bio-social-stack-block .bio-link-copy p {
   margin:2px 0 0;
-  font-size:12.5px;
-  opacity:.72;
+  font-size:13px;
+  opacity:1;
   line-height:1.3;
   overflow:hidden;
   text-overflow:ellipsis;
@@ -243,6 +248,9 @@
   font-size: 14px;
   line-height: 1.4;
   padding: 14px 16px;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-block:not(.bio-social-stack-block) .bio-link:has(> .bio-brand-icon) {
+  padding-inline:64px;
 }
 /* A link is one compact full-width row, rather than a padded card containing
    another padded button. Rich text, media and grouped blocks keep their space. */
@@ -266,6 +274,15 @@
   .bio-surface[data-look] .bio-block .bio-link:hover {
     transform: translateY(-2px);
   }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social:hover { transform:translateY(-2px) }
+  .bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social:active { transform:translateY(1px) scale(.985) }
+}
+@media (prefers-reduced-motion:reduce) {
+  .bio-surface[data-look] .bio-profile .bio-social,
+  .bio-surface[data-look] .bio-block .bio-link,
+  .bio-surface[data-look] .bio-block-link { transition:none; transform:none }
 }
 
 /* Explicit appearance settings continue to control the saved page. */
