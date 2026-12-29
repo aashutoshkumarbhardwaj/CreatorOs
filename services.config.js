@@ -90,11 +90,11 @@ module.exports = [
         svgPath: '<path d="M10 3 6 21M18 3l-4 18M4 9h17M3 15h17"/>',
     },
     {
-        key: 'fake-tools',
-        name: 'Fake Tools',
+        key: 'instatools',
+        name: 'InstaTools',
         description: 'Create transparent Instagram comment overlays, question boxes, and story polls for reels and hooks.',
         status: 'available',
-        route: '/services/fake-tools',
+        route: '/services/instatools',
         // Magic wand / sparkles icon
         svgPath: '<path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8 19 13M17.8 6.2 19 5M12.2 6.2 11 5M3 21l9-9"/>',
     },

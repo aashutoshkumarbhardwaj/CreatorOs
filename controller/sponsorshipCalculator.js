@@ -1,5 +1,6 @@
 const asyncHandler = require("../utils/asyncHandler");
 const { calculateCreatorValuation, PLATFORM_HEURISTIC_MODELS } = require("../services/sponsorshipPricingService");
+const { autoEstimateFromHandle } = require("../services/sponsorshipAutoEstimate");
 const SponsorshipEstimate = require("../model/sponsorshipEstimate");
 
 const listPlatformModels = asyncHandler(async (_req, res) => {
@@ -62,4 +63,18 @@ const listEstimates = asyncHandler(async (req, res) => {
   return res.status(200).json({ success: true, data: estimates, count: estimates.length });
 });
 
-module.exports = { calculateSponsorshipRate, saveEstimate, listEstimates, listPlatformModels };
+const autoEstimateSponsorship = asyncHandler(async (req, res) => {
+  if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+    return res.status(400).json({ success: false, message: "Request body must be a JSON object" });
+  }
+  try {
+    const userId = req.user?._id || req.user?.id || null;
+    const data = await autoEstimateFromHandle({ ...req.body, userId });
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    if (!(error instanceof TypeError) && !(error instanceof RangeError)) throw error;
+    return res.status(400).json({ success: false, message: error.message || "Invalid username or platform." });
+  }
+});
+
+module.exports = { calculateSponsorshipRate, saveEstimate, listEstimates, listPlatformModels, autoEstimateSponsorship };

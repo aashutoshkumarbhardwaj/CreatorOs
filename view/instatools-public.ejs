@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <%- include('partials/_seo', {
+    title: pageMeta.title,
+    description: pageMeta.description,
+    canonical: canonical,
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+  }) %>
+  <%- include('partials/_brand_head') %>
+  <%- include('partials/_fonts') %>
+  <link rel="stylesheet" href="/css/fake-tools.css?v=3">
+  <% for (const schema of jsonLd) { %>
+    <script type="application/ld+json"><%- JSON.stringify(schema).replace(/</g, '\\u003c') %></script>
+  <% } %>
+  <%- include('partials/_telemetry') %>
+  <script src="/js/pages/fake-tools.js?v=3" defer></script>
+</head>
+<body class="fake-tools-studio ft-public-shell">
+  <header class="it-pub-nav">
+    <div class="it-pub-wrap it-pub-nav-inner">
+      <a class="it-pub-brand" href="/" aria-label="CreatorOS Home">
+        <img src="<%= BRAND.logo %>" alt="CreatorOS" width="140" height="29">
+      </a>
+      <nav class="it-pub-links" aria-label="InstaTools navigation">
+        <a href="/instatools">InstaTools</a>
+        <a href="/sponsorship-calculator">Sponsorship Rates</a>
+        <a href="/login" class="ft-btn ft-btn-primary ft-btn-sm">Open Workspace →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="it-pub-wrap">
+    <nav class="it-breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="/instatools">InstaTools</a>
+      <% if (pageMeta.slug) { %>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page"><%= pageMeta.name %></span>
+      <% } %>
+    </nav>
+
+    <div class="it-tool-links" role="navigation" aria-label="InstaTools pages">
+      <a href="/instatools" class="ft-chip <%= !pageMeta.slug ? 'is-active' : '' %>">All InstaTools</a>
+      <% for (const t of tools) { %>
+        <a href="/instatools/<%= t.slug %>" class="ft-chip <%= pageMeta.slug === t.slug ? 'is-active' : '' %>"><%= t.name %></a>
+      <% } %>
+    </div>
+
+    <%- include('partials/_instatools-studio', {
+      defaultHandle: 'ashu.creates',
+      initialMode: pageMeta.mode,
+      optimizeUrl: '/api/public/instatools/optimize',
+      headingTitle: pageMeta.h1,
+      headingSubtitle: pageMeta.subtitle
+    }) %>
+
+    <section class="ft-card it-seo-section" aria-labelledby="it-howto-heading">
+      <div class="ft-card-body">
+        <h2 id="it-howto-heading">How to create &amp; download transparent Instagram stickers</h2>
+        <ol class="it-howto-grid">
+          <% pageMeta.howToSteps.forEach((step, idx) => { %>
+            <li>
+              <span class="it-step-num"><%= idx + 1 %></span>
+              <p><%= step %></p>
+            </li>
+          <% }) %>
+        </ol>
+      </div>
+    </section>
+
+    <section class="ft-card it-seo-section" aria-labelledby="it-faq-heading">
+      <div class="ft-card-body">
+        <h2 id="it-faq-heading">Frequently Asked Questions</h2>
+        <div class="it-faq-list">
+          <% for (const item of pageMeta.faqs) { %>
+            <details>
+              <summary><%= item.q %></summary>
+              <p><%= item.a %></p>
+            </details>
+          <% } %>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="it-pub-footer">
+    <div class="it-pub-wrap it-pub-footer-inner">
+      <span>© <%= new Date().getFullYear() %> <%= BRAND.name %> · InstaTools</span>
+      <div>
+        <a href="/sitemap.xml">Sitemap</a>
+        <a href="/sitemap-instatools.xml">InstaTools Sitemap</a>
+        <a href="/sponsorship-calculator">Sponsorship Calculator</a>
+        <a href="/privacy">Privacy</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

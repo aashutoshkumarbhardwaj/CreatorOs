@@ -7,15 +7,15 @@
   hideCta: true,
   searchPlaceholder: 'Search shortened links...',
   extraHead: `
-    <link rel="stylesheet" href="/css/smart-bio-editor.css?v=profile-fit-3">
+    <link rel="stylesheet" href="/css/smart-bio-editor.css?v=blocks-ux-1">
     <link rel="stylesheet" href="/css/studio-preview.css">
     <script src="/js/studio-preview.js?v=super-links-1" defer></script>
     <script id="bio-bootstrap" type="application/json" nonce="${nonce}">${bootstrap}</script>
     <script src="/js/bio-registry.js?v=profile-fit-3" defer></script>
     <script src="/js/bio-text.js?v=profile-icons-1" defer></script>
-    <script src="/js/bio-renderer.js?v=profile-fit-3" defer></script>
-    <script src="/js/bio-block-editor.js?v=profile-icons-1" defer></script>
-    <script src="/js/bio-editor.js?v=profile-fit-3" defer></script>
+    <script src="/js/bio-renderer.js?v=socials-stack-1" defer></script>
+    <script src="/js/bio-block-editor.js?v=blocks-ux-1" defer></script>
+    <script src="/js/bio-editor.js?v=socials-stack-1" defer></script>
   `
 }) %>
 <a href="#editor-main" class="bio-skip">Skip to editor</a>
@@ -145,6 +145,11 @@
               <div class="bio-socials-head">
                 <h2>Socials</h2>
                 <p class="bio-hint" id="social-empty-hint">Paste a URL or @handle — icons update live on your page.</p>
+                <div class="bio-socials-layout-bar" role="group" aria-label="How social links appear on your page">
+                  <button type="button" class="bio-button small" data-socials-layout="icons" aria-pressed="true" title="Show social icons in a horizontal row">Horizontal Icons</button>
+                  <button type="button" class="bio-button small" data-socials-layout="stack" aria-pressed="false" title="Show these same links stacked vertically one by one">Stack View</button>
+                  <button type="button" class="bio-button small" data-socials-layout="both" aria-pressed="false" title="Show both horizontal icons and vertical link cards">Both</button>
+                </div>
               </div>
               <div id="social-accounts" class="bio-socials-list"></div>
               <div class="bio-socials-footer">
@@ -164,10 +169,16 @@
           </section>
 
           <section class="bio-section" data-panel="blocks" hidden>
-            <div class="bio-section-heading">
-              <div>
-                <h1>Links &amp; Blocks</h1>
-                <p>Drag to reorder or use the buttons. Hidden blocks stay safely in your draft.</p>
+            <div class="bio-section-heading bio-subview-heading">
+              <div class="bio-subview-left">
+                <button type="button" class="bio-button small bio-back-btn" data-go="editor" aria-label="Back to My Page">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+                  <span>My Page</span>
+                </button>
+                <div>
+                  <h1>Links &amp; Blocks</h1>
+                  <p>Click a block to edit, toggle Visible to show it on your page, or drag to reorder.</p>
+                </div>
               </div>
               <button type="button" class="bio-button primary" id="add-block">+ Add block</button>
             </div>
@@ -180,11 +191,17 @@
           </section>
 
           <section class="bio-section" data-panel="templates" hidden>
-            <div class="bio-section-heading">
-              <div>
-                <h1>Templates</h1>
-                <p>One click switches your layout — your links and bio stay intact.</p>
-                <p id="template-count" class="bio-hint" aria-live="polite"></p>
+            <div class="bio-section-heading bio-subview-heading">
+              <div class="bio-subview-left">
+                <button type="button" class="bio-button small bio-back-btn" data-go="editor" aria-label="Back to My Page">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+                  <span>My Page</span>
+                </button>
+                <div>
+                  <h1>Templates</h1>
+                  <p>One click switches your layout — your links and bio stay intact.</p>
+                  <p id="template-count" class="bio-hint" aria-live="polite"></p>
+                </div>
               </div>
             </div>
             <div class="bio-template-search-row">
@@ -234,6 +251,7 @@
           <button type="button" data-device="390" aria-pressed="true">Mobile</button>
           <button type="button" data-device="768" aria-pressed="false">Tablet</button>
           <button type="button" data-device="1280" aria-pressed="false">Desktop</button>
+          <button type="button" id="preview-socials-toggle" title="Switch socials between horizontal icons and vertical stack cards" aria-pressed="false">☰ Stack</button>
         </div>
         <div class="bio-preview-viewport" id="preview-viewport">
           <iframe id="live-preview" title="Your draft page preview" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>

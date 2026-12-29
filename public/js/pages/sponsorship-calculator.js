@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const format = form.elements.contentType;
   const mode = form.elements.estimateMode;
   const pills = [...form.querySelectorAll('[data-platform-pick]')];
-  let result = null, input = null, revision = 0, controller = null;
+  let result = null, input = null, futureForecast = null, forecastMeta = null, revision = 0, controller = null;
   let saving = false, creatingDeal = false;
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const money = (value, currency = 'INR') => new Intl.NumberFormat('en-IN', {style:'currency', currency, minimumFractionDigits:0, maximumFractionDigits:2}).format(value);
@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
     submit.textContent = 'Calculate rate';
     section.setAttribute('aria-busy','false');
     if (result) {
-      result = null; input = null;
+      result = null; input = null; futureForecast = null; forecastMeta = null;
       section.querySelector('.badge-retro').textContent = 'Inputs changed';
       section.querySelectorAll('[data-result-action]').forEach(button => { button.disabled = true; });
       status('Inputs changed. Calculate again before copying, saving or creating a deal.');
@@ -126,6 +126,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <p class="benchmark-kicker">${escape(kicker)}</p>
       <div class="quote-card ${scenario ? 'scenario-amount' : ''}"><div class="quote-kicker"><span>${scenario ? 'Your entered scenario total' : 'Suggested anchor quote'}</span><span>${basis}</span></div><p class="anchor-amount">${money(result.suggestedQuote,currency)}</p><div class="quote-line"><span>Asking range</span><strong>${money(result.range.low,currency)} – ${money(result.range.high,currency)}</strong></div><div class="quote-line"><span>Effective CPM</span><span id="effective-cpm">${cpm}${views > 0 ? ` / 1K ${viewBasis}` : ' · add views'}</span></div></div>
       <section class="breakdown-section"><h3>Rate breakdown</h3>${rows}<div class="breakdown-row"><span>Production expenses (deducted)</span><strong>${money(result.estimatedProductionExpenses,currency)}</strong></div>${result.agencyCommission ? `<div class="breakdown-row"><span>Agency commission (deducted)</span><strong>${money(result.agencyCommission,currency)}</strong></div>` : ''}<div class="breakdown-row net-row"><span>Estimated net after costs &amp; commission</span><strong>${money(result.estimatedNetEarnings,currency)}</strong></div>${a.minimumAcceptableRate !== null ? `<div class="breakdown-row"><span>Your private floor (preference only)</span><strong>${money(a.minimumAcceptableRate,currency)}</strong></div>` : ''}</section>
+      ${Array.isArray(futureForecast) && futureForecast.length ? `<section class="forecast-section"><h3>Future Value Forecast${forecastMeta ? ` · @${escape(forecastMeta.handle)}` : ''}</h3><div class="forecast-grid">${futureForecast.map(f => `<div class="forecast-card"><small>${escape(f.label)} (+${f.growthPercent}%)</small><strong>${money(f.projectedQuote, f.currency)}</strong><small>${escape(f.projectedFollowers.toLocaleString())} followers</small></div>`).join('')}</div>${forecastMeta?.provenanceLabel ? `<small class="input-hint">${escape(forecastMeta.provenanceLabel)}</small>` : ''}</section>` : ''}
       <aside class="reference-notes"><h3>Reference notes</h3><ul><li>Use recent 30-day median views for accuracy.</li><li>Factor in production and paid-usage rights separately.</li><li>${benchmark ? 'Published rates are asking quotes, not closed deals. No engagement adjustment is applied.' : heuristic ? 'Model assumptions are estimates, not verified market rates.' : 'This scenario uses your own quote, not a market rate.'}</li><li>Totals cover ${a.deliverables} deliverable(s); GST is excluded.</li></ul></aside>
       <div class="benchmark-source">${source}</div><p class="estimate-disclaimer">${escape(result.disclaimer)}</p>
       <div class="copy-quote-row"><span>Copy formatted quote</span><button type="button" class="crm-btn-secondary" data-result-action data-sponsorship-action="copy">Copy quote</button></div>
@@ -191,6 +192,53 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (action==='save') await saveEstimate(button);
     else if (action==='crm') await createDeal(button);
   });
+  const autoBtn = document.getElementById('auto-estimate-btn');
+  const autoUser = document.getElementById('auto-username-input');
+  const autoNiche = document.getElementById('auto-niche-select');
+  const autoStatus = document.getElementById('auto-estimate-status');
+  if (autoBtn && autoUser) {
+    autoBtn.addEventListener('click', async () => {
+      const username = autoUser.value.trim();
+      if (!username) {
+        if (autoStatus) autoStatus.textContent = 'Enter a @username or handle first.';
+        autoUser.focus();
+        return;
+      }
+      autoBtn.disabled = true;
+      autoBtn.textContent = 'Estimating…';
+      if (autoStatus) autoStatus.textContent = 'Checking profile and projecting current + future rates…';
+      try {
+        const payload = await request('/api/sponsorship/auto-estimate', {
+          platform: platform.value,
+          username,
+          niche: autoNiche?.value || 'general',
+          currency: form.elements.currency.value,
+          market: form.elements.market.value,
+          deliverables: Number(form.elements.deliverables?.value) || 1,
+        });
+        const data = payload.data;
+        platform.value = data.platform;
+        mode.value = data.estimateMode;
+        syncUi();
+        format.value = data.contentType;
+        form.elements.followers.value = data.estimatedMetrics.followers;
+        form.elements.avgViews.value = data.estimatedMetrics.avgViews;
+        form.elements.engagementRate.value = data.estimatedMetrics.engagementRate;
+        result = data.calculation;
+        input = readInput();
+        futureForecast = data.futureForecast;
+        forecastMeta = { handle: data.handle, provenanceLabel: data.provenanceLabel };
+        renderResult();
+        if (autoStatus) autoStatus.textContent = `${data.provenanceLabel}${data.rationale ? ' — ' + data.rationale : ''}`;
+        window.CreatorOSTelemetry?.track('sponsorship_auto_estimate', 1);
+      } catch (err) {
+        if (autoStatus) autoStatus.textContent = err.message || 'Could not auto-estimate.';
+      } finally {
+        autoBtn.disabled = false;
+        autoBtn.textContent = '✦ Auto-Fill & Forecast';
+      }
+    });
+  }
   document.getElementById('refresh-estimates').addEventListener('click',loadSavedEstimates);
   syncUi(); loadSavedEstimates();
 });

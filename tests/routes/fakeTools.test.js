@@ -60,24 +60,30 @@ afterAll(async () => {
   await new Promise((resolve) => server.close(resolve));
 });
 
-describe('Fake Tools — Service Registration & Page Rendering', () => {
-  test('registers Fake Tools in services.config and sidebar navigation', () => {
-    const svc = services.find((item) => item.key === 'fake-tools');
+describe('InstaTools — Service Registration & Page Rendering', () => {
+  test('registers InstaTools in services.config and sidebar navigation', () => {
+    const svc = services.find((item) => item.key === 'instatools');
     expect(svc).toBeDefined();
-    expect(svc.route).toBe('/services/fake-tools');
+    expect(svc.name).toBe('InstaTools');
+    expect(svc.route).toBe('/services/instatools');
     expect(svc.status).toBe('available');
 
     const nav = navigation();
-    expect(nav.serviceLinks.some((item) => item.key === 'fake-tools')).toBe(true);
+    expect(nav.serviceLinks.some((item) => item.key === 'instatools')).toBe(true);
   });
 
-  test('protects /services/fake-tools and renders all 3 modes, 4 quality tiers, and CSP-safe markup', async () => {
-    const unauth = await request(server).get('/services/fake-tools').set('Accept', 'application/json');
+  test('protects /services/instatools, redirects legacy /services/fake-tools, and renders CSP-safe markup', async () => {
+    const legacy = await request(server).get('/services/fake-tools');
+    expect(legacy.status).toBe(301);
+    expect(legacy.headers.location).toBe('/services/instatools');
+
+    const unauth = await request(server).get('/services/instatools').set('Accept', 'application/json');
     expect(unauth.status).toBe(401);
 
-    const res = await call('get', '/services/fake-tools');
+    const res = await call('get', '/services/instatools');
     expect(res.status).toBe(200);
     for (const text of [
+      'InstaTools',
       'Story &amp; Hook Sticker Studio',
       'Comment Generator',
       'Question Box',
@@ -96,6 +102,43 @@ describe('Fake Tools — Service Registration & Page Rendering', () => {
     }
     // Strict CSP check: no inline onclick handlers in rendered template
     expect(res.text).not.toMatch(/\sonclick=/i);
+  });
+
+  test('serves public SEO pages for InstaTools hub and all 3 tools with valid JSON-LD and sitemap', async () => {
+    for (const routePath of [
+      '/instatools',
+      '/instatools/comment-generator',
+      '/instatools/question-box',
+      '/instatools/poll-generator',
+    ]) {
+      const res = await request(server).get(routePath);
+      expect(res.status).toBe(200);
+      expect(res.text).toContain('name="robots" content="index, follow');
+      expect(res.text).toContain('rel="canonical"');
+      expect(res.text).toContain('name="creatoros-trace-id"');
+      const ldMatches = [...res.text.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+      expect(ldMatches.length).toBe(4);
+      expect(ldMatches.map((m) => JSON.parse(m[1])['@type'])).toEqual([
+        'WebApplication',
+        'HowTo',
+        'BreadcrumbList',
+        'FAQPage',
+      ]);
+    }
+
+    const sitemap = await request(server).get('/sitemap-instatools.xml');
+    expect(sitemap.status).toBe(200);
+    expect(sitemap.headers['content-type']).toContain('application/xml');
+    expect(sitemap.text).toContain('/instatools/comment-generator</loc>');
+    expect(sitemap.text).toContain('/instatools/question-box</loc>');
+    expect(sitemap.text).toContain('/instatools/poll-generator</loc>');
+
+    const pubOpt = await request(server)
+      .post('/api/public/instatools/optimize')
+      .field('quality', 'low')
+      .attach('sticker', sampleStickerPng, { filename: 'sticker.png', contentType: 'image/png' });
+    expect(pubOpt.status).toBe(200);
+    expect(pubOpt.headers['content-type']).toContain('image/png');
   });
 });
 

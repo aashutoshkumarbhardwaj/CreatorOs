@@ -139,20 +139,95 @@
   opacity: .8;
 }
 .bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-socials {
-  padding-block: 0;
-  gap: 2px;
+  display:flex !important;
+  flex-flow:row wrap;
+  justify-content:center;
+  align-items:center;
+  width:100%;
+  padding:8px 0 4px;
+  gap:8px;
+  background:transparent;
+  opacity:1 !important;
+  visibility:visible !important;
 }
 .bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social {
-  padding: 11px;
-  border: 0;
-  border-radius: 50%;
+  display:inline-flex !important;
+  align-items:center;
+  justify-content:center;
+  visibility:visible !important;
+  opacity:1 !important;
+  width:42px;
+  height:42px;
+  min-width:42px;
+  min-height:42px;
+  padding:9px;
+  border:1px solid color-mix(in srgb,var(--bio-foreground,currentColor) 22%,transparent);
+  background:color-mix(in srgb,var(--bio-card,transparent) 76%,transparent);
+  color:var(--bio-foreground,currentColor);
+  border-radius:50%;
+  transition:transform .16s ease, background .16s ease, border-color .16s ease;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social:hover {
+  transform:translateY(-2px);
+  border-color:currentColor;
 }
 .bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social svg {
-  width: 22px;
-  height: 22px;
+  display:block;
+  width:21px;
+  height:21px;
+  color:inherit;
+  flex:none;
 }
 .bio-surface[data-look]:not(.sample-phone) .bio-blocks {
-  gap: 12px;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+  width:100%;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-social-stack-block .bio-link {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:14px;
+  min-height:58px;
+  padding:13px 16px;
+  text-align:left;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-social-stack-block .bio-link > .bio-brand-icon {
+  position:static;
+  width:24px;
+  height:24px;
+  padding:0;
+  border-radius:0;
+  background:transparent;
+  color:inherit;
+  flex:none;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-social-stack-block .bio-link-copy {
+  text-align:left;
+  flex:1 1 auto;
+  min-width:0;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-social-stack-block .bio-link-copy strong {
+  display:block;
+  font-size:15px;
+  line-height:1.25;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-social-stack-block .bio-link-copy p {
+  margin:2px 0 0;
+  font-size:12.5px;
+  opacity:.72;
+  line-height:1.3;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-social-stack-block .bio-link > svg:not(.bio-brand-icon) {
+  display:block;
+  width:18px;
+  height:18px;
+  margin-left:auto;
+  opacity:.7;
 }
 .bio-surface[data-look]:not(.sample-phone) .bio-block .bio-link {
   min-height: 56px;
