@@ -76,6 +76,12 @@ async function saveDraft(userId, id, changes) {
     }
     update.typography = changes.typography;
   }
+  if (changes.linksLayout !== undefined) {
+    if (!ResourcePage.schema.path("linksLayout").enumValues.includes(changes.linksLayout)) {
+      throw Object.assign(new Error("Unknown links layout."), { status: 400 });
+    }
+    update.linksLayout = changes.linksLayout;
+  }
   if (Array.isArray(changes.socialOptions)) {
     if (changes.socialOptions.length>15 || changes.socialOptions.some(url=>!normalizeProfile(url))) throw Object.assign(new Error('Use up to 15 public HTTPS profile options, without credentials.'), {status:400});
     update.socialOptions = [...new Set(changes.socialOptions.map(normalizeProfile))];
@@ -147,7 +153,7 @@ function safeUrl(input) {
 }
 
 function pageSnapshot(page) {
-  return { title: page.title, description: page.description, typography: page.typography || "theme", templateId: page.templateId || "aurora",
+  return { title: page.title, description: page.description, typography: page.typography || "theme", linksLayout: page.linksLayout || "vertical", templateId: page.templateId || "aurora",
     creator: page.creator?.toObject ? page.creator.toObject() : page.creator, content: page.content };
 }
 

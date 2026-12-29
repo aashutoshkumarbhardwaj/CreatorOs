@@ -210,8 +210,17 @@
   }
   function resizePreview() {
     const viewport = $('preview-viewport'), frame = $('live-preview');
-    const scale = Math.min(1, (viewport.clientWidth || 308) / device);
-    frame.style.width = `${device}px`; frame.style.height = '800px'; frame.style.transform = `scale(${scale})`; viewport.style.height = `${800 * scale}px`;
+    // Fit the iframe's entire layout viewport inside the panel's content box.
+    // Keep a useful scrollable height even for scaled tablet/desktop previews.
+    const width = viewport.clientWidth;
+    if (!width) return; // The sidebar is hidden on small screens.
+    const scale = Math.min(1, width / device);
+    const height = Math.round(Math.min(720, Math.max(320, window.innerHeight * 0.62)) / scale);
+    const border = viewport.offsetHeight - viewport.clientHeight;
+    frame.style.width = `${device}px`;
+    frame.style.height = `${height}px`;
+    frame.style.transform = `scale(${scale})`;
+    viewport.style.height = `${Math.ceil(height * scale) + border}px`;
   }
   function setPath(object, path, value) { const keys = path.split('.'); const parent = keys.slice(0, -1).reduce((obj, key) => obj[key], object); parent[keys.at(-1)] = value; }
   function getPath(object, path) { return path.split('.').reduce((obj, key) => obj?.[key], object); }
@@ -553,6 +562,7 @@
     lastWidth = entry.contentRect.width;
     resizePreview();
   }).observe($('preview-viewport'));
+  window.addEventListener('resize', resizePreview);
   $('open-preview-page').addEventListener('click', async () => { if (!page) { $('claim-panel').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('claim-username').focus(); return notify('Claim your username below first to open a saved preview.'); } const popup = window.open('', '_blank'); if (popup) popup.opener = null; try { await save(); if (popup) popup.location.href = `/bio/preview?page=${encodeURIComponent(page.id)}`; else notify('Allow popups to open the saved preview.'); } catch (error) { popup?.close(); showError(error); } });
   function historyStep(from, to) { if (!from.length) return; to.push(structuredClone(draft)); draft = from.pop(); fillFields(); blockEditor.render(); renderSocials(); changed(); }
   $('undo').addEventListener('click', () => historyStep(undo, redo)); $('redo').addEventListener('click', () => historyStep(redo, undo));

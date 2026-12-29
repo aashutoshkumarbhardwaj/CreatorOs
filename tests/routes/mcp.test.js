@@ -29,6 +29,26 @@ beforeAll(async()=>{
   await Operation.init();
 });
 
+test('MCP creates designed bios with shared icons and chooses catalog backgrounds without publishing', async () => {
+  const user = await User.create({ name: 'Design Fixture', email: 'design@fixture.test', password: 'test-only', isVerified: true,
+    socialProfilesConfigured: true, socialProfiles: ['https://instagram.com/design.fixture', 'https://youtube.com/@designfixture'] });
+  const identity = await owner(user.id);
+  const grant = await Grant.create({ owner: user.id, clientId: 'design-client', name: 'Design fixture', scopes: ['bio:read','bio:draft'], resource: process.env.MCP_ORIGIN+'/mcp', expiresAt: after(3600) });
+  const result = await invoke(grant, identity, 'create_smart_bio', { username: 'design-fixture', backgroundDescription: 'rainy glass with blue lights', requestKey: randomUUID() });
+  expect(result.result).toMatchObject({ templateId: 'rain-window', published: false });
+  const first = await invoke(grant, identity, 'get_smart_bio', {});
+  expect(first.draft.profile.socials.map(account=>account.url)).toEqual(user.socialProfiles);
+  expect(first.status).toBe('draft');
+  const changed = await invoke(grant, identity, 'change_bio_template', { revision: first.revision, backgroundDescription: 'retro printed paper', requestKey: randomUUID() });
+  expect(changed.result).toMatchObject({ templateId: 'ink-press', published: false });
+  const next = await invoke(grant, identity, 'get_smart_bio', {});
+  expect(next.draft.profile.socials).toEqual(first.draft.profile.socials);
+  expect(next.draft.appearance.background).toBeUndefined();
+  await expect(invoke(grant, identity, 'change_bio_template', { revision: first.revision, templateId: 'pink-pop', requestKey: randomUUID() })).rejects.toMatchObject({ status: 409 });
+  await expect(invoke(grant, other, 'get_smart_bio', {})).rejects.toMatchObject({ status: 403 });
+  expect(await invoke(grant, identity, 'list_templates', {})).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'sky-ticket', default: true, description: expect.any(String) })]));
+});
+
 test('all internal actions have explicit policy and default deny',async()=>{
   expect(Object.keys(tools).filter(n=>!catalog.has(n)).sort()).toEqual([...internal].sort());
   for(const entry of catalog.values()){

@@ -11,6 +11,11 @@ jest.mock('../../model/bioProfile', () => ({
 jest.mock('../../model/user', () => ({
   findById: jest.fn(),
 }));
+jest.mock('../../services/savedProfiles', () => ({
+  normalizeProfile: value => value,
+  savedProfiles: jest.fn().mockResolvedValue(['https://instagram.com/shared.fixture']),
+  rememberForDraft: jest.fn().mockResolvedValue(null),
+}));
 
 const mongoose = require('mongoose');
 const BioProfile = require('../../model/bioProfile');
@@ -21,11 +26,11 @@ describe('Smart Bio multi-page support & pre-claim draft saving', () => {
   const ownerA = '64b000000000000000000001';
   const page1Id = '64b000000000000000000011';
   const page2Id = '64b000000000000000000012';
-  const originalReadyState = mongoose.connection.readyState;
+  const originalReadyStateDescriptor = Object.getOwnPropertyDescriptor(mongoose.connection, 'readyState');
 
   beforeEach(() => {
     jest.clearAllMocks();
-    Object.defineProperty(mongoose.connection, 'readyState', { value: 1, configurable: true });
+    Object.defineProperty(mongoose.connection, 'readyState', { value: 1, writable: true, configurable: true });
     delete process.env.USE_MOCK_DB;
     User.findById.mockReturnValue({
       select: () => ({ lean: async () => ({ _id: ownerA, name: 'Taylor Reed', bio: 'Creator' }) }),
@@ -33,7 +38,11 @@ describe('Smart Bio multi-page support & pre-claim draft saving', () => {
   });
 
   afterAll(() => {
-    Object.defineProperty(mongoose.connection, 'readyState', { value: originalReadyState, configurable: true });
+    if (originalReadyStateDescriptor) {
+      Object.defineProperty(mongoose.connection, 'readyState', originalReadyStateDescriptor);
+    } else {
+      delete mongoose.connection.readyState;
+    }
   });
 
   it('allows one user to create a second Smart Bio page preserving pre-claim links and template', async () => {
@@ -42,7 +51,7 @@ describe('Smart Bio multi-page support & pre-claim draft saving', () => {
       templateId: 'brutalism',
       profile: {
         name: 'Taylor Portfolio',
-        bio: 'Design & code',
+        bio: 'Design and code',
         socials: [{ id: 'soc-1234', url: 'https://instagram.com/taylor' }],
       },
       blocks: [
@@ -74,6 +83,32 @@ describe('Smart Bio multi-page support & pre-claim draft saving', () => {
   it('enforces the per-user page cap', async () => {
     BioProfile.countDocuments.mockResolvedValue(service.MAX_PAGES_PER_USER);
     await expect(service.create(ownerA, 'one-too-many')).rejects.toThrow(/up to 25/i);
+  });
+
+  it('persists a designed default and inherited profiles before opening the editor', async () => {
+    BioProfile.countDocuments.mockResolvedValue(0);
+    BioProfile.create.mockImplementation(async doc => ({ toObject: () => ({ ...doc, _id: page1Id }) }));
+    const created = await service.create(ownerA, 'shared-fixture');
+    expect(created.draftContent.templateId).toBe('sky-ticket');
+    expect(created.draftContent.profile.socialsConfigured).toBe(true);
+    expect(created.draftContent.profile.socials[0].url).toBe('https://instagram.com/shared.fixture');
+  });
+
+  it('respects explicit empty socials and existing plain templates', async () => {
+    BioProfile.countDocuments.mockResolvedValue(0);
+    BioProfile.create.mockImplementation(async doc => ({ toObject: () => ({ ...doc, _id: page1Id }) }));
+    const created = await service.create(ownerA, 'private-fixture', { templateId: 'minimal', profile: { name: 'Taylor', socialsConfigured: true, socials: [] } });
+    expect(created.draftContent.templateId).toBe('minimal');
+    expect(created.draftContent.profile.socials).toEqual([]);
+  });
+
+  it('does not mutate existing snapshots while displaying inherited defaults', async () => {
+    const content = service.blankContent('Taylor');
+    const original = structuredClone(content);
+    const inherited = service.inheritProfiles(content, ['https://instagram.com/shared.fixture']);
+    expect(content).toEqual(original);
+    expect(inherited.profile.socials).toHaveLength(1);
+    expect(inherited.profile.socialsConfigured).toBe(false);
   });
 
   it('scopes listOwned, owned, and mutate strictly by ownerId and pageId', async () => {

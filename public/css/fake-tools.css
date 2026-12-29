@@ -592,9 +592,10 @@ html[data-theme="dark"] .fake-tools-studio {
   border: 1px solid rgba(0, 0, 0, 0.15);
 }
 
-.ft-swatch-classic { background: #252321; }
-.ft-swatch-ig { background: linear-gradient(135deg, #f58529, #dd2a7b, #8134af); }
-.ft-swatch-amber { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+.ft-swatch-classic { background: #ffffff; }
+.ft-swatch-ig { background: linear-gradient(135deg, #833ab4, #e1306c, #f77737); }
+.ft-swatch-amber { background: linear-gradient(135deg, #fd1d1d, #f56040, #fcaf45); }
+.ft-swatch-blue { background: linear-gradient(135deg, #3897f0, #0064e0); }
 .ft-swatch-emerald { background: linear-gradient(135deg, #10b981, #047857); }
 
 /* Poll Options Editor */
@@ -959,15 +960,23 @@ html[data-theme="dark"] .ft-preview-stage[data-stage-mode="cutout"] {
   color: #a1a1aa;
 }
 
-/* Question Box Sticker */
+/* Question Box Sticker — Authentic Instagram Story Q&A */
 .ft-sticker-question {
   position: relative;
-  border-radius: 18px;
+  width: 100%;
+  max-width: 256px;
+  border-radius: 16px;
   background: #ffffff;
-  color: #161616;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.24);
-  overflow: visible;
-  margin-top: 16px;
+  color: #262626;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  padding: 32px 12px 12px;
+  margin-top: 24px;
+  text-align: center;
+}
+
+.ft-sticker-question.no-avatar {
+  padding-top: 16px;
+  margin-top: 0;
 }
 
 .ft-sticker-question.is-dark {
@@ -975,70 +984,85 @@ html[data-theme="dark"] .ft-preview-stage[data-stage-mode="cutout"] {
   color: #f5f5f7;
 }
 
+.ft-sticker-question[data-accent="instagram"] {
+  background: linear-gradient(135deg, #833ab4 0%, #e1306c 52%, #f77737 100%);
+  color: #ffffff;
+}
+
+.ft-sticker-question[data-accent="sunset"] {
+  background: linear-gradient(135deg, #e1306c 0%, #f56040 55%, #fcaf45 100%);
+  color: #ffffff;
+}
+
+.ft-sticker-question[data-accent="blue"] {
+  background: linear-gradient(135deg, #3897f0 0%, #0064e0 100%);
+  color: #ffffff;
+}
+
+.ft-sticker-question[data-accent="emerald"] {
+  background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+  color: #ffffff;
+}
+
 .ft-q-avatar-wrap {
   position: absolute;
-  top: -20px;
+  top: -25px;
   left: 50%;
   transform: translateX(-50%);
-  width: 40px;
-  height: 40px;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
-  padding: 2px;
+  padding: 2.5px;
   background: #ffffff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
 }
 
 .ft-sticker-question.is-dark .ft-q-avatar-wrap {
   background: #1c1c1e;
 }
 
+.ft-sticker-question:not([data-accent="classic"]) .ft-q-avatar-wrap {
+  background: #ffffff;
+}
+
 .ft-q-avatar-wrap .ft-st-avatar {
   width: 100%;
   height: 100%;
+  font-size: 14px;
 }
 
 .ft-q-head {
-  padding: 26px 16px 12px;
-  text-align: center;
-  border-radius: 18px 18px 0 0;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.3;
+  padding: 2px 6px 12px;
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.28;
   overflow-wrap: anywhere;
 }
 
-.ft-q-head.no-avatar {
-  padding-top: 16px;
-}
-
-.ft-q-head[data-accent="instagram"] {
-  background: linear-gradient(135deg, #f58529, #dd2a7b, #8134af);
-  color: #ffffff;
-}
-
-.ft-q-head[data-accent="amber"] {
-  background: linear-gradient(135deg, #f59e0b, #ea580c);
-  color: #ffffff;
-}
-
-.ft-q-head[data-accent="emerald"] {
-  background: linear-gradient(135deg, #10b981, #047857);
-  color: #ffffff;
-}
-
 .ft-q-input-box {
-  margin: 0 14px 14px;
-  padding: 11px 13px;
-  border-radius: 12px;
-  background: #f3f4f6;
-  color: #71717a;
-  font-size: 12.5px;
+  min-height: 44px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #efefef;
+  color: #8e8e8e;
+  font-size: 13.5px;
+  font-weight: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .ft-sticker-question.is-dark .ft-q-input-box {
   background: #2c2c2e;
-  color: #a1a1aa;
+  color: #98989f;
+}
+
+.ft-sticker-question:not([data-accent="classic"]) .ft-q-input-box {
+  background: rgba(255, 255, 255, 0.24);
+  color: rgba(255, 255, 255, 0.85);
 }
 
 /* Poll Sticker */

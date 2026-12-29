@@ -198,5 +198,6 @@
       contrast(t.accent, t.card) >= 4.5 && (!['gradient', 'animated'].includes(t.backgroundType) ||
       contrast(t.foreground, t.gradientEnd || t.background) >= 4.5);
   }
-  return { blocks, templates, signature, templateSample, socialGlyph, recognizeSocial, contrast, readablePalette };
+  const defaultTemplateId = 'sky-ticket';
+  return { blocks, templates, signature, defaultTemplateId, templateSample, socialGlyph, recognizeSocial, contrast, readablePalette };
 });

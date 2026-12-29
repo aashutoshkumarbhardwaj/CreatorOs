@@ -31,6 +31,14 @@ export function setupPreview(page, scheduleSave) {
     reader.dataset.font = font.value;
     scheduleSave();
   };
+  const linksLayout = get('reader-links-layout');
+  if (linksLayout) {
+    linksLayout.dataset.boundByEditor = '1';
+    linksLayout.onchange = () => {
+      reader.dataset.linksLayout = linksLayout.value === 'horizontal' ? 'horizontal' : 'vertical';
+      scheduleSave();
+    };
+  }
   const sizes = window.setupPreviewSizes(modal, body, reader);
   get('expand-reader').onclick = get('preview-page').onclick = () => {
     modal.append(slot);
@@ -167,6 +175,18 @@ export function setupPreview(page, scheduleSave) {
     find('.byline strong').textContent = name;
     find('.byline span').textContent = handle;
     find('.author-bio').textContent = c.description;
+    const bioToggle = find('.author-bio-toggle');
+    const bioWrap = find('.author-bio-wrap');
+    if (bioToggle) {
+      const hasBio = Boolean((c.description || '').trim());
+      bioToggle.hidden = !hasBio;
+      if (!hasBio && bioWrap) {
+        bioWrap.hidden = true;
+        bioToggle.setAttribute('aria-expanded', 'false');
+        const label = bioToggle.querySelector('.toggle-label');
+        if (label) label.textContent = 'About';
+      }
+    }
     find('.reader-title').textContent = data.title.trim() || 'Untitled resource';
     find('.reader-intro').textContent = data.description.trim();
     if (previous !== editor.state.doc) {

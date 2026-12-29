@@ -15,8 +15,9 @@
   };
 
   const ACCENT_GRADIENTS = {
-    instagram: ['#f58529', '#dd2a7b', '#8134af'],
-    amber: ['#f59e0b', '#ea580c'],
+    instagram: ['#833ab4', '#e1306c', '#f77737'],
+    sunset: ['#e1306c', '#f56040', '#fcaf45'],
+    blue: ['#3897f0', '#0064e0'],
     emerald: ['#10b981', '#047857'],
   };
 
@@ -172,7 +173,7 @@
     const tier = QUALITY_CONFIG[qualityId] || QUALITY_CONFIG.hd;
     const scale = tier.scale;
     const isDark = state.theme === 'dark';
-    const cardW = 360;
+    const cardW = state.mode === 'question' ? 320 : 360;
     const pad = 24;
     const fontFamily = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
@@ -198,11 +199,11 @@
       const replyH = state.comment.replyTo.trim() ? 22 : 0;
       cardH = Math.max(88, 18 + 20 + 6 + commentLines.length * 21 + replyH + 16);
     } else if (state.mode === 'question') {
-      extraTop = state.question.showAvatar ? 26 : 0;
-      mctx.font = `700 17px ${fontFamily}`;
-      const promptLines = wrapCanvasText(mctx, state.question.prompt.trim() || 'Ask me a question', cardW - 40);
-      const headTop = state.question.showAvatar ? 34 : 20;
-      cardH = headTop + promptLines.length * 23 + 16 + 48 + 18;
+      extraTop = state.question.showAvatar ? 32 : 0;
+      mctx.font = `600 18.5px ${fontFamily}`;
+      const promptLines = wrapCanvasText(mctx, state.question.prompt.trim() || 'Ask me a question', cardW - 44);
+      const headTop = state.question.showAvatar ? 42 : 22;
+      cardH = headTop + promptLines.length * 24 + 14 + 54 + 16;
     } else {
       mctx.font = `700 16px ${fontFamily}`;
       const qLines = wrapCanvasText(mctx, state.poll.question.trim() || 'Ask a poll question', cardW - 40);
@@ -272,50 +273,52 @@
         ctx.fillText(`Replying to ${replyTo}`, contentX, lineY + 4, textMaxW);
       }
     } else if (state.mode === 'question') {
-      drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 22);
+      const accentStops = state.question.accent !== 'classic' ? ACCENT_GRADIENTS[state.question.accent] : null;
+      if (accentStops) {
+        const grad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+        accentStops.forEach((hex, idx) => grad.addColorStop(idx / Math.max(1, accentStops.length - 1), hex));
+        ctx.fillStyle = grad;
+      } else {
+        ctx.fillStyle = isDark ? '#1c1c1e' : '#ffffff';
+      }
+      drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 20);
       ctx.fill();
       ctx.restore();
 
       const promptText = state.question.prompt.trim() || 'Ask me a question';
-      ctx.font = `700 17px ${fontFamily}`;
-      const promptLines = wrapCanvasText(ctx, promptText, cardW - 40);
-      const headTop = state.question.showAvatar ? 34 : 20;
-      const headH = headTop + promptLines.length * 23 + 14;
+      ctx.font = `600 18.5px ${fontFamily}`;
+      const promptLines = wrapCanvasText(ctx, promptText, cardW - 44);
+      const headTop = state.question.showAvatar ? 42 : 22;
 
-      if (state.question.accent !== 'classic' && ACCENT_GRADIENTS[state.question.accent]) {
-        const stops = ACCENT_GRADIENTS[state.question.accent];
-        const grad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + headH);
-        stops.forEach((hex, idx) => grad.addColorStop(idx / Math.max(1, stops.length - 1), hex));
-        ctx.save();
-        drawRoundedRect(ctx, cardX, cardY, cardW, headH, { tl: 22, tr: 22, br: 0, bl: 0 });
-        ctx.fillStyle = grad;
-        ctx.fill();
-        ctx.restore();
-      }
-
-      ctx.fillStyle =
-        state.question.accent !== 'classic' ? '#ffffff' : isDark ? '#f5f5f7' : '#161616';
-      ctx.font = `700 17px ${fontFamily}`;
+      ctx.fillStyle = accentStops ? '#ffffff' : isDark ? '#f5f5f7' : '#262626';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       let py = cardY + headTop;
       for (const line of promptLines) {
         ctx.fillText(line, cardX + cardW / 2, py);
-        py += 23;
+        py += 24;
       }
 
-      const boxX = cardX + 18;
-      const boxY = cardY + headH + 6;
-      const boxW = cardW - 36;
-      const boxH = 44;
+      const boxX = cardX + 16;
+      const boxY = py + 14;
+      const boxW = cardW - 32;
+      const boxH = 54;
       ctx.save();
-      drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 13);
-      ctx.fillStyle = isDark ? '#2c2c2e' : '#f3f4f6';
+      drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 12);
+      ctx.fillStyle = accentStops
+        ? 'rgba(255, 255, 255, 0.24)'
+        : isDark
+          ? '#2c2c2e'
+          : '#efefef';
       ctx.fill();
       ctx.restore();
 
-      ctx.font = `400 14px ${fontFamily}`;
-      ctx.fillStyle = isDark ? '#a1a1aa' : '#71717a';
+      ctx.font = `400 15.5px ${fontFamily}`;
+      ctx.fillStyle = accentStops
+        ? 'rgba(255, 255, 255, 0.86)'
+        : isDark
+          ? '#98989f'
+          : '#8e8e8e';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(
@@ -329,12 +332,15 @@
         const cx = cardX + cardW / 2;
         const cy = cardY;
         ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.16)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 3;
         ctx.beginPath();
-        ctx.arc(cx, cy, 26, 0, Math.PI * 2);
-        ctx.fillStyle = isDark ? '#1c1c1e' : '#ffffff';
+        ctx.arc(cx, cy, 31, 0, Math.PI * 2);
+        ctx.fillStyle = !accentStops && isDark ? '#1c1c1e' : '#ffffff';
         ctx.fill();
         ctx.restore();
-        drawAvatarCircle(ctx, cx, cy, 23, avatarImg, getInitials(state.comment.replyTo, 'AC'));
+        drawAvatarCircle(ctx, cx, cy, 28, avatarImg, getInitials(state.comment.replyTo, 'AC'));
       }
     } else {
       drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 22);
@@ -608,7 +614,8 @@
 
       if (state.mode === 'question') {
         const card = document.createElement('div');
-        card.className = `ft-sticker ft-sticker-question${darkClass}`;
+        card.className = `ft-sticker ft-sticker-question${darkClass}${state.question.showAvatar ? '' : ' no-avatar'}`;
+        card.setAttribute('data-accent', state.question.accent);
         if (state.question.showAvatar) {
           const avWrap = document.createElement('div');
           avWrap.className = 'ft-q-avatar-wrap';
@@ -617,8 +624,7 @@
         }
 
         const head = document.createElement('div');
-        head.className = `ft-q-head${state.question.showAvatar ? '' : ' no-avatar'}`;
-        head.setAttribute('data-accent', state.question.accent);
+        head.className = 'ft-q-head';
         head.textContent = state.question.prompt.trim() || 'Ask me a question';
         card.appendChild(head);
 

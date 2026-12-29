@@ -2,15 +2,26 @@
 <html lang="en"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <%- include('./partials/_icons') %>
-  <% if (page.creator?.avatarUrl) { %>
-    <script nonce="<%= nonce %>">document.addEventListener('error', e => { if (e.target.matches?.('.portrait img')) e.target.hidden = true; }, true);</script>
-  <% } %>
+  <script nonce="<%= nonce %>">
+    document.addEventListener('error', e => { if (e.target.matches?.('.portrait img')) e.target.hidden = true; }, true);
+    document.addEventListener('click', e => {
+      const btn = e.target.closest?.('.author-bio-toggle');
+      if (!btn) return;
+      const panel = btn.closest('.author')?.querySelector('.author-bio-wrap');
+      if (!panel) return;
+      const open = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!open));
+      panel.hidden = open;
+      const label = btn.querySelector('.toggle-label');
+      if (label) label.textContent = open ? 'About' : 'Less';
+    });
+  </script>
   <title><%= page.title %> · CreatorOS</title><meta name="description" content="<%= page.description %>">
   <meta property="og:type" content="article">
   <meta property="og:title" content="<%= page.title %>">
   <meta property="og:description" content="<%= page.description %>">
   <meta name="theme-color" content="<%= templates[0].background %>">
-  <link rel="stylesheet" href="/css/creator-reader.css?v=shared-settings-1">
+  <link rel="stylesheet" href="/css/creator-reader.css?v=apple-glass-1">
   <link rel="stylesheet" href="/css/signature.css">
   <% if (templates[0].category !== 'Signature') { %><link rel="stylesheet" href="/css/editions.css"><% } %>
   <%- include('partials/resource-themes') %>

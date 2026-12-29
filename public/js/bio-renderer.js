@@ -129,7 +129,7 @@
       <footer class="bio-footer"><a class="bio-credit" href="/"${ctx.preview ? ' target="_blank" rel="noopener noreferrer"' : ''}>Made with CreatorOS</a>${!ctx.preview ? `<a href="/bio/report/${esc(ctx.pageId)}">Report this page</a><a href="/bio/privacy">Privacy</a>` : `<span>${ctx.sample ? 'Sample preview' : 'Preview · links open in a new tab'} · forms and analytics disabled</span>`}</footer></main></div>`;
   }
   function previewDocument(content, ctx = {}) {
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="${esc(fontStylesheet)}"><link rel="stylesheet" href="/css/smart-bio-public.css"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css"><link rel="stylesheet" href="/css/bio-layout.css?v=compact-profile-2"></head><body>${render(content, { ...ctx, preview: true })}</body></html>`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="${esc(fontStylesheet)}"><link rel="stylesheet" href="/css/smart-bio-public.css"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css"><link rel="stylesheet" href="/css/bio-layout.css?v=profile-fit-3"></head><body>${render(content, { ...ctx, preview: true })}</body></html>`;
   }
   return { render, previewDocument, tokens, esc, embed, destination, fontStylesheet };
 });
