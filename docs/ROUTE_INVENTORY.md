@@ -10,11 +10,11 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 
 | Method | Path | Guard | Declaration |
 | --- | --- | --- | --- |
-| POST | `/api/billing/webhook` | inspect handler | index.js:225 |
+| POST | `/api/billing/webhook` | inspect handler | index.js:237 |
 | GET | `/health` | inspect handler | routes/health.js:16 |
 | GET | `/metrics` | inspect handler | routes/health.js:98 |
-| GET | `/api/instagram/webhook` | inspect handler | index.js:264 |
-| POST | `/api/instagram/webhook` | inspect handler | index.js:265 |
+| GET | `/api/instagram/webhook` | inspect handler | index.js:276 |
+| POST | `/api/instagram/webhook` | inspect handler | index.js:277 |
 | GET | `/signup` | inspect handler | routes/auth.js:63 |
 | GET | `/login` | inspect handler | routes/auth.js:84 |
 | POST | `/signup` | inspect handler | routes/auth.js:116 |
@@ -96,7 +96,7 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/services/ai-assistant/api/agent/memory` | protect | routes/aiAssistantRoutes.js:64 |
 | PUT | `/services/ai-assistant/api/agent/memory` | protect | routes/aiAssistantRoutes.js:65 |
 | DELETE | `/services/ai-assistant/api/agent/memory/:id` | protect | routes/aiAssistantRoutes.js:66 |
-| GET | `/services/content-calendar` | protect | index.js:319 |
+| GET | `/services/content-calendar` | protect | index.js:331 |
 | GET | `/services/smart-notifications` | protect | routes/smartNotificationRoutes.js:28 |
 | GET | `/notifications` | protect | routes/smartNotificationRoutes.js:29 |
 | GET | `/api/notifications` | protect | routes/smartNotificationRoutes.js:32 |
@@ -137,9 +137,13 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/api/meetings/google/connect` | protect | routes/meetingRoutes.js:66 |
 | GET | `/api/meetings/google/callback` | inspect handler | routes/meetingRoutes.js:67 |
 | POST | `/api/meetings/google/disconnect` | protect | routes/meetingRoutes.js:68 |
-| POST | `/dashboard/accept-invite` | protect | index.js:323 |
-| GET | `/invites/accept/:token` | inspect handler | index.js:329 |
-| POST | `/api/billing/checkout` | protect | routes/billing.js:25 |
+| POST | `/dashboard/accept-invite` | protect | index.js:335 |
+| GET | `/invites/accept/:token` | inspect handler | index.js:341 |
+| GET | `/api/billing/summary` | protect | routes/billing.js:15 |
+| PATCH | `/api/billing/tax-info` | protect | routes/billing.js:16 |
+| POST | `/api/billing/plan` | protect | routes/billing.js:17 |
+| GET | `/api/billing/invoices/:invoiceId/pdf` | protect | routes/billing.js:18 |
+| POST | `/api/billing/checkout` | protect | routes/billing.js:36 |
 | POST | `/api/domain/verify` | protect | routes/domain.js:32 |
 | POST | `/api/sponsors` | protect | routes/sponsor.js:21 |
 | GET | `/api/sponsors` | protect | routes/sponsor.js:21 |
@@ -210,7 +214,7 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/api/analytics/:creatorId/snapshots/latest` | protect | routes/analytics.js:47 |
 | GET | `/api/analytics/:creatorId/engagement-history` | protect | routes/analytics.js:48 |
 | POST | `/api/analytics/:creatorId/refresh` | protect | routes/analytics.js:49 |
-| GET | `/dm/go/:token` | inspect handler | index.js:344 |
+| GET | `/dm/go/:token` | inspect handler | index.js:356 |
 | GET | `/api/instagram/studio` | protect | routes/dmStudio.js:50 |
 | POST | `/api/instagram/studio/accounts/:id/default` | protect | routes/dmStudio.js:202 |
 | PUT | `/api/instagram/studio/accounts/:id/profile` | protect | routes/dmStudio.js:218 |
@@ -270,23 +274,26 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/instatools` | inspect handler | routes/instatoolsPublic.js:55 |
 | GET | `/instatools/:tool` | inspect handler | routes/instatoolsPublic.js:56 |
 | POST | `/api/public/instatools/optimize` | inspect handler | routes/instatoolsPublic.js:58 |
-| GET | `/` | inspect handler | index.js:475 |
-| GET | `/services` | inspect handler | index.js:479 |
-| GET | `/terms` | inspect handler | index.js:483 |
-| GET | `/privacy` | inspect handler | index.js:487 |
-| GET | `/about` | inspect handler | index.js:491 |
-| GET | `/confirm-deletion` | inspect handler | index.js:495 |
-| GET | `/services/bio-builder` | inspect handler | index.js:498 |
-| GET | `/changelog` | inspect handler | index.js:502 |
-| GET | `/dashboard` | protect | index.js:507 |
-| GET | `/profile` | protect | index.js:539 |
-| GET | `/settings` | protect | index.js:552 |
-| GET | `/my-links` | protect | index.js:573 |
-| GET | `/inbox` | protect | index.js:594 |
-| PATCH | `/inbox/:id` | protect | index.js:599 |
-| GET | `/analytics` | protect | index.js:601 |
-| GET | `/vault` | protect | index.js:610 |
-| GET | `/file-upload` | protect | index.js:614 |
+| GET | `/smart-bio` | inspect handler | routes/smartBioPublic.js:39 |
+| GET | `/smart-bio/:subpage` | inspect handler | routes/smartBioPublic.js:40 |
+| GET | `/` | inspect handler | index.js:488 |
+| GET | `/services` | inspect handler | index.js:492 |
+| GET | `/terms` | inspect handler | index.js:496 |
+| GET | `/privacy` | inspect handler | index.js:500 |
+| GET | `/about` | inspect handler | index.js:504 |
+| GET | `/confirm-deletion` | inspect handler | index.js:508 |
+| GET | `/services/bio-builder` | inspect handler | index.js:511 |
+| GET | `/changelog` | inspect handler | index.js:515 |
+| GET | `/dashboard` | protect | index.js:520 |
+| GET | `/profile` | protect | index.js:552 |
+| GET | `/billing` | protect | index.js:565 |
+| GET | `/settings` | protect | index.js:585 |
+| GET | `/my-links` | protect | index.js:606 |
+| GET | `/inbox` | protect | index.js:627 |
+| PATCH | `/inbox/:id` | protect | index.js:632 |
+| GET | `/analytics` | protect | index.js:634 |
+| GET | `/vault` | protect | index.js:643 |
+| GET | `/file-upload` | protect | index.js:647 |
 | GET | `/bio` | protect | routes/bioRoutes.js:22 |
 | GET | `/bio/editor` | protect | routes/bioRoutes.js:22 |
 | GET | `/bio/appearance` | protect | routes/bioRoutes.js:22 |
@@ -322,34 +329,38 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/bio/:handle` | inspect handler | routes/bioRoutes.js:54 |
 | GET | `/b/:handle` | inspect handler | routes/bioRoutes.js:54 |
 | GET | `/bio-media/:filename` | inspect handler | routes/bioRoutes.js:56 |
-| GET | `/services/fake-tools` | inspect handler | index.js:636 |
-| GET | `/services/:serviceKey` | protect | index.js:638 |
-| POST | `/services/url-shortener/shorten` | protect | index.js:757 |
+| GET | `/services/fake-tools` | inspect handler | index.js:669 |
+| GET | `/services/:serviceKey` | protect | index.js:671 |
+| POST | `/services/url-shortener/shorten` | protect | index.js:790 |
 | POST | `/services/file-upload/upload` | protect | routes/fileUpload.js:143 |
 | GET | `/services/file-upload/storage-usage` | protect | routes/fileUpload.js:222 |
 | PATCH | `/services/file-upload/rename/:filename` | protect | routes/fileUpload.js:236 |
 | DELETE | `/services/file-upload/delete/:filename` | protect | routes/fileUpload.js:318 |
-| GET | `/services/creator-pages/pages/:id/edit` | protect | routes/creatorPages.js:47 |
-| GET | `/services/creator-pages/pages` | protect | routes/creatorPages.js:58 |
-| POST | `/services/creator-pages/pages` | protect | routes/creatorPages.js:85 |
-| POST | `/services/creator-pages/ai/draft` | protect | routes/creatorPages.js:89 |
-| PATCH | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:95 |
-| POST | `/services/creator-pages/pages/:id/publish` | protect | routes/creatorPages.js:109 |
-| DELETE | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:125 |
-| POST | `/services/creator-pages/files/upload` | protect | routes/creatorPages.js:130 |
-| PATCH | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:152 |
-| DELETE | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:164 |
-| GET | `/services/creator-pages/files/:id/download` | protect | routes/creatorPages.js:170 |
-| GET | `/resources/:slug` | inspect handler | routes/creatorPages.js:179 |
-| GET | `/resources/files/:token` | inspect handler | routes/creatorPages.js:185 |
-| GET | `/u/:shortId` | inspect handler | index.js:818 |
-| POST | `/u/:shortId` | inspect handler | index.js:857 |
-| GET | `/q/:shortId` | inspect handler | index.js:894 |
-| GET | `/robots.txt` | inspect handler | index.js:897 |
-| GET | `/sitemap-sponsorship.xml` | inspect handler | index.js:906 |
-| GET | `/sitemap-instatools.xml` | inspect handler | index.js:915 |
-| GET | `/sitemap.xml` | inspect handler | index.js:924 |
-| GET | `/:handle` | inspect handler | index.js:934 |
+| GET | `/services/creator-pages/pages/:id/edit` | protect | routes/creatorPages.js:49 |
+| GET | `/services/creator-pages/pages` | protect | routes/creatorPages.js:60 |
+| POST | `/services/creator-pages/pages` | protect | routes/creatorPages.js:87 |
+| POST | `/services/creator-pages/ai/draft` | protect | routes/creatorPages.js:91 |
+| PATCH | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:97 |
+| POST | `/services/creator-pages/pages/:id/publish` | protect | routes/creatorPages.js:111 |
+| DELETE | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:140 |
+| POST | `/services/creator-pages/files/upload` | protect | routes/creatorPages.js:145 |
+| PATCH | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:167 |
+| DELETE | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:179 |
+| GET | `/services/creator-pages/files/:id/download` | protect | routes/creatorPages.js:185 |
+| GET | `/resources/:slug` | inspect handler | routes/creatorPages.js:194 |
+| GET | `/resources/files/:token` | inspect handler | routes/creatorPages.js:201 |
+| GET | `/u/:shortId` | inspect handler | index.js:851 |
+| POST | `/u/:shortId` | inspect handler | index.js:890 |
+| GET | `/q/:shortId` | inspect handler | index.js:927 |
+| GET | `/robots.txt` | inspect handler | index.js:930 |
+| GET | `/sitemap-sponsorship.xml` | inspect handler | index.js:939 |
+| GET | `/sitemap-instatools.xml` | inspect handler | index.js:948 |
+| GET | `/sitemap-smart-bio.xml` | inspect handler | index.js:957 |
+| GET | `/sitemap-pages.xml` | inspect handler | index.js:985 |
+| GET | `/llms.txt` | inspect handler | index.js:1024 |
+| GET | `/llms-full.txt` | inspect handler | index.js:1033 |
+| GET | `/sitemap.xml` | inspect handler | index.js:1042 |
+| GET | `/:handle` | inspect handler | index.js:1052 |
 
 ## Template navigation
 
@@ -362,6 +373,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/ai-assistant.ejs | `/css/ai-assistant.css` | `chat`, `tools` | 0 |
 | view/analytics-dashboard.ejs | `/bio`, `/bio/api/analytics.csv`, `/css/analytics.css`, `/services/bio-builder`, `/services/content-os`, `/services/creator-crm`, `/services/dm-automation`, `/services/file-upload`, `/services/url-shortener` | — | 0 |
 | view/autodm.ejs | `/css/autodm.css` | — | 1 |
+| view/billing.ejs | `/css/billing.css?v=1` | — | 2 |
 | view/bio-editor.ejs | `/css/bio-editor.css` | — | 0 |
 | view/bio-message.ejs | `/`, `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-not-found.ejs | `/`, `/css/smart-bio-editor.css` | — | 0 |
@@ -369,14 +381,14 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/bio-public.ejs | `/css/bio-layout.css?v=socials-stack-1`, `/css/editions.css?v=socials-stack-1`, `/css/signature.css?v=socials-stack-1`, `/css/smart-bio-public.css?v=socials-stack-1` | — | 0 |
 | view/bio-report.ejs | `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-saved-preview.ejs | `/css/studio-preview.css` | — | 0 |
-| view/bio-studio.ejs | `#editor-main`, `/bio`, `/bio/api/qr?format=png`, `/bio/api/qr?format=svg`, `/bio/editor?tab=blocks`, `/bio/templates`, `/css/smart-bio-editor.css?v=blocks-ux-1`, `/css/studio-preview.css` | — | 4 |
+| view/bio-studio.ejs | `#editor-main`, `/bio`, `/bio/api/qr?format=png`, `/bio/api/qr?format=svg`, `/bio/editor?tab=blocks`, `/bio/templates`, `/css/smart-bio-editor.css?v=blocks-ux-1`, `/css/studio-preview.css` | — | 5 |
 | view/booking-dashboard.ejs | `/api/meetings/google/connect`, `/css/booking.css`, `/css/crm.css` | `bookings`, `event-types`, `settings` | 0 |
 | view/changelog.ejs | `/`, `/css/style.css` | — | 0 |
 | view/coming-soon.ejs | `/`, `/css/coming-soon.css` | — | 0 |
 | view/confirm-deletion.ejs | `/settings` | — | 0 |
 | view/content-os.ejs | `/css/content-os.css?v=production-1`, `/integrations`, `/services/file-upload` | `ai`, `calendar`, `folders`, `ideas`, `integrations`, `kanban`, `script` | 1 |
 | view/creator-crm.ejs | `/api/crm/contacts/export.csv`, `/css/crm.css?v=grounded-1`, `/services/task-manager` | `brands`, `contacts`, `invoices`, `mediakit`, `pipeline`, `tasks` | 5 |
-| view/creator-page-editor.ejs | `/css/creator-editor.css?v=super-links-1`, `/css/creator-reader.css?v=apple-glass-1`, `/css/editions.css`, `/css/signature.css`, `/css/studio-preview.css`, `/file-upload`, `/settings#social-profiles` | — | 4 |
+| view/creator-page-editor.ejs | `/css/creator-editor.css?v=super-links-1`, `/css/creator-reader.css?v=apple-glass-1`, `/css/editions.css`, `/css/signature.css`, `/css/studio-preview.css`, `/file-upload`, `/settings#social-profiles` | — | 5 |
 | view/creator-resource-public.ejs | `/css/creator-reader.css?v=apple-glass-1`, `/css/editions.css`, `/css/signature.css` | — | 0 |
 | view/dashboard.ejs | `/css/dashboard.css?v=overview2`, `/my-links`, `/services/dm-automation` | — | 0 |
 | view/dm-automation.ejs | `#`, `/css/dm-automation.css`, `/services/dm-automation` | — | 0 |
@@ -418,8 +430,9 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/resend-verification.ejs | `/dashboard`, `/signup` | — | 0 |
 | view/reset-password.ejs | `/login` | — | 0 |
 | view/services-hub.ejs | `#services`, `/`, `/about`, `/changelog`, `/dashboard`, `/login`, `/privacy`, `/services`, `/services/analytics-dashboard`, `/services/dm-automation`, `/services/file-upload`, `/services/suggestion-tool`, `/services/url-shortener`, `/terms` | — | 0 |
-| view/settings.ejs | `#billing`, `#global`, `#profile`, `#security`, `#smart-bio`, `#social-profiles`, `/bio`, `/css/settings.css?v=shared-settings-1`, `/css/workspace-shell.css` | — | 3 |
+| view/settings.ejs | `#billing`, `#global`, `#link-library`, `#profile`, `#security`, `#smart-bio`, `#social-profiles`, `/bio`, `/css/settings.css?v=shared-settings-1`, `/css/workspace-shell.css`, `/my-links` | — | 3 |
 | view/signup.ejs | `/`, `/auth/google`, `/login` | — | 0 |
+| view/smart-bio-public.ejs | `/`, `/bio`, `/css/sponsorship-public.css?v=2`, `/instatools`, `/llms.txt`, `/privacy`, `/sitemap-smart-bio.xml`, `/sitemap.xml`, `/smart-bio`, `/smart-bio/templates`, `/sponsorship-calculator` | — | 0 |
 | view/smart-notifications.ejs | `/css/smart-notifications.css` | `analytics`, `feed`, `prefs` | 0 |
 | view/sponsorship-calculator-public.ejs | `/`, `/about`, `/css/sponsorship-public.css?v=2`, `/login`, `/privacy`, `/services/sponsorship-calculator`, `/sitemap-sponsorship.xml`, `/sitemap.xml`, `/sponsorship-calculator`, `/terms` | — | 0 |
 | view/sponsorship-calculator.ejs | `/css/sponsorship-calculator.css?v=auto-forecast-1` | — | 0 |

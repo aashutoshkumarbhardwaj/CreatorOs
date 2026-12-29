@@ -15,7 +15,7 @@
     <script src="/js/bio-text.js?v=profile-icons-1" defer></script>
     <script src="/js/bio-renderer.js?v=socials-stack-1" defer></script>
     <script src="/js/bio-block-editor.js?v=blocks-ux-1" defer></script>
-    <script src="/js/bio-editor.js?v=socials-stack-1" defer></script>
+    <script src="/js/bio-editor.js?v=ai-seo-publish-1" defer></script>
   `
 }) %>
 <a href="#editor-main" class="bio-skip">Skip to editor</a>
@@ -305,6 +305,21 @@
   <%- include('partials/preview-sizes') %>
   <div class="preview-canvas">
     <iframe id="large-preview" title="Full-screen draft preview" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+  </div>
+</dialog>
+<dialog id="publish-seo-dialog" aria-labelledby="publish-seo-title">
+  <div class="bio-dialog-heading">
+    <h2 id="publish-seo-title">Publish Smart Bio</h2>
+    <button type="button" class="bio-button small" data-close>Close</button>
+  </div>
+  <p class="bio-hint" style="margin-top:0;">Ready to make your Smart Bio live on the web?</p>
+  <label class="bio-checkbox" style="padding:12px;border:1.5px solid var(--border,#252321);border-radius:12px;background:var(--bg-secondary,#f7f2ec);margin:12px 0;">
+    <input type="checkbox" id="publish-ai-seo-check" checked>
+    <span><strong>Use AI to make Smart SEO for Google &amp; AI Search</strong><br><small style="opacity:.78;font-weight:400;">Automatically generates a Google-optimized title, meta description, ProfilePage JSON-LD, and adds your page to CreatorOS's sitemap.</small></span>
+  </label>
+  <div class="bio-actions" style="justify-content:flex-end;margin-top:14px;">
+    <button type="button" class="bio-button" data-close>Cancel</button>
+    <button type="button" class="bio-button primary" id="confirm-publish-bio">Publish now</button>
   </div>
 </dialog>
 <div id="bio-toast" class="bio-toast" role="status" aria-live="polite" hidden></div>

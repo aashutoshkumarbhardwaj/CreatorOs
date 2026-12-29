@@ -25,6 +25,7 @@
                 <nav class="sub-nav" aria-label="Settings sections">
                     <a href="#profile" class="sub-nav-item active">Profile Information</a>
                     <a href="#social-profiles" class="sub-nav-item">Social Profiles</a>
+                    <a href="#link-library" class="sub-nav-item">Link Library</a>
                     <a href="#security" class="sub-nav-item">Security &amp; Access</a>
                     <a href="#billing" class="sub-nav-item">Billing &amp; Usage</a>
                     <a href="#global" class="sub-nav-item">Global Preferences</a>
@@ -79,6 +80,23 @@
                         <p id="shared-social-status" role="status" aria-live="polite"></p>
                         <button type="button" id="shared-social-retry" class="btn-secondary" hidden>Reload profiles</button>
                       </form>
+                    </section>
+
+                    <section id="link-library" class="section-card">
+                      <div class="section-header">
+                        <h2 class="section-title">Link Library</h2>
+                        <a href="/my-links" class="btn-secondary" style="text-decoration:none;display:inline-flex;align-items:center;">Open Full Manager ↗</a>
+                      </div>
+                      <p>View all shortened links in your account, check clicks and destinations, or add a new tracked link right from Settings.</p>
+                      <div id="settings-link-stats" style="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 16px;font-size:13px;"></div>
+                      <form id="settings-add-link-form" style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) auto;gap:8px;margin-bottom:16px;align-items:end;">
+                        <label class="form-label" style="margin:0;">Destination URL<input type="url" id="settings-link-url" class="form-input" placeholder="https://example.com/resource" required <%= isGuestContributor ? 'disabled' : '' %>></label>
+                        <label class="form-label" style="margin:0;">Custom alias (optional)<input type="text" id="settings-link-alias" class="form-input" maxlength="40" placeholder="my-guide" <%= isGuestContributor ? 'disabled' : '' %>></label>
+                        <button type="submit" class="btn-action" id="settings-link-submit" <%= isGuestContributor ? 'disabled' : '' %>>+ Add Link</button>
+                      </form>
+                      <input type="search" id="settings-link-search" class="form-input" placeholder="Filter your links by alias or destination URL…" style="margin-bottom:12px;">
+                      <p id="settings-link-status" role="status" aria-live="polite" style="font-size:13px;opacity:.8;">Loading your links…</p>
+                      <ul id="settings-link-list" style="list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px;"></ul>
                     </section>
                     <section id="security" class="section-card">
                         <div class="section-header">
@@ -333,5 +351,6 @@
     <script src="/js/bio-registry.js?v=shared-settings-1" defer></script>
     <script src="/js/social-profile-fields.js?v=shared-settings-1" defer></script>
     <script src="/js/pages/social-profile-settings.js?v=shared-settings-1" defer></script>
+    <script src="/js/pages/link-library-settings.js?v=1" defer></script>
     <script src="/js/pages/smart-bio-settings.js" defer></script>
 <%- include('partials/layout/footer') %>
