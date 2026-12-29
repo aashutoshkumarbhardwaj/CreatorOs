@@ -1,0 +1,340 @@
+<%
+  const studioHandle = typeof defaultHandle !== 'undefined' && defaultHandle ? defaultHandle : 'ashu.creates';
+  const studioMode = typeof initialMode !== 'undefined' && initialMode ? initialMode : 'comment';
+  const studioOptimizeUrl = typeof optimizeUrl !== 'undefined' && optimizeUrl ? optimizeUrl : '/api/instatools/optimize';
+  const studioHeading = typeof headingTitle !== 'undefined' && headingTitle ? headingTitle : 'Story & Hook Sticker Studio';
+  const studioSubtitle = typeof headingSubtitle !== 'undefined' && headingSubtitle
+    ? headingSubtitle
+    : 'Create authentic, transparent Instagram comment overlays, question boxes, and story polls in seconds.';
+%>
+<div class="ft-content" data-default-handle="<%= studioHandle %>" data-default-mode="<%= studioMode %>" data-optimize-url="<%= studioOptimizeUrl %>">
+  <!-- Clean Header -->
+  <header class="ft-header">
+    <div class="ft-header-copy">
+      <div class="ft-eyebrow">
+        <span class="ft-badge"><span class="ft-dot" aria-hidden="true"></span> InstaTools</span>
+        <span class="ft-eyebrow-meta" id="ft-eyebrow-meta">3-in-1 Sticker Studio · 2x HD PNG</span>
+      </div>
+      <h1><%= studioHeading %></h1>
+      <p><%= studioSubtitle %></p>
+    </div>
+    <div class="ft-header-actions">
+      <button type="button" class="ft-btn ft-btn-secondary" id="ft-reset-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg>
+        <span>Reset</span>
+      </button>
+      <button type="button" class="ft-btn ft-btn-primary" id="ft-header-download-btn">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <span id="ft-header-download-label">Download 2x HD PNG</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Streamlined Toolbar -->
+  <div class="ft-toolbar" role="region" aria-label="InstaTools controls">
+    <div class="ft-segmented ft-mode-tabs" role="tablist" aria-label="Sticker type">
+      <button type="button" class="ft-seg-btn <%= studioMode === 'comment' ? 'is-active' : '' %>" role="tab" id="tab-comment" aria-selected="<%= studioMode === 'comment' %>" aria-controls="panel-comment" data-mode="comment">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5Z"/></svg>
+        <span>Comment Generator</span>
+      </button>
+      <button type="button" class="ft-seg-btn <%= studioMode === 'question' ? 'is-active' : '' %>" role="tab" id="tab-question" aria-selected="<%= studioMode === 'question' %>" aria-controls="panel-question" data-mode="question">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span>Question Box</span>
+      </button>
+      <button type="button" class="ft-seg-btn <%= studioMode === 'poll' ? 'is-active' : '' %>" role="tab" id="tab-poll" aria-selected="<%= studioMode === 'poll' %>" aria-controls="panel-poll" data-mode="poll">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 16v-5m4 5V8m4 8v-3"/></svg>
+        <span>Poll Generator</span>
+      </button>
+    </div>
+
+    <div class="ft-toolbar-right">
+      <div class="ft-segmented ft-theme-toggle" role="group" aria-label="Sticker appearance">
+        <button type="button" class="ft-seg-btn is-active" data-sticker-theme="light" aria-pressed="true">Light Sticker</button>
+        <button type="button" class="ft-seg-btn" data-sticker-theme="dark" aria-pressed="false">Dark Sticker</button>
+      </div>
+      <div class="ft-segmented ft-quality-toggle" role="group" aria-label="Export quality">
+        <button type="button" class="ft-seg-btn" data-quality="low" aria-pressed="false" title="Low quality, ultra-small file size">Low</button>
+        <button type="button" class="ft-seg-btn" data-quality="sd" aria-pressed="false" title="Standard definition (1x)">SD</button>
+        <button type="button" class="ft-seg-btn is-active" data-quality="hd" aria-pressed="true" title="High definition (2x HD)">2x HD</button>
+        <button type="button" class="ft-seg-btn" data-quality="full_hd" aria-pressed="false" title="Full HD (3x)">Full HD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Workspace Grid -->
+  <div class="ft-workspace">
+    <!-- Left Column: Builder Card -->
+    <section class="ft-card ft-builder-card" aria-labelledby="ft-builder-title">
+      <header class="ft-card-head">
+        <div class="ft-card-title-row">
+          <h2 id="ft-builder-title">Comment Sticker Builder</h2>
+          <span class="ft-pill-tag" id="ft-builder-tag">IG Reel Overlay</span>
+        </div>
+        <span class="ft-sync-pill" id="ft-sync-status">
+          <span class="ft-sync-dot" aria-hidden="true"></span>
+          Live sync
+        </span>
+      </header>
+
+      <div class="ft-card-body">
+        <input type="file" id="ft-avatar-input" accept="image/png,image/jpeg,image/webp" hidden>
+
+        <!-- MODE 1: Comment Generator -->
+        <div id="panel-comment" role="tabpanel" aria-labelledby="tab-comment" data-panel="comment">
+          <div class="ft-avatar-box">
+            <div class="ft-avatar-thumb" id="ft-avatar-preview-comment" aria-hidden="true">
+              <span class="ft-avatar-initials">RB</span>
+            </div>
+            <div class="ft-avatar-copy">
+              <strong>Profile Avatar</strong>
+              <span>1:1 auto-crop</span>
+            </div>
+            <div class="ft-avatar-actions">
+              <button type="button" class="ft-btn ft-btn-white ft-btn-sm" data-action="upload-avatar">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                <span>Upload</span>
+              </button>
+              <button type="button" class="ft-btn ft-btn-ghost ft-btn-sm ft-remove-avatar-btn" data-action="remove-avatar" hidden aria-label="Remove uploaded avatar">Remove</button>
+              <button type="button" class="ft-btn ft-btn-toggle is-active" id="ft-verified-btn" aria-pressed="true">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+                <span>Verified</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="ft-field-grid">
+            <div class="ft-field">
+              <label for="ft-comment-username">Username</label>
+              <input type="text" id="ft-comment-username" maxlength="30" value="rohan.builds" placeholder="e.g. rohan.builds" autocomplete="off">
+            </div>
+            <div class="ft-field">
+              <label for="ft-comment-replyto">Replying to</label>
+              <input type="text" id="ft-comment-replyto" maxlength="30" value="<%= studioHandle %>" placeholder="Optional handle" autocomplete="off">
+            </div>
+          </div>
+
+          <div class="ft-field">
+            <div class="ft-label-row">
+              <label for="ft-comment-text">Comment Text</label>
+              <span class="ft-char-count" id="ft-comment-count">30 / 160</span>
+            </div>
+            <textarea id="ft-comment-text" rows="3" maxlength="160" placeholder="Write the hook comment you want to reply to...">how you get so many interviews</textarea>
+          </div>
+
+          <div class="ft-quick-row">
+            <span class="ft-quick-label">Quick hooks:</span>
+            <div class="ft-chip-list">
+              <button type="button" class="ft-chip" data-quick-comment="how you get so many interviews">how you get so many interviews</button>
+              <button type="button" class="ft-chip" data-quick-comment="Which mic &amp; key light?">Which mic &amp; key light?</button>
+              <button type="button" class="ft-chip" data-quick-comment="Drop the template link!">Drop the template link!</button>
+              <button type="button" class="ft-chip" data-quick-comment="How do you edit hooks this fast?">How do you edit hooks this fast?</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODE 2: Question Box -->
+        <div id="panel-question" role="tabpanel" aria-labelledby="tab-question" data-panel="question" hidden>
+          <div class="ft-avatar-box">
+            <div class="ft-avatar-thumb" id="ft-avatar-preview-question" aria-hidden="true">
+              <span class="ft-avatar-initials">AC</span>
+            </div>
+            <div class="ft-avatar-copy">
+              <strong>Sticker Avatar</strong>
+              <span>Top-center Q&amp;A photo</span>
+            </div>
+            <div class="ft-avatar-actions">
+              <button type="button" class="ft-btn ft-btn-white ft-btn-sm" data-action="upload-avatar">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0-4 4m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                <span>Upload</span>
+              </button>
+              <button type="button" class="ft-btn ft-btn-ghost ft-btn-sm ft-remove-avatar-btn" data-action="remove-avatar" hidden aria-label="Remove uploaded avatar">Remove</button>
+              <button type="button" class="ft-btn ft-btn-toggle is-active" id="ft-question-avatar-toggle" aria-pressed="true">
+                <span>Show Avatar</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="ft-field">
+            <div class="ft-label-row">
+              <label for="ft-question-prompt">Question Prompt</label>
+              <span class="ft-char-count" id="ft-question-count">17 / 80</span>
+            </div>
+            <input type="text" id="ft-question-prompt" maxlength="80" value="Ask me a question" placeholder="Ask me anything...">
+          </div>
+
+          <div class="ft-field">
+            <label for="ft-question-placeholder">Answer Box Placeholder</label>
+            <input type="text" id="ft-question-placeholder" maxlength="60" value="Type something..." placeholder="Type something...">
+          </div>
+
+          <div class="ft-field">
+            <span class="ft-field-label">Card Color</span>
+            <div class="ft-swatch-row" role="group" aria-label="Question box card color">
+              <button type="button" class="ft-swatch is-active" data-q-accent="classic" aria-pressed="true" title="Classic White / Dark"><span class="ft-swatch-dot ft-swatch-classic"></span>Classic</button>
+              <button type="button" class="ft-swatch" data-q-accent="instagram" aria-pressed="false" title="Instagram Gradient"><span class="ft-swatch-dot ft-swatch-ig"></span>IG Gradient</button>
+              <button type="button" class="ft-swatch" data-q-accent="sunset" aria-pressed="false" title="Instagram Sunset"><span class="ft-swatch-dot ft-swatch-amber"></span>Sunset</button>
+              <button type="button" class="ft-swatch" data-q-accent="blue" aria-pressed="false" title="Instagram Blue"><span class="ft-swatch-dot ft-swatch-blue"></span>Blue</button>
+              <button type="button" class="ft-swatch" data-q-accent="emerald" aria-pressed="false" title="Studio Emerald"><span class="ft-swatch-dot ft-swatch-emerald"></span>Emerald</button>
+            </div>
+          </div>
+
+          <div class="ft-quick-row">
+            <span class="ft-quick-label">Quick prompts:</span>
+            <div class="ft-chip-list">
+              <button type="button" class="ft-chip" data-quick-question="Ask me a question">Ask me a question</button>
+              <button type="button" class="ft-chip" data-quick-question="Unpopular creator opinion?">Unpopular creator opinion?</button>
+              <button type="button" class="ft-chip" data-quick-question="What should I break down next?">What should I break down next?</button>
+              <button type="button" class="ft-chip" data-quick-question="Drop your handle for a hook audit">Drop your handle for a hook audit</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODE 3: Poll Generator -->
+        <div id="panel-poll" role="tabpanel" aria-labelledby="tab-poll" data-panel="poll" hidden>
+          <div class="ft-field">
+            <div class="ft-label-row">
+              <label for="ft-poll-question">Poll Question</label>
+              <span class="ft-char-count" id="ft-poll-count">34 / 90</span>
+            </div>
+            <input type="text" id="ft-poll-question" maxlength="90" value="Which hook grabs attention faster?" placeholder="Ask your audience to vote...">
+          </div>
+
+          <div class="ft-field">
+            <div class="ft-label-row">
+              <span class="ft-field-label">Poll Options (2–4)</span>
+              <button type="button" class="ft-btn ft-btn-toggle ft-btn-xs" id="ft-poll-votes-toggle" aria-pressed="false">Show vote split</button>
+            </div>
+            <div class="ft-poll-options-list" id="ft-poll-options-list"></div>
+            <button type="button" class="ft-btn ft-btn-secondary ft-btn-sm ft-add-option-btn" id="ft-add-poll-option">+ Add option</button>
+          </div>
+
+          <div class="ft-quick-row">
+            <span class="ft-quick-label">Quick polls:</span>
+            <div class="ft-chip-list">
+              <button type="button" class="ft-chip" data-quick-poll='{"q":"Should I drop the full workflow?","opts":["YES, send it","Save for later"]}'>Yes / Later</button>
+              <button type="button" class="ft-chip" data-quick-poll='{"q":"Which hook grabs attention faster?","opts":["Bold result first","Curiosity question"]}'>Hook A vs B</button>
+              <button type="button" class="ft-chip" data-quick-poll='{"q":"What do you want next?","opts":["CapCut tutorial","Lighting breakdown","Script template"]}'>3-Option Vote</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Builder Card Footer Actions -->
+      <footer class="ft-card-foot">
+        <button type="button" class="ft-btn ft-btn-secondary" id="ft-copy-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Copy Sticker</span>
+        </button>
+        <button type="button" class="ft-btn ft-btn-secondary" id="ft-generate-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3Z"/></svg>
+          <span>Generate Preview</span>
+        </button>
+        <button type="button" class="ft-btn ft-btn-primary ft-btn-grow" id="ft-download-btn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span id="ft-download-btn-label">Download Comment PNG</span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- Right Column: Live Preview Card -->
+    <section class="ft-card ft-preview-card" aria-labelledby="ft-preview-title">
+      <header class="ft-card-head ft-preview-head">
+        <h2 id="ft-preview-title">Live Preview</h2>
+        <div class="ft-preview-controls">
+          <div class="ft-segmented ft-stage-toggle" role="group" aria-label="Preview mode">
+            <button type="button" class="ft-seg-btn is-active" data-stage-mode="story" aria-pressed="true">Story Frame</button>
+            <button type="button" class="ft-seg-btn" data-stage-mode="cutout" aria-pressed="false">Transparent Cutout</button>
+          </div>
+          <button type="button" class="ft-icon-btn" id="ft-fullscreen-btn" title="Open full-screen preview" aria-label="Open full-screen preview">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="ft-preview-stage" id="ft-preview-stage" data-stage-mode="story">
+        <div class="ft-story-phone" id="ft-story-phone" data-backdrop="studio">
+          <div class="ft-story-bars" aria-hidden="true">
+            <span class="ft-story-bar is-filled"></span>
+            <span class="ft-story-bar"></span>
+            <span class="ft-story-bar"></span>
+          </div>
+          <div class="ft-story-top" aria-hidden="true">
+            <div class="ft-story-user">
+              <span class="ft-story-user-dot" id="ft-story-avatar-letter"><%= studioHandle.slice(0, 1).toUpperCase() %></span>
+              <span class="ft-story-handle" id="ft-story-handle"><%= studioHandle %></span>
+              <span class="ft-story-time">2h</span>
+            </div>
+            <span class="ft-story-dots">•••</span>
+          </div>
+
+          <div class="ft-sticker-mount" id="ft-sticker-mount" aria-live="polite"></div>
+
+          <div class="ft-story-bottom" aria-hidden="true">
+            <span class="ft-story-reply-pill">Send message...</span>
+            <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78Z"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/></svg>
+          </div>
+        </div>
+
+        <div class="ft-backdrop-bar" id="ft-backdrop-bar" role="group" aria-label="Story preview backdrop">
+          <span class="ft-backdrop-label">Backdrop</span>
+          <button type="button" class="ft-bg-dot ft-bg-studio is-active" data-backdrop="studio" aria-label="Warm studio backdrop" aria-pressed="true"></button>
+          <button type="button" class="ft-bg-dot ft-bg-midnight" data-backdrop="midnight" aria-label="Midnight backdrop" aria-pressed="false"></button>
+          <button type="button" class="ft-bg-dot ft-bg-sunset" data-backdrop="sunset" aria-label="Sunset backdrop" aria-pressed="false"></button>
+          <button type="button" class="ft-bg-dot ft-bg-sage" data-backdrop="sage" aria-label="Sage backdrop" aria-pressed="false"></button>
+        </div>
+      </div>
+
+      <div class="ft-quick-dl-strip" aria-label="One-click quality downloads">
+        <span class="ft-quick-dl-label">One-click export (ultra-low size PNG):</span>
+        <div class="ft-quick-dl-buttons">
+          <button type="button" class="ft-dl-pill" data-download-tier="low">
+            <strong>Low</strong>
+            <span data-tier-size="low">Tiny PNG</span>
+          </button>
+          <button type="button" class="ft-dl-pill" data-download-tier="sd">
+            <strong>SD · 1x</strong>
+            <span data-tier-size="sd">Compact</span>
+          </button>
+          <button type="button" class="ft-dl-pill is-selected" data-download-tier="hd">
+            <strong>HD · 2x</strong>
+            <span data-tier-size="hd">Balanced</span>
+          </button>
+          <button type="button" class="ft-dl-pill" data-download-tier="full_hd">
+            <strong>Full HD · 3x</strong>
+            <span data-tier-size="full_hd">Sharpest</span>
+          </button>
+        </div>
+      </div>
+
+      <footer class="ft-preview-meta">
+        <span id="ft-meta-specs">1080 × 420 px · PNG · Transparent</span>
+        <span class="ft-meta-sharp" id="ft-meta-badge">● Print-sharp</span>
+      </footer>
+    </section>
+  </div>
+
+  <div class="ft-toast" id="ft-toast" role="status" aria-live="polite" hidden></div>
+
+  <div class="ft-modal" id="ft-fullscreen-modal" role="dialog" aria-modal="true" aria-labelledby="ft-modal-title" hidden>
+    <div class="ft-modal-backdrop" data-action="close-fullscreen"></div>
+    <div class="ft-modal-shell">
+      <header class="ft-modal-head">
+        <div>
+          <h2 id="ft-modal-title">Full-Screen Sticker Preview</h2>
+          <p id="ft-modal-sub">Inspect edge sharpness and download directly in any resolution.</p>
+        </div>
+        <button type="button" class="ft-icon-btn" id="ft-close-fullscreen" data-action="close-fullscreen" aria-label="Close full-screen preview">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </header>
+      <div class="ft-modal-stage" id="ft-modal-stage"></div>
+      <footer class="ft-modal-foot">
+        <button type="button" class="ft-btn ft-btn-secondary ft-btn-sm" data-download-tier="low">Download Low</button>
+        <button type="button" class="ft-btn ft-btn-secondary ft-btn-sm" data-download-tier="sd">Download SD</button>
+        <button type="button" class="ft-btn ft-btn-secondary ft-btn-sm" data-download-tier="hd">Download 2x HD</button>
+        <button type="button" class="ft-btn ft-btn-primary ft-btn-sm" data-download-tier="full_hd">Download Full HD</button>
+      </footer>
+    </div>
+  </div>
+</div>

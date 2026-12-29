@@ -1,7 +1,7 @@
 <%- include('partials/layout/header', {
   activeNav: 'sponsorship-calculator', title: 'Sponsorship Rate Calculator',
   bodyClass: 'sponsorship-studio', csrfMeta: true,
-  extraHead: '<link rel="stylesheet" href="/css/sponsorship-calculator.css?v=grounded-1"><script src="/js/pages/sponsorship-calculator.js?v=grounded-1" defer></script>'
+  extraHead: '<link rel="stylesheet" href="/css/sponsorship-calculator.css?v=auto-forecast-1"><script src="/js/pages/sponsorship-calculator.js?v=auto-forecast-1" defer></script>'
 }) %>
 <div class="content sponsorship-content">
   <header class="sponsorship-heading">
@@ -25,6 +25,25 @@
               <% for (const [value, label] of [['instagram','Instagram'],['facebook','Facebook'],['threads','Threads'],['x','X (Twitter)'],['reddit','Reddit'],['youtube','YouTube'],['linkedin','LinkedIn'],['podcast','Podcast'],['newsletter','Newsletter']]) { %><option value="<%= value %>"><%= label %></option><% } %>
             </select>
           </label>
+        </div>
+        <div class="auto-handle-box" aria-label="Auto-fill by username">
+          <div class="auto-handle-head">
+            <strong>Quick Auto-Fill &amp; Future Value Forecast</strong>
+            <span>Enter your @username — we sync or estimate metrics &amp; project 3/6/12-month rates</span>
+          </div>
+          <div class="auto-handle-row">
+            <input type="text" id="auto-username-input" maxlength="80" placeholder="@username or channel handle" aria-label="Social media username">
+            <select id="auto-niche-select" aria-label="Creator niche">
+              <option value="general">General / Lifestyle</option>
+              <option value="tech">Tech &amp; AI</option>
+              <option value="finance">Finance &amp; Business</option>
+              <option value="education">Education &amp; Career</option>
+              <option value="fitness">Fitness &amp; Wellness</option>
+              <option value="entertainment">Comedy &amp; Entertainment</option>
+            </select>
+            <button type="button" class="crm-btn-primary" id="auto-estimate-btn">✦ Auto-Fill &amp; Forecast</button>
+          </div>
+          <small class="input-hint" id="auto-estimate-status" role="status" aria-live="polite"></small>
         </div>
         <div class="calculator-form-grid">
           <div class="crm-form-group full-width">

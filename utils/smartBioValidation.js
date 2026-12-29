@@ -74,7 +74,7 @@ const appearance = z.object({
 }).strict();
 const snapshot = z.object({
   superLink: z.boolean().default(false),
-  profile: optionalObject(z.object({ name: str(100), bio, avatarUrl: image, coverImageUrl: image, profession: str(100), location: str(100), contactEmail: email, socialsConfigured: z.boolean().default(false), socials: optionalArray(z.array(z.object({ id, url }).strict()).max(15)) }).strict()),
+  profile: optionalObject(z.object({ name: str(100), bio, avatarUrl: image, coverImageUrl: image, profession: str(100), location: str(100), contactEmail: email, socialsConfigured: z.boolean().default(false), socialsLayout: z.enum(['icons', 'stack', 'both']).default('icons'), socials: optionalArray(z.array(z.object({ id, url }).strict()).max(15)) }).strict()),
   templateId: z.enum(registry.templates.map(t => t.id)).default('minimal'), appearance: optionalObject(appearance),
   seo: optionalObject(z.object({ title: str(70), description: str(180), imageUrl: image, indexable: z.boolean().default(true) }).strict()),
   blocks: optionalArray(z.array(block).max(60)),

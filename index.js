@@ -96,7 +96,18 @@ const aiAssistantRoutes = require("./routes/aiAssistantRoutes");
 const meetingRoutes = require("./routes/meetingRoutes");
 const healthRoutes = require("./routes/health");
 const sponsorshipCalculatorRoutes = require("./routes/sponsorshipCalculator");
+const sponsorshipPublicRoutes = require("./routes/sponsorshipPublic");
+const instatoolsPublicRoutes = require("./routes/instatoolsPublic");
+const telemetryRoutes = require("./routes/telemetry");
 const fakeToolsRoutes = require("./routes/fakeTools");
+const { getClientTelemetryConfig } = require("./services/telemetryService");
+const { buildInstaToolsSitemapXml } = require("./utils/instatoolsSeo");
+const {
+  getSiteUrl,
+  buildMainSitemapXml,
+  buildSponsorshipSitemapXml,
+  buildRobotsTxt,
+} = require("./utils/sponsorshipSeo");
 const { generateCsrf, verifyCsrf } = require("./middleware/csrf");
 
 // Generate a per-request nonce before Helmet so early exits (CSRF/validation)
@@ -105,6 +116,10 @@ app.use((req, res, next) => {
   res.locals.nonce = crypto.randomBytes(16).toString("base64");
   next();
 });
+
+const telemetryCspHosts = [];
+if (process.env.CLARITY_PROJECT_ID) telemetryCspHosts.push("https://www.clarity.ms", "https://*.clarity.ms");
+if (process.env.POSTHOG_KEY) telemetryCspHosts.push("https://us-assets.i.posthog.com", "https://eu-assets.i.posthog.com", "https://us.i.posthog.com", "https://eu.i.posthog.com");
 
 app.use(
   helmet({
@@ -116,6 +131,7 @@ app.use(
           "'self'",
           (req, res) => `'nonce-${res.locals.nonce}'`,
           "https://cdn.jsdelivr.net",
+          ...telemetryCspHosts,
         ],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
@@ -156,18 +172,45 @@ app.use(express.static(path.join(__dirname, "public"), {
 // Dynamic response instrumentation stays off static assets so a per-request
 // timing header is never cached alongside immutable public files.
 app.use(requestContext);
+app.use((req, res, next) => {
+  res.locals.requestTraceId = req.traceContext?.traceId || '';
+  res.locals.telemetryConfig = getClientTelemetryConfig();
+  next();
+});
 app.use(serverTimingMiddleware);
 app.use(cacheHeadersMiddleware);
 app.use(cookieParser());
 
 // Dynamic application routes still require persistent MongoDB. Static files
 // above can be returned independently of this connection path.
-const databaseFreeMarketingPages = new Set(["/", "/services", "/terms", "/privacy", "/about", "/changelog"]);
+const databaseFreeMarketingPages = new Set([
+  "/",
+  "/services",
+  "/terms",
+  "/privacy",
+  "/about",
+  "/changelog",
+  "/robots.txt",
+  "/sitemap.xml",
+  "/sitemap-sponsorship.xml",
+  "/sitemap-instatools.xml",
+  "/sponsorship-calculator",
+  "/instatools",
+]);
 app.use(async (req, res, next) => {
   // These public pages render from bundled templates and never read user data.
   // If a visitor has a valid session cookie, redirectIfAuthenticated performs
   // the database lookup it needs on its own.
-  if (["GET", "HEAD"].includes(req.method) && databaseFreeMarketingPages.has(req.path)) {
+  if (
+    (["GET", "HEAD"].includes(req.method) &&
+      (databaseFreeMarketingPages.has(req.path) ||
+        req.path.startsWith("/sponsorship-calculator/") ||
+        req.path.startsWith("/instatools/"))) ||
+    req.path === "/api/telemetry/beacon" ||
+    req.path === "/api/public/sponsorship/calculate" ||
+    req.path === "/api/public/sponsorship/auto-estimate" ||
+    req.path === "/api/public/instatools/optimize"
+  ) {
     return next();
   }
   try {
@@ -303,6 +346,10 @@ app.use("/api/instagram/studio", protect, dmStudioRoutes);
 app.use("/api/instagram", instagramRoutes);
 app.use("/api/sponsorship", protect, sponsorshipCalculatorRoutes);
 app.use("/api/fake-tools", protect, fakeToolsRoutes);
+app.use("/api/instatools", protect, fakeToolsRoutes);
+app.use("/api/telemetry", telemetryRoutes);
+app.use("/", sponsorshipPublicRoutes);
+app.use("/", instatoolsPublicRoutes);
 
 // API documentation is rarely requested and swagger-jsdoc scans route/model
 // source files. Build its router on first use so ordinary invocations skip the
@@ -586,6 +633,8 @@ app.use('/', bioRoutes);
 
 // ── SERVICE PAGES ──
 
+app.get("/services/fake-tools", (_req, res) => res.redirect(301, "/services/instatools"));
+
 app.get(
   "/services/:serviceKey",
   protect,
@@ -681,7 +730,7 @@ app.get(
       });
     }
 
-    if (service.key === "fake-tools") {
+    if (service.key === "instatools" || service.key === "fake-tools") {
       const userDoc = req.verifiedAccount ?? await User.findById(req.user.id)
         .select("name email alias")
         .lean();
@@ -844,46 +893,41 @@ app.post(
 
 app.get("/q/:shortId", handleQrRedirect);
 
-// ── SITEMAP ─────────────────────────────────────────────
+// ── ROBOTS & SITEMAPS ───────────────────────────────────
+app.get("/robots.txt", (req, res) => {
+  const siteUrl = getSiteUrl(req);
+  res.set({
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": "public, max-age=3600, s-maxage=86400",
+  });
+  return res.send(buildRobotsTxt(siteUrl));
+});
+
+app.get("/sitemap-sponsorship.xml", (req, res) => {
+  const siteUrl = getSiteUrl(req);
+  res.set({
+    "Content-Type": "application/xml; charset=utf-8",
+    "Cache-Control": "public, max-age=3600, s-maxage=86400",
+  });
+  return res.send(buildSponsorshipSitemapXml(siteUrl));
+});
+
+app.get("/sitemap-instatools.xml", (req, res) => {
+  const siteUrl = getSiteUrl(req);
+  res.set({
+    "Content-Type": "application/xml; charset=utf-8",
+    "Cache-Control": "public, max-age=3600, s-maxage=86400",
+  });
+  return res.send(buildInstaToolsSitemapXml(siteUrl));
+});
+
 app.get("/sitemap.xml", (req, res) => {
-  const baseUrl = BRAND.siteUrl;
-
-  const urls = [
-    "/",
-    "/login",
-    "/signup",
-    "/services",
-    "/dashboard",
-    "/profile",
-    "/analytics",
-    "/vault",
-    "/bio",
-    "/settings",
-    "/suggestions",
-    "/my-links",
-    "/dm-automation",
-    "/services/creator-crm",
-    "/services/sponsorship-calculator",
-    "/services/fake-tools",
-  ];
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls
-  .map(
-    (url) => `
-    <url>
-        <loc>${baseUrl}${url}</loc>
-        <changefreq>weekly</changefreq>
-        <priority>${url === "/" ? "1.0" : "0.7"}</priority>
-    </url>
-`,
-  )
-  .join("")}
-</urlset>`;
-
-  res.header("Content-Type", "application/xml");
-  res.send(xml);
+  const siteUrl = getSiteUrl(req);
+  res.set({
+    "Content-Type": "application/xml; charset=utf-8",
+    "Cache-Control": "public, max-age=3600, s-maxage=86400",
+  });
+  return res.send(buildMainSitemapXml(siteUrl));
 });
 
 // Dynamic fallback profile route (e.g. creatoros.com/alex)

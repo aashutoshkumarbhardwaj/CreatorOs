@@ -2643,3 +2643,34 @@
 
 .bio-admin .bio-super-link{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:16px}
 .bio-admin .bio-super-link input[type=checkbox]{width:20px;height:20px;flex:none}
+.bio-admin .bio-socials-layout-bar{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
+.bio-admin .bio-socials-layout-bar .bio-button{min-height:34px;padding:6px 12px;font-size:12px}
+.bio-admin #preview-socials-toggle{font-weight:700;border-left:1px solid var(--border, #111)}
+
+/* Clean back button, collapsible block cards & zero horizontal overflow */
+.bio-admin .bio-studio-unified,
+.bio-admin .bio-studio-body,
+.bio-admin .bio-editor-grid,
+.bio-admin .bio-workspace,
+.bio-admin .bio-live-preview { min-width:0; max-width:100%; }
+.bio-admin .bio-studio-unified .bio-toolbar,
+.bio-admin .bio-studio-unified .bio-studio-subbar { flex-wrap:wrap; gap:8px 12px; max-width:100%; }
+.bio-admin .bio-studio-unified .bio-urlbar { min-width:0; flex:1 1 260px; flex-wrap:wrap; }
+.bio-admin .bio-studio-unified #public-url { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bio-admin .bio-subview-heading { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.bio-admin .bio-subview-left { display:flex; align-items:flex-start; gap:12px; min-width:0; flex:1 1 260px; }
+.bio-admin .bio-back-btn { display:inline-flex; align-items:center; gap:5px; flex:none; min-height:38px; padding:6px 12px; border-radius:999px; font-weight:700; }
+.bio-admin .bio-block-editor { border:1.5px solid var(--border, #252321); border-radius:14px; background:var(--white, #fff); overflow:hidden; margin-bottom:12px; box-shadow:none; }
+.bio-admin .bio-block-editor.is-hidden { border-style:dashed; opacity:.82; }
+.bio-admin .bio-block-editor .bio-block-top { display:flex; align-items:center; gap:10px; padding:12px 14px; background:color-mix(in srgb, var(--bg-secondary, #f5f0e8) 65%, transparent); border-bottom:0; }
+.bio-admin .bio-block-editor.is-open .bio-block-top { border-bottom:1px solid color-mix(in srgb, var(--border, #252321) 18%, transparent); }
+.bio-admin .bio-block-summary { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:2px; border:0; background:transparent; padding:2px 4px; text-align:left; cursor:pointer; color:inherit; }
+.bio-admin .bio-block-kind { font-size:14px; font-weight:700; line-height:1.25; }
+.bio-admin .bio-block-preview-text { font-size:12.5px; color:var(--base-600, #5c544e); max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bio-admin .bio-block-head-actions { display:flex; align-items:center; gap:8px; flex:none; }
+.bio-admin .bio-vis-pill { display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:4px 10px; border-radius:999px; border:1px solid color-mix(in srgb, var(--border, #252321) 25%, transparent); background:var(--white, #fff); font-size:12px; font-weight:600; cursor:pointer; }
+.bio-admin .bio-vis-pill.is-on { background:#e7f6f1; border-color:#0d7a5f; color:#0b5e49; }
+.bio-admin .bio-vis-pill input { width:15px; height:15px; margin:0; accent-color:#0d7a5f; }
+.bio-admin .bio-block-body { padding:14px 16px; display:grid; gap:12px; }
+.bio-admin .bio-block-body[hidden] { display:none !important; }
+.bio-admin .bio-block-tools { display:flex; flex-wrap:wrap; gap:8px; padding-top:8px; border-top:1px solid color-mix(in srgb, var(--border, #252321) 12%, transparent); }

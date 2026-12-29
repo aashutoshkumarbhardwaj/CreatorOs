@@ -427,6 +427,8 @@
     if (!root) return;
 
     const defaultHandle = (root.getAttribute('data-default-handle') || 'ashu.creates').replace(/^@+/, '');
+    const initialMode = MODE_META[root.getAttribute('data-default-mode')] ? root.getAttribute('data-default-mode') : 'comment';
+    const optimizeUrl = root.getAttribute('data-optimize-url') || '/api/instatools/optimize';
 
     function createDefaultState() {
       return {
@@ -822,7 +824,7 @@
         formData.append('quality', tier.id);
         formData.append('filename', filename);
 
-        const response = await fetch('/api/fake-tools/optimize', {
+        const response = await fetch(optimizeUrl, {
           method: 'POST',
           headers: { 'X-CSRF-Token': getCsrfToken() },
           body: formData,
@@ -874,6 +876,7 @@
       isExporting = true;
       const targetTier = qualityId || state.quality;
       const tierMeta = QUALITY_CONFIG[targetTier] || QUALITY_CONFIG.hd;
+      const startedAt = performance.now();
       try {
         const result = await buildOptimizedPng(targetTier);
         triggerBlobDownload(result.blob, result.filename);
@@ -887,8 +890,10 @@
 
         const savingsNote = result.savings > 0 ? ` (${result.savings}% smaller)` : '';
         showToast(`Downloaded ${tierMeta.short} · ${sizeText}${savingsNote}`);
+        window.CreatorOSTelemetry?.track(`instatools_download_${state.mode}_${targetTier}`, Math.round(performance.now() - startedAt));
       } catch (_err) {
         showToast('Could not generate sticker PNG. Please try again.');
+        window.CreatorOSTelemetry?.track('instatools_download_error', 1);
       } finally {
         isExporting = false;
       }
@@ -1298,7 +1303,7 @@
 
     // Initial render
     syncInputsFromState();
-    setMode('comment');
+    setMode(initialMode);
   }
 
   if (typeof module !== 'undefined' && module.exports) {

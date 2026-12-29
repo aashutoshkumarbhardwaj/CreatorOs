@@ -1,0 +1,99 @@
+.sp-public-body {
+  margin: 0;
+  background: #fff9f6;
+  color: #252321;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.55;
+}
+.sp-public-body * { box-sizing: border-box; }
+.sp-pub-wrap { width: min(1120px, 100% - 32px); margin-inline: auto; }
+.sp-pub-nav {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(255, 249, 246, 0.85);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid #e4dbd5;
+}
+.sp-pub-nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; }
+.sp-pub-brand img { display: block; height: 28px; width: auto; }
+.sp-pub-links { display: flex; align-items: center; gap: 18px; font-size: 14px; font-weight: 600; }
+.sp-pub-links a { color: inherit; text-decoration: none; }
+.sp-pub-cta { background: #1f1d1b; color: #fff !important; padding: 9px 16px; border-radius: 999px; }
+
+.sp-pub-main { padding: 28px 0 64px; display: grid; gap: 24px; }
+.sp-breadcrumb { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: #6d625c; }
+.sp-breadcrumb a { color: inherit; text-decoration: none; }
+.sp-breadcrumb a:hover { text-decoration: underline; }
+
+.sp-hero h1 { margin: 10px 0 8px; font-size: clamp(28px, 3.6vw, 44px); letter-spacing: -0.035em; line-height: 1.1; }
+.sp-subtitle { margin: 0; max-width: 720px; font-size: 16px; color: #6d625c; }
+.sp-pill {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px;
+  border-radius: 999px; border: 1px solid #e4dbd5; background: #fff; font-size: 12px; font-weight: 600;
+}
+.sp-dot { width: 7px; height: 7px; border-radius: 50%; background: #0d7a5f; }
+
+.sp-platform-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.sp-plat-chip {
+  padding: 8px 14px; border-radius: 999px; border: 1px solid #e4dbd5; background: #fbf2ec;
+  color: #252321; text-decoration: none; font-size: 13px; font-weight: 600;
+}
+.sp-plat-chip.is-active { background: #1f1d1b; color: #fff; border-color: #1f1d1b; }
+
+.sp-calc-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 20px; align-items: start; }
+.sp-card { background: #fff; border: 1px solid #e4dbd5; border-radius: 20px; padding: 24px; }
+.sp-card h2 { margin: 0 0 14px; font-size: 18px; letter-spacing: -0.02em; }
+
+.sp-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.sp-form-grid label { display: grid; gap: 6px; font-size: 12.5px; font-weight: 600; }
+.sp-form-grid .sp-full { grid-column: 1 / -1; }
+.sp-form-grid input, .sp-form-grid select {
+  width: 100%; min-height: 42px; padding: 9px 12px; border-radius: 12px;
+  border: 1px solid #ded7d2; background: #fbf2ec; color: #252321; font: inherit; font-size: 14px;
+}
+.sp-submit-btn {
+  margin-top: 18px; width: 100%; min-height: 46px; border: 0; border-radius: 999px;
+  background: #1f1d1b; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+
+.sp-result-card { background: #fbf2ec; }
+.sp-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: #6d625c; }
+.sp-big-quote { margin: 8px 0 16px; font-size: clamp(32px, 3.2vw, 44px); font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.sp-kv { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #e4dbd5; font-size: 13.5px; }
+.sp-disclaimer { margin: 14px 0 18px; font-size: 12.5px; color: #6d625c; }
+.sp-save-cta {
+  display: inline-flex; justify-content: center; align-items: center; width: 100%; min-height: 44px;
+  border-radius: 999px; border: 1px solid #1f1d1b; background: #fff; color: #1f1d1b;
+  text-decoration: none; font-size: 13.5px; font-weight: 600; padding: 10px 14px; text-align: center;
+}
+
+.sp-muted { margin: 0 0 16px; font-size: 13.5px; color: #6d625c; }
+.sp-table-wrap { overflow-x: auto; }
+.sp-benchmarks table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.sp-benchmarks th, .sp-benchmarks td { padding: 11px 12px; border-bottom: 1px solid #ece4de; text-align: left; white-space: nowrap; }
+.sp-benchmarks th { font-size: 12px; color: #6d625c; text-transform: uppercase; letter-spacing: 0.04em; }
+
+.sp-faq-list { display: grid; gap: 10px; }
+.sp-faq details { border: 1px solid #e4dbd5; border-radius: 14px; padding: 14px 16px; background: #fbf2ec; }
+.sp-faq summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
+.sp-faq details p { margin: 10px 0 0; font-size: 14px; color: #524944; }
+
+.sp-pub-footer { border-top: 1px solid #e4dbd5; padding: 24px 0; font-size: 13px; color: #6d625c; }
+.sp-pub-footer-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.sp-pub-footer a { color: inherit; margin-left: 14px; text-decoration: none; }
+.sp-auto-bar { margin-bottom: 16px; padding: 12px; border-radius: 14px; border: 1px solid #e4dbd5; background: #fbf2ec; }
+.sp-auto-inputs { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr) auto; gap: 8px; }
+.sp-auto-inputs input, .sp-auto-inputs select { min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid #ded7d2; background: #fff; color: #252321; font: inherit; font-size: 13px; width: 100%; min-width: 0; }
+.sp-auto-btn { min-height: 40px; padding: 8px 14px; border: 0; border-radius: 999px; background: #1f1d1b; color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.sp-auto-status { display: block; margin-top: 6px; font-size: 12px; color: #6d625c; }
+.sp-pub-forecast { margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sp-pub-fcard { background: #fff; border: 1px solid #e4dbd5; border-radius: 12px; padding: 10px; }
+.sp-pub-fcard small { display: block; font-size: 10.5px; color: #6d625c; }
+.sp-pub-fcard strong { display: block; font-size: 14px; margin: 3px 0; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 860px) {
+  .sp-calc-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .sp-form-grid, .sp-auto-inputs, .sp-pub-forecast { grid-template-columns: 1fr; }
+  .sp-pub-links a:not(.sp-pub-cta) { display: none; }
+}

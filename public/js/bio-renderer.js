@@ -108,28 +108,52 @@
     const urlBlocks = new Set(['link', 'featured', 'contact', 'podcast', 'portfolio', 'product', 'affiliate', 'booking', 'download', 'content', 'youtube', 'spotify']);
     const activeBlocks = content.blocks.filter(block => block.enabled &&
       (!urlBlocks.has(block.type) || safeUrl(block.content?.url)));
-    const accounts = (p.socials || []).filter(account => /^https?:\/\//i.test(account.url) && safeUrl(account.url));
+    const accounts = (p.socials || [])
+      .map(account => {
+        const raw = typeof account?.url === 'string' ? account.url.trim() : '';
+        const normalized = /^https?:\/\//i.test(raw) ? raw : raw.includes('.') && !/\s/.test(raw) ? `https://${raw}` : '';
+        return normalized && safeUrl(normalized) ? { ...account, url: normalized } : null;
+      })
+      .filter(Boolean);
+    const socialsLayout = ['icons', 'stack', 'both'].includes(p.socialsLayout) ? p.socialsLayout : 'icons';
+    const showIconsRow = socialsLayout === 'icons' || socialsLayout === 'both';
+    const showStackLinks = socialsLayout === 'stack' || socialsLayout === 'both';
     const platforms = accounts.map(account => registry.recognizeSocial(account.url));
-    const social = accounts.map((account, index) => {
-      const name = platforms[index];
-      const address = new URL(account.url);
-      const domain = address.hostname.replace(/^www\./, '');
-      const label = name === 'Website' ? domain : name;
-      const detail = domain + address.pathname.replace(/\/$/, '');
-      const cls = 'bio-social bio-social-' + name.toLowerCase().replace(/[^a-z]/g, '');
-      const text = '<span>' + esc(label) + '</span>';
-      return a(tracked(account.id), socialGlyph(name) + text, cls, false, detail);
-    }).join('') + (p.contactEmail
-      ? a('mailto:' + encodeURIComponent(p.contactEmail).replace('%40', '@'), socialGlyph('Email') + '<span>Contact ' + esc(p.name) + '</span>', 'bio-social bio-contact', false, 'Email')
-      : '');
+    const social = showIconsRow
+      ? accounts.map((account, index) => {
+          const name = platforms[index];
+          const address = new URL(account.url);
+          const domain = address.hostname.replace(/^www\./, '');
+          const label = name === 'Website' ? domain : name;
+          const detail = domain + address.pathname.replace(/\/$/, '');
+          const cls = 'bio-social bio-social-' + name.toLowerCase().replace(/[^a-z]/g, '');
+          const text = '<span>' + esc(label) + '</span>';
+          return a(tracked(account.id), socialGlyph(name) + text, cls, false, detail);
+        }).join('') + (p.contactEmail
+          ? a('mailto:' + encodeURIComponent(p.contactEmail).replace('%40', '@'), socialGlyph('Email') + '<span>Contact ' + esc(p.name) + '</span>', 'bio-social bio-contact', false, 'Email')
+          : '')
+      : '';
+    const stackedSocialBlocks = showStackLinks
+      ? accounts.map((account, index) => {
+          const name = platforms[index];
+          const address = new URL(account.url);
+          const domain = address.hostname.replace(/^www\./, '');
+          const pathClean = address.pathname.replace(/^\/+|\/+$/g, '');
+          const title = name === 'Website' ? domain : name;
+          const sub = name === 'Website' ? (pathClean || domain) : (pathClean ? `@${pathClean.replace(/^(in|user|u|@)\//i, '').replace(/^@/, '')}` : domain);
+          const inner = `${socialGlyph(name)}<span class="bio-link-copy"><strong>${esc(title)}</strong>${sub ? `<p>${esc(sub)}</p>` : ''}</span>${icon}`;
+          return `<section id="social-stack-${esc(account.id)}" class="bio-block bio-block-link bio-social-stack-block">${a(tracked(account.id), inner, 'bio-link', false, domain)}</section>`;
+        }).join('')
+      : '';
     const avatar = ctx.preview && ctx.sample ? `<span class="bio-avatar demo-portrait portrait-${t.portrait}" aria-hidden="true"></span>` : safeUrl(p.avatarUrl) ? `<img class="bio-avatar" src="${esc(safeUrl(p.avatarUrl))}" alt="${esc(p.name)}" width="96" height="96" fetchpriority="high" decoding="async" referrerpolicy="no-referrer">` : `<span class="bio-avatar bio-initials" aria-hidden="true">${esc((p.name || '?').split(/\s+/).map(n => n[0]).join('').slice(0, 2))}</span>`;
-    return `<div data-look="${esc(t.id)}"${featured ? '' : ' data-edition'}${customBackground ? ' data-custom-background' : ''} data-overrides="${overrides.join(' ')}" class="bio-surface ${ctx.preview && ctx.thumbnail ? 'sample-phone ' : ''}bio-template-${esc(content.templateId)} bio-style-${esc(t.styleId || content.templateId)} bio-layout-${esc(t.layout)} bio-header-${esc(custom.header || 'center')} bio-font-${esc(t.font)} bio-shadow-${esc(t.shadow || 'none')} bio-bg-${esc(t.backgroundType || 'solid')} bio-avatar-${esc(t.avatarShape || 'circle')} bio-icons-${esc(t.iconStyle)}${t.glass ? ' bio-glass' : ''}${t.border ? ' bio-bordered' : ''}" style="${esc(styles(t))}">${bg}
+    const renderedBlocks = stackedSocialBlocks + activeBlocks.map(b => `<section id="block-${esc(b.id)}" class="bio-block bio-block-${esc(b.type)}${b.appearance?.span === 'wide' ? ' bio-wide' : ''}">${renderBlock(b)}</section>`).join('');
+    return `<div data-look="${esc(t.id)}" data-socials-layout="${esc(socialsLayout)}"${featured ? '' : ' data-edition'}${customBackground ? ' data-custom-background' : ''} data-overrides="${overrides.join(' ')}" class="bio-surface ${ctx.preview && ctx.thumbnail ? 'sample-phone ' : ''}bio-template-${esc(content.templateId)} bio-style-${esc(t.styleId || content.templateId)} bio-layout-${esc(t.layout)} bio-header-${esc(custom.header || 'center')} bio-font-${esc(t.font)} bio-shadow-${esc(t.shadow || 'none')} bio-bg-${esc(t.backgroundType || 'solid')} bio-avatar-${esc(t.avatarShape || 'circle')} bio-icons-${esc(t.iconStyle)}${t.glass ? ' bio-glass' : ''}${t.border ? ' bio-bordered' : ''}" style="${esc(styles(t))}">${bg}
       <main class="bio-page" id="bio-content">${p.coverImageUrl ? img(p.coverImageUrl, '', 'bio-cover') : ''}<header class="bio-profile">${avatar}<div class="bio-profile-copy"><h1>${esc(p.name)}</h1>${ctx.username ? `<p class="bio-handle">@${esc(ctx.username)}</p>` : ''}${social ? `<nav class="bio-socials" aria-label="Social accounts">${social}</nav>` : ''}${p.profession ? `<p class="bio-profession">${esc(p.profession)}</p>` : ''}${p.bio ? `<p class="bio-description">${esc(textRules.clean(p.bio))}</p>` : ''}${p.location ? `<p class="bio-location">${esc(p.location)}</p>` : ''}</div></header>
-      <div class="bio-blocks">${activeBlocks.map(b => `<section id="block-${esc(b.id)}" class="bio-block bio-block-${esc(b.type)}${b.appearance?.span === 'wide' ? ' bio-wide' : ''}">${renderBlock(b)}</section>`).join('') || (social || p.contactEmail ? '' : '<p class="bio-empty">Something good is on the way. Check back soon.</p>')}</div>
+      <div class="bio-blocks">${renderedBlocks || (social || p.contactEmail ? '' : '<p class="bio-empty">Something good is on the way. Check back soon.</p>')}</div>
       <footer class="bio-footer"><a class="bio-credit" href="/"${ctx.preview ? ' target="_blank" rel="noopener noreferrer"' : ''}>Made with CreatorOS</a>${!ctx.preview ? `<a href="/bio/report/${esc(ctx.pageId)}">Report this page</a><a href="/bio/privacy">Privacy</a>` : `<span>${ctx.sample ? 'Sample preview' : 'Preview · links open in a new tab'} · forms and analytics disabled</span>`}</footer></main></div>`;
   }
   function previewDocument(content, ctx = {}) {
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="${esc(fontStylesheet)}"><link rel="stylesheet" href="/css/smart-bio-public.css"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css"><link rel="stylesheet" href="/css/bio-layout.css?v=profile-fit-3"></head><body>${render(content, { ...ctx, preview: true })}</body></html>`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="${esc(fontStylesheet)}"><link rel="stylesheet" href="/css/smart-bio-public.css?v=socials-stack-1"><link rel="stylesheet" href="/css/signature.css?v=socials-stack-1"><link rel="stylesheet" href="/css/editions.css?v=socials-stack-1"><link rel="stylesheet" href="/css/bio-layout.css?v=socials-stack-1"></head><body>${render(content, { ...ctx, preview: true })}</body></html>`;
   }
   return { render, previewDocument, tokens, esc, embed, destination, fontStylesheet };
 });

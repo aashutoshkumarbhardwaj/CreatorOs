@@ -82,6 +82,18 @@ html[data-theme="dark"] .sponsorship-studio { --sp-page:#1c1a19; --sp-surface:#2
 .saved-estimates-list time,.saved-estimates-list small { font-size:12px; color:var(--sp-muted); }
 .sponsorship-studio [hidden] { display:none!important; }
 .sponsorship-studio :is(button,input,select,summary,a):focus-visible { outline:2px solid var(--sp-text); outline-offset:3px; }
+.auto-handle-box { margin-top:16px; padding:14px 16px; border:1px solid var(--sp-line); border-radius:16px; background:var(--sp-soft); }
+.auto-handle-head strong { display:block; font-size:13px; font-weight:700; }
+.auto-handle-head span { display:block; font-size:12px; color:var(--sp-muted); margin-top:2px; }
+.auto-handle-row { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,.95fr) auto; gap:8px; margin-top:10px; align-items:center; }
+.auto-handle-row input, .auto-handle-row select { min-height:40px; border:1px solid var(--sp-line); border-radius:12px; padding:8px 12px; background:var(--sp-surface); color:var(--sp-text); font:inherit; font-size:13px; width:100%; min-width:0; }
+.forecast-section { margin-top:16px; border:1px solid var(--sp-line); border-radius:16px; padding:14px 16px; background:var(--sp-soft); }
+.forecast-section h3 { font-size:12px; font-weight:700; margin:0 0 10px; }
+.forecast-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.forecast-card { background:var(--sp-surface); border:1px solid var(--sp-line); border-radius:12px; padding:10px; }
+.forecast-card small { display:block; font-size:10.5px; color:var(--sp-muted); }
+.forecast-card strong { display:block; font-size:15px; margin:4px 0 2px; font-variant-numeric:tabular-nums; }
+@media (max-width:768px) { .auto-handle-row, .forecast-grid { grid-template-columns:1fr; } }
 @keyframes quote-pulse { to { opacity:.35; } }
 @media (min-width:1600px) { .sponsorship-content { padding:40px; } .calculator-container { grid-template-columns:minmax(0,1.5fr) minmax(360px,1fr); } }
 @media (max-width:1100px) { .calculator-container { grid-template-columns:minmax(0,1fr); } .sponsorship-heading { align-items:flex-start; } }

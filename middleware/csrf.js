@@ -54,6 +54,10 @@ function generateCsrf(req, res, next) {
 const CSRF_EXEMPT_PATHS = new Set([
     '/api/instagram/webhook',
     '/api/billing/webhook',
+    '/api/telemetry/beacon',
+    '/api/public/sponsorship/calculate',
+    '/api/public/sponsorship/auto-estimate',
+    '/api/public/instatools/optimize',
 ]);
 
 /**

@@ -198,6 +198,18 @@
     updateBioWordCount();
     const socialHint = $('social-empty-hint');
     if (socialHint) socialHint.textContent = draft.profile.socials.length ? 'Paste a URL or @handle — changes update your preview live.' : 'Paste a URL or @handle right below — icons update live.';
+    const activeLayout = ['icons', 'stack', 'both'].includes(draft.profile.socialsLayout) ? draft.profile.socialsLayout : 'icons';
+    document.querySelectorAll('[data-socials-layout]').forEach(btn => {
+      const pressed = btn.dataset.socialsLayout === activeLayout;
+      btn.setAttribute('aria-pressed', String(pressed));
+      btn.classList.toggle('primary', pressed);
+    });
+    const quickStackBtn = $('preview-socials-toggle');
+    if (quickStackBtn) {
+      const isStack = activeLayout === 'stack' || activeLayout === 'both';
+      quickStackBtn.setAttribute('aria-pressed', String(isStack));
+      quickStackBtn.textContent = activeLayout === 'stack' ? '⋯ Icons' : '☰ Stack';
+    }
   }
   function preview() {
     const ctx = { pageId: page?.id || '', username: page?.username || '', csrfToken: config.csrfToken };
@@ -472,6 +484,18 @@
     }
     $('add-social').disabled = draft.profile.socials.length >= 15;
   }
+  document.querySelectorAll('[data-socials-layout]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.socialsLayout;
+      if (!['icons', 'stack', 'both'].includes(mode)) return;
+      change(d => { d.profile.socialsLayout = mode; });
+    });
+  });
+  $('preview-socials-toggle')?.addEventListener('click', () => {
+    const current = draft.profile.socialsLayout || 'icons';
+    const next = current === 'stack' ? 'icons' : 'stack';
+    change(d => { d.profile.socialsLayout = next; });
+  });
   function applyTemplate(id) { change(d => { d.templateId = id; d.appearance = {}; }); templateGallery(); notify(`${registry.templates.find(t => t.id === id).name} applied. Your content is unchanged.`); }
   function sampleForTemplate(template) {
     const { name, bio, urls, links } = registry.templateSample(template);

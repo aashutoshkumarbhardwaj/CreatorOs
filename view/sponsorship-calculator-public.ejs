@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <%- include('partials/_seo', {
+    title: pageMeta.title,
+    description: pageMeta.description,
+    canonical: canonical,
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+  }) %>
+  <%- include('partials/_brand_head') %>
+  <%- include('partials/_fonts') %>
+  <link rel="stylesheet" href="/css/sponsorship-public.css?v=2">
+  <% for (const schema of jsonLd) { %>
+    <script type="application/ld+json"><%- JSON.stringify(schema).replace(/</g, '\\u003c') %></script>
+  <% } %>
+  <%- include('partials/_telemetry') %>
+  <script src="/js/pages/sponsorship-public.js?v=2" defer></script>
+</head>
+<body class="sp-public-body">
+  <header class="sp-pub-nav">
+    <div class="sp-pub-wrap sp-pub-nav-inner">
+      <a class="sp-pub-brand" href="/" aria-label="CreatorOS Home">
+        <img src="<%= BRAND.logo %>" alt="CreatorOS" width="140" height="29">
+      </a>
+      <nav class="sp-pub-links" aria-label="Primary">
+        <a href="/sponsorship-calculator">All Platforms</a>
+        <a href="/about">About</a>
+        <a href="/login" class="sp-pub-cta">Open Workspace →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="sp-pub-wrap sp-pub-main" id="main-content">
+    <nav class="sp-breadcrumb" aria-label="Breadcrumb">
+      <a href="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="/sponsorship-calculator">Sponsorship Rate Calculator</a>
+      <% if (pageMeta.slug) { %>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page"><%= pageMeta.name %></span>
+      <% } %>
+    </nav>
+
+    <section class="sp-hero">
+      <span class="sp-pill"><span class="sp-dot" aria-hidden="true"></span> 2026 India &amp; Global Benchmarks · Free Tool</span>
+      <h1><%= pageMeta.h1 %></h1>
+      <p class="sp-subtitle"><%= pageMeta.subtitle %></p>
+      <div class="sp-platform-links" role="navigation" aria-label="Platform sponsorship calculators">
+        <a href="/sponsorship-calculator" class="sp-plat-chip <%= !pageMeta.slug ? 'is-active' : '' %>">All Platforms</a>
+        <% for (const p of platforms) { %>
+          <a href="/sponsorship-calculator/<%= p.slug %>" class="sp-plat-chip <%= pageMeta.slug === p.slug ? 'is-active' : '' %>"><%= p.name %></a>
+        <% } %>
+      </div>
+    </section>
+
+    <section class="sp-calc-grid" aria-label="Interactive sponsorship rate calculator">
+      <form id="public-sponsorship-form" class="sp-card" data-default-platform="<%= activePlatform %>" data-default-format="<%= pageMeta.defaultFormat %>" data-default-mode="<%= pageMeta.defaultMode %>">
+        <h2>Enter your creator metrics</h2>
+        <div class="sp-auto-bar">
+          <div class="sp-auto-inputs">
+            <input type="text" id="pub-username" maxlength="80" placeholder="Quick fill: @username (optional)" aria-label="Social media username">
+            <select id="pub-niche" aria-label="Creator niche">
+              <option value="general">General</option>
+              <option value="tech">Tech &amp; AI</option>
+              <option value="finance">Finance</option>
+              <option value="education">Education</option>
+              <option value="fitness">Fitness</option>
+              <option value="entertainment">Entertainment</option>
+            </select>
+            <button type="button" class="sp-auto-btn" id="pub-auto-btn">✦ Auto-Fill &amp; Forecast</button>
+          </div>
+          <small class="sp-auto-status" id="pub-auto-status" role="status" aria-live="polite"></small>
+        </div>
+        <div class="sp-form-grid">
+          <label>
+            <span>Platform</span>
+            <select name="platform" id="pub-platform">
+              <option value="instagram" <%= activePlatform === 'instagram' ? 'selected' : '' %>>Instagram</option>
+              <option value="youtube" <%= activePlatform === 'youtube' ? 'selected' : '' %>>YouTube</option>
+              <option value="facebook" <%= activePlatform === 'facebook' ? 'selected' : '' %>>Facebook</option>
+              <option value="threads" <%= activePlatform === 'threads' ? 'selected' : '' %>>Threads</option>
+              <option value="x" <%= activePlatform === 'x' ? 'selected' : '' %>>X (Twitter)</option>
+              <option value="reddit" <%= activePlatform === 'reddit' ? 'selected' : '' %>>Reddit</option>
+            </select>
+          </label>
+          <label>
+            <span>Calculation Mode</span>
+            <select name="estimateMode" id="pub-mode">
+              <option value="evidence" <%= pageMeta.defaultMode === 'evidence' ? 'selected' : '' %>>Published benchmark / manual quote</option>
+              <option value="platform_heuristic" <%= pageMeta.defaultMode === 'platform_heuristic' ? 'selected' : '' %>>Platform metrics (heuristic)</option>
+            </select>
+          </label>
+          <label>
+            <span>Deliverable Format</span>
+            <select name="contentType" id="pub-format">
+              <option value="reel" data-platform="instagram">Instagram Reel</option>
+              <option value="story" data-platform="instagram">Instagram Story</option>
+              <option value="post" data-platform="instagram">Instagram Post / Carousel</option>
+              <option value="youtube_integration" data-platform="youtube">YouTube Integration</option>
+              <option value="youtube_video" data-platform="youtube">YouTube Dedicated Video</option>
+              <option value="youtube_short" data-platform="youtube">YouTube Short</option>
+              <option value="facebook_video" data-platform="facebook">Facebook Video</option>
+              <option value="facebook_post" data-platform="facebook">Facebook Post</option>
+              <option value="threads_post" data-platform="threads">Threads Post</option>
+              <option value="threads_thread" data-platform="threads">Threads Thread</option>
+              <option value="x_post" data-platform="x">X Post</option>
+              <option value="x_thread" data-platform="x">X Thread</option>
+              <option value="reddit_post" data-platform="reddit">Reddit Post</option>
+            </select>
+          </label>
+          <label>
+            <span>Currency</span>
+            <select name="currency" id="pub-currency">
+              <option value="INR">INR (₹)</option>
+              <option value="USD">USD ($)</option>
+              <option value="GBP">GBP (£)</option>
+              <option value="EUR">EUR (€)</option>
+            </select>
+          </label>
+          <label>
+            <span>Followers / Audience Size</span>
+            <input type="number" name="followers" id="pub-followers" min="0" max="1000000000" value="35000" required>
+          </label>
+          <label>
+            <span>Median Views per Post</span>
+            <input type="number" name="avgViews" id="pub-views" min="0" max="1000000000" value="22000">
+          </label>
+          <label>
+            <span>Engagement Rate (%)</span>
+            <input type="number" name="engagementRate" id="pub-er" min="0" max="100" step="0.1" value="4.8">
+          </label>
+          <label>
+            <span>Deliverables</span>
+            <input type="number" name="deliverables" id="pub-deliverables" min="1" max="100" value="1" required>
+          </label>
+          <label class="sp-full">
+            <span>Manual Quote per Deliverable (optional)</span>
+            <input type="number" name="manualRate" id="pub-manual" min="0" max="1000000000" placeholder="Leave blank to use benchmark or heuristic">
+          </label>
+        </div>
+        <input type="hidden" name="market" value="IN">
+        <button type="submit" class="sp-submit-btn" id="pub-submit">Calculate Sponsorship Rate</button>
+      </form>
+
+      <aside class="sp-card sp-result-card" id="public-sponsorship-result" aria-live="polite">
+        <span class="sp-kicker">ESTIMATED ASKING RANGE</span>
+        <p class="sp-big-quote" id="pub-quote">—</p>
+        <div class="sp-kv"><span>Low – High range</span><strong id="pub-range">—</strong></div>
+        <div class="sp-kv"><span>Estimated net earnings</span><strong id="pub-net">—</strong></div>
+        <div class="sp-kv"><span>Methodology</span><strong id="pub-basis">2026 Benchmark / Heuristic</strong></div>
+        <div class="sp-pub-forecast" id="pub-forecast" hidden></div>
+        <p class="sp-disclaimer" id="pub-disclaimer">Click "Calculate Sponsorship Rate" to generate a transparent asking range.</p>
+        <a href="/services/sponsorship-calculator" class="sp-save-cta" id="pub-save-cta">Save Estimate &amp; Create Brand Deal in CreatorOS →</a>
+      </aside>
+    </section>
+
+    <section class="sp-card sp-benchmarks" aria-labelledby="benchmarks-heading">
+      <h2 id="benchmarks-heading">2026 India Instagram Reel Asking-Rate Benchmarks (INR)</h2>
+      <p class="sp-muted">Sourced from the Digital Berries Influencer Pricing Report India 2026 (CC BY 4.0). Asking rates before negotiation, excluding GST, production, and paid usage rights.</p>
+      <div class="sp-table-wrap">
+        <table>
+          <thead>
+            <tr><th>Creator Tier</th><th>Followers</th><th>Low</th><th>Median</th><th>High</th><th>Sample Size</th></tr>
+          </thead>
+          <tbody>
+            <% for (const row of benchmarks) { %>
+              <tr>
+                <td><strong><%= row.tier %></strong></td>
+                <td><%= row.followers %></td>
+                <td><%= row.low %></td>
+                <td><strong><%= row.median %></strong></td>
+                <td><%= row.high %></td>
+                <td><%= row.sample %></td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sp-card sp-faq" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">Frequently Asked Questions</h2>
+      <div class="sp-faq-list">
+        <% for (const item of pageMeta.faqs) { %>
+          <details>
+            <summary><%= item.q %></summary>
+            <p><%= item.a %></p>
+          </details>
+        <% } %>
+      </div>
+    </section>
+  </main>
+
+  <footer class="sp-pub-footer">
+    <div class="sp-pub-wrap sp-pub-footer-inner">
+      <span>© <%= new Date().getFullYear() %> <%= BRAND.name %></span>
+      <div>
+        <a href="/sitemap.xml">Sitemap</a>
+        <a href="/sitemap-sponsorship.xml">Sponsorship Sitemap</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
