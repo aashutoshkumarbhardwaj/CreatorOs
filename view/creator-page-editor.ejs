@@ -1,4 +1,4 @@
-<%- include('partials/layout/header', { activeNav: 'file-upload', title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="/css/creator-editor.css?v=super-links-1"><link rel="stylesheet" href="/css/studio-preview.css"><script src="/js/studio-preview.js?v=super-links-1" defer></script><link rel="stylesheet" href="/css/creator-reader.css?v=apple-glass-1"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">' }) %>
+<%- include('partials/layout/header', { activeNav: 'file-upload', title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="/css/creator-editor.css?v=super-links-1"><link rel="stylesheet" href="/css/studio-preview.css"><script src="/js/studio-preview.js?v=super-links-1" defer></script><link rel="stylesheet" href="/css/creator-reader.css?v=taste-profile-1"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">' }) %>
 <%- include('partials/resource-themes') %>
 <% const creator = page.creator || {};
 const tools = [
@@ -169,8 +169,8 @@ const tools = [
 </div>
 <script type="application/json" id="initial-page"><%- JSON.stringify({ _id: page._id, draftVersion: page.draftVersion || 0, content: page.content, templateId: page.templateId, linksLayout: page.linksLayout || 'vertical', templates,
   useSavedProfiles: page.useSavedProfiles, suggestedSocials, socialOptions: page.socialOptions || [], selectedSocials: creator.socials || [] }).replace(/</g, '\\u003c') %></script>
-<script src="/js/bio-registry.js?v=profile-icons-1" defer></script>
+<script src="/js/bio-registry.js?v=taste-profile-1" defer></script>
 <script src="/js/pages/creator-resource-public.js?v=apple-glass-1" defer></script>
-<script src="/js/creator-pages-editor.js?v=shared-settings-1" defer></script>
-<script src="/js/pages/creator-page-enhancements.js?v=ai-seo-publish-1" defer></script>
+<script src="/js/creator-pages-editor.js?v=taste-publish-1" defer></script>
+<script src="/js/pages/creator-page-enhancements.js?v=taste-publish-1" defer></script>
 <%- include('partials/layout/footer') %>

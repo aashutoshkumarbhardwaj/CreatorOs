@@ -1,4 +1,8 @@
 @import "tailwindcss";
 
+/* Agent reference examples are development tooling, not application classes. */
+@source not "../../.agents";
+@source not "../../.codex";
+
 @source "../../view/**/*.ejs";
 @source "../../components/**/*.jsx";

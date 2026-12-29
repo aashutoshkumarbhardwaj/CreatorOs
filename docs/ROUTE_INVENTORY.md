@@ -378,7 +378,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/bio-message.ejs | `/`, `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-not-found.ejs | `/`, `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-profile.ejs | `/` | — | 0 |
-| view/bio-public.ejs | `/css/bio-layout.css?v=socials-fix-2`, `/css/editions.css?v=socials-fix-2`, `/css/signature.css?v=socials-fix-2`, `/css/smart-bio-public.css?v=socials-fix-2` | — | 0 |
+| view/bio-public.ejs | `/css/bio-layout.css?v=taste-profile-1`, `/css/editions.css?v=socials-fix-2`, `/css/signature.css?v=socials-fix-2`, `/css/smart-bio-public.css?v=socials-fix-2` | — | 0 |
 | view/bio-report.ejs | `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-saved-preview.ejs | `/css/studio-preview.css` | — | 0 |
 | view/bio-studio.ejs | `#editor-main`, `/bio`, `/bio/api/qr?format=png`, `/bio/api/qr?format=svg`, `/bio/editor?tab=blocks`, `/bio/templates`, `/css/smart-bio-editor.css?v=blocks-ux-1`, `/css/studio-preview.css` | — | 5 |
@@ -388,8 +388,8 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/confirm-deletion.ejs | `/settings` | — | 0 |
 | view/content-os.ejs | `/css/content-os.css?v=production-1`, `/integrations`, `/services/file-upload` | `ai`, `calendar`, `folders`, `ideas`, `integrations`, `kanban`, `script` | 1 |
 | view/creator-crm.ejs | `/api/crm/contacts/export.csv`, `/css/crm.css?v=grounded-1`, `/services/task-manager` | `brands`, `contacts`, `invoices`, `mediakit`, `pipeline`, `tasks` | 5 |
-| view/creator-page-editor.ejs | `/css/creator-editor.css?v=super-links-1`, `/css/creator-reader.css?v=apple-glass-1`, `/css/editions.css`, `/css/signature.css`, `/css/studio-preview.css`, `/file-upload`, `/settings#social-profiles` | — | 5 |
-| view/creator-resource-public.ejs | `/css/creator-reader.css?v=apple-glass-1`, `/css/editions.css`, `/css/signature.css` | — | 0 |
+| view/creator-page-editor.ejs | `/css/creator-editor.css?v=super-links-1`, `/css/creator-reader.css?v=taste-profile-1`, `/css/editions.css`, `/css/signature.css`, `/css/studio-preview.css`, `/file-upload`, `/settings#social-profiles` | — | 5 |
+| view/creator-resource-public.ejs | `/css/creator-reader.css?v=taste-profile-1`, `/css/editions.css`, `/css/signature.css` | — | 0 |
 | view/dashboard.ejs | `/css/dashboard.css?v=overview2`, `/my-links`, `/services/dm-automation` | — | 0 |
 | view/dm-automation.ejs | `#`, `/css/dm-automation.css`, `/services/dm-automation` | — | 0 |
 | view/error.ejs | `/`, `/css/style.css` | — | 0 |

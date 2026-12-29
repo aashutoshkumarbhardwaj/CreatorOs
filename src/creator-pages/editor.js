@@ -81,8 +81,9 @@ if (root) {
   setupFormatting(editor);
   setupAgent(editor, page, csrf);
   render();
-  document.getElementById('publish-page').addEventListener('click', async event => {
-    const button = event.currentTarget;
+  async function publishCurrentDraft(enableAiSeo = false) {
+    const button = document.getElementById('publish-page');
+    if (button.disabled) return;
     button.disabled = true;
     const requested = revision;
     clearTimeout(saveTimer);
@@ -95,7 +96,7 @@ if (root) {
       }
       const response = await fetch(`${api}/pages/${encodeURIComponent(page._id)}/publish`, { method: 'POST', credentials: 'same-origin',
         headers: { 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ draftVersion: page.draftVersion }) });
+        body: JSON.stringify({ draftVersion: page.draftVersion, enableAiSeo }) });
       const result = await response.json().catch(() => null);
       if (!response.ok || !result?.url) throw new Error(result?.error?.message || 'Could not publish. Check your connection and sign-in, then retry.');
       const url = new URL(result.url, location.origin).href;
@@ -107,15 +108,21 @@ if (root) {
       anchor.rel = 'noopener';
       link.replaceChildren(anchor);
       link.hidden = false;
-      if (requested === revision) saveState.textContent = 'Published';
-      try { await navigator.clipboard.writeText(url); if (requested === revision) saveState.textContent = 'Published · link copied'; } catch { /* The public link stays visible. */ }
+      const publishedLabel = result.seoApplied ? 'Published with AI Smart SEO' : 'Published';
+      if (requested === revision) saveState.textContent = publishedLabel;
+      try { await navigator.clipboard.writeText(url); if (requested === revision) saveState.textContent = publishedLabel + ' · link copied'; } catch { /* The public link stays visible. */ }
     } catch (error) {
       saveState.textContent = error.message;
       saveState.classList.add('cp-save-error');
     } finally {
       button.disabled = false;
     }
-  });
+  }
+  // The confirmation UI must use the same queue and revision checks as the
+  // original publish action; never publish behind an outstanding autosave.
+  root.addEventListener('creatoros:publish-page', event => publishCurrentDraft(event.detail?.enableAiSeo === true));
+  root.dataset.publisherReady = '1';
+  document.getElementById('publish-page').addEventListener('click', () => publishCurrentDraft());
   document.getElementById('pick-files').onclick = () => document.getElementById('editor-file').click();
   document.getElementById('editor-file').addEventListener('change', async event => {
     const files = Array.from(event.target.files || []); if (!files.length) return;

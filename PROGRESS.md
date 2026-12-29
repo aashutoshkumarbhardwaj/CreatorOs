@@ -1,5 +1,22 @@
 # CreatorOS progress
 
+## Bio PR tooling cleanup
+
+- PR #1647 now excludes the 253 imported skill/config files from its final diff. Removed them from Git tracking only, with byte-for-byte local preservation, and ignored locally installed skill libraries plus Codex agents/hooks. Previously tracked files remain unchanged. Application code, tests, screenshots, icon provenance and useful design/setup notes remain in the PR.
+- Setup guidance uses upstream links and optional local installation commands instead of links into unversioned skill folders. Verification passed: all 253 local SHA-256 hashes unchanged; no app, test, dependency or generated-asset changes relative to the tested PR head; production build/syntax (247 files), 351-route inventory, 83 local documentation link targets, JSON parsing and full final-diff whitespace checks. The existing 71 backend checks and six Chromium journeys still apply; no functional code changed in this cleanup. Update the same PR; no merge or manual deployment.
+
+## Design-tool and bio PR handoff
+
+- PR #1647 contains bio/publish fixes, tests, provenance and paired evidence on main after PR #1646. The subsequent cleanup above supersedes the original inclusion of project skills and Codex hook/agent manifests. Global Hallmark/Puppeteer and the existing global Taste installation are documented host setup, not repository runtime dependencies.
+- Verification remains six final Chromium journeys, 71 backend checks, build/syntax (247 runtime files), 351-route inventory and independent acceptance. Preserve explicit hook trust and the recorded non-passing Taste/Hallmark audit findings. Merge, manual deployment and hosted verification remain separate.
+
+## Requested design skills and bio finish pass
+
+- Installed project Design Anti-Slop, initialized UI UX Pro Max for Codex with CLI 2.15.0, installed project Impeccable 4.13.22 plus its Codex agents/hook manifest, and installed global Hallmark 2.0.0. Design Taste Frontend 2.5.1 was already present. Global Puppeteer Core 26.3.0 enables Hallmark's render tier. Codex reload refreshes discovery; hook trust still requires `/hooks` approval. No app dependency manifest changed.
+- Applied scoped reference-led refinements: eight sourced brand marks with real transparent cut-outs, 44 px horizontal social controls, focus/reduced-motion behavior, shared preview/public CSS and badge clearance. Retained the 48 backgrounds, stored content and social-layout choices. Shared Creator Pages icons now wrap with equivalent targets. Excluded agent-tool examples from Tailwind scanning to avoid shipping their extra generated CSS.
+- Repaired a pre-existing confirmation/save race exposed by the shared-profile browser test: the publish dialog now uses the editor's save queue and current revision, blocks failed saves, and fails closed if its publisher bundle is stale. Explicit approval and the optional AI choice remain. Tests use isolated fixtures and opt out of live AI.
+- 71 backend checks across six suites and six distinct Chromium journeys passed in final focused batches. Coverage includes all 48 layouts, six widths, real redirect headers, legacy/default profiles, three social layouts, badge/text separation, meaningful SVG alpha, delayed-save ordering and failed-save publication blocking. Build checks 247 runtime files and route inventory has 351 declarations. Independent review corrected two visual findings and accepted the final source/captures/publish flow. Impeccable alignment has zero findings; broader Taste/Hallmark gates retain documented marketing/theme findings and are not claimed passed. No push or deployment performed; [evidence](docs/review/bio-taste/README.md). [Plan](docs/execution-plans/active/bio-taste-polish.md).
+
 ## Page-loading PR handoff
 
 - Publication of all current page-loading changes is authorized. The previous Caption Studio/design-guidance PR #1639 merged; its main-branch tree matches this work's starting tree. Prepare `codex/page-specific-loading` against current main with the existing eight-browser-check/build evidence and independent acceptance. Merge, manual deployment and authenticated hosted timing remain separate.
