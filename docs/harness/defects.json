@@ -1,12 +1,334 @@
 [
   {
+    "id": "PAGE-SPECIFIC-LOADING-001",
+    "route": "/dashboard → workspace services",
+    "priority": "P1",
+    "status": "VERIFIED",
+    "feature": "Destination-aware loading without navigation scheduling",
+    "fixture": "Disposable MongoDB, synthetic creator and Chromium; finite response delays for paint captures only",
+    "symptom": "Every route showed generic metrics/list placeholders; double requestAnimationFrame and 100 ms fallback delayed native requests.",
+    "expected": "Destination geometry, native immediate navigation and ready-data rendering without minimum display duration; preserve cancellation, history and unsaved changes.",
+    "evidence": {
+      "reviewer": "page_loading_review independent source, paired visual and final test-log acceptance",
+      "plan": "docs/execution-plans/active/page-specific-loading.md",
+      "screenshots": "docs/review/page-loading/README.md",
+      "after": "artifacts/harness/page-loading-final",
+      "tests": [
+        "tests/e2e/navigation-dispatch.spec.js",
+        "tests/e2e/page-specific-loading.spec.js",
+        "tests/e2e/workspace-loading.spec.js"
+      ]
+    },
+    "verification": "Eight browser checks passed across thirteen destination paints, request timing with paused frames and native control, data ready/error/retry, snapshot reuse, dialogs/history, canceled clicks, modified tabs/downloads and mobile dark. Normal 69.89→42.88 ms; paused 144.22→38.64 ms; data-ready loading cleanup 0.2 ms. Build/syntax and independent review passed.",
+    "nextAction": "Review local work and verify authenticated hosted latency after an explicitly authorized rollout. No push/deployment; local timings are not p95/p99."
+  },
+  {
+    "id": "CAPTION-STUDIO-REFERENCE-001",
+    "route": "/suggestions",
+    "priority": "P2",
+    "status": "VERIFIED",
+    "feature": "Reference caption studio and private Content OS handoff",
+    "fixture": "Disposable MongoDB, synthetic creator/studio owners, Chromium and explicitly stubbed inference; no live model calls",
+    "symptom": "Fragmented studio layout, tag/CTA clicks copied instead of inserting, clipboard errors claimed success, unscoped history and 2,000-character saves blocked long captions.",
+    "expected": "Compact responsive controls and real editable drafts; current budgets, insertion, reliable copying, preserved edits and full-text idempotent private saves. Exact server-approved model/provider pairs and honest unavailable states.",
+    "evidence": {
+      "reviewer": "caption_studio_review independent source and final compacted visual acceptance",
+      "plan": "docs/execution-plans/active/caption-studio-reference.md",
+      "before": "artifacts/harness/caption-studio-before",
+      "after": "artifacts/harness/caption-studio-visual-final",
+      "screenshots": "docs/review/caption-studio/README.md",
+      "tests": ["tests/routes/captionStudio.test.js", "tests/services/captionProviders.test.js", "tests/e2e/caption-studio.spec.js", "tests/e2e/content-intelligence.spec.js", "tests/e2e/content-reference.spec.js"]
+    },
+    "verification": "83 backend checks in eight suites and seven combined browser journeys passed, with overlapping four-journey and visual handoffs. Provider approval/no fallback, quota, owner/CSRF, escaping, concurrent replay, long text, all preset edit/reload paths, insertion/copy/error/reset/history, seven widths and dark mode covered. Escaping, shared-fixture interference and independent review findings corrected. Build/syntax and 322-route inventory passed.",
+    "nextAction": "Review local changes. A hosted rollout needs a separately authorized deployment, the partial unique index and server-side inference credentials/model approval. Live quality/native agents/physical devices remain unverified."
+  },
+  {
+    "id": "MCP-CONSENT-GROUPS-001",
+    "route": "/integrations/consent",
+    "priority": "P2",
+    "status": "VERIFIED",
+    "feature": "Account identity and five grouped MCP permission choices",
+    "fixture": "Disposable MongoDB, synthetic creator, local Google simulator and Chromium; no live agents/providers",
+    "symptom": "Up to 27 flat choices were difficult to scan; identity scrolled away and no group or global select-all existed.",
+    "expected": "Show the current signed-in name at the top, exactly five groups, global/group/individual choices and optional ongoing access while preserving every grant and action approval boundary.",
+    "evidence": {
+      "reviewer": "consent_review independent source and paired visual acceptance",
+      "plan": "docs/execution-plans/active/mcp-consent-groups.md",
+      "before": "artifacts/harness/mcp-consent-before",
+      "after": "artifacts/harness/mcp-consent-handoff",
+      "screenshots": "docs/review/mcp-consent/README.md",
+      "tests": ["tests/routes/mcp-consent.test.js", "tests/routes/mcp.test.js", "tests/routes/integrations-page.test.js", "tests/e2e/mcp-consent.spec.js", "tests/e2e/mcp.spec.js", "tests/e2e/integrations-page.spec.js"]
+    },
+    "verification": "31 backend checks and eight browser journeys passed; final three consent journeys repeated. Exact scope partition/filtering, escaped identity, CSRF/account binding, request replay, subset tokens, ongoing access, cancellation, native fallback, keyboard, seven widths and dark states covered. Fixed stale no-JavaScript count and removed consent overlays. Independent source/visual review, build, syntax and inventory passed.",
+    "nextAction": "Review local work, then verify an explicitly authorized deployment and live Google configuration separately. Native clients and hosted behavior were not retested."
+  },
+  {
+    "id": "WORKSPACE-NAV-LATENCY-001",
+    "route": "workspace pages",
+    "priority": "P1",
+    "status": "IN_REVIEW",
+    "feature": "Workspace navigation performance and visible loading",
+    "fixture": "Disposable MongoDB, synthetic creators, Chromium; 120 ms find/aggregate-only delay for matched timing; read-only public hosted probes",
+    "symptom": "User reports 6–7 second service navigation with no feedback. Code has redundant/serial account and workspace reads, duplicate initial Content OS fetches, and only a function build output for public assets.",
+    "expected": "Reduce measured critical-path work, route public static outputs separately, show immediate painted loading feedback, preserve auth freshness, owner isolation, unsaved changes, history and actual data/error states.",
+    "evidence": {
+      "reviewer": "navigation_performance_review independent source and final visual acceptance",
+      "plan": "docs/execution-plans/active/workspace-navigation-performance.md",
+      "before": "artifacts/harness/navigation-before",
+      "after": "artifacts/harness/workspace-navigation-handoff",
+      "screenshots": "docs/review/workspace-navigation/README.md",
+      "tests": ["tests/performance/workspaceReads.test.js", "tests/performance/staticDeployment.test.js", "tests/e2e/workspace-latency.spec.js", "tests/e2e/workspace-loading.spec.js"]
+    },
+    "verification": "79 backend checks, 14 combined browser journeys, eight-route profile and overlapping five-check handoff passed. Local Bio/CRM/Content median TTFB improved 39/48/33 percent; other paths within noise. Actual painted desktop/mobile feedback, safe hydration and zero duplicate initial board reads verified. Build, syntax, inventory and independent review passed.",
+    "nextAction": "Review local changes, then verify an explicitly authorized deployment: authenticated hosted timing, function cold starts/database region and static CDN behavior. Production 6–7 second symptom is not yet verified resolved."
+  },
+  {
+    "id": "AUTODM-OVERVIEW-001",
+    "route": "/services/dm-automation",
+    "priority": "P2",
+    "status": "VERIFIED",
+    "feature": "Compact AutoDM reference overview",
+    "fixture": "Disposable MongoDB, synthetic connected/disconnected creators, Chromium; no live provider calls",
+    "symptom": "Heavy fragmented cards did not match the requested professional reference. Refreshing after pause lost keyboard focus; mobile navigation, table headers and theme transitions needed correction.",
+    "expected": "Firmer warm dashboard with recorded summaries, accessible responsive table, filters, keyword chips and status controls that preserve exact saved activation approval.",
+    "evidence": {
+      "reviewer": "autodm_review independent source and final visual acceptance",
+      "plan": "docs/execution-plans/active/autodm-reference.md",
+      "before": "artifacts/harness/autodm-before-overview",
+      "after": "artifacts/harness/autodm-complete",
+      "screenshots": "docs/review/autodm-overview/README.md",
+      "tests": ["tests/e2e/autodm-reference.spec.js", "tests/e2e/dm-automation.spec.js", "tests/routes/dmStudio.test.js", "tests/dmIncomingAutomation.test.js", "tests/dmDeliveryService.test.js", "tests/routes/instagramDmTriggerIdor.test.js"]
+    },
+    "verification": "51 Jest checks, four Chromium journeys, seven widths, dark contrast, mobile navigation, build, syntax and route inventory passed. Independent findings corrected and final source/visual review accepted with no remaining actionable findings.",
+    "nextAction": "Review local changes. Live Meta/AI provider behavior, hosted worker and physical-device checks require a configured approved environment."
+  },
+  {
+    "id": "CRM-REFERENCE-001",
+    "route": "/services/creator-crm",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Creator CRM reference and reliable record editing",
+    "fixture": "Synthetic creators, disposable MongoDB, MCP operations and Chromium",
+    "symptom": "The CRM did not match the requested reference and lacked consistent browser/agent edits. Blank relations, profile clearing, consent rewrites, legacy currency, email clearing and HTML encoding could corrupt edit intent.",
+    "expected": "Responsive grouped pipeline and real summaries retain data and provenance; owner/version-checked edits persist across browser and agent paths without expanding financial permissions.",
+    "evidence": {
+      "reviewer": "crm_review independent source and visual review",
+      "plan": "docs/execution-plans/active/crm-reference.md",
+      "before": "artifacts/harness/crm-before",
+      "after": "artifacts/harness/crm-release",
+      "logs": "artifacts/harness/crm-handoff",
+      "tests": ["tests/e2e/creator-crm.spec.js", "tests/e2e/crm-reference.spec.js", "tests/services/crmWorkspaceService.test.js", "tests/routes/crmContacts.test.js", "tests/routes/crmMassAssignment.test.js", "tests/routes/mcp.test.js"]
+    },
+    "verification": "67 tests across seven suites, both Chromium journeys, seven widths, dark contrast and production build passed. Independent findings corrected with no remaining actionable issues. Previous Content OS changes preserved.",
+    "nextAction": "Review local changes; native Hermes, physical devices and hosted/provider behavior remain unverified. Financial/payment/contract writes remain outside MCP."
+  },
+  {
+    "id": "CONTENT-PRODUCTION-001",
+    "route": "/services/content-os",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Content production board and shared agent editing",
+    "fixture": "Synthetic creators, disposable MongoDB, MCP operation engine and Chromium",
+    "symptom": "The workspace lacked the requested production layout, saved sponsor/checklist fields and full private draft/folder agent editing. Script saves could overwrite newer changes and date editing shifted non-UTC instants.",
+    "expected": "Responsive reference board, real counters, saved production progress and versioned owner-scoped UI/agent editing preserve scheduling approvals and date instants.",
+    "evidence": {
+      "reviewer": "content_review independent code and visual review",
+      "plan": "docs/execution-plans/active/content-os-reference.md",
+      "before": "artifacts/harness/content-board-before",
+      "after": "artifacts/harness/content-visual-final",
+      "logs": "artifacts/harness/content-handoff",
+      "tests": ["tests/e2e/content-reference.spec.js", "tests/e2e/content-intelligence.spec.js", "tests/services/contentWorkspaceService.test.js", "tests/routes/mcp.test.js"]
+    },
+    "verification": "61 checks across six suites and three distinct Chromium journeys across final batches passed. Seven widths, immediate dark contrast, script conflicts, comments, non-UTC dates, exports and MCP replay/owner/scope/version/approval boundaries covered. Independent findings were corrected; build, syntax and inventory passed.",
+    "nextAction": "Review local changes and verify native Hermes plus hosted behavior after authorization. External integration cards generate payload downloads; no provider connection is implied."
+  },
+  {
+    "id": "SPONSORSHIP-REFERENCE-001",
+    "route": "/services/sponsorship-calculator",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Reference-led Sponsorship Rate Calculator",
+    "fixture": "Synthetic creators, disposable MongoDB and Chromium",
+    "symptom": "The oversized form and wrapping amount cards obscured pricing context; formatted copy was missing and reset did not synchronize platform controls.",
+    "expected": "Compact reference layout with working inputs, anchor/range/CPM, reconciled breakdown, source notes, reset/copy/download, saved estimates and CRM draft handoff.",
+    "evidence": {
+      "reviewer": "sponsorship_review independent code and visual review",
+      "plan": "docs/execution-plans/active/sponsorship-reference.md",
+      "before": "artifacts/harness/sponsorship-before",
+      "after": "artifacts/harness/sponsorship-verified",
+      "logs": "artifacts/harness/sponsorship-handoff",
+      "tests": ["tests/e2e/sponsorship-intelligence.spec.js", "tests/e2e/sponsorship-reference.spec.js", "tests/routes/sponsorshipCalculator.test.js", "tests/services/sponsorshipPricingService.test.js"]
+    },
+    "verification": "34 checks in three suites, four Chromium journeys and the build passed. Browser checks cover nine platforms/16 formats, seven widths, dark mode, negative adjustments, duration persistence, stale responses and hidden invalid metrics. Independent findings fixed and re-reviewed with no remaining actionable findings.",
+    "nextAction": "Review the local changes; verify hosted behavior and physical-device interaction after an authorized deployment. Preserve benchmark provenance and heuristic limitations."
+  },
+  {
+    "id": "PROFILE-SETTINGS-001",
+    "route": "/settings#social-profiles",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Reusable social profiles, concise pages and bottom credits",
+    "fixture": "Synthetic creators, disposable MongoDB and Chromium",
+    "symptom": "Profiles added in Smart Bio were missing from older empty Pages and there was no canonical Settings list. Page body limits and short-reader credits did not match the requested behavior.",
+    "expected": "Settings owns reusable profiles, Pages inherits defaults with explicit custom choices, icons open exact destinations, bodies are at most 500 words and short readers keep credits at the bottom.",
+    "evidence": {
+      "plan": "docs/execution-plans/active/shared-profile-settings.md",
+      "screenshots": [
+        "artifacts/harness/profile-settings-complete/profile-settings-Smart-Bio-32de8--default-on-an-earlier-page/settings-card-390.png",
+        "artifacts/harness/profile-settings-complete/profile-settings-Smart-Bio-32de8--default-on-an-earlier-page/page-bottom-credit-390.png"
+      ],
+      "tests": ["tests/routes/sharedProfileSettings.test.js", "tests/routes/creatorPages.test.js", "tests/e2e/profile-settings.spec.js", "tests/e2e/shared-profiles.spec.js"]
+    },
+    "verification": "Combined final checks passed 136 tests across seven suites and 18 distinct browser journeys across isolated batches. Independent review findings were corrected and re-reviewed. Build, syntax and route inventory passed. Mobile Settings drawer and bottom-credit captures reviewed.",
+    "nextAction": "Review the local changes and verify hosted profile migration and physical-device behavior after an authorized deployment. Secondary profile-sync warnings require manual Settings repair."
+  },
+  {
+    "id": "INTEGRATIONS-UI-001",
+    "route": "/integrations",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Reference Integrations layout with real MCP controls",
+    "fixture": "Enabled and disabled isolated MCP configuration, synthetic authorizations and local Google simulator",
+    "symptom": "Integrations lacked the supplied reference layout and guided setup, status and workflow controls.",
+    "expected": "Responsive setup/copy, permissions, a read-only handshake, real authorizations and activity, disconnect and copyable prompts preserve consent and exact-action approvals.",
+    "evidence": {
+      "plan": "docs/execution-plans/active/integrations-page.md",
+      "screenshots": [
+        "artifacts/harness/integrations-layout-verified/integrations-page-client-s-384ef-very-and-responsive-layouts/integrations-1440.png",
+        "artifacts/harness/integrations-layout-verified/integrations-page-client-s-384ef-very-and-responsive-layouts/integrations-390.png"
+      ],
+      "tests": ["tests/routes/integrations-page.test.js", "tests/e2e/integrations-page.spec.js", "tests/e2e/integrations-disabled.spec.js", "tests/e2e/mcp.spec.js"]
+    },
+    "verification": "Included in the final 136 checks and 18 distinct browser journeys. Setup, enabled/disabled discovery, real grant controls, activity, six widths and dark mode passed. Independent code and visual review completed locally. No fabricated uptime, latency or native-client proof.",
+    "nextAction": "Verify native Cursor/Windsurf sign-in and real provider interoperability with authorized test clients, then hosted behavior after an authorized deployment."
+  },
+  {
+    "id": "SUPER-LINKS-001",
+    "route": "/bio",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Exact destinations, mobile previews and opt-in app handoff",
+    "fixture": "Synthetic creator accounts, disposable MongoDB and Chromium",
+    "symptom": "Draft links were replaced by # and disabled; Full screen used the entire desktop width. No optional mobile app handoff existed.",
+    "expected": "Real draft links open exact destinations outside the editor without analytics, expanded previews retain phone width and opt-in mobile handoff offers app/web actions behind existing security and publication checks.",
+    "evidence": {
+      "plan": "docs/execution-plans/active/super-links.md",
+      "screenshots": [
+        "artifacts/harness/super-links-verified/super-links-shortener-save-ea27b-can-disable-it-after-reload/app-handoff-390.png",
+        "artifacts/harness/super-links-verified/super-links-draft-icons-op-b3d2e-previews-retain-phone-width/phone-fullscreen-1440.png"
+      ],
+      "tests": [
+        "tests/e2e/super-links.spec.js",
+        "tests/services/superLink.test.js",
+        "tests/routes/urlCreationJourney.test.js",
+        "tests/routes/mcp.test.js"
+      ]
+    },
+    "verification": "94 checks passed on Node 24 LTS and 11 Chromium journeys passed in final batches. Independent code review findings for legacy-record atomic updates and receipts were corrected and re-reviewed. Independent visual review passed the two captures. Build, syntax, route inventory and whitespace checks passed.",
+    "nextAction": "Verify native launches on physical Android/iOS with installed/absent apps and embedded browsers; review hosted behavior after an authorized deployment."
+  },
+  {
+    "id": "AUTODM-STUDIO-001",
+    "route": "/services/dm-automation",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Guided Instagram automation",
+    "fixture": "Isolated connected and empty creator accounts with simulated Meta and AI responses",
+    "symptom": "Simulation and live workflows shared a page. The assistant covered the simulator save control.",
+    "expected": "A separate simulator, responsive editor, accurate preview and explicit review before sending.",
+    "evidence": {
+      "screenshots": [
+        "artifacts/harness/screenshots/dm/test-failed-1.png",
+        "artifacts/harness/screenshots/dm/studio-1440.png",
+        "artifacts/harness/screenshots/dm/studio-360.png",
+        "artifacts/harness/screenshots/dm/editor-1440.png",
+        "artifacts/harness/screenshots/dm/editor-390.png",
+        "artifacts/harness/screenshots/dm/conversation-1440.png",
+        "artifacts/harness/screenshots/dm/agents-360.png",
+        "artifacts/harness/screenshots/dm/basics-390.png",
+        "artifacts/harness/screenshots/dm/card-1440.png",
+        "artifacts/harness/screenshots/dm/card-390.png"
+      ],
+      "tests": ["tests/e2e/dm-automation.spec.js", "tests/routes/dmStudio.test.js"]
+    },
+    "verification": "Isolated Chromium covered the dashboard from 360 to 1920 pixels, the guided editor, account tools and simulation. Jest checked approval, recipient isolation, consent and conditional delivery. A loopback Redis worker honored STOP with a simulated provider.",
+    "nextAction": "Obtain independent visual review and verify signed share events, profile publishing, moderation and delivery with authorized test accounts."
+  },
+  {
+    "id": "DASH-OVERVIEW-001",
+    "route": "/dashboard",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Creator overview",
+    "fixture": "Empty and populated isolated accounts with distinct analytics and delivery records",
+    "symptom": "The landing dashboard prioritized invitations and link counters without a cross-service activity summary.",
+    "expected": "Creators can compare periods, inspect recorded activity and follow arrows to the underlying services.",
+    "evidence": {
+      "screenshots": [
+        "artifacts/harness/screenshots/overview/before-1440.png",
+        "artifacts/harness/screenshots/overview/dashboard-empty-desktop.png",
+        "artifacts/harness/screenshots/overview/final-1440.png",
+        "artifacts/harness/screenshots/overview/final-390.png",
+        "artifacts/harness/screenshots/overview/overview-dark.png"
+      ],
+      "tests": ["tests/e2e/dashboard-truth.spec.js", "tests/utils/dashboardHelper.integration.test.js", "tests/routes/creatorPages.test.js"]
+    },
+    "verification": "Checked the new and populated layouts, chart controls, destinations, ownership, DM states and retained history. Local diagnostics are in PROGRESS.md.",
+    "nextAction": "Review paired captures independently, then verify live worker and snapshot availability on an authorized hosted fixture."
+  },
+  {
+    "id": "PERF-001",
+    "route": "/",
+    "priority": "P2",
+    "status": "IN_REVIEW",
+    "feature": "Application startup",
+    "fixture": "100 local public HTML and CSS requests with compiled view caching",
+    "symptom": "The user model starts a mock password hash on every import, including real database mode. The first burst overlaps this work.",
+    "expected": "Only mock database initialization should seed a synthetic account.",
+    "evidence": {
+      "screenshots": [],
+      "tests": ["scripts/performance/load-test.js", "scripts/performance/route-p99.js", "tests/model/userStartup.test.js", "tests/e2e/performance-profile.spec.js"]
+    },
+    "verification": "Immediate 100-request local public burst p99 fell from 331.2 to 56.4 ms with no failures. User model import performed no hash and the local mock password verified. See docs/execution-plans/active/p99-latency.md.",
+    "nextAction": "Review cold and warm measurements independently and compare with hosted traffic after release."
+  },
+  {
+    "id": "MCP-001",
+    "route": "/integrations",
+    "priority": "P1",
+    "status": "IN_REVIEW",
+    "feature": "MCP authorization and service operations",
+    "fixture": "Loopback Google simulator, isolated MongoDB and scoped clients",
+    "symptom": "CreatorOS had no scoped access for external agents. The expanded service tests also exposed missing atomic Content OS model methods and a simulated publisher that could claim calendar placements.",
+    "expected": "A verified creator can consent, review once and disconnect. Agent scheduling must not report simulated delivery. Interrupted responses must not repeat actions.",
+    "evidence": {
+      "screenshots": [
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/consent-5.png",
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/review.png",
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/integrations-360.png",
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/integrations-390.png",
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/integrations-768.png",
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/integrations-1366.png",
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/integrations-1440.png",
+        "artifacts/harness/mcp-qa/mcp-Google-simulator-scope-d9f48-ive-controls-and-revocation/integrations-1920.png"
+      ],
+      "tests": [
+        "tests/e2e/mcp.spec.js",
+        "tests/routes/mcp.test.js",
+        "scripts/harness/mcp-restart.js"
+      ]
+    },
+    "verification": "The local browser and service checks, client versions and provider limits are recorded in docs/MCP.md. Follow-up browser runs also verified Home and End in the focused sidebar dialog.",
+    "nextAction": "Verify Claude Code discovery after renewal on a persistent profile. Independent code and visual review, hosted Google redirects and provider verification remain open."
+  },
+  {
     "id": "NAV-001",
     "route": "/dashboard",
     "feature": "Shared sidebar",
     "priority": "P2",
     "status": "IN_REVIEW",
     "fixture": "Isolated MongoDB and local signed-in creator in Vercel Agent Browser",
-    "symptom": "The sidebar mixed individual planned tools, working tools and duplicate entries. Services were hard to find on smaller screens.",
+    "symptom": "The sidebar mixed individual planned tools, working tools and duplicate entries. Services were hard to find on smaller screens. Labels mixed emoji with icons and the Upgrade button had no action. Settings cleared the billing fragment and the invoice table widened the mobile layout.",
     "expected": "One Coming Soon button leads to four groups containing 23 distinct tools. Preserve existing routes and allow individual restoration through configuration.",
     "evidence": {
       "samples": [
@@ -58,7 +380,15 @@
         "artifacts/harness/screenshots/sidebar-after/dark.png",
         "artifacts/harness/screenshots/sidebar-restore/restored.png",
         "artifacts/harness/screenshots/sidebar-restore/tasks.png",
-        "artifacts/harness/screenshots/sidebar-links/assistant.png"
+        "artifacts/harness/screenshots/sidebar-links/assistant.png",
+        "artifacts/harness/screenshots/sidebar-labels/before-1440.png",
+        "artifacts/harness/screenshots/sidebar-labels/before-390.png",
+        "artifacts/harness/screenshots/sidebar-labels/billing-1440.png",
+        "artifacts/harness/screenshots/sidebar-labels/billing-360.png",
+        "artifacts/harness/screenshots/sidebar-labels/sidebar-collapsed.png",
+        "artifacts/harness/screenshots/sidebar-labels/sidebar-dark.png",
+        "artifacts/harness/screenshots/sidebar-labels/sidebar-light.png",
+        "artifacts/harness/screenshots/sidebar-labels/sidebar-mobile.png"
       ],
       "diagnostics": [
         "artifacts/harness/screenshots/sidebar-after/browser.json",
@@ -66,7 +396,7 @@
         "artifacts/harness/screenshots/sidebar-links/browser.json"
       ]
     },
-    "verification": "Six widths passed without horizontal overflow. Each group contained the requested features once. All 12 preview destinations opened with authentication and redirected visitors to login. Eleven planned entries have no action. Focus, Escape, close, scrolling, collapsed navigation and the assistant passed. Task Manager appeared once outside the dialog when restored and returned to the grouped configuration. Three EJS layouts passed individual restoration checks for all 23 entries.",
+    "verification": "Six widths passed without horizontal overflow. Each group contained the requested features once. All 12 preview destinations opened with authentication and redirected visitors to login. Eleven planned entries have no action. Focus, Escape, close, scrolling, collapsed navigation and the assistant passed. Task Manager appeared once outside the dialog when restored and returned to the grouped configuration. Three EJS layouts passed individual restoration checks for all 23 entries. Chromium also verified accessible names in collapsed mode, icon and target sizes and Plan & Billing navigation at 360 and 1440 px.",
     "nextAction": "Obtain independent visual and code review of the shared sidebar, preview destinations and restoration behavior."
   },
   {
@@ -172,6 +502,11 @@
       "gallery": "artifacts/harness/screenshots/signature-collection.png",
       "additionalDesigns": "artifacts/harness/screenshots/editions-39.png",
       "responsiveCoverage": "tests/e2e/template-layouts.spec.js",
+      "accountSelection": "tests/routes/creatorPages.test.js",
+      "previewBaseline": "artifacts/harness/screenshots/pages-baseline/",
+      "sharedBefore": "artifacts/harness/screenshots/pages-reader-before2/",
+      "sharedAfter": "artifacts/harness/screenshots/pages-reader-after/",
+      "previewReview": "artifacts/harness/screenshots/pages-final/",
       "journey": "tests/e2e/creator-pages.spec.js"
     },
     "verification": "Local checks cover both editors. No provider requests were made.",

@@ -13,10 +13,11 @@
     <div class="cp-section-head"><div><p class="cp-kicker">LIBRARY</p><h2>Your workspace</h2></div><label class="cp-search"><span class="sr-only">Search resources</span><input id="library-search" type="search" placeholder="Search pages and files"></label></div>
     <div class="cp-tabs" role="tablist" aria-label="Resource type"><button class="is-active" data-filter="all" role="tab" aria-selected="true">All</button><button data-filter="pages" role="tab" aria-selected="false">Pages</button><button data-filter="files" role="tab" aria-selected="false">Files</button></div>
     <p id="library-status" class="cp-muted" role="status">Loading your workspace…</p>
-    <div id="library-list" class="cp-library" aria-live="polite"></div>
+    <button type="button" id="library-retry" class="cp-button" hidden>Retry loading</button>
+    <div id="library-list" class="cp-library" aria-live="polite" aria-busy="true"><div class="workspace-skeleton workspace-skeleton-library" data-layout="library" aria-hidden="true"><% for(let i=0;i<3;i++){ %><div class="workspace-skeleton-list-row"><div class="workspace-skeleton-avatar"></div><div class="workspace-skeleton-copy"><div class="workspace-skeleton-line workspace-skeleton-line-medium"></div><div class="workspace-skeleton-line workspace-skeleton-line-short"></div></div><div class="workspace-skeleton-action"></div></div><% } %></div></div>
   </section>
   <p class="cp-storage" id="storage-summary"></p>
 </section>
 <dialog id="ai-dialog" class="cp-dialog"><form method="dialog" class="cp-dialog-close"><button aria-label="Close">×</button></form><p class="cp-kicker">AI FIRST DRAFT</p><h2>What are you sharing?</h2><p class="cp-muted">Describe a guide, resource collection or client document. Your draft stays private until you publish it.</p><textarea id="ai-brief" rows="5" maxlength="2000" placeholder="A beginner friendly roadmap for…"></textarea><select id="ai-language" aria-label="Draft language"><option value="English">English</option><option value="Hindi">Hindi</option><option value="Hinglish">Hinglish</option></select><button class="cp-button cp-primary" id="generate-draft" type="button">Generate a draft</button><p id="ai-status" class="cp-muted" role="status"></p></dialog>
-<script src="/js/pages/creator-pages-dashboard.js" defer></script>
+<script src="/js/pages/creator-pages-dashboard.js?v=page-loading-2" defer></script>
 <%- include('partials/layout/footer') %>

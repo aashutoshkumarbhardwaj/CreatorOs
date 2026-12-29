@@ -68,6 +68,7 @@ function createRedisConnection(label) {
   const connection = new IORedis(REDIS_URI, {
     maxRetriesPerRequest: null,
     connectTimeout: 5000,
+    ...(label === "dm-health" ? { commandTimeout: 3000, retryStrategy: () => null } : {}),
     lazyConnect: true,
   });
 
@@ -97,6 +98,45 @@ if (UPSTASH_REDIS_REST_URL && UPSTASH_REDIS_REST_TOKEN) {
   console.log("📦 Upstash Redis REST client configured.");
 }
 
+const studio = require('./dmStudio');
+const conversation = require('./dmConversation');
+
+async function deferReply(job, rule, timestamp) {
+  if (!rule.studio?.delay) return false;
+  const delay = timestamp + rule.studio.delay * 1000 - Date.now();
+  if (delay <= 0) return false;
+  const planned = { id: String(rule._id), version: +rule.updatedAt };
+  await dmQueue.add(job.name, { ...job.data, planned }, {
+    delay, jobId: 'delayed-' + job.data.eventId, attempts: 5,
+    backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: 5000,
+  });
+  return true;
+}
+
+// An ambiguous outcome must never release a reservation for another send.
+function ambiguous(error) {
+  return !error.status || error.status >= 500 || ['DM_REQUEST_TIMEOUT', 'DM_DELIVERY_AMBIGUOUS'].includes(error.code);
+}
+
+function confirmed(id) {
+  if (!id) throw Object.assign(new Error('Missing delivery confirmation'), { code: 'DM_DELIVERY_AMBIGUOUS' });
+  return id;
+}
+
+// A withdrawal, disconnect or edit may arrive while Graph lookups run.
+async function stillApproved(account, rule, senderId, isComment) {
+  const [active, connected, suppressed] = await Promise.all([
+    (isComment ? DmCommentTrigger : DmTrigger).exists({
+      _id: rule._id, accountId: account._id, updatedAt: rule.updatedAt,
+      ...(isComment ? {status: 'active', ownerId: account.ownerId} : {isActive:true, creatorId:account.ownerId})
+    }),
+    DmConnectedAccount.exists({ _id: account._id, ownerId:account.ownerId, updatedAt: account.updatedAt,
+      status:'connected', tokenExpiresAt: { $gt: new Date() } }),
+    DmSuppressedContact.exists({ accountId: account._id, recipientId: String(senderId) }),
+  ]);
+  return active && connected && !suppressed;
+}
+
 async function processIncomingDm(job) {
   const { senderId, recipientId, message, eventId, timestamp } = job.data;
   const connected = await DmConnectedAccount.findOne({
@@ -105,6 +145,7 @@ async function processIncomingDm(job) {
     status: "connected",
   }).select("+accessTokenCiphertext");
   if (!connected) return { skipped: true, reason: "unknown_connected_account" };
+  if (!senderId || [connected.providerUserId, connected.appScopedUserId].includes(String(senderId))) return { skipped: true, reason: 'own_message' };
   const normalizedMessage = String(message || "").trim().toLowerCase();
   if (['stop', 'unsubscribe', 'cancel', 'end', 'quit'].includes(normalizedMessage)) {
     await DmSuppressedContact.updateOne(
@@ -112,6 +153,7 @@ async function processIncomingDm(job) {
       { $set: { ownerId: connected.ownerId, reason: 'user_opt_out' } },
       { upsert: true, runValidators: true },
     );
+    await conversation.clear(connected,senderId);
     return { skipped: true, reason: "recipient_opted_out" };
   }
   if (['start', 'subscribe'].includes(normalizedMessage)) {
@@ -131,41 +173,71 @@ async function processIncomingDm(job) {
   await refreshTokenIfNeeded(connected);
   if (!connected.webhook?.subscribed) return { skipped: true, reason: "webhook_not_subscribed" };
 
-  const triggers = await DmTrigger.find({
+  const data=job.data.protectedReply ? {...job.data,...JSON.parse(decryptToken(job.data.protectedReply))} : job.data;
+  const token=decryptToken(connected.accessTokenCiphertext);
+  const flow=await conversation.resume(connected,data,token);
+  if(flow?.skip)return {skipped:true,reason:'conversation_ineligible'};
+  const triggers = flow ? [] : await DmTrigger.find({
     creatorId: connected.ownerId,
     accountId: connected._id,
     isActive: true,
   });
-  const matchedTrigger = triggers.find((trigger) => {
-    const keywords = [...(trigger.keywords || []), trigger.keyword].filter(Boolean).map((word) => word.trim().toLowerCase());
-    return keywords.some((word) => trigger.matchType === 'exact' ? normalizedMessage === word : normalizedMessage.includes(word));
-  });
-  if (!matchedTrigger) return { skipped: true, reason: "no_matching_trigger" };
-
-  const responseText = String(matchedTrigger.responseText || matchedTrigger.responseUrl || "").trim();
+  const kind = data.mention ? 'mention' : data.sharedId ? 'share' : data.story ? 'story' : 'dm';
+  const priority = rule => (rule.studio?.any ? 2 : 0) + (rule.studio?.storyId ? 0 : 1);
+  const question = data.postback && connected.profileTools?.questions?.find(q=>q.key===data.postback);
+  if(data.postback && (!question || process.env.INSTAGRAM_PROFILE_VERIFIED!=='true'|| !connected.webhook.subscribedFields.includes('messaging_postbacks')))
+    return {skipped:true,reason:'unknown_postback'};
+  const matchedTrigger = flow?.rule || (question?triggers.find(r=>r.id===question.rule&&r.studio?.kind==='dm'&&+r.updatedAt===question.version&&r.activatedAt&&+r.activatedAt<=timestamp):triggers
+    .sort((a,b) => priority(a)-priority(b))
+    .find(rule => (!rule.studio?.sharedId || rule.studio.sharedId===data.sharedId) && (!rule.studio?.storyId || rule.studio.storyId===job.data.storyId) && (rule.studio?.kind || 'dm') === kind && studio.matches(rule, normalizedMessage, timestamp, job.data.planned)));
+  if (!matchedTrigger) {
+    if(kind==='dm' && !data.postback && !data.planned && !data.protectedReply && !studio.blocked(connected,kind))
+      await require('./dmReview').capture(connected,data);
+    return { skipped: true, reason: "no_matching_trigger" };
+  }
+  if (studio.blocked(connected, kind)) return { skipped: true, reason: 'delivery_blocked' };
+  if (!flow && await deferReply(job,matchedTrigger,Number(timestamp))) return { delayed: true };
+  const responseText = flow ? flow.text : matchedTrigger.studio ?
+    studio.composeDm.starter(matchedTrigger.studio) || studio.composeDm(matchedTrigger.responseText,matchedTrigger.studio)
+    : String(matchedTrigger.responseText || matchedTrigger.responseUrl || "").trim();
   if (!responseText) return { skipped: true, reason: "workflow_has_no_message" };
   if (Buffer.byteLength(responseText, "utf8") > 1000) return { skipped: true, reason: "workflow_message_exceeds_provider_limit" };
   const deliveryEventId = eventId || job.id;
-  const reservation = await reserveDmDelivery(connected._id, deliveryEventId);
+  const reservation = await reserveDmDelivery(connected._id, deliveryEventId, matchedTrigger._id,flow?.stage);
   if (!reservation.claimed) {
     return { skipped: true, reason: reservation.delivery.status === "sent" ? "already_sent" : reservation.delivery.status === "unknown" ? "delivery_status_unknown" : "already_reserved" };
   }
 
+  let claimedFlow=false;
   try {
     await enforcePerAccountRateLimit(connected._id);
-    const result = await sendInstagramDM(senderId, responseText, {
-      accountId: connected.providerUserId,
-      accessToken: decryptToken(connected.accessTokenCiphertext),
-    });
-    await markDmDeliverySent(connected._id, deliveryEventId, result.messageId);
+    if (!await stillApproved(connected, matchedTrigger, senderId, flow?.session.comment) || !isWithinInstagramMessagingWindow(timestamp)) {
+      await releaseDmDelivery(connected._id, deliveryEventId);
+      return { skipped: true, reason: 'delivery_no_longer_authorized' };
+    }
+    const attachment=await conversation.buildPrimary(connected,flow);
+    if(flow && !await conversation.claim(flow)){
+      await releaseDmDelivery(connected._id,deliveryEventId);
+      return {skipped:true,reason:'already_handled'};
+    }
+    claimedFlow=Boolean(flow);
+    const result = attachment ? {success:true,messageId:(attachment.single ?
+      await instagramProvider.sendButton(connected.providerUserId,senderId,responseText,attachment.single.title,attachment.single.url,token)
+      : await instagramProvider.sendAttachment(connected.providerUserId,senderId,attachment,token)).message_id}
+      : await sendInstagramDM(senderId,responseText,{accountId:connected.providerUserId,accessToken:token});
+    claimedFlow=false;
+    await markDmDeliverySent(connected._id, deliveryEventId, confirmed(result.messageId));
+    if(flow) await conversation.complete(flow,data,dmQueue);
+    else await conversation.open(connected,matchedTrigger,senderId,false);
     return result;
   } catch (error) {
     // Provider timeouts may have accepted the request before the connection
     // failed. Retaining the reservation prevents a blind duplicate send.
-    if (error.code === "DM_REQUEST_TIMEOUT" || error.code === "DM_DELIVERY_AMBIGUOUS" || error.status >= 500) {
+    if (ambiguous(error)) {
       await markDmDeliveryUnknown(connected._id, deliveryEventId, error.code || `PROVIDER_${error.status}`);
       throw error;
     }
+    if(claimedFlow) await conversation.restore(flow);
     await releaseDmDelivery(connected._id, deliveryEventId);
     throw error;
   }
@@ -194,7 +266,7 @@ async function refreshTokenIfNeeded(account) {
 }
 
 async function processInstagramComment(job) {
-  const { accountId, commentId, eventId, fromId } = job.data;
+  const { accountId, commentId, eventId, live } = job.data;
   if (!accountId || !commentId || !eventId) return { skipped: true, reason: "invalid_comment_event" };
   const account = await DmConnectedAccount.findOne({ provider: "instagram", providerUserId: String(accountId), status: "connected" }).select("+accessTokenCiphertext");
   if (!account) return { skipped: true, reason: "unknown_connected_account" };
@@ -206,57 +278,105 @@ async function processInstagramComment(job) {
   if (!account.permissions?.includes("instagram_business_manage_comments") || !account.permissions?.includes("instagram_business_manage_messages")) {
     return { skipped: true, reason: "comment_reply_permissions_unverified" };
   }
-  if (!account.webhook?.subscribed || !account.webhook?.subscribedFields?.includes("comments")) {
+  if (!account.webhook?.subscribed || !account.webhook?.subscribedFields?.includes(live ? "live_comments" : "comments")) {
     return { skipped: true, reason: "comment_webhook_not_subscribed" };
   }
 
+  if (studio.blocked(account, live ? 'live' : 'post')) return { skipped:true, reason:'delivery_blocked' };
   const accessToken = decryptToken(account.accessTokenCiphertext);
-  const details = await instagramProvider.getCommentDetails(commentId, accessToken);
+  const details = live ? { timestamp: job.data.notificationTime, text: job.data.liveText }
+    : await instagramProvider.getCommentDetails(commentId, accessToken);
+  const fromId = details.from?.id || job.data.fromId;
+  if (!fromId || (job.data.fromId && String(fromId) !== String(job.data.fromId))) return { skipped: true, reason: 'sender_unverified' };
   const createdAt = normalizeTimestamp(details.timestamp);
   const age = Date.now() - createdAt;
-  if (!Number.isFinite(createdAt) || createdAt > Date.now() + 5 * 60 * 1000 || age < 0 || age > 7 * 24 * 60 * 60 * 1000) {
+  if (!Number.isFinite(createdAt) || createdAt > Date.now() + 5 * 60 * 1000 || age < 0 || age >= (live ? 60000 : 7 * 24 * 60 * 60 * 1000)) {
     return { skipped: true, reason: "comment_private_reply_deadline_expired_or_unknown" };
   }
-  if (fromId && String(fromId) === String(account.providerUserId)) {
+  if ([account.providerUserId, account.appScopedUserId].includes(String(fromId))) {
     return { skipped: true, reason: "own_comment" };
   }
   if (fromId && await DmSuppressedContact.exists({ accountId: account._id, recipientId: String(fromId) })) {
     return { skipped: true, reason: "recipient_opted_out" };
   }
   const commentText = String(details.text || "").trim().toLowerCase();
+  if (['stop','unsubscribe','cancel','end','quit'].includes(commentText)) {
+    await DmSuppressedContact.updateOne(
+      { accountId: account._id, recipientId: String(fromId) },
+      { $set: { ownerId: account.ownerId, reason: 'user_opt_out' } },
+      { upsert: true, runValidators: true },
+    );
+    await conversation.clear(account,fromId);
+    return { skipped: true, reason: 'recipient_opted_out' };
+  }
   const mediaId = String(details.media?.id || job.data.mediaId || "");
   if (!mediaId) return { skipped: true, reason: "comment_media_unavailable" };
-  const mediaInfo = await instagramProvider.getMediaProductType(mediaId, accessToken);
+  const mediaInfo = live ? { media_product_type: 'LIVE' } : await instagramProvider.getMediaProductType(mediaId, accessToken);
   const mediaType = mediaInfo.media_product_type || details.media?.media_product_type || job.data.mediaProductType;
-  if (mediaType === "REELS") return { skipped: true, reason: "reels_comment_webhook_not_supported" };
   if (!mediaType) return { skipped: true, reason: "comment_media_type_unavailable" };
-  if (!['FEED', 'AD'].includes(mediaType)) return { skipped: true, reason: "unsupported_comment_media_type" };
-
+  if (mediaType === 'REELS' && process.env.INSTAGRAM_REELS_VERIFIED !== 'true') return { skipped: true, reason: 'reels_comment_webhook_not_supported' };
+  if (!['FEED','AD','REELS'].includes(mediaType) && !live) return { skipped: true, reason: 'unsupported_comment_media_type' };
+  if(!live && account.triage?.comments && studio.owns(account,mediaInfo)){
+    const flagged=await require('./dmReview').capture(account,{eventId,commentId,mediaId,senderId:fromId,message:details.text,timestamp:createdAt});
+    if(flagged)return {skipped:true,reason:'comment_needs_review'};
+  }
   const workflows = await DmCommentTrigger.find({
-    ownerId: account.ownerId,
-    accountId: account._id,
-    mediaId,
-    status: "active",
+    ownerId: account.ownerId, accountId: account._id, status: 'active',
+    mediaId: { $in: [mediaId, '@any', '@next'] }, mediaProductType: ['FEED','REELS'].includes(mediaType)?{$in:[mediaType,'FEED_OR_REELS']}:mediaType,
   });
-  const workflow = workflows.find((item) => {
-    if (item.activatedAt && createdAt < item.activatedAt.getTime()) return false;
-    return item.keywords.some((keyword) => item.matchType === 'exact' ? commentText === keyword : commentText.includes(keyword));
-  });
+  // A specific target and keyword take priority over broad catch-all rules.
+  const rank = rule => (rule.studio?.any ? 3 : 0) + (rule.mediaId === mediaId ? 0 : rule.mediaId === '@next' ? 1 : 2);
+  let workflow, candidate;
+  for (const item of workflows.sort((a,b) => rank(a) - rank(b))) {
+    const matched=studio.matches(item, commentText, createdAt, job.data.planned);
+    if (!matched && (candidate || !item.studio?.intent || !studio.matches(item,commentText,createdAt,job.data.planned,true)))continue;
+    if (item.studio) {
+      if (studio.blocked(account,item.studio.kind) || (!live && !studio.owns(account, mediaInfo))) continue;
+      if (item.studio.scope === 'next' && !await studio.nextMatches(item,account,mediaId,accessToken)) continue;
+    }
+    if(!matched){candidate=item;continue}
+    workflow = item;
+    break;
+  }
+  // Spend at most one metered call when deterministic matching finds no reply.
+  if (!workflow && candidate && await studio.intentMatch(account,candidate,commentText)) workflow=candidate;
   if (!workflow) return { skipped: true, reason: "no_matching_comment_workflow" };
-  const reply = [workflow.responseText, workflow.resourceUrl].filter(Boolean).join("\n");
+  if (await deferReply(job,workflow,createdAt)) return { delayed: true };
+  const reply = workflow.studio ? studio.composeDm.starter(workflow.studio) || studio.composeDm(workflow.responseText,workflow.studio) : [workflow.responseText, workflow.resourceUrl].filter(Boolean).join("\n");
   if (Buffer.byteLength(reply, "utf8") > 1000) return { skipped: true, reason: "workflow_message_exceeds_provider_limit" };
 
-  const reservation = await reserveDmDelivery(account._id, `comment:${eventId}`);
+  const reservation = await reserveDmDelivery(account._id, `comment:${eventId}`, workflow._id);
   if (!reservation.claimed) {
     return { skipped: true, reason: reservation.delivery.status === "sent" ? "already_sent" : reservation.delivery.status === "unknown" ? "delivery_status_unknown" : "already_reserved" };
   }
   try {
     await enforcePerAccountRateLimit(account._id);
+    if (!await stillApproved(account,workflow,fromId,true) || Date.now()-createdAt >= (live ? 60000 : 7*86400000)) {
+      await releaseDmDelivery(account._id, `comment:${eventId}`);
+      return { skipped: true, reason: 'delivery_no_longer_authorized' };
+    }
+    if (live && !await instagramProvider.liveNow(account.providerUserId,mediaId,accessToken)) {
+      await releaseDmDelivery(account._id, `comment:${eventId}`);
+      return { skipped: true, reason: 'broadcast_not_active' };
+    }
     const result = await instagramProvider.sendCommentPrivateReply(account.providerUserId, commentId, reply, accessToken);
-    await markDmDeliverySent(account._id, `comment:${eventId}`, result.message_id);
+    await markDmDeliverySent(account._id, `comment:${eventId}`, confirmed(result.message_id));
+    await conversation.open(account,workflow,fromId,true);
+    // Only acknowledge publicly after private acceptance. Never replay either
+    // side effect when the second request fails or its outcome is ambiguous.
+    if (workflow.studio?.publicReply && await stillApproved(account,workflow,fromId,true)) {
+      let publicReplyStatus;
+      try {
+        await enforcePerAccountRateLimit(account._id);
+        const choices=[workflow.studio.publicReply,...(workflow.studio.alternatives||[])];
+        const response = await instagramProvider.replyToComment(commentId, choices[require('node:crypto').randomInt(choices.length)], accessToken);
+        publicReplyStatus = response?.id ? 'sent' : 'unknown';
+      } catch (err) { publicReplyStatus = ambiguous(err) ? 'unknown' : 'failed'; }
+      await require('../model/dmDelivery').updateOne({ _id: reservation.delivery._id }, { $set: { publicReplyStatus } });
+    }
     return { success: true, privateReply: true, messageId: result.message_id || null };
   } catch (error) {
-    if (error.code === "DM_REQUEST_TIMEOUT" || error.code === "DM_DELIVERY_AMBIGUOUS" || error.status >= 500 || error.name === "TimeoutError" || error.name === "AbortError") {
+    if (ambiguous(error)) {
       const failureCode = error.code || (error.name === "TimeoutError" || error.name === "AbortError" ? "DM_REQUEST_TIMEOUT" : `PROVIDER_${error.status}`);
       await markDmDeliveryUnknown(account._id, `comment:${eventId}`, failureCode);
       error.code = failureCode;
@@ -286,7 +406,7 @@ function startDmWorker(options = {}) {
     limiter: { max: Number(process.env.DM_GLOBAL_RATE_MAX || 50), duration: Number(process.env.DM_GLOBAL_RATE_DURATION_MS || 10000) },
   });
   dmWorker.on("completed", (job, result) => {
-    console.log(JSON.stringify({ event: "dm_job_completed", jobId: job.id, result: result?.skipped ? result.reason : "delivered" }));
+    console.log(JSON.stringify({ event: "dm_job_completed", jobId: job.id, result: result?.skipped ? result.reason : result?.delayed ? "scheduled" : "delivered" }));
   });
   dmWorker.on("failed", async (job, error) => {
     console.error(JSON.stringify({ event: "dm_job_failed", jobId: job?.id || null, code: error?.code || "UNKNOWN", attemptsMade: job?.attemptsMade || 0 }));

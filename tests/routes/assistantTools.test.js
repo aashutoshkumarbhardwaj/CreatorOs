@@ -69,10 +69,11 @@ describe('authenticated assistant service tools', () => {
 
   it('creates a real short link through the same validated service logic', async () => {
     const result = await call('post', '/services/ai-assistant/api/tools/execute').send({
-      tool: 'shorten_url', input: { redirectUrl: 'https://example.org/creator-roadmap', customSlug: 'assistant-roadmap' },
+      tool: 'shorten_url', input: { redirectUrl: 'https://example.org/creator-roadmap', customSlug: 'assistant-roadmap', superLink: true },
     });
     expect(result.status).toBe(200);
     expect(result.body.data.result.link.shortId).toBe('assistant-roadmap');
+    expect(result.body.data.result.link.superLink).toBe(true);
     expect(String((await Url.findOne({ shortId: 'assistant-roadmap' })).userId)).toBe(ownerId);
   });
 
@@ -235,4 +236,27 @@ describe('authenticated assistant service tools', () => {
     expect(String(saved.userId)).toBe(ownerId);
     expect(saved.scriptDetails.hook).toBe('Plan a short weekly review');
   });
+});
+
+test('a repeated QR reuses only the PNG and rechecks the owner and link settings', async () => {
+  const { generate_qr_code: qr } = require('../../services/assistantToolRegistry').tools;
+  const encode = jest.spyOn(require('qrcode'), 'toDataURL');
+  const actorId = new mongoose.Types.ObjectId();
+  const input = { shortId: 'reuse-' + actorId };
+  const context = { actorId, origin: 'https://example.org' };
+  try {
+    await Url.create({ ...input, userId: actorId, redirectUrl: 'https://example.org/guide' });
+    const first = await qr.execute(input, context);
+    await Url.updateOne(input, { $set: { password: 'protected' } });
+    const next = await qr.execute(input, context);
+    expect(next.dataUrl).toBe(first.dataUrl);
+    expect(encode).toHaveBeenCalledTimes(1);
+    expect(next.passwordProtected).toBe(true);
+    await expect(qr.execute(input, { ...context, actorId: new mongoose.Types.ObjectId() })).rejects.toMatchObject({ status: 404 });
+    const other = await qr.execute(input, { ...context, origin: 'https://other.example.org' });
+    expect(other.dataUrl).not.toBe(first.dataUrl);
+  } finally {
+    encode.mockRestore();
+    await Url.deleteMany({ userId: actorId });
+  }
 });

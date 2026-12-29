@@ -2,16 +2,27 @@ const InboxMessage = require("../model/inboxMessage");
 const services = require("../services.config");
 
 exports.getInbox = async (req, res) => {
-    const messages = await InboxMessage.find({ userId: req.user.id })
+    const rawLimit = Number.parseInt(req.query?.limit, 10);
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 100) : 50;
+    const rawPage = Number.parseInt(req.query?.page, 10);
+    const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+    const skip = (page - 1) * limit;
+
+    const rows = await InboxMessage.find({ userId: req.user.id })
         .sort({ createdAt: -1 })
-        .limit(100)
+        .skip(skip)
+        .limit(limit + 1)
         .lean();
+
+    const hasMore = rows.length > limit;
+    const messages = hasMore ? rows.slice(0, limit) : rows;
 
     res.render("inbox", {
         messages,
         services,
         user: req.user,
         activeNav: "inbox",
+        pagination: { page, limit, hasMore },
     });
 };
 

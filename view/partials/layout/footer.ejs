@@ -1,8 +1,8 @@
         </main>
     </div>
-    <%- include('./back-to-top') %>
+    <% if (typeof hideFloatingTools === 'undefined' || !hideFloatingTools) { %><%- include('./back-to-top') %><% } %>
     <%- include('./scripts') %>
-    <% if (typeof user !== 'undefined' && user) { %>
+    <% if (typeof user !== 'undefined' && user && (typeof hideFloatingTools === 'undefined' || !hideFloatingTools)) { %>
     <link rel="stylesheet" href="/css/global-assistant.css">
     <button class="global-assistant-launcher" id="globalAssistantLauncher" type="button" data-csrf="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>" aria-haspopup="dialog" aria-controls="globalAssistantPanel" aria-expanded="false" title="Open CreatorOS Assistant (Alt+A)">
         <span aria-hidden="true">✦</span><span class="global-assistant-launcher-label">Ask CreatorOS</span>

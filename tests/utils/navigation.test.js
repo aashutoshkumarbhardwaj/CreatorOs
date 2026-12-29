@@ -39,6 +39,7 @@ test.each(['layout/sidebar', 'workspace-sidebar', 'dashboard/_sidebar'])('%s sha
     const config = feature ? navigation({ [feature.id]: 'primary' }) : original;
     const html = await render(config);
     expect(html.match(/id="open-upcoming"/g)).toHaveLength(1);
+    expect(html.split('href="/integrations"')).toHaveLength(2);
     const [sidebar, dialog] = html.split('</aside>');
     expect(dialog.match(/<li data-feature=/g)).toHaveLength(feature ? 22 : 23);
     expect(dialog).not.toContain('href="#"');
@@ -50,4 +51,18 @@ test.each(['layout/sidebar', 'workspace-sidebar', 'dashboard/_sidebar'])('%s sha
     }
   }
   expect(navigation()).toEqual(original);
+});
+
+test.each(['layout/sidebar', 'workspace-sidebar', 'dashboard/_sidebar'])('%s has one labeled link per destination', async partial => {
+  const html = await ejs.renderFile(path.resolve('view/partials/' + partial + '.ejs'), {
+    featureNavigation: navigation(), services, BRAND: { icon: '/icon', logo: '/logo' }, activeNav: 'analytics',
+  });
+  const [sidebar] = html.split('</aside>');
+  expect(sidebar).not.toMatch(/\p{Extended_Pictographic}/u);
+  // The brand also links home. Only menu entries should be unique.
+  const menu = sidebar.slice(sidebar.indexOf('<nav '));
+  const links = [...menu.matchAll(/<a\b[^>]*href="([^"]+)"/g)].map(match => match[1]);
+  expect(new Set(links).size).toBe(links.length);
+  expect(links).toEqual(expect.arrayContaining(['/services/analytics-dashboard', '/settings#billing', '/logout']));
+  expect(sidebar).toMatch(/href="\/services\/analytics-dashboard"[^>]*aria-current="page"/);
 });

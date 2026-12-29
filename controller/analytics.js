@@ -97,7 +97,7 @@ const triggerRefresh = asyncHandler(async (req, res) => {
     res.json({ success: true, message: "Refresh successful", data: snapshot });
 });
 
-const { buildUnifiedAnalyticsData } = require("../utils/analyticsHelper");
+const { buildUnifiedAnalyticsData, getLiveCounts } = require("../utils/analyticsHelper");
 
 // GET /api/analytics/summary
 const getAnalyticsSummary = asyncHandler(async (req, res) => {
@@ -113,14 +113,10 @@ const getAnalyticsSummary = asyncHandler(async (req, res) => {
 // GET /api/analytics/live-count
 const getLiveCount = asyncHandler(async (req, res) => {
     const userId = req.user ? req.user.id : "mock_user_id";
-    const data = await buildUnifiedAnalyticsData(userId, { range: "30" });
+    const counts = await getLiveCounts(userId);
     res.json({
         success: true,
-        totalClicks: data.summaryCards.clicks.value,
-        totalViews: data.summaryCards.views.value,
-        totalDownloads: data.summaryCards.downloads.value,
-        totalRevenue: data.summaryCards.revenue.value,
-        activeTriggers: data.moduleMetrics.dmAutomation.activeTriggers,
+        ...counts,
         timestamp: new Date(),
     });
 });

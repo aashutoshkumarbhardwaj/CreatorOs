@@ -17,6 +17,7 @@ const vaultFileSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    description: { type: String, default: "", maxlength: 20000, validate: { validator: require("../src/creator-pages/limits").validDescription, message: "Description must be 500 words or fewer." } },
     storedFilename: {
       type: String,
       required: true,

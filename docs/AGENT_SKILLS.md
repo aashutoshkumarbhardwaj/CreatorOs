@@ -48,6 +48,16 @@ Other available workflows can be selected as needed, such as
 `performance-optimization`, `ci-cd-and-automation`, or `design-system`.
 The discovery workflow is `using-agent-skills`.
 
+## User-preferred design workflows
+
+The [preferred design resources](DESIGN_REFERENCES.md) map the user's component,
+layout, dashboard, brand and motion references to suitable work. The current
+session exposes `impeccable`, `ui-ux-pro-max` and `design-taste-frontend` from the
+requested sources. Recheck availability and read the applicable skill before use;
+do not treat the whole reference list as installed or applied. This preference
+update installs no additional skills and leaves the historical inventory above
+unchanged.
+
 ## Applied during setup
 
 `using-agent-skills` guided workflow selection. `context-engineering` and

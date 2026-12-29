@@ -3,6 +3,16 @@ const ContentFolderModel = require("../model/contentFolder");
 const ScheduledContentModel = require("../model/scheduledContent");
 const User = require("../model/user");
 const services = require("../services.config");
+const contentWorkspace = require("../services/contentWorkspaceService");
+const { z } = require("zod");
+const productionFields = z.object({sponsored:z.boolean().optional(),productionChecklist:contentWorkspace.checklist.optional(),integrations:contentWorkspace.fields.integrations.optional()});
+function productionInput(body) { return productionFields.parse(body); }
+async function checkFolderOwnership(folderId,userId) {
+    if (!folderId) return;
+    if (!require("mongoose").isValidObjectId(folderId)) throw Object.assign(new Error("Invalid folder ID."),{status:400});
+    const folder = await ContentFolderModel.findById(folderId);
+    if (!folder || String(folder.userId) !== String(userId)) throw Object.assign(new Error("Folder not found."),{status:404});
+}
 const { syncScheduledContent } = require("../services/contentOsScheduler");
 const ContentBrandProfile = require("../model/contentBrandProfile");
 const { generateContent, ContentAiError } = require("../services/contentIntelligenceAi");
@@ -50,18 +60,20 @@ function computeScriptMetrics(scriptDetails = {}) {
  */
 async function renderPage(req, res) {
     try {
+        const startedAt = performance.now();
         const userId = req.user.id;
-        const userDoc = await User.findById(userId).select("name email alias").lean();
 
         // Seed mock items for demonstration if using mock DB
         if (process.env.USE_MOCK_DB === "true") {
             ContentOsModel.seedForUser(userId);
         }
 
-        const [items, folders] = await Promise.all([
+        const [userDoc, items, folders] = await Promise.all([
+            req.verifiedAccount ?? User.findById(userId).select("name email alias").lean(),
             ContentOsModel.find({ userId }).sort({ updatedAt: -1 }).lean(),
             ContentFolderModel.find({ userId }).lean(),
         ]);
+        res.locals?.recordServerTiming?.("workspace_data", performance.now() - startedAt);
 
         const stats = {
             totalIdeas: items.filter((i) => i.status === "idea").length,
@@ -157,6 +169,8 @@ async function createItem(req, res) {
     try {
         const userId = req.user.id;
         const body = req.body;
+        const production = productionInput(body);
+        await checkFolderOwnership(body.folderId,userId);
 
         let tags = [];
         if (Array.isArray(body.tags)) {
@@ -180,6 +194,7 @@ async function createItem(req, res) {
         }
 
         const newItemData = {
+            ...production,
             userId,
             title: body.title,
             description: body.description || "",
@@ -211,6 +226,8 @@ async function createItem(req, res) {
 
         return res.status(201).json({ success: true, item, message: "Content item created successfully." });
     } catch (err) {
+        if (err instanceof z.ZodError) return res.status(400).json({success:false,message:"Invalid production fields.",errors:err.errors});
+        if (err.status) return res.status(err.status).json({success:false,message:err.message});
         console.error("Error creating Content OS item:", err);
         return res.status(500).json({ success: false, message: "Server error creating item." });
     }
@@ -224,6 +241,8 @@ async function updateItem(req, res) {
         const { id } = req.params;
         const userId = req.user.id;
         const body = req.body;
+        const production = productionInput(body);
+        await checkFolderOwnership(body.folderId,userId);
 
         const existing = await ContentOsModel.findById(id);
         if (!existing || existing.userId?.toString() !== userId.toString()) {
@@ -250,7 +269,11 @@ async function updateItem(req, res) {
             platforms = [body.platform];
         }
 
-        const updateSet = {};
+        const updateSet = { ...production };
+        if (production.integrations) {
+            delete updateSet.integrations;
+            for (const [key,value] of Object.entries(production.integrations)) updateSet[`integrations.${key}`] = value;
+        }
         if (body.title !== undefined) updateSet.title = body.title;
         if (body.description !== undefined) updateSet.description = body.description;
         if (body.type !== undefined) updateSet.type = body.type;
@@ -294,7 +317,21 @@ async function updateItem(req, res) {
             }
         }
 
-        const updatedItem = await ContentOsModel.findByIdAndUpdate(id, { $set: updateSet }, { new: true });
+        let updatedItem;
+        if (body.updatedAt !== undefined) {
+            if (!contentWorkspace.time.safeParse(body.updatedAt).success) return res.status(400).json({success:false,message:"A valid updatedAt version is required."});
+            const version = new Date(body.updatedAt);
+            updateSet.updatedAt = new Date(Math.max(Date.now(), version.getTime()+1));
+            if (process.env.USE_MOCK_DB === "true") {
+                if (new Date(existing.updatedAt).getTime() !== version.getTime()) return res.status(409).json({success:false,message:"Content changed. Reload before saving."});
+                updatedItem = await ContentOsModel.findByIdAndUpdate(id,{$set:updateSet},{new:true});
+            } else {
+                updatedItem = await ContentOsModel.findOneAndUpdate({_id:id,userId,updatedAt:version},{$set:updateSet},{new:true,runValidators:true,timestamps:false});
+            }
+            if (!updatedItem) return res.status(409).json({success:false,message:"Content changed. Reload before saving."});
+        } else {
+            updatedItem = await ContentOsModel.findByIdAndUpdate(id, { $set: updateSet }, { new: true,runValidators:true });
+        }
 
         try {
             await syncScheduledContent({ userId, item: updatedItem, previousItem: existing });
@@ -304,6 +341,8 @@ async function updateItem(req, res) {
 
         return res.json({ success: true, item: updatedItem, message: "Item updated successfully." });
     } catch (err) {
+        if (err instanceof z.ZodError) return res.status(400).json({success:false,message:"Invalid production fields.",errors:err.errors});
+        if (err.status) return res.status(err.status).json({success:false,message:err.message});
         console.error("Error updating Content OS item:", err);
         return res.status(500).json({ success: false, message: "Server error updating item." });
     }

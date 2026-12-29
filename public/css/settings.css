@@ -65,7 +65,6 @@ body.settings-page {
 }
 
 .settings-layout {
-    grid-template-columns: var(--ws-sidebar-width) minmax(0, 1fr);
     background: var(--settings-bg);
 }
 
@@ -362,7 +361,12 @@ body.settings-page .brand-mark {
     box-shadow: none;
 }
 
+#billing {
+    scroll-margin-top: 6rem;
+}
+
 .settings-sections {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: var(--card-gap, 1.5rem);
@@ -686,6 +690,11 @@ body.settings-page .brand-mark {
     font-weight: 600;
 }
 
+.invoice-history {
+    overflow-x: auto;
+    padding-bottom: .5rem;
+}
+
 .invoices-table {
     width: 100%;
     border-collapse: collapse;
@@ -876,17 +885,13 @@ body.settings-page .brand-mark {
 }
 
 @media (max-width: 960px) {
-    .settings-layout {
-        grid-template-columns: 1fr;
-    }
-
     .settings-sidebar {
         position: relative;
         height: auto;
     }
 
     .content-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .sub-nav {
@@ -1025,3 +1030,19 @@ body.settings-page .brand-mark {
     background-color: #333;
     border-color: #555;
 }
+
+#social-profiles fieldset{border:0;padding:0;min-width:0}
+#shared-social-list{list-style:none;padding:0;margin:20px 0}
+#shared-social-list li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+#shared-social-list a{display:flex;align-items:center;gap:10px;min-width:0;flex:1;color:inherit;overflow-wrap:anywhere;text-decoration:none}
+#shared-social-list svg{display:block;width:24px;height:24px;flex:none}
+#shared-social-list a>span:first-child{flex:none}
+#shared-social-list button{flex:none;min-height:44px}
+.shared-social-entry{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:16px 0}
+.shared-social-entry label{flex:1 1 180px;min-width:0;display:grid;gap:6px}
+.shared-social-entry button{min-height:44px}
+#shared-social-status{margin-top:16px;overflow-wrap:anywhere}
+@media(max-width:480px){.shared-social-entry label{flex-basis:100%}#shared-social-list li{gap:8px}#shared-social-list a{font-size:13px}}
+
+/* Keep the shared mobile drawer out of the Settings document flow. */
+@media(max-width:768px){body.settings-page .sidebar{position:fixed;height:100dvh;border-right:var(--border-thick);border-bottom:0}}

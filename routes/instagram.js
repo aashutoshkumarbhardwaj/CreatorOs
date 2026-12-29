@@ -3,7 +3,7 @@ const { getInstagramProfile } = require('../controller/instagramController');
 
 const router = express.Router();
 
-const { protect } = require('../middleware/auth');
+const { protect, preventContributorWrites } = require('../middleware/auth');
 const { instagramProfileLimiter, instagramLimiter } = require('../middleware/rateLimiters');
 const instagramProvider = require('../services/instagramLoginProvider');
 const instagramAccounts = require('../services/instagramAccountService');
@@ -33,7 +33,7 @@ router.get('/profile', protect, instagramProfileLimiter, getInstagramProfile);
 
 // Instagram Business Login (Instagram Login API). OAuth state is opaque,
 // single-use, short-lived, and stored only as a hash.
-router.get('/oauth/connect', protect, instagramLimiter, asyncHandler(async (req, res) => {
+router.get('/oauth/connect', protect, preventContributorWrites, instagramLimiter, asyncHandler(async (req, res) => {
     try {
         const state = await instagramAccounts.createOAuthState(req.user.id);
         res.redirect(instagramProvider.authorizationUrl(state));
@@ -100,19 +100,23 @@ router.get('/providers/capabilities', protect, instagramLimiter, (req, res) => {
     res.json({ success: true, data: getProviderCapabilities() });
 });
 
-router.post('/accounts/:id/refresh', protect, instagramLimiter, asyncHandler(async (req, res) => {
+router.post('/accounts/:id/refresh', protect, preventContributorWrites, instagramLimiter, asyncHandler(async (req, res) => {
     const account = await instagramAccounts.refreshAccount(req.params.id, req.user.id);
     if (!account) return res.status(404).json({ success: false, message: 'Connected account not found.' });
     res.json({ success: true, data: account });
 }));
 
-router.delete('/accounts/:id', protect, instagramLimiter, asyncHandler(async (req, res) => {
+router.delete('/accounts/:id', protect, preventContributorWrites, instagramLimiter, asyncHandler(async (req, res) => {
     const DmConnectedAccount = require('../model/dmConnectedAccount');
     const result = await DmConnectedAccount.updateOne(
         { _id: req.params.id, ownerId: req.user.id, provider: 'instagram', status: { $ne: 'disconnected' } },
-        { $set: { status: 'disconnected', disconnectedAt: new Date() }, $unset: { accessTokenCiphertext: 1 } },
+        { $set: { status: 'disconnected', disconnectedAt: new Date() }, $unset: { accessTokenCiphertext: 1, triage:1, preferredAt:1 } },
     );
     if (!result.modifiedCount) return res.status(404).json({ success: false, message: 'Connected account not found.' });
+    await Promise.all([
+      DmTrigger.updateMany({ creatorId: req.user.id, accountId: req.params.id, isActive: true }, { $set: { isActive: false } }),
+      require('../model/dmCommentTrigger').updateMany({ ownerId: req.user.id, accountId: req.params.id, status:'active' }, { $set: { status:'paused' } }),
+    ]);
     res.json({ success: true });
 }));
 
@@ -134,7 +138,7 @@ router.get('/comment-triggers', protect, instagramLimiter, asyncHandler(async (r
     res.json({ success: true, data: workflows });
 }));
 
-router.post('/comment-triggers', protect, instagramLimiter, asyncHandler(async (req, res) => {
+router.post('/comment-triggers', protect, preventContributorWrites, instagramLimiter, asyncHandler(async (req, res) => {
     const { accountId, mediaId, keywords, responseText, resourceUrl, matchType } = req.body || {};
     const words = Array.isArray(keywords) ? keywords.map((word) => String(word).trim().toLowerCase()).filter(Boolean) : [];
     if (!accountId || !mediaId || !words.length || words.length > 10 || words.some((word) => word.length > 100) || !responseText || String(responseText).trim().length > 1000) {
@@ -156,9 +160,10 @@ router.post('/comment-triggers', protect, instagramLimiter, asyncHandler(async (
     res.status(201).json({ success: true, data: workflow });
 }));
 
-router.post('/comment-triggers/:id/activate', protect, instagramLimiter, asyncHandler(async (req, res) => {
+router.post('/comment-triggers/:id/activate', protect, preventContributorWrites, instagramLimiter, asyncHandler(async (req, res) => {
     const DmCommentTrigger = require('../model/dmCommentTrigger');
     const workflow = await DmCommentTrigger.findOne({ _id: req.params.id, ownerId: req.user.id });
+    if (workflow?.studio) return res.status(409).json({ message: 'Review this workflow in AutoDM.' });
     if (!workflow) return res.status(404).json({ success: false, message: 'Comment workflow not found.' });
     const DmConnectedAccount = require('../model/dmConnectedAccount');
     const account = await DmConnectedAccount.findOne({ _id: workflow.accountId, ownerId: req.user.id, status: 'connected', provider: 'instagram' });
@@ -166,13 +171,15 @@ router.post('/comment-triggers/:id/activate', protect, instagramLimiter, asyncHa
     if (!account.webhook?.subscribed || !account.webhook?.subscribedFields?.includes('comments')) return res.status(409).json({ success: false, message: 'The comments webhook is not subscribed.' });
     if (!account.permissions?.includes('instagram_business_manage_comments') || !account.permissions?.includes('instagram_business_manage_messages')) return res.status(409).json({ success: false, message: 'Meta did not confirm both comment and messaging permissions.' });
     if (!['FEED', 'AD'].includes(workflow.mediaProductType)) return res.status(409).json({ success: false, message: 'This media type is not supported for comment private replies.' });
+    const reason = require('../services/dmStudio').blocked(account,'post');
+    if (reason) return res.status(409).json({ message: reason });
     workflow.status = 'active';
     workflow.activatedAt = new Date();
     await workflow.save();
     res.json({ success: true, data: workflow });
 }));
 
-router.post('/comment-triggers/:id/pause', protect, instagramLimiter, asyncHandler(async (req, res) => {
+router.post('/comment-triggers/:id/pause', protect, preventContributorWrites, instagramLimiter, asyncHandler(async (req, res) => {
     const DmCommentTrigger = require('../model/dmCommentTrigger');
     const workflow = await DmCommentTrigger.findOneAndUpdate({ _id: req.params.id, ownerId: req.user.id }, { $set: { status: 'paused' } }, { new: true });
     if (!workflow) return res.status(404).json({ success: false, message: 'Comment workflow not found.' });
@@ -184,7 +191,7 @@ router.get('/triggers', protect, instagramLimiter, asyncHandler(async (req, res)
     res.json({ success: true, data: triggers });
 }));
 
-router.post('/triggers', protect, validateDmTrigger, asyncHandler(async (req, res) => {
+router.post('/triggers', protect, preventContributorWrites, validateDmTrigger, asyncHandler(async (req, res) => {
     const { user_id, userId, ...safeBody } = req.body;
     const DmConnectedAccount = require('../model/dmConnectedAccount');
     if (!safeBody.accountId) return res.status(400).json({ success: false, message: 'Choose a connected Instagram account.' });
@@ -205,8 +212,9 @@ router.post('/triggers', protect, validateDmTrigger, asyncHandler(async (req, re
     res.status(201).json({ success: true, data: trigger });
 }));
 
-router.patch('/triggers/:id', protect, validateDmTrigger, instagramLimiter, asyncHandler(async (req, res) => {
+router.patch('/triggers/:id', protect, preventContributorWrites, validateDmTrigger, instagramLimiter, asyncHandler(async (req, res) => {
     const trigger = await DmTrigger.findOne({ _id: req.params.id, creatorId: req.user.id });
+    if (trigger?.studio) return res.status(409).json({ message: 'Review this workflow in AutoDM.' });
     if (!trigger) return res.status(404).json({ success: false, message: 'Workflow not found.' });
     const accountId = req.body.accountId || trigger.accountId;
     const DmConnectedAccount = require('../model/dmConnectedAccount');
@@ -224,8 +232,9 @@ router.patch('/triggers/:id', protect, validateDmTrigger, instagramLimiter, asyn
     res.json({ success: true, data: trigger, message: 'Workflow saved as a paused draft. Activate it after reviewing the account and reply.' });
 }));
 
-router.post('/triggers/:id/activate', protect, instagramLimiter, asyncHandler(async (req, res) => {
+router.post('/triggers/:id/activate', protect, preventContributorWrites, instagramLimiter, asyncHandler(async (req, res) => {
     const trigger = await DmTrigger.findOne({ _id: req.params.id, creatorId: req.user.id });
+    if (trigger?.studio) return res.status(409).json({ message: 'Review this workflow in AutoDM.' });
     if (!trigger) return res.status(404).json({ success: false, message: 'Workflow not found.' });
     const DmConnectedAccount = require('../model/dmConnectedAccount');
     const account = await DmConnectedAccount.findOne({ _id: trigger.accountId, ownerId: req.user.id, provider: 'instagram', status: 'connected' });
@@ -233,12 +242,15 @@ router.post('/triggers/:id/activate', protect, instagramLimiter, asyncHandler(as
     if (!account.webhook?.subscribed) return res.status(409).json({ success: false, message: 'Instagram webhook subscription is not healthy.' });
     if (!account.permissions?.includes('instagram_business_manage_messages')) return res.status(409).json({ success: false, message: 'Meta did not confirm the Instagram messaging permission for this account.' });
     if (!trigger.responseText || !trigger.keyword) return res.status(409).json({ success: false, message: 'Complete the trigger and reply before activation.' });
+    const reason = require('../services/dmStudio').blocked(account,'dm');
+    if (reason) return res.status(409).json({ message: reason });
+    trigger.activatedAt = new Date();
     trigger.isActive = true;
     await trigger.save();
     res.json({ success: true, data: trigger });
 }));
 
-router.post('/triggers/:id/pause', protect, instagramLimiter, asyncHandler(async (req, res) => {
+router.post('/triggers/:id/pause', protect, preventContributorWrites, instagramLimiter, asyncHandler(async (req, res) => {
     const trigger = await DmTrigger.findOneAndUpdate(
         { _id: req.params.id, creatorId: req.user.id },
         { $set: { isActive: false } },
@@ -248,7 +260,7 @@ router.post('/triggers/:id/pause', protect, instagramLimiter, asyncHandler(async
     res.json({ success: true, data: trigger });
 }));
 
-router.delete('/triggers/:id', protect, instagramLimiter, asyncHandler(async (req, res) => {
+router.delete('/triggers/:id', protect, preventContributorWrites, instagramLimiter, asyncHandler(async (req, res) => {
     const trigger = await DmTrigger.findOneAndDelete({ _id: req.params.id, creatorId: req.user.id });
     if (!trigger) return res.status(404).json({ success: false, message: 'Trigger not found' });
     res.json({ success: true, message: 'Trigger deleted' });

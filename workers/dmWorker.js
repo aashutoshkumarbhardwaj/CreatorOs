@@ -1,4 +1,7 @@
-if (process.env.NODE_ENV !== "production") require("dotenv").config();
+if (!["production", "test"].includes(process.env.NODE_ENV)) {
+  require("dotenv").config();
+  require("dotenv").config({ path: ".env.local", override: true });
+}
 
 const os = require("os");
 const IORedis = require("ioredis");
@@ -16,6 +19,11 @@ async function start() {
   if (!queueConfigured) throw new Error("REDIS_URI or REDIS_URL is required to start the DM worker.");
   if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI is required to start the DM worker.");
   await connectDB();
+  await Promise.all([require('../model/dmDelivery'),require('../model/dmSuppressedContact'),
+    ...Object.values(require('../model/dmConversation'))].map(model => model.init()));
+  const unique = (await require('../model/dmDelivery').collection.indexes()).some(index =>
+    index.unique && index.key.creatorId === 1 && index.key.eventId === 1 && Object.keys(index.key).length === 2);
+  if (!unique) throw new Error('DM delivery requires a unique account/event index.');
   const worker = startDmWorker();
   await worker.waitUntilReady();
   heartbeatConnection = new IORedis(process.env.REDIS_URI || process.env.REDIS_URL, {

@@ -6,10 +6,10 @@ const capabilities = Object.freeze({
     accountAuthorization: 'implemented_credentials_required',
     inboundDmWebhook: 'implemented_not_live_verified',
     sendTextReply: 'implemented_not_live_verified',
-    commentPrivateReply: 'provider_operation_only_workflow_not_implemented',
+    commentPrivateReply: 'implemented_not_live_verified',
     supportedAccountTypes: ['Business', 'Media_Creator'],
     requiredPermissions: instagram.REQUIRED_PERMISSIONS,
-    notes: 'Incoming replies are limited to the user-initiated 24-hour window. Comment private reply is a separate one-reply operation and is not wired to comment events yet.',
+    notes: 'Incoming replies are limited to the user-initiated 24-hour window. Comment private reply is a separate one-reply operation with gated Reels and Live support.',
   },
   facebook_messenger: {
     status: 'not_implemented',

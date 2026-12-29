@@ -26,6 +26,7 @@ test('brand voice persists across Content OS and caption studio at desktop and m
   await page.locator('.os-tab-btn[data-tab="ai"]').click();
   await expect(page.locator('#content-brand-profile-select')).toContainText('Study Creator Voice');
   await page.goto('/suggestions');
+  await page.locator('#studioAdvanced summary').click();
   await expect(page.locator('#brandProfileSelect')).toContainText('Study Creator Voice');
   const profileOption = page.locator('#brandProfileSelect option').filter({ hasText: 'Study Creator Voice' });
   await page.locator('#brandProfileSelect').selectOption(await profileOption.getAttribute('value'));

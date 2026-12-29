@@ -62,4 +62,67 @@ describe('sponsorship pricing service', () => {
     expect(SEED_BENCHMARKS).toHaveLength(4);
     expect(SEED_BENCHMARKS.some((item) => item.min < 10000)).toBe(false);
   });
+
+  describe('multi-platform metric-based heuristic mode', () => {
+    it.each([
+      ['instagram', 'reel', { followers: 50000, avgViews: 25000, engagementRate: 5.5 }],
+      ['facebook', 'facebook_video', { followers: 80000, avgViews: 30000, engagementRate: 2.5, avgShares: 120 }],
+      ['threads', 'threads_thread', { followers: 20000, avgViews: 12000, engagementRate: 4.8, avgReplies: 80 }],
+      ['x', 'x_thread', { followers: 40000, avgViews: 60000, engagementRate: 3.1, avgBookmarks: 300 }],
+      ['reddit', 'reddit_post', { subredditSize: 150000, avgViews: 40000, avgUpvotes: 450, avgComments: 90 }],
+    ])('calculates a transparent heuristic range for %s (%s)', async (platform, contentType, metrics) => {
+      const result = await calculateCreatorValuation({
+        estimateMode: 'platform_heuristic',
+        platform,
+        contentType,
+        currency: 'INR',
+        market: 'IN',
+        deliverables: 2,
+        productionCost: 1000,
+        agencyCommissionPercent: 10,
+        ...metrics,
+      });
+
+      expect(result.status).toBe('calculated');
+      expect(result.mode).toBe('platform_heuristic');
+      expect(result.benchmark).toBeNull();
+      expect(result.assumptions.performanceAdjusted).toBe(true);
+      expect(result.range.low).toBeLessThan(result.suggestedQuote);
+      expect(result.range.high).toBeGreaterThan(result.suggestedQuote);
+      expect(result.platformModel.platform).toBe(platform);
+      expect(result.platformModel.engagementTier).not.toBe('Not provided');
+      expect(result.disclaimer).toMatch(/not a verified market benchmark/i);
+      expect(result.breakdown.some((row) => row.kind === 'heuristic')).toBe(true);
+    });
+
+    it('rejects empty metrics in heuristic mode and supports format multipliers', async () => {
+      await expect(
+        calculateCreatorValuation({
+          estimateMode: 'platform_heuristic',
+          platform: 'threads',
+          contentType: 'threads_post',
+          followers: 0,
+          avgViews: 0,
+        }),
+      ).rejects.toThrow(/at least one metric/i);
+
+      const post = await calculateCreatorValuation({
+        estimateMode: 'platform_heuristic',
+        platform: 'x',
+        contentType: 'x_post',
+        followers: 25000,
+        avgViews: 20000,
+        engagementRate: 2.2,
+      });
+      const thread = await calculateCreatorValuation({
+        estimateMode: 'platform_heuristic',
+        platform: 'x',
+        contentType: 'x_thread',
+        followers: 25000,
+        avgViews: 20000,
+        engagementRate: 2.2,
+      });
+      expect(thread.suggestedQuote).toBeGreaterThan(post.suggestedQuote);
+    });
+  });
 });

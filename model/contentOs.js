@@ -22,6 +22,8 @@ const contentOsSchema = new mongoose.Schema(
             default: "",
             trim: true,
         },
+        studioDraftKey: { type:String, select:false },
+        studioDraftDigest: { type:String, select:false },
         type: {
             type: String,
             enum: ["idea", "script", "post", "template", "draft"],
@@ -36,7 +38,7 @@ const contentOsSchema = new mongoose.Schema(
         },
         platform: {
             type: String,
-            enum: ["instagram", "youtube", "youtube_shorts", "twitter", "x", "tiktok", "linkedin", "facebook", "reddit", "blog", "general"],
+            enum: ["instagram", "youtube", "youtube_shorts", "twitter", "x", "threads", "tiktok", "linkedin", "facebook", "reddit", "blog", "general"],
             default: "general",
             index: true,
         },
@@ -45,6 +47,11 @@ const contentOsSchema = new mongoose.Schema(
                 type: String,
             },
         ],
+        sponsored: { type: Boolean, default: false },
+        productionChecklist: {
+            idea: { type: Boolean, default: false }, script: { type: Boolean, default: false },
+            filming: { type: Boolean, default: false }, editing: { type: Boolean, default: false },
+        },
         priority: {
             type: String,
             enum: ["low", "medium", "high", "urgent"],
@@ -138,6 +145,7 @@ const contentOsSchema = new mongoose.Schema(
 
 contentOsSchema.index({ userId: 1, status: 1 });
 contentOsSchema.index({ userId: 1, platform: 1 });
+contentOsSchema.index({userId:1,studioDraftKey:1},{unique:true,partialFilterExpression:{studioDraftKey:{$type:'string'}}});
 
 const MongooseContentOsModel =
     mongoose.models.ContentOs || mongoose.model("ContentOs", contentOsSchema);
@@ -157,6 +165,8 @@ class MockContentOsModel {
         this.platforms = Array.isArray(data.platforms) && data.platforms.length > 0
             ? data.platforms
             : (data.platform ? [data.platform] : ["general"]);
+        this.sponsored = data.sponsored === true;
+        this.productionChecklist = { idea:false, script:false, filming:false, editing:false, ...data.productionChecklist };
         this.priority = data.priority || "medium";
         this.folderId = data.folderId || null;
         this.tags = data.tags || [];
@@ -427,6 +437,9 @@ ContentOsModel.find = (...args) => getActiveModel().find(...args);
 ContentOsModel.findOne = (...args) => getActiveModel().findOne(...args);
 ContentOsModel.findById = (...args) => getActiveModel().findById(...args);
 ContentOsModel.create = (...args) => getActiveModel().create(...args);
+ContentOsModel.findOneAndUpdate = (...args) => getActiveModel().findOneAndUpdate(...args);
+ContentOsModel.updateOne = (...args) => getActiveModel().updateOne(...args);
+ContentOsModel.exists = (...args) => getActiveModel().exists(...args);
 ContentOsModel.findByIdAndUpdate = (...args) => getActiveModel().findByIdAndUpdate(...args);
 ContentOsModel.findByIdAndDelete = (...args) => getActiveModel().findByIdAndDelete(...args);
 ContentOsModel.countDocuments = (...args) => getActiveModel().countDocuments(...args);

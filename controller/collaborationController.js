@@ -37,14 +37,11 @@ const Task = require('../model/task');
 const { buildCrmSummary } = require('./creatorCrmController');
 
 const getCreatorCrmPage = asyncHandler(async (req, res, next) => {
-  const userDoc = await User.findById(req.user.id).select('name email').lean();
-  const invites = await Invite.find({ inviter: req.user.id })
-    .sort({ createdAt: -1 })
-    .limit(12)
-    .lean();
-
+  const startedAt = performance.now();
   const sevenDaysFromNow = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-  const [deals, brands, invoices, mediaKit, upcomingTasks, contacts] = await Promise.all([
+  const [userDoc, invites, deals, brands, invoices, mediaKit, upcomingTasks, contactRows] = await Promise.all([
+    req.verifiedAccount ?? User.findById(req.user.id).select('name email').lean(),
+    Invite.find({ inviter: req.user.id }).sort({ createdAt: -1 }).limit(12).lean(),
     CrmDeal.find({ creatorId: req.user.id }).sort({ createdAt: -1 }).lean(),
     CrmBrand.find({ creatorId: req.user.id }).sort({ createdAt: -1 }).lean(),
     CrmInvoice.find({ creatorId: req.user.id }).sort({ createdAt: -1 }).lean(),
@@ -55,8 +52,16 @@ const getCreatorCrmPage = asyncHandler(async (req, res, next) => {
       status: { $nin: ['completed', 'cancelled'] },
       dueDate: { $lte: sevenDaysFromNow },
     }).sort({ dueDate: 1 }).limit(8).lean(),
-    CrmContact.find({ creatorId: req.user.id }).select('name email companyId').populate('companyId', 'companyName').sort({ name: 1 }).limit(200).lean(),
+    CrmContact.find({ creatorId: req.user.id }).select('name email companyId').sort({ name: 1 }).limit(200).lean(),
   ]);
+  // Brands are already loaded and owner-scoped. Resolve the display reference
+  // here instead of adding a populate round trip (or exposing a foreign brand).
+  const byId = new Map(brands.map(brand => [String(brand._id), brand]));
+  const contacts = contactRows.map(contact => {
+    const brand = byId.get(String(contact.companyId));
+    return { ...contact, companyId: brand ? { _id: brand._id, companyName: brand.companyName } : null };
+  });
+  res.locals?.recordServerTiming?.('workspace_data', performance.now() - startedAt);
 
   const crmData = {
     deals,
@@ -167,20 +172,10 @@ const sendCollaboratorInvite = asyncHandler(async (req, res, next) => {
 const renderDashboard = async (req, res, options = {}) => {
   const userDoc = await User.findById(req.user.id).select('name email createdAt').lean();
   
-  const [pending, accepted, expired] = await Promise.all([
-    Invite.countDocuments({ inviter: req.user.id, status: 'pending' }),
-    Invite.countDocuments({ inviter: req.user.id, status: 'accepted' }),
-    Invite.countDocuments({ inviter: req.user.id, status: 'expired' })
+  const [inviteSummary, dashboardData] = await Promise.all([
+    Invite.summaryFor(req.user.id),
+    getDashboardData(userDoc),
   ]);
-  
-  const inviteSummary = {
-    total: pending + accepted + expired,
-    pending,
-    accepted,
-    expired,
-  };
-
-  const dashboardData = await getDashboardData(userDoc);
 
   return res.render('dashboard', {
     user: buildAccountViewModel(userDoc, req.user),

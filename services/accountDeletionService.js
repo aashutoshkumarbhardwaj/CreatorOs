@@ -28,6 +28,7 @@ const AssistantMemory = require("../model/assistantMemory");
 const AssistantTask = require("../model/assistantTask");
 const { AssistantApproval, AssistantExecution } = require("../model/assistantExecution");
 const AssistantUsageCounter = require("../model/assistantUsageCounter");
+const Mcp = require("../model/mcp");
 const AssistantIdempotency = require("../model/assistantIdempotency");
 const ContentOs = require("../model/contentOs");
 const ContentFolder = require("../model/contentFolder");
@@ -55,11 +56,18 @@ async function deleteDirectUserData(session, userId) {
         await applySession(Model.deleteMany({ pageId: { $in: bioIds } }), session);
     }
     await applySession(BioProfile.deleteMany({ userId }), session);
+    const dmAccounts = await applySession(require('../model/dmConnectedAccount').find({ownerId:userId}).select('_id').lean(), session);
     const userIdModels = [
+        [require('../model/dmDelivery'), { creatorId: { $in: dmAccounts.map(account => account._id) } }],
+        ...Object.values(require('../model/dmConversation')).map(Model=>[Model,{ownerId:userId}]),
+        [require('../model/dmOAuthState'), { ownerId: userId }],
         [Url, { userId }],
         [Invite, { inviter: userId }],
         [Task, { creatorId: userId }],
         [DmTrigger, { creatorId: userId }],
+        [require('../model/dmCommentTrigger'), { ownerId: userId }],
+        [require('../model/dmSuppressedContact'), { ownerId: userId }],
+        [require('../model/dmConnectedAccount'), { ownerId: userId }],
         [Sponsor, { creatorId: userId }],
         [SponsorshipEstimate, { creatorId: userId }],
         [CreatorRateCard, { creatorId: userId }],
@@ -79,6 +87,10 @@ async function deleteDirectUserData(session, userId) {
         [AssistantExecution, { actorId: userId }],
         [AssistantUsageCounter, { actorId: userId }],
         [AssistantIdempotency, { actorId: userId }],
+        [Mcp.Grant, { owner: userId }],
+        [Mcp.Operation, { owner: userId }],
+        [Mcp.Event, { owner: userId }],
+        [Mcp.Request, { consentOwner: userId }],
         [ContentOs, { userId }],
         [ContentFolder, { userId }],
         [QrCode, { userId }],

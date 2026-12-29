@@ -82,6 +82,19 @@ describe("Auth Middleware", () => {
       expect(req.user.email).toBe("test@example.com");
     });
 
+    it("shares only the matching verified account for this request", async () => {
+      req.cookies.token = "valid_token";
+      jwt.verify.mockReturnValue({ id: "owner", email: "owner@example.test", role: "user" });
+      const account = { _id: "owner", email: "owner@example.test", isVerified: true };
+      User.findOne.mockResolvedValueOnce(account);
+      await protect(req, res, next);
+      expect(req.verifiedAccount).toBe(account);
+      const fresh = { cookies: req.cookies, headers: {} };
+      User.findOne.mockResolvedValueOnce({ ...account, _id: "different-owner" });
+      await protect(fresh, res, next);
+      expect(fresh.verifiedAccount).toBeUndefined();
+    });
+
     it("should reject expired/malformed token", async () => {
       req.headers.authorization = "Bearer invalid_token";
       jwt.verify.mockImplementation(() => { throw new Error("Invalid token"); });

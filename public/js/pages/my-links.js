@@ -332,17 +332,27 @@ document.addEventListener('DOMContentLoaded', () => {
     feedEl.querySelectorAll(".fav-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const id = btn.dataset.id;
+        const previousLinks = useStore.getState().allLinks;
+        const target = previousLinks.find((l) => l.shortId === id);
+        if (!target) return;
+        const nextFavorite = !target.favorite;
+        // Optimistic update with rollback if the request fails.
+        useStore.setState({
+          allLinks: previousLinks.map((l) =>
+            l.shortId === id ? { ...l, favorite: nextFavorite } : l,
+          ),
+        });
         try {
           const res = await apiRequest(`/api/urls/${id}/favorite`, {
             method: "PATCH",
           });
-          const currentLinks = useStore.getState().allLinks;
           useStore.setState({
-            allLinks: currentLinks.map((l) =>
+            allLinks: useStore.getState().allLinks.map((l) =>
               l.shortId === id ? { ...l, favorite: res.favorite } : l,
             ),
           });
         } catch (err) {
+          useStore.setState({ allLinks: previousLinks });
           showToast(err.message || "Failed to update favorite", true);
         }
       });
@@ -351,29 +361,34 @@ document.addEventListener('DOMContentLoaded', () => {
     feedEl.querySelectorAll(".archive-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const id = btn.dataset.id;
+        const previousLinks = useStore.getState().allLinks;
+        const target = previousLinks.find((l) => l.shortId === id);
+        if (!target) return;
+        const mode = useStore.getState().viewMode;
+        const nextArchived = !target.archived;
+        // Optimistically update or remove from active/archived tab; roll back on failure.
+        useStore.setState({
+          allLinks:
+            mode === "active" || mode === "archived"
+              ? previousLinks.filter((l) => l.shortId !== id)
+              : previousLinks.map((l) =>
+                  l.shortId === id ? { ...l, archived: nextArchived } : l,
+                ),
+        });
         try {
           const res = await apiRequest(`/api/urls/${id}/archive`, {
             method: "PATCH",
           });
           showToast(res.archived ? "Link archived" : "Link restored");
-          const mode = useStore.getState().viewMode;
-          // A toggle in the "active" or "archived" tab means the link
-          // no longer belongs in the currently visible list — drop it
-          // rather than just flipping the flag in place.
-          if (mode === "active" || mode === "archived") {
-            const currentLinks = useStore.getState().allLinks;
+          if (mode !== "active" && mode !== "archived") {
             useStore.setState({
-              allLinks: currentLinks.filter((l) => l.shortId !== id),
-            });
-          } else {
-            const currentLinks = useStore.getState().allLinks;
-            useStore.setState({
-              allLinks: currentLinks.map((l) =>
+              allLinks: useStore.getState().allLinks.map((l) =>
                 l.shortId === id ? { ...l, archived: res.archived } : l,
               ),
             });
           }
         } catch (err) {
+          useStore.setState({ allLinks: previousLinks });
           showToast(err.message || "Failed to update archive state", true);
         }
       });
@@ -451,10 +466,16 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   let listRequestId = 0;
+  function setLinksLoading(loading) {
+    if (feedEl) feedEl.setAttribute("aria-busy", String(loading));
+    const skeleton = document.getElementById("links-skeleton");
+    if (skeleton) skeleton.style.display = loading ? "" : "none";
+  }
   async function loadLinks({ append = false } = {}) {
     const mode = useStore.getState().viewMode;
     const previous = useStore.getState().pagination;
     const requestId = ++listRequestId;
+    if (!append) setLinksLoading(true);
     try {
       const data = await apiRequest(queryForViewMode(mode, append ? previous.nextCursor : null));
       if (requestId !== listRequestId) return;
@@ -477,6 +498,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } catch (err) {
       showToast(err.message, true);
+    } finally {
+      if (requestId === listRequestId) setLinksLoading(false);
     }
   }
 
@@ -527,6 +550,7 @@ document.addEventListener('DOMContentLoaded', () => {
       link.expiresAt,
     );
     document.getElementById("edit-password").value = "";
+    document.getElementById("edit-super-link").checked = link.superLink === true;
     document.getElementById("edit-remove-password").checked = false;
     document.getElementById("security-review-note").hidden = !link.securitySettingsReviewRequired;
     editModalOverlay.style.display = "flex";
@@ -555,6 +579,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const body = {
       redirectUrl: document.getElementById("edit-redirect-url").value.trim(),
       title: document.getElementById("edit-title").value.trim(),
+      superLink: document.getElementById("edit-super-link").checked,
       tag: document.getElementById("edit-tag").value,
       tags: parseTagsInput(document.getElementById("edit-tags").value),
       expiresAt: expiryVal ? new Date(expiryVal).toISOString() : null,
@@ -618,6 +643,7 @@ document.addEventListener('DOMContentLoaded', () => {
         utmMedium: utmMedium || undefined,
         utmCampaign: utmCampaign || undefined,
         force: !!force,
+        superLink: document.getElementById("link-super-link").checked,
       }),
     });
 
@@ -655,6 +681,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById("link-tags").value = "";
     document.getElementById("link-expiry").value = "";
     document.getElementById("link-password").value = "";
+    document.getElementById("link-super-link").checked = false;
     ["link-utm-source", "link-utm-medium", "link-utm-campaign"].forEach((id) => { document.getElementById(id).value = ""; });
 
     showToast("Short link created successfully!");
@@ -722,7 +749,7 @@ document.addEventListener('DOMContentLoaded', () => {
     event.currentTarget.setAttribute("aria-expanded", String(!!expanded));
   });
 
-  if (searchInput) searchInput.addEventListener("input", renderLinks);
+  // Search input uses the debounced loadLinks listener above.
 
   document.getElementById("sort-date")?.addEventListener("click", () => {
     useStore.setState({ sortMode: "date" });

@@ -10,22 +10,35 @@ async function wouldCreateCycle(targetTaskId, prerequisiteTaskId) {
   }
 
   // To check if targetTaskId -> prerequisiteTaskId creates a cycle,
-  // we check if there is already a path from targetTaskId to prerequisiteTaskId
+  // traverse level-by-level with batched $in queries to avoid N+1 lookups.
   const visited = new Set();
-  const queue = [targetTaskId];
+  let frontier = [targetTaskId];
 
-  while (queue.length > 0) {
-    const currentId = queue.shift();
-    if (String(currentId) === String(prerequisiteTaskId)) {
-      return true; // Path exists, adding back edge would create cycle
+  while (frontier.length > 0) {
+    const nextBatch = [];
+    for (const currentId of frontier) {
+      const idStr = String(currentId);
+      if (idStr === String(prerequisiteTaskId)) {
+        return true; // Path exists, adding back edge would create cycle
+      }
+      if (!visited.has(idStr)) {
+        visited.add(idStr);
+        nextBatch.push(currentId);
+      }
     }
 
-    if (!visited.has(String(currentId))) {
-      visited.add(String(currentId));
-      const task = await TeamTask.findById(currentId).select("dependents");
-      if (task && task.dependents && task.dependents.length > 0) {
+    if (nextBatch.length === 0) break;
+
+    const tasks = await TeamTask.find({ _id: { $in: nextBatch } })
+      .select("dependents")
+      .lean();
+    frontier = [];
+    for (const task of tasks) {
+      if (task && Array.isArray(task.dependents)) {
         for (const depId of task.dependents) {
-          queue.push(depId);
+          if (!visited.has(String(depId))) {
+            frontier.push(depId);
+          }
         }
       }
     }
@@ -94,20 +107,27 @@ async function cascadeUnblockTasks(completedTaskId) {
     return [];
   }
 
+  const depTasks = await TeamTask.find({ _id: { $in: completedTask.dependents } })
+    .populate("blockedBy");
+
   const unblockedTasks = [];
+  const idsToUnblock = [];
 
-  for (const depId of completedTask.dependents) {
-    const depTask = await TeamTask.findById(depId).populate("blockedBy");
+  for (const depTask of depTasks) {
     if (!depTask) continue;
-
-    // Check if all tasks in blockedBy are completed
     const allBlockersResolved = depTask.blockedBy.every((blocker) => blocker.status === "completed");
-
     if (allBlockersResolved && depTask.status === "blocked") {
       depTask.status = "todo";
-      await depTask.save();
+      idsToUnblock.push(depTask._id);
       unblockedTasks.push(depTask);
     }
+  }
+
+  if (idsToUnblock.length > 0) {
+    await TeamTask.updateMany(
+      { _id: { $in: idsToUnblock }, status: "blocked" },
+      { $set: { status: "todo" } },
+    );
   }
 
   return unblockedTasks;

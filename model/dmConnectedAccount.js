@@ -39,6 +39,15 @@ const dmConnectedAccountSchema = new mongoose.Schema(
       lastAttemptAt: { type: Date, default: null },
       errorCode: { type: String, default: "" },
     },
+    profileTools: {
+      menu: [{_id:false,title:String,url:String}],
+      questions: [{_id:false,title:String,rule:String,version:Number,key:String}],
+      pendingUntil: Date,
+      revision: {type:Number,default:0}
+    },
+    triage: {leads:Boolean,brands:Boolean,comments:Boolean,terms:[String],except:[String],since:Date},
+    signupForms:{Kit:String,Mailchimp:String,Klaviyo:String},
+    preferredAt:Date,
     healthCheckedAt: { type: Date, default: null },
     healthErrorCode: { type: String, default: "" },
     disconnectedAt: { type: Date, default: null },

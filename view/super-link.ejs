@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Open in <%= appName %> · CreatorOS</title>
+  <link rel="stylesheet" href="/css/super-link.css">
+</head>
+<body>
+  <main>
+    <span class="eyebrow">CREATOROS · SUPER LINK</span>
+    <svg class="app-mark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="12" y="4" width="24" height="40" rx="6"/><path d="M20 10h8M21 38h6m-8-15 5 5 9-10"/></svg>
+    <h1>Continue in <%= appName %></h1>
+    <p>Open this link in the app for the full experience.</p>
+    <a id="open-app" class="primary" href="<%= appUrl %>" rel="noopener noreferrer">Open in app <span aria-hidden="true">↗</span></a>
+    <a id="continue-web" href="<%= destination %>" rel="noopener noreferrer">Continue on web</a>
+    <p class="help">App opening depends on your device, installed apps and browser settings. If nothing happens, use the web link or choose “Open in browser” from your browser menu.</p>
+    <details><summary>Where does this link go?</summary><p class="destination"><%= destination %></p></details>
+  </main>
+</body>
+</html>

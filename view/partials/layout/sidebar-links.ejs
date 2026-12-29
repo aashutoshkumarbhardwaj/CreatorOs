@@ -1,0 +1,49 @@
+<link rel="stylesheet" href="/css/sidebar.css">
+<%
+  const current = typeof activeNav === 'string' ? activeNav : '';
+  const compactWorkspace = typeof workspaceOnly !== 'undefined' && workspaceOnly;
+  const workspace = [
+    ['dashboard', 'Dashboard', '/dashboard', 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'],
+    ['my-links', 'Link Library', '/my-links', 'M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.9M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 0 0 7.07 7.07L13 19.1'],
+    ['analytics', 'Analytics', '/services/analytics-dashboard', 'M3 3v18h18M8 16v-5m5 5V5m5 11V9'],
+    ['settings', 'Settings', '/settings', 'M4 7h8m6 0h2M4 17h2m6 0h8M18 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM12 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z'],
+  ];
+  const account = [
+    ['Plan & Billing', '/settings#billing', 'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM3 10h18M7 15h4'],
+    ['Sign Out', '/logout', 'M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5M16 7l5 5-5 5M21 12H9'],
+  ];
+  if (compactWorkspace) account.splice(1, 0, ['Support', 'mailto:support@creatoros.app', 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3h.01']);
+%>
+<nav class="sidebar-section <%= compactWorkspace ? 'workspace-nav' : '' %>" aria-label="Workspace">
+  <p class="sidebar-label">Workspace</p>
+  <% for (const [key, name, route, icon] of workspace) {
+       const selected = current === key || current === route || (key === 'analytics' && current === 'analytics-dashboard'); %>
+    <a class="nav-link<%= selected ? ' active' : '' %>" href="<%= route %>" title="<%= name %>"
+       aria-label="<%= name %>" <% if (selected) { %>aria-current="page"<% } %>>
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="<%= icon %>"/></svg>
+      <span class="nav-text"><%= name %></span>
+    </a>
+  <% } %>
+</nav>
+<nav class="sidebar-section <%= compactWorkspace ? 'workspace-nav' : '' %>" aria-label="Services">
+  <p class="sidebar-label">Services</p>
+  <% for (const item of featureNavigation.serviceLinks) {
+       if (compactWorkspace && item.key !== 'creator-crm') continue;
+       const selected = current === item.key || current === item.route || item.aliases.includes(current); %>
+    <a class="service-link <%= item.status %><%= selected ? ' active' : '' %>" href="<%= item.route %>"
+       title="<%= item.name %>" aria-label="<%= item.name %>" <% if (selected) { %>aria-current="page"<% } %>>
+      <%# Static SVG markup from services.config.js, never from the request. %>
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><%- item.svgPath %></svg>
+      <span class="service-name"><%= item.name %></span>
+    </a>
+  <% } %>
+  <%- include('./feature-links') %>
+</nav>
+<nav class="<%= compactWorkspace ? 'workspace-sidebar-footer' : 'sidebar-footer' %>" aria-label="Account">
+  <% for (const [name, route, icon] of account) { %>
+    <a class="nav-link" href="<%= route %>" title="<%= name %>" aria-label="<%= name %>">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="<%= icon %>"/></svg>
+      <span class="nav-text"><%= name %></span>
+    </a>
+  <% } %>
+</nav>

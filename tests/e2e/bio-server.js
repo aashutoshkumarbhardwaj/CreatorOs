@@ -21,10 +21,25 @@ async function main() {
   const mongo = await MongoMemoryServer.create({ binary: { systemBinary }, instance: { dbName: 'creatoros_bio_test' } });
   process.env.MONGODB_URI = mongo.getUri();
   await mongoose.connect(process.env.MONGODB_URI);
+  // Performance probes only: model a remote database round trip without using
+  // an external database. This hook is confined to the disposable test server.
+  const queryDelay = Number(process.env.TEST_DB_QUERY_DELAY_MS || 0);
+  if (Number.isFinite(queryDelay) && queryDelay > 0 && queryDelay <= 500) {
+    mongoose.plugin(schema => {
+      const wait = () => new Promise(resolve => setTimeout(resolve, queryDelay));
+      schema.pre(/^find/, wait);
+      schema.pre('aggregate', wait);
+    });
+  }
   const User = require('../../model/user');
   await User.create({ name: 'Taylor Reed', email: 'creator@bio.test', password: await bcrypt.hash('BioBrowserTest123!', 10), isVerified: true });
+  await User.create({ name:'Taylor Reed',email:'caption-studio@bio.test',password:await bcrypt.hash('BioBrowserTest123!',10),isVerified:true });
   await require('../../scripts/harness/fixture').seedInbox();
-  const app = require('../../index');
+  await require('./dashboard-fixture')(await bcrypt.hash('BioBrowserTest123!', 10));
+  const mcp = process.env.TEST_CREATOROS_MCP === '1' && require('./mcp-fixture');
+  if (mcp) mcp.configure();
+  let app = require('../../index');
+  if (mcp) app = await mcp.prepare(app);
   const server = app.listen(3087, '127.0.0.1', () => console.log('Smart Bio test app: http://127.0.0.1:3087'));
   const shutdown = async () => { server.close(); await mongoose.disconnect(); await mongo.stop(); await fsp.rm(process.env.VAULT_STORAGE_PATH, { recursive: true, force: true }); process.exit(0); };
   process.once('SIGTERM', shutdown); process.once('SIGINT', shutdown);

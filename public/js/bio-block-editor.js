@@ -14,8 +14,23 @@
       if (def.kind === 'number') { input.min = 8; input.max = 160; }
       input.maxLength = def.kind === 'textarea' ? 4000 : def.kind === 'url' || def.kind === 'image' ? 2048 : 120;
       input.value = value ?? ''; if (path) input.dataset.bioPath = path; if (def.kind === 'datetime') input.placeholder = '2027-01-01T12:00:00+05:30';
-      input.addEventListener('input', () => onChange(def.kind === 'number' ? Number(input.value) : input.value));
+      input.addEventListener('input', () => {
+        if (def.key === 'title') {
+          const trailing = /\s$/.test(input.value) ? ' ' : '';
+          input.value = window.BioText.clean(input.value, 19) + trailing;
+        }
+        onChange(def.kind === 'number' ? Number(input.value) : input.value);
+      });
       label.append(input);
+      if (['title', 'text'].includes(def.key)) {
+        label.classList.add('bio-counted-field');
+        input.setAttribute('aria-description', input.maxLength + ' characters maximum');
+        const refresh = () => {
+          label.dataset.count = def.key === 'title' ? window.BioText.wordCount(input.value) + ' / 19 words' : input.value.length + ' / ' + input.maxLength;
+        };
+        input.addEventListener('input', refresh);
+        refresh();
+      }
       if (def.kind === 'image' && onUpload) label.append(button('Upload image', onUpload));
       return label;
     }

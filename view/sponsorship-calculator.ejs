@@ -1,213 +1,70 @@
 <%- include('partials/layout/header', {
-  activeNav: 'sponsorship-calculator',
-  title: 'Sponsorship & Monetization Studio',
-  bodyClass: 'sponsorship-studio',
-  hideCta: true,
-  extraHead: '<meta name="csrf-token" content="' + (typeof csrfToken === 'string' ? csrfToken : '') + '"><link rel="stylesheet" href="/css/sponsorship-calculator.css"><script src="/js/pages/sponsorship-calculator.js" defer></script>'
+  activeNav: 'sponsorship-calculator', title: 'Sponsorship Rate Calculator',
+  bodyClass: 'sponsorship-studio', csrfMeta: true,
+  extraHead: '<link rel="stylesheet" href="/css/sponsorship-calculator.css?v=grounded-1"><script src="/js/pages/sponsorship-calculator.js?v=grounded-1" defer></script>'
 }) %>
+<div class="content sponsorship-content">
+  <header class="sponsorship-heading">
+    <div><div class="heading-line"><h1>Sponsorship Rate Calculator</h1><span class="year-badge">2026 benchmarks</span></div>
+      <p>Estimate your sponsorship asking range using documented Indian creator rate data or a CPM and engagement heuristic.</p></div>
+    <span class="market-badge" id="market-badge">India · INR (₹)</span>
+  </header>
 
-    <!-- CONTENT -->
-    <div class="content">
-
-      <!-- DASHBOARD HEAD -->
-      <div class="dashboard-head">
-        <div>
-          <h1>💰 Sponsorship & Monetization Studio</h1>
-          <p>Compare your rate with documented Indian creator asking-rate data—or build a transparent scenario from your own quote.</p>
+  <div class="calculator-container">
+    <section class="calculator-input-section panel-retro" aria-labelledby="inputs-title">
+      <header class="panel-heading"><div><h2 id="inputs-title">Account &amp; Deliverable Inputs</h2><p>Select your platform and enter recent account metrics to calculate an asking range.</p></div><span class="panel-symbol" aria-hidden="true">▥</span></header>
+      <form id="sponsorship-calculator-form">
+        <div class="platform-field"><span class="field-label" id="platform-label">Platform</span>
+          <div class="platform-picker" role="group" aria-labelledby="platform-label">
+            <% for (const [value, label, symbol] of [['instagram','Instagram','◎'],['facebook','Facebook','f'],['threads','Threads','@'],['x','X (Twitter)','𝕏'],['reddit','Reddit','◉']]) { %>
+              <button type="button" class="platform-pill <%= value === 'instagram' ? 'is-active' : '' %>" data-platform-pick="<%= value %>" aria-pressed="<%= value === 'instagram' %>"><span aria-hidden="true"><%= symbol %></span><%= label %></button>
+            <% } %>
+          </div>
+          <label class="all-platforms" for="platform-select">All platforms
+            <select id="platform-select" name="platform" required>
+              <% for (const [value, label] of [['instagram','Instagram'],['facebook','Facebook'],['threads','Threads'],['x','X (Twitter)'],['reddit','Reddit'],['youtube','YouTube'],['linkedin','LinkedIn'],['podcast','Podcast'],['newsletter','Newsletter']]) { %><option value="<%= value %>"><%= label %></option><% } %>
+            </select>
+          </label>
         </div>
+        <div class="calculator-form-grid">
+          <div class="crm-form-group full-width">
+            <label for="estimate-mode-select">Calculation Mode <span aria-hidden="true">*</span></label>
+            <select id="estimate-mode-select" name="estimateMode" aria-describedby="estimate-mode-hint"><option value="evidence">Published benchmark / manual quote</option><option value="platform_heuristic">Platform metrics (heuristic)</option></select>
+            <small class="input-hint" id="estimate-mode-hint">Benchmark: Instagram Reel, India/INR, 10k+ followers. Other combinations need a manual quote or heuristic mode.</small>
+          </div>
+          <div class="crm-form-group"><label id="followers-label" for="followers-input">Followers</label><input id="followers-input" type="number" name="followers" min="0" max="1000000000" step="1" placeholder="e.g. 25000" aria-describedby="followers-hint"><small id="followers-hint" class="input-hint">Sets your audience-size cohort.</small></div>
+          <div class="crm-form-group"><label id="views-label" for="views-input">Median views per Reel/Post</label><input id="views-input" type="number" name="avgViews" min="0" max="1000000000" placeholder="e.g. 18000" aria-describedby="views-hint"><small id="views-hint" class="input-hint">Use recent 30-day median views for CPM.</small></div>
+          <div class="crm-form-group"><label for="engagement-input">Engagement Rate %</label><input id="engagement-input" type="number" name="engagementRate" min="0" max="100" step="0.1" placeholder="e.g. 5.2" aria-describedby="engagement-hint"><small id="engagement-hint" class="input-hint">Adjusts heuristic estimates only.</small></div>
+          <div class="crm-form-group"><label for="market-select">Market <span aria-hidden="true">*</span></label><select id="market-select" name="market" required><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="OTHER">Other</option></select><small class="input-hint">Benchmark coverage is India only.</small></div>
+          <% for (const [platform, name, label] of [['facebook','avgShares','Average shares per post'],['threads','avgReplies','Average replies per post'],['x','avgBookmarks','Average bookmarks / reposts'],['reddit','subredditSize','Subreddit members / reach'],['reddit','avgUpvotes','Average upvotes'],['reddit','avgComments','Average comments']]) { %>
+            <div class="crm-form-group platform-metric-field" data-for-platforms="<%= platform %>" hidden><label for="metric-<%= name %>"><%= label %></label><input id="metric-<%= name %>" name="<%= name %>" type="number" min="0" max="1000000000" placeholder="Optional"><small class="input-hint">Used in <%= platform %> heuristic mode only.</small></div>
+          <% } %>
+          <div class="crm-form-group"><label for="format-select">Deliverable Format <span aria-hidden="true">*</span></label><select id="format-select" name="contentType" required>
+            <% for (const [platform, formats] of Object.entries({instagram:[['reel','Instagram Reel'],['story','Instagram Story'],['post','Instagram Post / Carousel']],facebook:[['facebook_video','Facebook video'],['facebook_post','Facebook post']],threads:[['threads_post','Threads post'],['threads_thread','Threads thread']],x:[['x_post','X post'],['x_thread','X thread']],reddit:[['reddit_post','Reddit post']],youtube:[['youtube_video','YouTube dedicated video'],['youtube_integration','YouTube integration'],['youtube_short','YouTube Short']],linkedin:[['linkedin','LinkedIn post']],podcast:[['podcast','Podcast placement']],newsletter:[['newsletter','Newsletter placement']]})) { for (const [value,label] of formats) { %><option data-platform="<%= platform %>" value="<%= value %>"><%= label %></option><% } } %>
+          </select></div>
+          <div class="crm-form-group"><label for="currency-select">Currency <span aria-hidden="true">*</span></label><select id="currency-select" name="currency" required><option value="INR">INR (₹)</option><option value="USD">USD ($)</option><option value="GBP">GBP (£)</option><option value="EUR">EUR (€)</option></select><small class="input-hint">No automatic currency conversion.</small></div>
+        </div>
+        <details class="deal-details" id="deal-details"><summary>Campaign, costs &amp; manual quote <span>Optional</span></summary><div class="calculator-form-grid">
+          <div class="crm-form-group full-width"><label for="manual-rate">Your base quote per deliverable</label><input id="manual-rate" name="manualRate" type="number" min="0" max="1000000000" step="0.01" placeholder="Use your own quote instead of a benchmark"><small class="input-hint">Used in benchmark/manual mode; overrides the published benchmark. Not used in heuristic mode.</small></div>
+          <% for (const [name,label,min,max,step,value] of [['deliverables','Number of deliverables',1,100,1,1],['campaignDuration','Campaign duration (days)',1,365,1,''],['productionCost','Production cost (total)',0,1000000000,0.01,0],['usageRightsFee','Usage-rights fee (total)',0,1000000000,0.01,0],['exclusivityFee','Exclusivity fee (total)',0,1000000000,0.01,0],['agencyCommissionPercent','Agency commission (%)',0,100,0.1,0],['minimumAcceptableRate','Private negotiation floor',0,1000000000,0.01,'']]) { %>
+            <div class="crm-form-group"><label for="deal-<%= name %>"><%= label %></label><input id="deal-<%= name %>" name="<%= name %>" type="number" min="<%= min %>" max="<%= max %>" step="<%= step %>" value="<%= value %>" <%= name === 'deliverables' ? 'required' : '' %>></div>
+          <% } %>
+          <small class="input-hint full-width">Fees are added once per campaign. Production costs and commission reduce net earnings. Duration is context only; no automatic duration discount. The private floor does not change the quote.</small>
+        </div></details>
+        <div class="calculator-actions"><button type="button" class="crm-btn-secondary" data-sponsorship-action="reset"><span aria-hidden="true">↺</span> Reset</button><button type="submit" class="crm-btn-primary"><span aria-hidden="true">▣</span> Calculate rate</button></div>
+      </form>
+    </section>
+
+    <section class="calculator-results-section" aria-label="Sponsorship estimate" aria-busy="false">
+      <div class="panel-retro result-panel" id="results-panel"><header class="panel-heading"><h2>Estimated Asking Rate</h2><span class="badge-retro">Awaiting inputs</span></header>
+        <div class="quote-card"><div class="quote-kicker"><span>Suggested anchor quote</span><span>Estimate</span></div><p class="anchor-amount">—</p><div class="quote-line"><span>Asking range</span><strong>—</strong></div><div class="quote-line"><span>Effective CPM</span><span>— / 1K views</span></div></div>
+        <div class="empty-state"><h3>Your next collaboration, priced clearly.</h3><p>Enter your own account metrics, choose a format and calculate. We’ll show the basis behind every amount.</p></div>
+        <aside class="reference-notes"><h3>Reference notes</h3><ul><li>Use recent 30-day median views for accuracy.</li><li>Negotiate production and paid-usage rights separately.</li><li>Published rates are asking quotes, not closed deals.</li></ul></aside>
+        <div class="copy-quote-row"><span>Copy formatted quote</span><button type="button" class="crm-btn-secondary" data-sponsorship-action="copy" disabled>Copy quote</button></div>
       </div>
-
-      <!-- CALCULATOR CONTAINER -->
-      <div class="calculator-container">
-        
-        <!-- INPUT SECTION -->
-        <div class="calculator-input-section">
-          <div class="panel-retro">
-            <div class="panel-retro-title-row">
-              <h2>📊 Creator Performance Metrics</h2>
-            </div>
-            
-            <form id="sponsorship-calculator-form">
-              <div class="calculator-form-grid">
-                
-                <!-- Basic Metrics -->
-                <div class="crm-form-group">
-                  <label>Followers</label>
-                  <input type="number" name="followers" placeholder="e.g. 25000" min="0" />
-                  <span class="input-hint">Used to select a published audience-size cohort, not as a rate formula.</span>
-                </div>
-
-                <div class="crm-form-group">
-                  <label>Median views (optional)</label>
-                  <input type="number" name="avgViews" placeholder="e.g. 18000" min="0" />
-                  <span class="input-hint">Saved as context only; source does not support view-based price adjustments.</span>
-                </div>
-
-                <div class="crm-form-group">
-                  <label>Engagement rate (optional)</label>
-                  <input type="number" name="engagementRate" placeholder="e.g. 5.2" min="0" max="100" step="0.1" />
-                  <span class="input-hint">Context only; no unsupported performance premium is added.</span>
-                </div>
-
-                <div class="crm-form-group">
-                  <label>Market *</label>
-                  <select name="market" required><option value="IN">India</option><option value="US">United States</option><option value="GB">United Kingdom</option><option value="OTHER">Other</option></select>
-                </div>
-
-                <div class="crm-form-group">
-                  <label>Platform *</label>
-                  <select name="platform" required><option value="instagram">Instagram</option><option value="youtube">YouTube</option><option value="facebook">Facebook</option><option value="linkedin">LinkedIn</option><option value="x">X</option><option value="reddit">Reddit</option><option value="podcast">Podcast</option><option value="newsletter">Newsletter</option></select>
-                </div>
-
-                <div class="crm-form-group">
-                  <label>Currency *</label>
-                  <select name="currency" required><option value="INR">INR (₹)</option><option value="USD">USD ($)</option><option value="GBP">GBP (£)</option><option value="EUR">EUR (€)</option></select>
-                  <span class="input-hint">Currency is never converted automatically.</span>
-                </div>
-
-                <!-- Campaign Details -->
-                <div class="calculator-section-header">
-                  <h3>📋 Campaign Details</h3>
-                </div>
-
-                <div class="crm-form-group">
-                  <label>Content Type *</label>
-                  <select name="contentType" required>
-                    <option value="">Select content type</option>
-                    <option data-platform="instagram" value="reel">Instagram Reel (India benchmark available)</option>
-                    <option data-platform="instagram" value="story">Instagram Story</option>
-                    <option data-platform="instagram" value="post">Instagram Post / Carousel</option>
-                    <option data-platform="youtube" value="youtube_video">YouTube dedicated video</option>
-                    <option data-platform="youtube" value="youtube_integration">YouTube integration</option>
-                    <option data-platform="youtube" value="youtube_short">YouTube Short</option>
-                    <option data-platform="facebook" value="facebook_video">Facebook video</option>
-                    <option data-platform="facebook" value="facebook_post">Facebook post</option>
-                    <option data-platform="linkedin" value="linkedin">LinkedIn post</option>
-                    <option data-platform="x" value="x_post">X post</option>
-                    <option data-platform="x" value="x_thread">X thread</option>
-                    <option data-platform="reddit" value="reddit_post">Reddit post</option>
-                    <option data-platform="podcast" value="podcast">Podcast placement</option>
-                    <option data-platform="newsletter" value="newsletter">Newsletter placement</option>
-                  </select>
-                </div>
-
-                <div class="crm-form-group">
-                  <label>Number of Deliverables *</label>
-                  <input type="number" name="deliverables" required placeholder="e.g. 3" min="1" max="50" />
-                  <span class="input-hint">Total number of content pieces</span>
-                </div>
-
-                <div class="crm-form-group">
-                  <label>Campaign Duration (days)</label>
-                  <input type="number" name="campaignDuration" placeholder="e.g. 30" min="1" max="365" />
-                  <span class="input-hint">Recorded for negotiation context; no generic duration discount is assumed.</span>
-                </div>
-
-                <div class="calculator-section-header"><h3>🧾 Your costs and deal terms</h3></div>
-                <div class="crm-form-group"><label>Your base quote per deliverable (scenario mode)</label><input type="number" name="manualRate" min="0" step="0.01" placeholder="Only needed if no benchmark is available" /><span class="input-hint">Never represented as a market rate.</span></div>
-                <div class="crm-form-group"><label>Production cost (total)</label><input type="number" name="productionCost" min="0" step="0.01" value="0" /></div>
-                <div class="crm-form-group"><label>Usage-rights fee (your amount)</label><input type="number" name="usageRightsFee" min="0" step="0.01" value="0" /></div>
-                <div class="crm-form-group"><label>Exclusivity fee (your amount)</label><input type="number" name="exclusivityFee" min="0" step="0.01" value="0" /></div>
-                <div class="crm-form-group"><label>Agency commission (%)</label><input type="number" name="agencyCommissionPercent" min="0" max="100" step="0.1" value="0" /></div>
-                <div class="crm-form-group"><label>Minimum acceptable rate (optional)</label><input type="number" name="minimumAcceptableRate" min="0" step="0.01" placeholder="Your private negotiation floor" /><span class="input-hint">A personal preference, never a market benchmark.</span></div>
-
-              </div>
-
-              <div class="calculator-actions">
-                <button type="button" class="crm-btn-secondary" data-sponsorship-action="reset">
-                  Reset
-                </button>
-                <button type="submit" class="crm-btn-primary">
-                  <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-                  Calculate Rate
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-
-        <!-- RESULTS SECTION -->
-        <div class="calculator-results-section">
-          <div class="panel-retro" id="results-panel" style="display: none;">
-            <div class="panel-retro-title-row">
-              <h2>💵 Rate Estimation</h2>
-              <span class="badge-retro" id="calculation-badge">CALCULATED</span>
-            </div>
-
-            <!-- Main Rate Display -->
-            <div class="rate-display">
-              <div class="rate-range">
-                <div class="rate-item rate-min">
-                  <span class="rate-label">Minimum Rate</span>
-                  <span class="rate-value" id="min-rate">₹0</span>
-                </div>
-                <div class="rate-item rate-recommended">
-                  <span class="rate-label">Recommended Rate</span>
-                  <span class="rate-value" id="recommended-rate">₹0</span>
-                </div>
-                <div class="rate-item rate-max">
-                  <span class="rate-label">Maximum Rate</span>
-                  <span class="rate-value" id="max-rate">₹0</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Explanation -->
-            <div class="explanation-section">
-              <h3>📝 Rate Explanation</h3>
-              <div class="explanation-content" id="rate-explanation">
-                <!-- Dynamic explanation will be inserted here -->
-              </div>
-            </div>
-
-            <!-- Pricing Breakdown -->
-            <div class="breakdown-section">
-              <h3>📊 Pricing Breakdown</h3>
-              <div class="breakdown-table" id="pricing-breakdown">
-                <!-- Dynamic breakdown will be inserted here -->
-              </div>
-            </div>
-
-            <!-- Action Buttons -->
-            <div class="results-actions">
-              <button type="button" class="crm-btn-secondary" data-sponsorship-action="export">
-                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-                Export Results
-              </button>
-              <button type="button" class="crm-btn-primary" data-sponsorship-action="crm">
-                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
-                Add to CRM
-              </button>
-            </div>
-          </div>
-
-          <!-- Empty State -->
-          <div class="panel-retro empty-state" id="empty-state">
-            <div class="empty-state-content">
-              <div class="empty-icon">🧮</div>
-              <h3>Ready to Calculate Your Rate?</h3>
-                  <p>Choose a supported cohort to compare against published asking rates. Unsupported formats use your own quote as a clearly labeled scenario.</p>
-              <div class="empty-tips">
-                <p><strong>Tips for accurate results:</strong></p>
-                <ul>
-                    <li>Use recent account data for your own reference</li>
-                    <li>Enter real production and rights costs</li>
-                    <li>Published rates are asking prices, not completed deals</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <section class="saved-estimates-panel panel-retro" aria-labelledby="saved-estimates-heading">
-        <div class="panel-retro-title-row"><h2 id="saved-estimates-heading">Saved valuations</h2><p>Snapshots keep the source and calculation version used at the time.</p></div>
-        <p id="saved-estimates-status" role="status" aria-live="polite">Loading your private estimates…</p>
-        <ul id="saved-estimates-list" class="saved-estimates-list"></ul>
-      </section>
-
-    </div><!-- /content -->
-  </div><!-- /main -->
-</div><!-- /layout -->
-
+    </section>
+  </div>
+  <section class="saved-estimates-panel panel-retro" aria-labelledby="saved-estimates-heading"><header class="panel-heading"><div><h2 id="saved-estimates-heading">Saved estimates</h2><p>Private snapshots retain the source and calculation version used at the time.</p></div><button type="button" class="crm-btn-secondary" id="refresh-estimates">Refresh</button></header><p id="saved-estimates-status" role="status" aria-live="polite">Loading your private estimates…</p><ul id="saved-estimates-list" class="saved-estimates-list"></ul></section>
+</div>
+</main></div>
 <%- include('partials/layout/footer') %>

@@ -26,6 +26,7 @@ const rateLimit = require("express-rate-limit");
 const { generalLimiter } = require("./middleware/rateLimiters");
 const cacheHeadersMiddleware = require("./middleware/cacheHeaders");
 const serverTimingMiddleware = require("./middleware/serverTiming");
+const { requestContext } = require("./middleware/requestContext");
 const { originCallback } = require("./utils/corsPolicy");
 const {
   getProfileFromCache,
@@ -71,6 +72,7 @@ const collaborationRoutes = require("./routes/collaboration");
 const aiRoute = require("./routes/ai");
 const authRoutes = require("./routes/auth");
 const instagramRoutes = require("./routes/instagram");
+const dmStudioRoutes = require("./routes/dmStudio");
 const billingRoute = require("./routes/billing");
 const { handleWebhook: handleBillingWebhook } = require("./controller/billing");
 const {
@@ -94,6 +96,7 @@ const aiAssistantRoutes = require("./routes/aiAssistantRoutes");
 const meetingRoutes = require("./routes/meetingRoutes");
 const healthRoutes = require("./routes/health");
 const sponsorshipCalculatorRoutes = require("./routes/sponsorshipCalculator");
+const fakeToolsRoutes = require("./routes/fakeTools");
 const { generateCsrf, verifyCsrf } = require("./middleware/csrf");
 
 // Generate a per-request nonce before Helmet so early exits (CSRF/validation)
@@ -131,17 +134,28 @@ app.use(cors({ origin: originCallback }));
 // Public assets need neither a database connection nor a session/CSRF cookie.
 // Mount them before request-time database and CSRF middleware so Vercel can
 // serve/cache CSS, JavaScript, fonts and images without invoking MongoDB.
+// Only compress files served by express.static, never authenticated responses
+// that happen to share a path prefix. Byte ranges retain their original offsets.
+// Prefer Brotli (built-in zlib) with gzip fallback for public CSS/JS assets.
+const { createPublicAssetCompression } = require("./middleware/publicAssetCompression");
+const compression = require("compression");
+app.use(createPublicAssetCompression(path.join(__dirname, "public")));
+app.use(["/css", "/js"], compression({
+  filter: (req, res) => res.locals.publicAsset === true && res.statusCode === 200 && compression.filter(req, res),
+}));
 app.use(express.static(path.join(__dirname, "public"), {
   etag: true,
   lastModified: true,
   maxAge: "1h",
   setHeaders: (res) => {
-    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=600");
+    res.locals.publicAsset = true;
+    res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400");
   },
 }));
 
 // Dynamic response instrumentation stays off static assets so a per-request
 // timing header is never cached alongside immutable public files.
+app.use(requestContext);
 app.use(serverTimingMiddleware);
 app.use(cacheHeadersMiddleware);
 app.use(cookieParser());
@@ -210,6 +224,8 @@ app.post(
   verifyWebhookSignature,
   handleInstagramWebhook,
 );
+const mcpRoutes = require("./routes/mcp");
+app.use(mcpRoutes.protocol);
 app.use(generateCsrf);
 app.use(verifyCsrf);
 app.use(passport.initialize());
@@ -226,6 +242,7 @@ const urlShortenerLimiter = rateLimit({
 });
 
 app.use("/", authRoutes);
+app.use("/", mcpRoutes.router);
 
 const {
   protect,
@@ -281,8 +298,11 @@ app.use("/api/content", protect, contentRoutes);
 app.use("/api/urls", protect, urlRoutes);
 app.use("/api/ai", aiRoute);
 app.use("/api/analytics", protect, analyticsRoutes);
+app.get("/dm/go/:token", require("./services/dmConversation").redirect);
+app.use("/api/instagram/studio", protect, dmStudioRoutes);
 app.use("/api/instagram", instagramRoutes);
 app.use("/api/sponsorship", protect, sponsorshipCalculatorRoutes);
+app.use("/api/fake-tools", protect, fakeToolsRoutes);
 
 // API documentation is rarely requested and swagger-jsdoc scans route/model
 // source files. Build its router on first use so ordinary invocations skip the
@@ -443,26 +463,19 @@ app.get(
   asyncHandler(async (req, res) => {
     const userDoc = isGuestContributor(req.user)
       ? null
-      : await User.findById(req.user.id)
+      : req.verifiedAccount ?? await User.findById(req.user.id)
           .select(
-            "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt subscription",
+            "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt createdAt subscription",
           )
           .lean();
 
-    const inviteSummary = isGuestContributor(req.user)
-      ? buildEmptyInviteSummary()
-      : await Promise.all([
-          Invite.countDocuments({ inviter: req.user.id, status: "pending" }),
-          Invite.countDocuments({ inviter: req.user.id, status: "accepted" }),
-          Invite.countDocuments({ inviter: req.user.id, status: "expired" }),
-        ]).then(([pending, accepted, expired]) => ({
-          total: pending + accepted + expired,
-          pending,
-          accepted,
-          expired,
-        }));
-
-    const dashboardData = await getDashboardData(userDoc);
+    res.set("Cache-Control", "private, no-store");
+    const [dashboardData, inviteSummary] = await Promise.all([
+      getDashboardData(userDoc, req.query.days),
+      isGuestContributor(req.user)
+        ? buildEmptyInviteSummary()
+        : Invite.summaryFor(req.user.id),
+    ]);
 
     res.render("dashboard", {
       user: buildAccountViewModel(userDoc, req.user),
@@ -482,7 +495,7 @@ app.get(
   asyncHandler(async (req, res) => {
     const userDoc = isGuestContributor(req.user)
       ? null
-      : await User.findById(req.user.id).select("name email").lean();
+      : req.verifiedAccount ?? await User.findById(req.user.id).select("name email").lean();
 
     res.render("profile", { user: buildAccountViewModel(userDoc, req.user) });
   }),
@@ -495,7 +508,7 @@ app.get(
   asyncHandler(async (req, res) => {
     const userDoc = isGuestContributor(req.user)
       ? null
-      : await User.findById(req.user.id)
+      : req.verifiedAccount ?? await User.findById(req.user.id)
           .select(
             "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt subscription scheduledDeletionAt deletionConfirmed",
           )
@@ -516,7 +529,7 @@ app.get(
   asyncHandler(async (req, res) => {
     const userDoc = isGuestContributor(req.user)
       ? null
-      : await User.findById(req.user.id)
+      : req.verifiedAccount ?? await User.findById(req.user.id)
           .select(
             "name email alias bio twoFactorEnabled preferences passwordChangedAt updatedAt subscription",
           )
@@ -555,7 +568,7 @@ app.get(
   "/file-upload",
   protect,
   asyncHandler(async (req, res) => {
-    const userDoc = await User.findById(req.user.id)
+    const userDoc = req.verifiedAccount ?? await User.findById(req.user.id)
       .select("name email")
       .lean();
 
@@ -608,12 +621,10 @@ app.get(
     }
 
     if (service.key === "analytics-dashboard") {
-      const userDoc = await User.findById(req.user.id)
-        .select("name email")
-        .lean();
-      const allCreators = await Creator.find({ userId: req.user.id })
-        .select("_id username platform profileUrl avatar")
-        .lean();
+      const [userDoc, allCreators] = await Promise.all([
+        req.verifiedAccount ?? User.findById(req.user.id).select("name email").lean(),
+        Creator.find({ userId: req.user.id }).select("_id username platform profileUrl avatar").lean(),
+      ]);
       const selectedCreatorId =
         req.query.creatorId ||
         (allCreators[0] && allCreators[0]._id.toString());
@@ -640,26 +651,23 @@ app.get(
     }
 
     if (service.key === "dm-automation") {
-      const userDoc = await User.findById(req.user.id)
+      const userDoc = req.verifiedAccount ?? await User.findById(req.user.id)
         .select("name email")
         .lean();
-      const DmConnectedAccount = require("./model/dmConnectedAccount");
-      const dmAccounts = await DmConnectedAccount.find({
-        ownerId: req.user.id,
-        provider: "instagram",
-        status: { $ne: "disconnected" },
-      })
-        .select("username accountType profilePictureUrl permissions status tokenExpiresAt webhook healthErrorCode")
-        .sort({ createdAt: -1 })
-        .lean();
-      return res.render("dm-automation", {
+      const context = {
         service,
         services,
         user: buildAccountViewModel(userDoc, req.user),
         csrfToken: res.locals.csrfToken,
-        dmAccounts,
         query: { instagram: String(req.query.instagram || "") },
-      });
+      };
+      if (req.query.mode === "simulator") {
+        const dmAccounts = await require("./model/dmConnectedAccount").find({
+          ownerId: req.user.id, provider: "instagram", status: { $ne: "disconnected" },
+        }).select("_id").limit(1).lean();
+        return res.render("dm-automation", { ...context, dmAccounts });
+      }
+      return res.render("autodm", context);
     }
 
     if (service.key === "sponsorship-calculator") {
@@ -667,6 +675,18 @@ app.get(
         service,
         services,
         user: buildAccountViewModel(null, req.user),
+      });
+    }
+
+    if (service.key === "fake-tools") {
+      const userDoc = req.verifiedAccount ?? await User.findById(req.user.id)
+        .select("name email alias")
+        .lean();
+      return res.render("fake-tools", {
+        service,
+        services,
+        user: buildAccountViewModel(userDoc, req.user),
+        csrfToken: res.locals.csrfToken,
       });
     }
 
@@ -714,5 +734,222 @@ async function recordClickAndRedirect(req, res, entry) {
     visitData.y = coordinates.y;
   }
 
-  await Url.findOneAndUpdate(
-    { shortId: entry.shortId
+  await Url.updateOne(
+    { _id: entry._id, shortId: entry.shortId },
+    {
+      $inc: { totalClicks: 1 },
+      $push: {
+        visitHistory: {
+          $each: [visitData],
+          $sort: { timestamp: -1 },
+          $slice: 1000,
+        },
+      },
+    },
+  );
+
+  return require('./services/superLink').redirect(req, res, entry.redirectUrl, entry.superLink);
+}
+
+function allowCsrfProtectedPasswordForm(res) {
+  const policy = res.getHeader("Content-Security-Policy");
+  if (typeof policy !== "string") return;
+  // The global CSRF synchronizer token protects this one public POST form.
+  // Chromium treats form-action 'self' as a mismatch for the opaque Origin on
+  // this public route, so remove only that directive from password-gate pages.
+  res.setHeader(
+    "Content-Security-Policy",
+    policy.replace(/;\s*form-action\s+[^;]+/i, ""),
+  );
+}
+
+app.get(
+  "/u/:shortId",
+  asyncHandler(async (req, res) => {
+    const shortId = req.params.shortId;
+
+    try {
+      const entry = await Url.findOne({ shortId }, "shortId redirectUrl archived expiresAt password superLink", { lean: true });
+      if (!entry)
+        return res.status(404).render("404", { url: req.originalUrl });
+
+      if (entry.archived) {
+        return res.status(404).render("404", { url: req.originalUrl });
+      }
+
+      if (entry.expiresAt && new Date(entry.expiresAt) < new Date()) {
+        return res.status(410).render("link-expired", { shortId });
+      }
+
+      if (entry.password) {
+        allowCsrfProtectedPasswordForm(res);
+        return res.render("link-password", { shortId, error: null });
+      }
+      return await recordClickAndRedirect(req, res, entry);
+    } catch (err) {
+      console.error("[redirect]", err);
+      return res.status(500).send("Server error");
+    }
+  }),
+);
+
+// Password-protected link: verify submitted password, then redirect.
+// A POST (not a query param) so the password never lands in the URL,
+// browser history, server access logs, or the Referer header.
+const linkPasswordAttemptLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  message: "Too many attempts, please try again later.",
+});
+
+app.post(
+  "/u/:shortId",
+  linkPasswordAttemptLimiter,
+  asyncHandler(async (req, res) => {
+    const shortId = req.params.shortId;
+    const { password } = req.body;
+
+    const entry = await Url.findOne({ shortId }, "shortId redirectUrl archived expiresAt password superLink", { lean: true });
+    if (!entry) return res.status(404).render("404", { url: req.originalUrl });
+
+    if (entry.archived) {
+      return res.status(404).render("404", { url: req.originalUrl });
+    }
+
+    if (entry.expiresAt && new Date(entry.expiresAt) < new Date()) {
+      return res.status(410).render("link-expired", { shortId });
+    }
+
+    if (!entry.password) {
+      // No password set (e.g. removed between page load and submit) — just proceed.
+      return await recordClickAndRedirect(req, res, entry);
+    }
+
+    const isMatch =
+      password && (await bcrypt.compare(String(password), entry.password));
+    if (!isMatch) {
+      allowCsrfProtectedPasswordForm(res);
+      return res.status(401).render("link-password", {
+        shortId,
+        error: "Incorrect password. Please try again.",
+      });
+    }
+
+    return await recordClickAndRedirect(req, res, entry);
+  }),
+);
+
+app.get("/q/:shortId", handleQrRedirect);
+
+// ── SITEMAP ─────────────────────────────────────────────
+app.get("/sitemap.xml", (req, res) => {
+  const baseUrl = BRAND.siteUrl;
+
+  const urls = [
+    "/",
+    "/login",
+    "/signup",
+    "/services",
+    "/dashboard",
+    "/profile",
+    "/analytics",
+    "/vault",
+    "/bio",
+    "/settings",
+    "/suggestions",
+    "/my-links",
+    "/dm-automation",
+    "/services/creator-crm",
+    "/services/sponsorship-calculator",
+    "/services/fake-tools",
+  ];
+
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls
+  .map(
+    (url) => `
+    <url>
+        <loc>${baseUrl}${url}</loc>
+        <changefreq>weekly</changefreq>
+        <priority>${url === "/" ? "1.0" : "0.7"}</priority>
+    </url>
+`,
+  )
+  .join("")}
+</urlset>`;
+
+  res.header("Content-Type", "application/xml");
+  res.send(xml);
+});
+
+// Dynamic fallback profile route (e.g. creatoros.com/alex)
+app.get('/:handle', renderPublicBioProfile);
+
+// ── 404 HANDLER ──
+app.use((req, res) => {
+  res.status(404).render("404", {
+    url: req.originalUrl,
+  });
+});
+
+// ── ERROR HANDLER — must be last ──
+
+const errorHandler = require("./middleware/errorHandler");
+app.use(errorHandler);
+
+async function startServer() {
+  try {
+    // Validate persistence before accepting traffic. Production cannot serve a demo database.
+    await connectDB();
+    if (process.env.USE_MOCK_DB !== 'true') await BioProfile.init();
+    const server = app.listen(port, () => {
+      const url = process.env.APP_URL || `http://localhost:${port}`;
+      console.log(`🚀 Server is running on ${url}`);
+    });
+
+    // Server timeouts prevent slowloris/hung sockets from exhausting workers.
+    server.keepAliveTimeout = 65_000;
+    server.headersTimeout = 66_000;
+    server.requestTimeout = 30_000;
+
+    let shuttingDown = false;
+    const shutdown = (signal) => {
+      if (shuttingDown) return;
+      shuttingDown = true;
+      console.log(`Received ${signal}; shutting down gracefully...`);
+      const forceTimer = setTimeout(() => process.exit(1), 10_000);
+      if (typeof forceTimer.unref === "function") forceTimer.unref();
+      server.close(async () => {
+        try {
+          const mongoose = require("mongoose");
+          if (mongoose.connection.readyState !== 0) {
+            await mongoose.connection.close();
+          }
+        } catch (err) {
+          console.error("Error closing MongoDB during shutdown:", err);
+        }
+        process.exit(0);
+      });
+    };
+    process.once("SIGTERM", () => shutdown("SIGTERM"));
+    process.once("SIGINT", () => shutdown("SIGINT"));
+
+    console.log("✅ Database connected successfully.");
+
+    // Initialize background workers after the database is ready
+    require("./workers/analyticsRefreshWorker");
+    require("./workers/contentPublishWorker").startContentPublishWorker();
+    require("./workers/scheduledNotificationWorker").startScheduledNotificationWorker();
+    require("./workers/taskReminderWorker").startTaskReminderWorker();
+  } catch (error) {
+    console.error("❌ Failed to start the application:", error);
+    process.exit(1);
+  }
+}
+
+if (require.main === module) {
+  startServer();
+}
+
+module.exports = app;

@@ -558,5 +558,7 @@
         showToast('Account deletion was already confirmed.');
     }
 
-    window.history.replaceState({}, document.title, window.location.pathname);
+    if (window.location.search) {
+        window.history.replaceState(window.history.state, document.title, window.location.pathname + window.location.hash);
+    }
 })();

@@ -1,6 +1,28 @@
 # CreatorOS performance engineering report
 
+Latest loading correction: [destination-specific loading](execution-plans/active/page-specific-loading.md)
+and [raw dispatch/paint evidence](review/page-loading/README.md). Removed the
+previous double-frame/100 ms navigation scheduling gate. Local click→request
+medians changed from 69.89 to 42.88 ms normally and 144.22 to 38.64 ms with frames
+paused (native controls 38.87/39.18 ms). Library data renders without a minimum
+skeleton duration. This supersedes the earlier painted-frame scheduling approach;
+it does not change the earlier server-query findings or establish hosted latency.
+
+Earlier investigation: [workspace navigation investigation](execution-plans/active/workspace-navigation-performance.md)
+and [paint/timing evidence](review/workspace-navigation/README.md). The December
+28 probe restored public production reachability; authenticated hosted traces
+remain unavailable. Matched local 120 ms find/aggregate-delay measurements show
+material server gains on Smart Bio, CRM and Content OS, and Content OS no longer
+repeats its initial items/folders reads. Other pages receive shared navigation
+feedback and deployment asset-routing corrections, with no claimed server-speed
+gain beyond measurement noise. The historical reports below retain their original
+conditions and limitations.
+
 Date: 2026-12-17 (Asia/Kolkata)
+
+See the [December 22 p99 investigation](execution-plans/active/p99-latency.md)
+for authenticated MongoDB runs, startup profiling and corrected burst accounting.
+Earlier burst timings that include connection failures cannot establish capacity.
 
 ## Scope and measurement limits
 

@@ -15,8 +15,15 @@ jest.mock("../../utils/loginAttemptManager", () => ({
 jest.mock("../../utils/requestType", () => ({
   wantsHtml: jest.fn().mockReturnValue(false),
 }));
+jest.mock("../../utils/passwordHash", () => {
+  const actual = jest.requireActual("../../utils/passwordHash");
+  return {
+    ...actual,
+    verifyPassword: jest.fn((...args) => actual.verifyPassword(...args)),
+  };
+});
 
-const bcrypt = require("bcryptjs");
+const passwordHash = require("../../utils/passwordHash");
 const User = require("../../model/user");
 const {
   recordFailedLoginAttempt,
@@ -58,8 +65,6 @@ describe("Google-only password login (#979)", () => {
     };
     User.findOne.mockReturnValue({ select: jest.fn().mockResolvedValue(user) });
 
-    const compareSpy = jest.spyOn(bcrypt, "compare");
-
     await login(req, res, next);
 
     expect(next).not.toHaveBeenCalled();
@@ -69,9 +74,8 @@ describe("Google-only password login (#979)", () => {
       message: "Invalid email or password",
     });
     expect(recordFailedLoginAttempt).toHaveBeenCalledWith("googleonly@example.com");
-    expect(compareSpy).toHaveBeenCalled();
-    const [, hashArg] = compareSpy.mock.calls[0];
-    expect(hashArg).toBe("$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUU");
-    compareSpy.mockRestore();
+    expect(passwordHash.verifyPassword).toHaveBeenCalled();
+    const [, hashArg] = passwordHash.verifyPassword.mock.calls[0];
+    expect(hashArg).toBe(passwordHash.getDummyHash());
   });
 });

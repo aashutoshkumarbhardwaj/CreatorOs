@@ -13,6 +13,7 @@ function createUpstashRestClient(url, token) {
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify([args]),
+            signal: AbortSignal.timeout(500),
         });
 
         if (!response.ok) {
@@ -40,12 +41,14 @@ function createUpstashRestClient(url, token) {
     };
 }
 
-function createRedisClient() {
+function createRedisClient(options = {}) {
     if (redisUrl) {
         const IORedis = require('ioredis');
         return new IORedis(redisUrl, {
-            maxRetriesPerRequest: null,
-            connectTimeout: 5000,
+            maxRetriesPerRequest: options.failFast ? 1 : null,
+            connectTimeout: options.failFast ? 800 : 5000,
+            commandTimeout: options.failFast ? 300 : undefined,
+            enableOfflineQueue: options.failFast ? false : true,
             lazyConnect: true,
             enableReadyCheck: false,
         });
@@ -58,11 +61,16 @@ function createRedisClient() {
     return null;
 }
 
+function createCacheRedisClient() {
+    return createRedisClient({ failFast: true });
+}
+
 function hasRedisConfig() {
     return Boolean(redisUrl || (upstashRestUrl && upstashRestToken));
 }
 
 module.exports = {
     createRedisClient,
+    createCacheRedisClient,
     hasRedisConfig,
 };

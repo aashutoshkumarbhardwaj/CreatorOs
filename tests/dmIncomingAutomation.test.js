@@ -16,16 +16,17 @@ const provider = require('../services/instagramLoginProvider');
 const { processIncomingDm, processInstagramComment } = require('../services/dmQueueService');
 
 describe('account-scoped incoming Instagram automation', () => {
-  const originalKey = process.env.DM_TOKEN_ENCRYPTION_KEY;
+  const originalEnv = { ...process.env };
   let account;
 
   beforeAll(async () => {
+    process.env.INSTAGRAM_APP_REVIEW_APPROVED = 'true';
+    process.env.INSTAGRAM_REELS_VERIFIED = 'false';
     process.env.DM_TOKEN_ENCRYPTION_KEY = require('crypto').randomBytes(32).toString('base64');
   });
 
   afterAll(() => {
-    if (originalKey === undefined) delete process.env.DM_TOKEN_ENCRYPTION_KEY;
-    else process.env.DM_TOKEN_ENCRYPTION_KEY = originalKey;
+    process.env = originalEnv;
   });
 
   beforeEach(async () => {
@@ -41,8 +42,8 @@ describe('account-scoped incoming Instagram automation', () => {
       ownerId: new mongoose.Types.ObjectId(), provider: 'instagram', providerUserId: 'ig-account-1',
       appScopedUserId: 'app-account-1', username: 'creator', accountType: 'Media_Creator',
       accessTokenCiphertext: encryptToken('long-lived-provider-token'), tokenIssuedAt: new Date(Date.now() - 30 * 86400000),
-      tokenExpiresAt: new Date(Date.now() + 30 * 86400000), permissions: ['instagram_business_manage_comments', 'instagram_business_manage_messages'],
-      webhook: { subscribed: true, subscribedFields: ['comments'] },
+      tokenExpiresAt: new Date(Date.now() + 30 * 86400000), permissions: ['instagram_business_basic','instagram_business_manage_comments', 'instagram_business_manage_messages'],
+      webhook: { subscribed: true, subscribedFields: ['messages','comments'] },
     });
   });
 
