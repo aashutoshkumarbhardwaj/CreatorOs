@@ -14,18 +14,24 @@
     try { const u = new URL(value); return ['http:', 'https:'].includes(u.protocol) && !u.username && !u.password ? value : ''; } catch { return ''; }
   };
   const rich = value => esc(value).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\n/g, '<br>');
+  function normalizeHttpUrl(value) {
+    const raw = typeof value === 'string' ? value.trim() : '';
+    if (!raw) return '';
+    const candidate = /^https?:\/\//i.test(raw) ? raw : raw.includes('.') && !/\s/.test(raw) ? `https://${raw}` : '';
+    return candidate ? safeUrl(candidate) : '';
+  }
   function destination(content, id, itemId) {
-    const social = content.profile.socials.find(account => account.id === id);
-    if (social && !itemId) return safeUrl(social.url) || null;
+    const social = (content.profile?.socials || []).find(account => account.id === id);
+    if (social && !itemId) return normalizeHttpUrl(social.url) || null;
     const block = content.blocks.find(block => block.id === id && block.enabled);
     if (!block) return null;
     const c = block.content;
-    if (itemId) return safeUrl(c.items?.find(item => item.id === itemId)?.url) || null;
+    if (itemId) return normalizeHttpUrl(c.items?.find(item => item.id === itemId)?.url) || null;
     if (block.type === 'email' && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(c.email || '')) return 'mailto:' + encodeURIComponent(c.email).replace('%40', '@');
     if (['phone', 'whatsapp'].includes(block.type) && /^\+?[0-9 ()-]{7,24}$/.test(c.phone || '')) {
       return block.type === 'phone' ? 'tel:' + c.phone.replace(/[^+0-9]/g, '') : 'https://wa.me/' + c.phone.replace(/\D/g, '') + '?text=' + encodeURIComponent(c.text || '');
     }
-    return safeUrl(c.url) || null;
+    return normalizeHttpUrl(c.url) || null;
   }
   // These four designs switched from light to dark. Keep partial custom palettes
   // readable when a saved color relied on the previous light defaults.
@@ -119,6 +125,7 @@
     const showIconsRow = socialsLayout === 'icons' || socialsLayout === 'both';
     const showStackLinks = socialsLayout === 'stack' || socialsLayout === 'both';
     const platforms = accounts.map(account => registry.recognizeSocial(account.url));
+    const socialHref = account => (ctx.preview ? (ctx.sample ? '#' : account.url) : tracked(account.id));
     const social = showIconsRow
       ? accounts.map((account, index) => {
           const name = platforms[index];
@@ -128,7 +135,7 @@
           const detail = domain + address.pathname.replace(/\/$/, '');
           const cls = 'bio-social bio-social-' + name.toLowerCase().replace(/[^a-z]/g, '');
           const text = '<span>' + esc(label) + '</span>';
-          return a(tracked(account.id), socialGlyph(name) + text, cls, false, detail);
+          return a(socialHref(account), socialGlyph(name) + text, cls, false, detail);
         }).join('') + (p.contactEmail
           ? a('mailto:' + encodeURIComponent(p.contactEmail).replace('%40', '@'), socialGlyph('Email') + '<span>Contact ' + esc(p.name) + '</span>', 'bio-social bio-contact', false, 'Email')
           : '')
@@ -142,7 +149,7 @@
           const title = name === 'Website' ? domain : name;
           const sub = name === 'Website' ? (pathClean || domain) : (pathClean ? `@${pathClean.replace(/^(in|user|u|@)\//i, '').replace(/^@/, '')}` : domain);
           const inner = `${socialGlyph(name)}<span class="bio-link-copy"><strong>${esc(title)}</strong>${sub ? `<p>${esc(sub)}</p>` : ''}</span>${icon}`;
-          return `<section id="social-stack-${esc(account.id)}" class="bio-block bio-block-link bio-social-stack-block">${a(tracked(account.id), inner, 'bio-link', false, domain)}</section>`;
+          return `<section id="social-stack-${esc(account.id)}" class="bio-block bio-block-link bio-social-stack-block">${a(socialHref(account), inner, 'bio-link', false, domain)}</section>`;
         }).join('')
       : '';
     const avatar = ctx.preview && ctx.sample ? `<span class="bio-avatar demo-portrait portrait-${t.portrait}" aria-hidden="true"></span>` : safeUrl(p.avatarUrl) ? `<img class="bio-avatar" src="${esc(safeUrl(p.avatarUrl))}" alt="${esc(p.name)}" width="96" height="96" fetchpriority="high" decoding="async" referrerpolicy="no-referrer">` : `<span class="bio-avatar bio-initials" aria-hidden="true">${esc((p.name || '?').split(/\s+/).map(n => n[0]).join('').slice(0, 2))}</span>`;
@@ -153,7 +160,7 @@
       <footer class="bio-footer"><a class="bio-credit" href="/"${ctx.preview ? ' target="_blank" rel="noopener noreferrer"' : ''}>Made with CreatorOS</a>${!ctx.preview ? `<a href="/bio/report/${esc(ctx.pageId)}">Report this page</a><a href="/bio/privacy">Privacy</a>` : `<span>${ctx.sample ? 'Sample preview' : 'Preview · links open in a new tab'} · forms and analytics disabled</span>`}</footer></main></div>`;
   }
   function previewDocument(content, ctx = {}) {
-    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="${esc(fontStylesheet)}"><link rel="stylesheet" href="/css/smart-bio-public.css?v=socials-stack-1"><link rel="stylesheet" href="/css/signature.css?v=socials-stack-1"><link rel="stylesheet" href="/css/editions.css?v=socials-stack-1"><link rel="stylesheet" href="/css/bio-layout.css?v=socials-stack-1"></head><body>${render(content, { ...ctx, preview: true })}</body></html>`;
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="${esc(fontStylesheet)}"><link rel="stylesheet" href="/css/smart-bio-public.css?v=socials-fix-2"><link rel="stylesheet" href="/css/signature.css?v=socials-fix-2"><link rel="stylesheet" href="/css/editions.css?v=socials-fix-2"><link rel="stylesheet" href="/css/bio-layout.css?v=socials-fix-2"><style>.bio-profile .bio-socials{display:flex!important;flex-flow:row wrap;justify-content:center;align-items:center;gap:8px;position:relative;z-index:2;opacity:1!important;visibility:visible!important}.bio-profile .bio-social{position:relative;display:inline-flex!important;align-items:center;justify-content:center;width:42px;height:42px;min-width:42px;min-height:42px;padding:9px;border-radius:50%;color:var(--bio-foreground,currentColor)!important;border:1px solid color-mix(in srgb,var(--bio-foreground,currentColor) 26%,transparent)!important;background:color-mix(in srgb,var(--bio-card,transparent) 80%,transparent)!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;cursor:pointer}.bio-profile .bio-social svg,.bio-profile .bio-social .bio-brand-icon{display:block!important;width:20px!important;height:20px!important;color:var(--bio-foreground,currentColor)!important;stroke:currentColor!important;opacity:1!important;visibility:visible!important}</style></head><body>${render(content, { ...ctx, preview: true })}</body></html>`;
   }
   return { render, previewDocument, tokens, esc, embed, destination, fontStylesheet };
 });

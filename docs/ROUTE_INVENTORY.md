@@ -371,14 +371,14 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/404.ejs | `/css/404.css`, `/dashboard`, `/my-links` | — | 0 |
 | view/about.ejs | `/`, `/css/style.css` | — | 0 |
 | view/ai-assistant.ejs | `/css/ai-assistant.css` | `chat`, `tools` | 0 |
-| view/analytics-dashboard.ejs | `/bio`, `/bio/api/analytics.csv`, `/css/analytics.css`, `/services/bio-builder`, `/services/content-os`, `/services/creator-crm`, `/services/dm-automation`, `/services/file-upload`, `/services/url-shortener` | — | 0 |
+| view/analytics-dashboard.ejs | `/bio`, `/bio/api/analytics.csv`, `/css/analytics-dashboard.css?v=an-v3`, `/services/content-os`, `/services/creator-crm`, `/services/creator-pages`, `/services/dm-automation`, `/services/file-upload`, `/services/url-shortener` | — | 0 |
 | view/autodm.ejs | `/css/autodm.css` | — | 1 |
 | view/billing.ejs | `/css/billing.css?v=1` | — | 2 |
 | view/bio-editor.ejs | `/css/bio-editor.css` | — | 0 |
 | view/bio-message.ejs | `/`, `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-not-found.ejs | `/`, `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-profile.ejs | `/` | — | 0 |
-| view/bio-public.ejs | `/css/bio-layout.css?v=socials-stack-1`, `/css/editions.css?v=socials-stack-1`, `/css/signature.css?v=socials-stack-1`, `/css/smart-bio-public.css?v=socials-stack-1` | — | 0 |
+| view/bio-public.ejs | `/css/bio-layout.css?v=socials-fix-2`, `/css/editions.css?v=socials-fix-2`, `/css/signature.css?v=socials-fix-2`, `/css/smart-bio-public.css?v=socials-fix-2` | — | 0 |
 | view/bio-report.ejs | `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-saved-preview.ejs | `/css/studio-preview.css` | — | 0 |
 | view/bio-studio.ejs | `#editor-main`, `/bio`, `/bio/api/qr?format=png`, `/bio/api/qr?format=svg`, `/bio/editor?tab=blocks`, `/bio/templates`, `/css/smart-bio-editor.css?v=blocks-ux-1`, `/css/studio-preview.css` | — | 5 |
@@ -417,7 +417,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/partials/layout/feature-dialog.ejs | `/css/upcoming-tools.css` | — | 1 |
 | view/partials/layout/feature-links.ejs | `/integrations` | — | 0 |
 | view/partials/layout/footer.ejs | `/css/global-assistant.css`, `/services/ai-assistant` | — | 1 |
-| view/partials/layout/header.ejs | `/css/dashboard-layout.css?v=page-loading-2` | — | 0 |
+| view/partials/layout/header.ejs | `/css/dashboard-layout.css?v=nav-ux-3` | — | 0 |
 | view/partials/layout/sidebar-links.ejs | `/css/sidebar.css` | — | 0 |
 | view/partials/layout/sidebar.ejs | `#main-content`, `/dashboard` | — | 0 |
 | view/partials/layout/topbar.ejs | `/profile`, `/services/smart-notifications` | — | 0 |

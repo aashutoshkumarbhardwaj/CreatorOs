@@ -1,701 +1,829 @@
 <%- include('partials/layout/header', {
     activeNav: 'analytics',
-    title: 'Unified Analytics Dashboard',
-    extraHead: '<link rel="stylesheet" href="/css/analytics.css">'
+    title: 'Unified Analytics',
+    extraHead: '<link rel="stylesheet" href="/css/analytics-dashboard.css?v=an-v3">'
 }) %>
 
-<section class="content" style="padding-bottom: 3rem;">
-    <!-- Dashboard Head Header -->
-    <div class="dashboard-head" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+<%
+  const pagesSummary = analytics.summaryCards.pages || { value: 0, published: 0, total: 0 };
+  const resourceMod = analytics.moduleMetrics.resourcePages || { totalPages: 0, publishedPages: 0, draftPages: 0, totalViews: 0 };
+  const vitals = (analytics.telemetry && analytics.telemetry.webVitals) || {};
+  const telemetryTotals = (analytics.telemetry && analytics.telemetry.totals) || { beacons: 0, events: 0, clientErrors: 0 };
+  const telemetryProviders = (analytics.telemetry && analytics.telemetry.providers) || { builtinRum: true, posthog: false, clarity: false };
+
+  function vitalStatus(name, p75) {
+    if (p75 === null || p75 === undefined) return { label: 'Collecting', cls: '' };
+    if (name === 'LCP') return p75 <= 2500 ? { label: 'Good', cls: 'an-badge-emerald' } : p75 <= 4000 ? { label: 'Needs work', cls: 'an-badge-amber' } : { label: 'Poor', cls: 'an-badge-danger' };
+    if (name === 'CLS') return p75 <= 0.1 ? { label: 'Good', cls: 'an-badge-emerald' } : p75 <= 0.25 ? { label: 'Needs work', cls: 'an-badge-amber' } : { label: 'Poor', cls: 'an-badge-danger' };
+    if (name === 'INP') return p75 <= 200 ? { label: 'Good', cls: 'an-badge-emerald' } : p75 <= 500 ? { label: 'Needs work', cls: 'an-badge-amber' } : { label: 'Poor', cls: 'an-badge-danger' };
+    if (name === 'TTFB') return p75 <= 800 ? { label: 'Good', cls: 'an-badge-emerald' } : p75 <= 1800 ? { label: 'Needs work', cls: 'an-badge-amber' } : { label: 'Poor', cls: 'an-badge-danger' };
+    return { label: 'Tracked', cls: 'an-badge-blue' };
+  }
+%>
+
+<section class="an-page">
+  <div class="an-shell">
+    <!-- Top Header & Controls -->
+    <header class="an-header">
+      <div>
+        <div class="an-eyebrow">
+          <span class="an-live-dot" aria-hidden="true"></span>
+          <span>Analytics &amp; Intelligence</span>
+          <span>·</span>
+          <span>Updated <%= analytics.lastUpdated %></span>
+        </div>
+        <h1>Unified CreatorOS Analytics</h1>
+        <p class="an-subtitle">
+          Deep performance breakdown across Titli Short Links, Smart Bio, Pages &amp; Files, File Vault, DM Automation, Creator CRM, and live Web Vitals.
+        </p>
+      </div>
+
+      <div class="an-controls">
+        <% if (typeof creators !== 'undefined' && creators.length > 1) { %>
+          <select id="accountSelector" class="an-select" aria-label="Select creator account">
+            <% creators.forEach(creator => { %>
+              <option value="<%= creator._id %>" <%= creator._id.toString() === selectedCreatorId ? 'selected' : '' %>>
+                <%= creator.username %> (<%= creator.platform %>)
+              </option>
+            <% }) %>
+          </select>
+        <% } %>
+
+        <select id="globalDateRangeSelect" class="an-select" aria-label="Select date range">
+          <option value="7" <%= analytics.selectedRange === '7' ? 'selected' : '' %>>Last 7 days</option>
+          <option value="30" <%= analytics.selectedRange === '30' || !analytics.selectedRange ? 'selected' : '' %>>Last 30 days</option>
+          <option value="90" <%= analytics.selectedRange === '90' ? 'selected' : '' %>>Last 90 days</option>
+          <option value="365" <%= analytics.selectedRange === '365' ? 'selected' : '' %>>Last 365 days</option>
+        </select>
+
+        <span id="liveClickCounter" class="an-live-pill">
+          <span class="an-live-dot" aria-hidden="true"></span>
+          <span><strong id="liveClicksVal"><%= (analytics.summaryCards.clicks.value || 0).toLocaleString() %></strong> lifetime clicks</span>
+        </span>
+
+        <a id="exportCsvBtn" href="/api/analytics/export?range=<%= analytics.selectedRange || '30' %>" class="an-btn">
+          Export CSV
+        </a>
+
+        <button type="button" id="refreshStatsBtn" class="an-btn an-btn-primary">
+          Refresh
+        </button>
+      </div>
+    </header>
+
+    <!-- Focus Tabs -->
+    <nav class="an-tabs" aria-label="Analytics views" role="tablist">
+      <button type="button" class="an-tab is-active" data-an-tab="all" role="tab" aria-selected="true">All Overview</button>
+      <button type="button" class="an-tab" data-an-tab="traffic" role="tab" aria-selected="false">Links &amp; Traffic</button>
+      <button type="button" class="an-tab" data-an-tab="bio" role="tab" aria-selected="false">Smart Bio</button>
+      <button type="button" class="an-tab" data-an-tab="pages" role="tab" aria-selected="false">Pages &amp; Vault</button>
+      <button type="button" class="an-tab" data-an-tab="intelligence" role="tab" aria-selected="false">Link Analyzer</button>
+      <button type="button" class="an-tab" data-an-tab="vitals" role="tab" aria-selected="false">Speed &amp; Vitals</button>
+    </nav>
+
+    <!-- 1. EXECUTIVE KPI STRIP -->
+    <div class="an-kpis" data-an-section="all traffic bio pages">
+      <article class="an-kpi">
+        <div class="an-kpi-top">
+          <span class="an-kpi-label">Period Short-Link Clicks</span>
+          <span id="statTrafficGrowth" class="an-badge <%= analytics.summaryCards.traffic.growth !== null && analytics.summaryCards.traffic.growth >= 0 ? 'an-badge-emerald' : 'an-badge-amber' %>">
+            <%= analytics.summaryCards.traffic.growth === null ? 'No baseline' : `${analytics.summaryCards.traffic.growth >= 0 ? '+' : ''}${analytics.summaryCards.traffic.growth}%` %>
+          </span>
+        </div>
+        <div id="statTrafficVal" class="an-kpi-value"><%= (analytics.summaryCards.traffic.value || 0).toLocaleString() %></div>
+        <div class="an-kpi-note">Recorded redirects in the last <%= analytics.rangeDays %> days</div>
+      </article>
+
+      <article class="an-kpi">
+        <div class="an-kpi-top">
+          <span class="an-kpi-label">Total Lifetime Clicks</span>
+          <span class="an-badge an-badge-blue">Links + Bio</span>
+        </div>
+        <div id="statClicksVal" class="an-kpi-value"><%= (analytics.summaryCards.clicks.value || 0).toLocaleString() %></div>
+        <div class="an-kpi-note">Combined short links &amp; Smart Bio link clicks</div>
+      </article>
+
+      <article class="an-kpi">
+        <div class="an-kpi-top">
+          <span class="an-kpi-label">Total Audience Views</span>
+          <span class="an-badge an-badge-emerald">All pages</span>
+        </div>
+        <div id="statViewsVal" class="an-kpi-value"><%= analytics.summaryCards.views.value === null ? '0' : analytics.summaryCards.views.value.toLocaleString() %></div>
+        <div class="an-kpi-note">Smart Bio, Pages &amp; Files, and tracked posts</div>
+      </article>
+
+      <article class="an-kpi">
+        <div class="an-kpi-top">
+          <span class="an-kpi-label">Pages &amp; Files Views</span>
+          <span class="an-badge an-badge-violet"><%= pagesSummary.published %> live</span>
+        </div>
+        <div id="statPagesVal" class="an-kpi-value"><%= (pagesSummary.value || 0).toLocaleString() %></div>
+        <div class="an-kpi-note"><%= pagesSummary.total %> total pages created</div>
+      </article>
+
+      <article class="an-kpi">
+        <div class="an-kpi-top">
+          <span class="an-kpi-label">Vault Downloads</span>
+          <span class="an-badge"><%= analytics.summaryCards.uploads.storageMB %> MB</span>
+        </div>
+        <div id="statDownloadsVal" class="an-kpi-value"><%= analytics.summaryCards.downloads.value === null ? '0' : analytics.summaryCards.downloads.value.toLocaleString() %></div>
+        <div class="an-kpi-note"><%= analytics.summaryCards.uploads.value %> files stored in Vault</div>
+      </article>
+
+      <article class="an-kpi">
+        <div class="an-kpi-top">
+          <span class="an-kpi-label">Avg Engagement</span>
+          <span class="an-badge an-badge-amber">Overall</span>
+        </div>
+        <div id="statEngagementVal" class="an-kpi-value"><%= analytics.summaryCards.engagementRate.value === null ? '—' : `${analytics.summaryCards.engagementRate.value}%` %></div>
+        <div class="an-kpi-note">Calculated from stored post metrics</div>
+      </article>
+    </div>
+
+    <!-- 2. ALL CREATOROS MODULES SNAPSHOT -->
+    <section class="an-card" data-an-section="all pages traffic bio">
+      <div class="an-card-head">
         <div>
-            <h1 style="display:flex; align-items:center; gap:0.5rem; margin:0; font-size:1.8rem; font-weight:800;">
-                📊 Unified CreatorOS Analytics
-            </h1>
-            <p style="margin:0.25rem 0 0; color:var(--muted); font-size:0.95rem;">
-                Central dashboard aggregating metrics across Smart Bio, Short Links, Vault, CRM, DM Automation & Content OS.
-            </p>
+          <h2>Analytics Across CreatorOS Modules</h2>
+          <p>Direct live counts from every active product surface. Click any module to jump straight into it.</p>
         </div>
-        
-        <div style="display:flex; align-items:center; flex-wrap:wrap; gap:0.6rem;">
-            <!-- Creator Account Selector -->
-            <% if (typeof creators !== 'undefined' && creators.length > 1) { %>
-            <div>
-                <select id="accountSelector" class="badge-retro" style="cursor:pointer; border:2px solid var(--black); background:var(--white); padding:0.55rem 0.8rem; font-family:'Space Grotesk', monospace; font-size:0.88rem; font-weight:700;">
-                    <% creators.forEach(creator => { %>
-                        <option value="<%= creator._id %>" <%= creator._id.toString() === selectedCreatorId ? 'selected' : '' %>>
-                            <%= creator.username %> (<%= creator.platform %>)
-                        </option>
-                    <% }) %>
-                </select>
-            </div>
-            <% } %>
+        <span class="an-badge an-badge-emerald">7 Connected Surfaces</span>
+      </div>
 
-            <!-- Global Date Filter Dropdown -->
-            <div>
-                <select id="globalDateRangeSelect" class="badge-retro" style="cursor:pointer; border:2px solid var(--black); background:var(--accent-yellow); padding:0.55rem 0.8rem; font-family:'Space Grotesk', monospace; font-size:0.88rem; font-weight:800; color:var(--black);">
-                    <option value="7" <%= analytics.selectedRange === '7' ? 'selected' : '' %>>📅 Last 7 Days</option>
-                    <option value="30" <%= analytics.selectedRange === '30' || !analytics.selectedRange ? 'selected' : '' %>>📅 Last 30 Days</option>
-                    <option value="90" <%= analytics.selectedRange === '90' ? 'selected' : '' %>>📅 Last 90 Days</option>
-                    <option value="365" <%= analytics.selectedRange === '365' ? 'selected' : '' %>>📅 Last 365 Days</option>
-                </select>
-            </div>
+      <div class="an-modules-grid">
+        <a href="/services/url-shortener" class="an-module">
+          <div class="an-module-head">
+            <span>Titli Shortener</span>
+            <span class="an-badge an-badge-amber">Links</span>
+          </div>
+          <div id="moduleUrlClicks" class="an-module-stat"><%= (analytics.moduleMetrics.urlShortener.totalClicks || 0).toLocaleString() %> clicks</div>
+          <div class="an-module-sub"><%= analytics.moduleMetrics.urlShortener.totalLinks %> short links tracked</div>
+        </a>
 
-            <!-- Live Status Ticker -->
-            <span id="liveClickCounter" class="badge-retro" style="background:#FFDE59; border:2px solid var(--black); padding:0.55rem 0.9rem; font-weight:800; font-size:0.88rem; box-shadow: 2px 2px 0 var(--black);">
-                Tracked: <strong id="liveClicksVal"><%= analytics.summaryCards.clicks.value || 0 %></strong> lifetime clicks
+        <a href="/bio" class="an-module">
+          <div class="an-module-head">
+            <span>Smart Bio</span>
+            <span class="an-badge an-badge-emerald"><%= analytics.moduleMetrics.smartBio.pages || 0 %> page<%= (analytics.moduleMetrics.smartBio.pages || 0) === 1 ? '' : 's' %></span>
+          </div>
+          <div id="moduleBioViews" class="an-module-stat"><%= (analytics.moduleMetrics.smartBio.views || 0).toLocaleString() %> views</div>
+          <div class="an-module-sub"><%= (analytics.moduleMetrics.smartBio.clicks || 0).toLocaleString() %> bio link clicks · <%= analytics.moduleMetrics.smartBio.links || 0 %> links</div>
+        </a>
+
+        <a href="/services/creator-pages" class="an-module">
+          <div class="an-module-head">
+            <span>Pages &amp; Files</span>
+            <span class="an-badge an-badge-violet"><%= resourceMod.publishedPages %> published</span>
+          </div>
+          <div id="modulePagesViews" class="an-module-stat"><%= (resourceMod.totalViews || 0).toLocaleString() %> views</div>
+          <div class="an-module-sub"><%= resourceMod.totalPages %> pages (<%= resourceMod.draftPages %> drafts)</div>
+        </a>
+
+        <a href="/services/file-upload" class="an-module">
+          <div class="an-module-head">
+            <span>File Vault</span>
+            <span class="an-badge"><%= analytics.moduleMetrics.fileUpload.storageMB %> MB</span>
+          </div>
+          <div id="moduleVaultFiles" class="an-module-stat"><%= analytics.moduleMetrics.fileUpload.totalFiles %> files</div>
+          <div class="an-module-sub"><%= (analytics.moduleMetrics.fileUpload.downloads || 0).toLocaleString() %> total downloads</div>
+        </a>
+
+        <a href="/services/dm-automation" class="an-module">
+          <div class="an-module-head">
+            <span>DM Automation</span>
+            <span class="an-badge an-badge-blue">Auto-DM</span>
+          </div>
+          <div id="moduleDmTriggers" class="an-module-stat"><%= analytics.moduleMetrics.dmAutomation.activeTriggers %> active</div>
+          <div class="an-module-sub"><%= analytics.moduleMetrics.dmAutomation.totalTriggers %> total keyword triggers</div>
+        </a>
+
+        <a href="/services/creator-crm" class="an-module">
+          <div class="an-module-head">
+            <span>Creator CRM</span>
+            <span class="an-badge"><%= analytics.moduleMetrics.creatorCrm.conversionRate === null ? 'No deals' : `${analytics.moduleMetrics.creatorCrm.conversionRate}% won` %></span>
+          </div>
+          <div id="moduleCrmDeals" class="an-module-stat"><%= analytics.moduleMetrics.creatorCrm.deals %> deals</div>
+          <div class="an-module-sub"><%= analytics.moduleMetrics.creatorCrm.closedWon %> closed won · pipeline tracked</div>
+        </a>
+
+        <a href="/services/content-os" class="an-module">
+          <div class="an-module-head">
+            <span>Content OS</span>
+            <span class="an-badge"><%= analytics.moduleMetrics.contentOs.scheduled %> scheduled</span>
+          </div>
+          <div id="moduleContentPosts" class="an-module-stat"><%= analytics.moduleMetrics.contentOs.published %> published</div>
+          <div class="an-module-sub"><%= analytics.moduleMetrics.contentOs.ideas %> ideas in backlog</div>
+        </a>
+      </div>
+    </section>
+
+    <!-- 3. ACTIVITY TREND CHART & DATA COVERAGE -->
+    <div class="an-grid-2" data-an-section="all traffic bio pages">
+      <section class="an-card">
+        <div class="an-card-head">
+          <div>
+            <h2>Activity &amp; Traffic Timeline</h2>
+            <p>Daily recorded clicks and views across Short Links, Smart Bio, and published Pages &amp; Files.</p>
+          </div>
+          <span class="an-badge an-badge-emerald">Last <%= analytics.rangeDays %> days</span>
+        </div>
+
+        <div class="an-chart-legend" aria-label="Chart series">
+          <span><i class="an-dot an-dot-links" aria-hidden="true"></i>Short-link clicks</span>
+          <span><i class="an-dot an-dot-bio-views" aria-hidden="true"></i>Smart Bio views</span>
+          <span><i class="an-dot an-dot-bio-clicks" aria-hidden="true"></i>Smart Bio clicks</span>
+          <span><i class="an-dot an-dot-pages" aria-hidden="true"></i>Pages &amp; Files views</span>
+        </div>
+
+        <div id="trafficChartHost" class="an-chart-host" aria-live="polite"></div>
+      </section>
+
+      <section class="an-card">
+        <div class="an-card-head">
+          <div>
+            <h2>Data Sources &amp; Integrity</h2>
+            <p>Honest reporting — we never fabricate or guess missing metrics.</p>
+          </div>
+        </div>
+        <div class="an-coverage-list">
+          <div class="an-coverage-item">
+            <strong>Titli Short Links</strong>
+            <span>Every redirect click records timestamp, device, browser, referrer, and country.</span>
+          </div>
+          <div class="an-coverage-item">
+            <strong>Smart Bio Events</strong>
+            <span>Published page views and link clicks are retained for 180 days. Gaps indicate dates prior to first recorded event.</span>
+          </div>
+          <div class="an-coverage-item">
+            <strong>Pages &amp; Files + Vault</strong>
+            <span>Published page visits and Vault download counts update directly on each public visit or download.</span>
+          </div>
+          <div class="an-coverage-item">
+            <strong>Revenue Reconciliation</strong>
+            <span id="statRevenueVal">CRM deal amounts are not mixed across currencies until verified invoices are settled.</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 4. TOP PERFORMING CONTENT & AUDIENCE BREAKDOWN -->
+    <div class="an-grid-2" data-an-section="all traffic pages">
+      <section class="an-card">
+        <div class="an-card-head">
+          <div>
+            <h2>Top Performing Links &amp; Pages</h2>
+            <p>Ranked by lifetime clicks and views across your Short Links and published Pages &amp; Files.</p>
+          </div>
+          <span class="an-badge">Top 12</span>
+        </div>
+
+        <div class="an-table-wrap">
+          <table class="an-table">
+            <thead>
+              <tr>
+                <th>Resource</th>
+                <th>Module</th>
+                <th>Performance</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="topContentTbody">
+              <% if (analytics.topContent && analytics.topContent.length > 0) { %>
+                <% analytics.topContent.forEach(item => { %>
+                  <tr>
+                    <td>
+                      <a href="<%= item.url || '#' %>" target="_blank" rel="noopener noreferrer">
+                        <%= item.title %> ↗
+                      </a>
+                    </td>
+                    <td>
+                      <span class="an-badge <%= item.sourceType === 'page' ? 'an-badge-violet' : 'an-badge-amber' %>">
+                        <%= item.source %>
+                      </span>
+                    </td>
+                    <td><strong><%= item.metrics %></strong></td>
+                    <td style="color:var(--an-muted);"><%= item.date %></td>
+                  </tr>
+                <% }) %>
+              <% } else { %>
+                <tr>
+                  <td colspan="4" style="text-align:center; padding: 28px; color: var(--an-muted);">
+                    No link or page activity recorded yet. Share a short link or publish a page to see rankings here.
+                  </td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="an-card">
+        <div class="an-card-head">
+          <div>
+            <h2>Audience &amp; Device Split</h2>
+            <p>Top devices, browsers, referrers, and countries from redirect traffic.</p>
+          </div>
+        </div>
+
+        <div class="an-breakdown-grid">
+          <% ['device', 'browser', 'referrer', 'country'].forEach(key => { %>
+            <div class="an-breakdown-box">
+              <div class="an-breakdown-title"><%= key %></div>
+              <ul class="an-breakdown-list">
+                <% const entries = Object.entries((analytics.breakdown && analytics.breakdown[key]) || {}).sort((a,b) => b[1] - a[1]).slice(0, 4); %>
+                <% if (entries.length === 0) { %>
+                  <li style="color:var(--an-muted); font-size:12.5px;">No <%= key %> data yet</li>
+                <% } %>
+                <% entries.forEach(([label, count]) => { %>
+                  <li>
+                    <span><%= label %></span>
+                    <strong><%= count.toLocaleString() %></strong>
+                  </li>
+                <% }) %>
+              </ul>
+            </div>
+          <% }) %>
+        </div>
+      </section>
+    </div>
+
+    <!-- 5. SMART BIO ANALYTICS & LEADS -->
+    <section id="smart-bio" class="an-card" data-an-section="all bio">
+      <div class="an-card-head">
+        <div>
+          <h2>Smart Bio Page Analytics &amp; Leads</h2>
+          <p id="ua-bio-status" role="status" aria-live="polite">Loading Smart Bio pages…</p>
+        </div>
+        <div class="an-controls">
+          <select id="ua-bio-page" aria-label="Select Smart Bio page" class="an-select"></select>
+          <select id="ua-bio-range" aria-label="Smart Bio date range" class="an-select">
+            <option value="today">Today</option>
+            <option value="7">Last 7 days</option>
+            <option value="30" selected>Last 30 days</option>
+            <option value="90">Last 90 days</option>
+          </select>
+          <a id="ua-bio-export" href="/bio/api/analytics.csv" class="an-btn">Export Bio CSV</a>
+          <a href="/bio" class="an-btn an-btn-primary">Open Smart Bio →</a>
+        </div>
+      </div>
+
+      <div id="ua-bio-empty" hidden>
+        <p style="margin:0; color:var(--an-muted); font-size:14px;">
+          No Smart Bio pages created yet. Create one in <a href="/bio" style="color:var(--an-emerald); font-weight:600; text-decoration:underline;">Smart Bio Studio</a> to track views, CTR, and subscriber leads here.
+        </p>
+      </div>
+
+      <div id="ua-bio-content" hidden>
+        <div class="an-bio-stats">
+          <div class="an-bio-stat">
+            <span>Page Views</span>
+            <strong id="ua-bio-views">0</strong>
+          </div>
+          <div class="an-bio-stat">
+            <span>Link Clicks</span>
+            <strong id="ua-bio-clicks">0</strong>
+          </div>
+          <div class="an-bio-stat">
+            <span>Click-Through Rate</span>
+            <strong id="ua-bio-ctr">—</strong>
+          </div>
+        </div>
+        <div>
+          <button type="button" id="ua-bio-load-leads" class="an-btn">Load Messages &amp; Subscribers</button>
+          <div id="ua-bio-leads" style="margin-top:12px; font-size:13.5px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. ACTIVITY HEATMAP -->
+    <section class="an-card" data-an-section="all traffic">
+      <div class="an-card-head">
+        <div>
+          <h2>7 × 24 Workspace &amp; Click Activity Matrix</h2>
+          <p>When your short-link visits and workspace events cluster by day and hour (server local time).</p>
+        </div>
+        <div class="an-heatmap-legend">
+          <span>Low</span>
+          <span class="an-heat-swatch" style="background:rgba(13,122,95,0.08);"></span>
+          <span class="an-heat-swatch" style="background:rgba(13,122,95,0.28);"></span>
+          <span class="an-heat-swatch" style="background:rgba(13,122,95,0.55);"></span>
+          <span class="an-heat-swatch" style="background:#0d7a5f;"></span>
+          <span>High</span>
+        </div>
+      </div>
+
+      <div class="an-heatmap-scroll" role="region" aria-label="Activity intensity by day and hour" tabindex="0">
+        <div id="heatmapContainer" class="an-heatmap-grid">
+          <div class="an-heat-head">Day</div>
+          <% (analytics.heatmap.hours || []).forEach(h => { %>
+            <div class="an-heat-head"><%= h.split(':')[0] %>h</div>
+          <% }) %>
+
+          <% (analytics.heatmap.matrix || []).forEach((row, dayIdx) => { %>
+            <div class="an-heat-day"><%= analytics.heatmap.days[dayIdx] %></div>
+            <% row.forEach((val, hourIdx) => {
+              let bg = 'rgba(13,122,95,0.06)';
+              if (val > 75) bg = '#0d7a5f';
+              else if (val > 50) bg = 'rgba(13,122,95,0.62)';
+              else if (val > 25) bg = 'rgba(13,122,95,0.34)';
+              else if (val > 5) bg = 'rgba(13,122,95,0.16)';
+            %>
+              <div
+                title="<%= analytics.heatmap.days[dayIdx] %> <%= hourIdx %>:00 — <%= val %>% intensity"
+                class="an-heat-cell"
+                style="background:<%= bg %>;"
+              ></div>
+            <% }) %>
+          <% }) %>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. LIVE CORE WEB VITALS & RUM TRACEABILITY -->
+    <section class="an-card" data-an-section="all vitals">
+      <div class="an-card-head">
+        <div>
+          <h2>Live Speed, Core Web Vitals &amp; Traceability</h2>
+          <p>Real-user performance telemetry captured across your public CreatorOS pages (LCP, CLS, INP, TTFB &amp; client errors).</p>
+        </div>
+        <div class="an-controls">
+          <span class="an-badge an-badge-emerald">Built-in RUM Active</span>
+          <% if (telemetryProviders.posthog) { %><span class="an-badge an-badge-blue">PostHog</span><% } %>
+          <% if (telemetryProviders.clarity) { %><span class="an-badge an-badge-violet">Clarity</span><% } %>
+        </div>
+      </div>
+
+      <div class="an-vitals-grid">
+        <% ['LCP', 'INP', 'CLS', 'TTFB'].forEach(metric => {
+          const m = vitals[metric] || { samples: 0, p75: null };
+          const st = vitalStatus(metric, m.p75);
+          const displayVal = m.p75 === null || m.p75 === undefined
+            ? '—'
+            : (metric === 'CLS' ? String(m.p75) : `${Math.round(m.p75)} ms`);
+        %>
+          <div class="an-vital-card">
+            <div class="an-vital-top">
+              <span><%= metric %> (p75)</span>
+              <span class="an-badge <%= st.cls %>"><%= st.label %></span>
+            </div>
+            <div class="an-vital-val"><%= displayVal %></div>
+            <div class="an-vital-sub"><%= m.samples %> sample<%= m.samples === 1 ? '' : 's' %> recorded</div>
+          </div>
+        <% }) %>
+
+        <div class="an-vital-card">
+          <div class="an-vital-top">
+            <span>Client Errors</span>
+            <span class="an-badge <%= telemetryTotals.clientErrors === 0 ? 'an-badge-emerald' : 'an-badge-danger' %>">
+              <%= telemetryTotals.clientErrors === 0 ? 'Clean' : 'Inspect' %>
             </span>
-
-            <!-- CSV Export Button -->
-            <a id="exportCsvBtn" href="/api/analytics/export?range=<%= analytics.selectedRange || '30' %>" class="btn-retro" style="background:var(--white); border:2px solid var(--black); box-shadow: 3px 3px 0 var(--black); padding:0.55rem 1rem; font-weight:800; text-decoration:none; color:var(--black); font-size:0.88rem; display:inline-flex; align-items:center; gap:0.4rem;">
-                ⬇️ Export CSV
-            </a>
-
-            <!-- Refresh Button -->
-            <button id="refreshStatsBtn" class="btn-retro" style="background:#37D6C8; border:2px solid var(--black); box-shadow: 3px 3px 0 var(--black); cursor:pointer; font-weight:800; padding:0.55rem 1rem; font-size:0.88rem;">
-                🔄 Refresh Stats
-            </button>
+          </div>
+          <div class="an-vital-val"><%= telemetryTotals.clientErrors %></div>
+          <div class="an-vital-sub"><%= telemetryTotals.events %> total RUM events</div>
         </div>
-    </div>
-
-    <section class="content-analyzer" aria-labelledby="content-analyzer-title">
-        <div class="analyzer-intro">
-            <span class="analyzer-kicker">CREATOR INTELLIGENCE · LINK ANALYZER</span>
-            <h2 id="content-analyzer-title">Understand why content performed</h2>
-            <p>Paste a public video, reel, ad or product link. CreatorOS identifies its platform, retrieves supported public data and shows what account access or source material is needed for a deeper breakdown.</p>
-        </div>
-        <form id="contentAnalyzerForm" class="analyzer-form">
-            <label class="sr-only" for="contentAnalyzerUrl">Public content URL</label>
-            <input id="contentAnalyzerUrl" name="url" type="text" inputmode="url" placeholder="Paste a YouTube, Instagram, TikTok, ad or product URL" maxlength="2048" autocomplete="url" required>
-            <button id="contentAnalyzerSubmit" type="submit">Analyze link <span aria-hidden="true">→</span></button>
-            <input id="contentAnalyzerCsrf" type="hidden" value="<%= typeof csrfToken === 'string' ? csrfToken : '' %>">
-        </form>
-        <p class="analyzer-privacy">Public links do not reveal private reach, retention, ad spend or conversions. We show missing data instead of guessing.</p>
-        <div id="contentAnalyzerResult" class="analyzer-result" role="status" aria-live="polite" hidden></div>
+      </div>
     </section>
 
-    <!-- 1. OVERVIEW STAT CARDS (STITCH DASHBOARD STYLE) -->
-    <div style="margin-top: 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem;">
-        <!-- Total Traffic Card -->
-        <div class="panel-retro" style="padding:1.1rem; border:2px solid var(--black); box-shadow:3px 3px 0 var(--black); background:var(--card-bg, #fff);">
-            <div style="display:flex; justify-space-between; align-items:center;">
-                <span style="font-size:0.82rem; font-weight:800; text-transform:uppercase; color:var(--muted);">Recorded Short-link Clicks</span>
-                <span id="statTrafficGrowth" class="badge-retro" style="background:#37D6C8; font-size:0.75rem; padding:0.15rem 0.4rem; font-weight:800;">
-                    <%= analytics.summaryCards.traffic.growth === null ? 'No prior baseline' : `${analytics.summaryCards.traffic.growth >= 0 ? '+' : ''}${analytics.summaryCards.traffic.growth}%` %>
-                </span>
-            </div>
-            <div id="statTrafficVal" style="font-size:1.8rem; font-weight:900; margin:0.4rem 0 0.1rem; letter-spacing:-0.5px;">
-                <%= analytics.summaryCards.traffic.value.toLocaleString() %>
-            </div>
-            <div style="font-size:0.78rem; color:var(--muted);">In selected period; counts stored redirect visits.</div>
+    <!-- 8. CREATOR INTELLIGENCE LINK ANALYZER -->
+    <section class="an-card" aria-labelledby="content-analyzer-title" data-an-section="all intelligence">
+      <div class="an-card-head">
+        <div>
+          <span class="an-badge an-badge-blue" style="margin-bottom:6px;">Creator Intelligence</span>
+          <h2 id="content-analyzer-title">Public Content Link Analyzer</h2>
+          <p>Paste any public YouTube, Instagram, TikTok, ad, or product URL to inspect available public metadata and performance signals.</p>
         </div>
+      </div>
 
-        <!-- Total Clicks Card -->
-        <div class="panel-retro" style="padding:1.1rem; border:2px solid var(--black); box-shadow:3px 3px 0 var(--black); background:var(--card-bg, #fff);">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:0.82rem; font-weight:800; text-transform:uppercase; color:var(--muted);">Lifetime Clicks</span>
-                <span class="badge-retro" style="background:#FFDE59; font-size:0.75rem; padding:0.15rem 0.4rem; font-weight:800;">
-                    Lifetime total
-                </span>
-            </div>
-            <div id="statClicksVal" style="font-size:1.8rem; font-weight:900; margin:0.4rem 0 0.1rem; letter-spacing:-0.5px;">
-                <%= analytics.summaryCards.clicks.value.toLocaleString() %>
-            </div>
-            <div style="font-size:0.78rem; color:var(--muted);">Lifetime short-link + legacy Smart Bio clicks</div>
-        </div>
-
-        <!-- Vault Downloads Card -->
-        <div class="panel-retro" style="padding:1.1rem; border:2px solid var(--black); box-shadow:3px 3px 0 var(--black); background:var(--card-bg, #fff);">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:0.82rem; font-weight:800; text-transform:uppercase; color:var(--muted);">Vault Downloads</span>
-                <span class="badge-retro" style="background:#76A9FA; font-size:0.75rem; padding:0.15rem 0.4rem; font-weight:800; color:#fff;">
-                    <%= analytics.summaryCards.uploads.storageMB %> MB
-                </span>
-            </div>
-            <div id="statDownloadsVal" style="font-size:1.8rem; font-weight:900; margin:0.4rem 0 0.1rem; letter-spacing:-0.5px;">
-                —
-            </div>
-            <div style="font-size:0.78rem; color:var(--muted);"><%= analytics.summaryCards.uploads.value %> files stored</div>
-        </div>
-
-        <!-- CRM Revenue Card -->
-        <div class="panel-retro" style="padding:1.1rem; border:2px solid var(--black); box-shadow:3px 3px 0 var(--black); background:var(--card-bg, #fff);">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:0.82rem; font-weight:800; text-transform:uppercase; color:var(--muted);">Revenue data</span>
-                <span class="badge-retro" style="background:#2BB673; font-size:0.75rem; padding:0.15rem 0.4rem; font-weight:800; color:#fff;">
-                    Unavailable
-                </span>
-            </div>
-            <div id="statRevenueVal" style="font-size:1.8rem; font-weight:900; margin:0.4rem 0 0.1rem; letter-spacing:-0.5px; color:#2BB673;">
-                —
-            </div>
-            <div style="font-size:0.78rem; color:var(--muted);">CRM currencies and payment status are not reconciled.</div>
-        </div>
-
-        <!-- Avg Engagement Rate Card -->
-        <div class="panel-retro" style="padding:1.1rem; border:2px solid var(--black); box-shadow:3px 3px 0 var(--black); background:var(--card-bg, #fff);">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <span style="font-size:0.82rem; font-weight:800; text-transform:uppercase; color:var(--muted);">Engagement</span>
-                <span class="badge-retro" style="background:#F472B6; font-size:0.75rem; padding:0.15rem 0.4rem; font-weight:800; color:#fff;">
-                    Overall
-                </span>
-            </div>
-            <div id="statEngagementVal" style="font-size:1.8rem; font-weight:900; margin:0.4rem 0 0.1rem; letter-spacing:-0.5px;">
-                <%= analytics.summaryCards.engagementRate.value === null ? '—' : `${analytics.summaryCards.engagementRate.value}%` %>
-            </div>
-            <div style="font-size:0.78rem; color:var(--muted);">Stored post metrics; overall, not date-filtered.</div>
-        </div>
-    </div>
-
-    <!-- 2. MODULE SOURCES QUICK BAR -->
-    <div style="margin-top: 1.5rem;" class="panel-retro">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid var(--black); padding-bottom:0.75rem; margin-bottom:1rem;">
-            <h2 style="font-size:1.15rem; margin:0; font-weight:800;">🔗 CreatorOS Data Sources</h2>
-            <span class="badge-retro" style="background:var(--accent-yellow);">Native records</span>
-        </div>
-        
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:0.8rem;">
-            <!-- Smart Bio -->
-            <a href="/services/bio-builder" style="text-decoration:none; color:inherit;">
-                <div class="analytics-module-card" style="border:2px solid var(--black); padding:0.8rem; border-radius:6px; background:var(--white);">
-                    <div style="font-size:0.8rem; font-weight:800; text-transform:uppercase;">📱 Smart Bio</div>
-                    <div id="moduleBioViews" style="font-size:1.2rem; font-weight:800; margin-top:0.3rem;"><%= analytics.moduleMetrics.smartBio.views %> views</div>
-                    <div style="font-size:0.75rem; color:var(--muted);"><%= analytics.moduleMetrics.smartBio.clicks %> bio clicks</div>
-                </div>
-            </a>
-
-            <!-- URL Shortener -->
-            <a href="/services/url-shortener" style="text-decoration:none; color:inherit;">
-                <div class="analytics-module-card" style="border:2px solid var(--black); padding:0.8rem; border-radius:6px; background:var(--white);">
-                    <div style="font-size:0.8rem; font-weight:800; text-transform:uppercase;">⚡ URL Shortener</div>
-                    <div id="moduleUrlClicks" style="font-size:1.2rem; font-weight:800; margin-top:0.3rem;"><%= analytics.moduleMetrics.urlShortener.totalClicks %> clicks</div>
-                    <div style="font-size:0.75rem; color:var(--muted);"><%= analytics.moduleMetrics.urlShortener.totalLinks %> shortlinks created</div>
-                </div>
-            </a>
-
-            <!-- File Upload -->
-            <a href="/services/file-upload" style="text-decoration:none; color:inherit;">
-                <div class="analytics-module-card" style="border:2px solid var(--black); padding:0.8rem; border-radius:6px; background:var(--white);">
-                    <div style="font-size:0.8rem; font-weight:800; text-transform:uppercase;">📁 File Vault</div>
-                    <div id="moduleVaultFiles" style="font-size:1.2rem; font-weight:800; margin-top:0.3rem;"><%= analytics.moduleMetrics.fileUpload.totalFiles %> files</div>
-                    <div style="font-size:0.75rem; color:var(--muted);">Download tracking unavailable</div>
-                </div>
-            </a>
-
-            <!-- Creator CRM -->
-            <a href="/services/creator-crm" style="text-decoration:none; color:inherit;">
-                <div class="analytics-module-card" style="border:2px solid var(--black); padding:0.8rem; border-radius:6px; background:var(--white);">
-                    <div style="font-size:0.8rem; font-weight:800; text-transform:uppercase;">💼 Creator CRM</div>
-                    <div id="moduleCrmDeals" style="font-size:1.2rem; font-weight:800; margin-top:0.3rem;"><%= analytics.moduleMetrics.creatorCrm.deals %> deals</div>
-                    <div style="font-size:0.75rem; color:var(--muted);"><%= analytics.moduleMetrics.creatorCrm.closedWon %> closed won; amounts not normalized</div>
-                </div>
-            </a>
-
-            <!-- DM Automation -->
-            <a href="/services/dm-automation" style="text-decoration:none; color:inherit;">
-                <div class="analytics-module-card" style="border:2px solid var(--black); padding:0.8rem; border-radius:6px; background:var(--white);">
-                    <div style="font-size:0.8rem; font-weight:800; text-transform:uppercase;">💬 DM Automation</div>
-                    <div id="moduleDmTriggers" style="font-size:1.2rem; font-weight:800; margin-top:0.3rem;"><%= analytics.moduleMetrics.dmAutomation.activeTriggers %> active</div>
-                    <div style="font-size:0.75rem; color:var(--muted);">Execution metrics unavailable</div>
-                </div>
-            </a>
-
-            <!-- Content OS -->
-            <a href="/services/content-os" style="text-decoration:none; color:inherit;">
-                <div class="analytics-module-card" style="border:2px solid var(--black); padding:0.8rem; border-radius:6px; background:var(--white);">
-                    <div style="font-size:0.8rem; font-weight:800; text-transform:uppercase;">📝 Content OS</div>
-                    <div id="moduleContentPosts" style="font-size:1.2rem; font-weight:800; margin-top:0.3rem;"><%= analytics.moduleMetrics.contentOs.published %> posts</div>
-                    <div style="font-size:0.75rem; color:var(--muted);"><%= analytics.moduleMetrics.contentOs.ideas %> ideas in pipeline</div>
-                </div>
-            </a>
-        </div>
-    </div>
-
-    <!-- 3. CHARTS GRID SECTION -->
-    <div style="margin-top: 1.5rem; display:grid; grid-template-columns: 2fr 1fr; gap:1.2rem;" class="responsive-grid">
-        <!-- Main Growth & Traffic Chart -->
-        <section class="panel-retro">
-            <div class="panel-retro-title-row" style="display:flex; justify-content:space-between; align-items:center;">
-                <h2 style="font-size:1.15rem; margin:0;">📈 Link &amp; bio activity</h2>
-                <span class="badge-retro" style="background:#37D6C8; font-weight:800;">Recorded events</span>
-            </div>
-            <p style="margin:0.3rem 0 0; color:var(--muted); font-size:0.82rem;">Short-link redirects and Smart Bio page events are separate recorded actions. These do not represent social views or impressions.</p>
-            <div class="analytics-chart-legend" aria-label="Chart series">
-                <span><i class="legend-link-clicks" aria-hidden="true"></i>Short-link clicks</span>
-                <span><i class="legend-bio-views" aria-hidden="true"></i>Smart Bio views</span>
-                <span><i class="legend-bio-clicks" aria-hidden="true"></i>Smart Bio link clicks</span>
-            </div>
-            <div id="trafficChartHost" class="analytics-chart-host" style="min-height:320px; margin-top:0.8rem;" aria-live="polite">
-            </div>
-        </section>
-
-        <!-- Metric source coverage -->
-        <section class="panel-retro">
-            <div class="panel-retro-title-row">
-                <h2 style="font-size:1.15rem; margin:0;">📚 Data coverage</h2>
-            </div>
-            <div style="display:grid; gap:0.75rem; margin-top:1rem;">
-                <div><strong>Short links</strong><div style="font-size:0.82rem; color:var(--muted);">Recorded redirect clicks power the trend chart.</div></div>
-                <div><strong>Smart Bio</strong><div style="font-size:0.82rem; color:var(--muted);">Published-page view and link events are tracked separately. The chart leaves gaps before the first observed event and beyond 180-day event retention.</div></div>
-                <div><strong>Social platforms</strong><div style="font-size:0.82rem; color:var(--muted);">No connected-account time series is available in this dashboard yet.</div></div>
-            </div>
-        </section>
-    </div>
-
-    <!-- Revenue & Deals Chart Row -->
-    <div style="margin-top: 1.5rem; display:grid; grid-template-columns: 1fr 1fr; gap:1.2rem;" class="responsive-grid">
-        <section class="panel-retro">
-            <div class="panel-retro-title-row">
-                <h2 style="font-size:1.15rem; margin:0;">💵 Revenue history</h2>
-            </div>
-            <div class="chart-wrap" style="min-height:120px; margin-top:0.8rem; display:grid; place-items:center; text-align:center; color:var(--muted);">
-                Revenue history is unavailable. CRM deal values are not verified payment events, so they are not plotted as revenue.
-            </div>
-        </section>
-
-        <section class="panel-retro">
-            <div class="panel-retro-title-row">
-                <h2 style="font-size:1.15rem; margin:0;">🔥 Engagement history</h2>
-            </div>
-            <div class="chart-wrap" style="min-height:120px; margin-top:0.8rem; display:grid; place-items:center; text-align:center; color:var(--muted);">
-                No dated platform engagement observations are available to plot yet. Connect an account or import a report to build a trend.
-            </div>
-        </section>
-    </div>
-
-    <!-- 4. WEEKLY / HOURLY ACTIVITY HEATMAP MATRIX -->
-    <section class="panel-retro" style="margin-top: 1.5rem; min-width:0; max-width:100%;">
-        <div class="panel-retro-title-row" style="display:flex; justify-content:space-between; align-items:center;">
-            <div>
-                <h2 style="font-size:1.15rem; margin:0; font-weight:800;">🕒 Workspace record timestamps</h2>
-                <p style="margin:0.2rem 0 0; color:var(--muted); font-size:0.85rem;">
-                    Shows when stored workspace records and redirect visits were created, in server local time. This is not an audience activity heatmap.
-                </p>
-            </div>
-            <div style="display:flex; align-items:center; gap:0.4rem; font-size:0.75rem; font-weight:700;">
-                <span>Low</span>
-                <span style="display:inline-block; width:12px; height:12px; background:#e0f2fe; border:1px solid #000;"></span>
-                <span style="display:inline-block; width:12px; height:12px; background:#76a9fa; border:1px solid #000;"></span>
-                <span style="display:inline-block; width:12px; height:12px; background:#37d6c8; border:1px solid #000;"></span>
-                <span style="display:inline-block; width:12px; height:12px; background:#ffde59; border:1px solid #000;"></span>
-                <span>High</span>
-            </div>
-        </div>
-
-        <div class="analytics-heatmap-scroll" role="region" aria-label="Scrollable workspace record timestamps by day and hour" tabindex="0" style="overflow-x:auto; min-width:0; max-width:100%; margin-top:1rem;">
-            <div id="heatmapContainer" style="display:grid; grid-template-columns: 50px repeat(24, minmax(24px, 1fr)); gap: 3px; min-width: 680px;">
-                <!-- Header row for Hours -->
-                <div style="font-size:0.7rem; font-weight:800; color:var(--muted);">Day</div>
-                <% (analytics.heatmap.hours || []).forEach(h => { %>
-                    <div style="font-size:0.65rem; font-weight:700; text-align:center; color:var(--muted);"><%= h.split(':')[0] %>h</div>
-                <% }) %>
-
-                <!-- Day Rows -->
-                <% (analytics.heatmap.matrix || []).forEach((row, dayIdx) => { %>
-                    <div style="font-size:0.75rem; font-weight:800; display:flex; align-items:center;">
-                        <%= analytics.heatmap.days[dayIdx] %>
-                    </div>
-                    <% row.forEach((val, hourIdx) => { 
-                        let bg = '#e0f2fe';
-                        if (val > 75) bg = '#ffde59';
-                        else if (val > 50) bg = '#37d6c8';
-                        else if (val > 25) bg = '#76a9fa';
-                        else if (val > 10) bg = '#bae6fd';
-                    %>
-                        <div 
-                            title="<%= analytics.heatmap.days[dayIdx] %> <%= hourIdx %>:00 - Intensity: <%= val %>%"
-                            class="analytics-heatmap-cell"
-                            style="height:26px; background:<%= bg %>; border:1px solid var(--black); border-radius:3px; cursor:pointer;"
-                        ></div>
-                    <% }) %>
-                <% }) %>
-            </div>
-        </div>
+      <form id="contentAnalyzerForm" class="an-analyzer-form">
+        <label class="sr-only" for="contentAnalyzerUrl">Public content URL</label>
+        <input id="contentAnalyzerUrl" name="url" type="text" inputmode="url" placeholder="Paste a YouTube, Instagram, TikTok, ad or product URL…" maxlength="2048" autocomplete="url" required>
+        <button id="contentAnalyzerSubmit" type="submit" class="an-btn an-btn-primary">Analyze link →</button>
+        <input id="contentAnalyzerCsrf" type="hidden" value="<%= typeof csrfToken === 'string' ? csrfToken : '' %>">
+      </form>
+      <p style="margin:8px 0 0; font-size:12px; color:var(--an-muted);">
+        Public links do not expose private retention or ad spend; CreatorOS clearly flags unavailable metrics instead of guessing.
+      </p>
+      <div id="contentAnalyzerResult" class="an-analyzer-result" role="status" aria-live="polite" hidden></div>
     </section>
-
-    <!-- 5. TOP PERFORMING CONTENT & BREAKDOWN PANELS -->
-    <div style="margin-top: 1.5rem; display:grid; grid-template-columns: 2fr 1fr; gap:1.2rem;" class="responsive-grid">
-        <!-- Top Performing Content Table -->
-        <section class="panel-retro">
-            <div class="panel-retro-title-row" style="display:flex; justify-content:space-between; align-items:center;">
-                <h2 style="font-size:1.15rem; margin:0; font-weight:800;">🏆 Short links by lifetime clicks</h2>
-                <span class="badge-retro" style="background:var(--accent-yellow);">Top 10</span>
-            </div>
-            <div class="table-panel-retro" style="margin-top:0.8rem;">
-                <div class="table-scroll" style="overflow-x:auto;">
-                    <table class="recent-links-table" style="width:100%;">
-                        <thead>
-                            <tr>
-                                <th>Title / Resource</th>
-                                <th>Module Source</th>
-                                <th>Metric Performance</th>
-                                <th>Date</th>
-                            </tr>
-                        </thead>
-                        <tbody id="topContentTbody">
-                            <% if (analytics.topContent && analytics.topContent.length > 0) { %>
-                                <% analytics.topContent.forEach(item => { %>
-                                    <tr>
-                                        <td style="font-weight: 700;">
-                                            <a href="<%= item.url || '#' %>" style="color:inherit; text-decoration:none;">
-                                                <%= item.title %> ↗
-                                            </a>
-                                        </td>
-                                        <td>
-                                            <span class="badge-retro" style="background:#FFDE59; font-size:0.75rem;">
-                                                <%= item.source %>
-                                            </span>
-                                        </td>
-                                        <td style="font-weight:700; color:#2BB673;"><%= item.metrics %></td>
-                                        <td style="color:var(--muted); font-size:0.85rem;"><%= item.date %></td>
-                                    </tr>
-                                <% }) %>
-                            <% } else { %>
-                                <tr>
-                                    <td colspan="4" style="text-align:center; padding: 2rem; color: var(--muted);">No content activity recorded for this period.</td>
-                                </tr>
-                            <% } %>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-
-        <!-- Device & Geographic Breakdown Grid -->
-        <section class="panel-retro">
-            <div class="panel-retro-title-row">
-                <h2 style="font-size:1.15rem; margin:0;">🌐 Redirect visit breakdown</h2>
-            </div>
-            
-            <div style="display:flex; flex-direction:column; gap:0.8rem; margin-top:0.8rem;">
-                <% ['device','browser','referrer','country'].forEach(key => { %>
-                    <div style="border:1.5px solid var(--black); padding:0.6rem; border-radius:6px; background:var(--white);">
-                        <div style="font-size:0.75rem; font-weight:800; text-transform:uppercase; color:var(--muted); border-bottom:1px solid #ddd; padding-bottom:0.25rem;">
-                            <%= key %> Analytics
-                        </div>
-                        <ul style="list-style:none; padding:0; margin:0.4rem 0 0; font-size:0.82rem;">
-                            <% const entries = Object.entries((analytics.breakdown && analytics.breakdown[key]) || {}).sort((a,b)=>b[1]-a[1]).slice(0,3); %>
-                            <% if (entries.length === 0) { %>
-                                <li style="color:var(--muted); font-size:0.78rem;">No breakdown data yet</li>
-                            <% } %>
-                            <% entries.forEach(([label, count]) => { %>
-                                <li style="display:flex; justify-content:space-between; padding:0.15rem 0;">
-                                    <span><%= label %></span><strong><%= count %></strong>
-                                </li>
-                            <% }) %>
-                        </ul>
-                    </div>
-                <% }) %>
-            </div>
-        </section>
-    </div>
-
-    <section id="smart-bio" class="panel-retro" style="margin-top:1.75rem; padding:1.4rem; border:2px solid var(--border,#111); box-shadow:3px 3px 0 var(--border,#111); background:var(--card-bg,#fff);">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.75rem;">
-            <div>
-                <h2 style="margin:0; font-size:1.25rem; font-weight:800;">Smart Bio Analytics &amp; Leads</h2>
-                <p id="ua-bio-status" role="status" aria-live="polite" style="margin:0.2rem 0 0; font-size:0.86rem; color:var(--muted);">Loading Smart Bio pages…</p>
-            </div>
-            <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center;">
-                <select id="ua-bio-page" aria-label="Select Smart Bio page" class="badge-retro" style="border:2px solid var(--border,#111); background:var(--bg,#F5F1EA); color:var(--text,#111); padding:0.45rem 0.7rem; font-weight:700;"></select>
-                <select id="ua-bio-range" aria-label="Smart Bio date range" class="badge-retro" style="border:2px solid var(--border,#111); background:var(--accent-yellow,#E4C13B); color:#111; padding:0.45rem 0.7rem; font-weight:700;">
-                    <option value="today">Today</option>
-                    <option value="7">Last 7 Days</option>
-                    <option value="30" selected>Last 30 Days</option>
-                    <option value="90">Last 90 Days</option>
-                </select>
-                <a id="ua-bio-export" href="/bio/api/analytics.csv" class="btn-retro" style="border:2px solid var(--border,#111); box-shadow:2px 2px 0 var(--border,#111); background:var(--card-bg,#fff); color:var(--text,#111); padding:0.45rem 0.85rem; font-weight:700; text-decoration:none;">Export CSV</a>
-                <a href="/bio" class="btn-retro" style="border:2px solid var(--border,#111); box-shadow:2px 2px 0 var(--border,#111); background:var(--accent-teal,#37D6C8); color:#111; padding:0.45rem 0.85rem; font-weight:700; text-decoration:none;">Open Smart Bio →</a>
-            </div>
-        </div>
-        <div id="ua-bio-empty" hidden>
-            <p style="margin:0.5rem 0 0;">No Smart Bio pages created yet. Create one in <a href="/bio" style="text-decoration:underline; font-weight:700;">Smart Bio Studio</a> to track views, clicks, and leads here.</p>
-        </div>
-        <div id="ua-bio-content" hidden>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:0.85rem; margin:1rem 0;">
-                <div style="padding:0.9rem; border:2px solid var(--border,#111); background:var(--bg,#F5F1EA);">
-                    <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--muted);">Page Views</div>
-                    <div id="ua-bio-views" style="font-size:1.65rem; font-weight:900; margin-top:0.2rem;">0</div>
-                </div>
-                <div style="padding:0.9rem; border:2px solid var(--border,#111); background:var(--bg,#F5F1EA);">
-                    <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--muted);">Link Clicks</div>
-                    <div id="ua-bio-clicks" style="font-size:1.65rem; font-weight:900; margin-top:0.2rem;">0</div>
-                </div>
-                <div style="padding:0.9rem; border:2px solid var(--border,#111); background:var(--bg,#F5F1EA);">
-                    <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:var(--muted);">Click-Through Rate</div>
-                    <div id="ua-bio-ctr" style="font-size:1.65rem; font-weight:900; margin-top:0.2rem;">—</div>
-                </div>
-            </div>
-            <div>
-                <button type="button" id="ua-bio-load-leads" class="btn-retro" style="border:2px solid var(--border,#111); box-shadow:2px 2px 0 var(--border,#111); background:var(--bg-secondary,#EFE8DC); color:var(--text,#111); padding:0.5rem 0.9rem; font-weight:700; cursor:pointer;">Load Messages &amp; Subscribers</button>
-                <div id="ua-bio-leads" style="margin-top:0.65rem; font-size:0.9rem;"></div>
-            </div>
-        </div>
-    </section>
+  </div>
 </section>
 
-<!-- Analytics page interactions and native SVG trend rendering -->
 <script nonce="<%= nonce %>">
-    const svgNamespace = 'http://www.w3.org/2000/svg';
-    const chartColors = getComputedStyle(document.documentElement);
-    const chartGridColor = chartColors.getPropertyValue('--chart-grid-color').trim() || '#e3ddd3';
-    const chartTextColor = chartColors.getPropertyValue('--text').trim() || '#111111';
+(() => {
+  'use strict';
 
-    function renderClickTrend(labels, series) {
-        const host = document.getElementById('trafficChartHost');
-        if (!host) return;
-        host.replaceChildren();
+  const svgNs = 'http://www.w3.org/2000/svg';
 
-        const definitions = [
-            { key: 'clicks', label: 'Short-link clicks', color: '#b08a00' },
-            { key: 'bioViews', label: 'Smart Bio views', color: '#315c4b' },
-            { key: 'bioClicks', label: 'Smart Bio link clicks', color: '#536db3' },
-        ];
-        const tracks = definitions.map(definition => ({ ...definition, values: Array.isArray(series?.[definition.key]) ? series[definition.key].map(value => Number.isFinite(value) ? value : null) : [] }));
-        const observed = tracks.flatMap(track => track.values).filter(Number.isFinite);
-        if (!observed.length || observed.every(value => value === 0)) {
-            host.classList.add('is-empty');
-            const empty = document.createElement('p');
-            empty.className = 'analytics-chart-empty';
-            empty.setAttribute('role', 'status');
-            empty.textContent = 'No activity recorded yet. Share a short link or publish your Smart Bio to start collecting events.';
-            host.appendChild(empty);
-            return;
-        }
-        host.classList.remove('is-empty');
+  // 1. Section Filter Tabs
+  const tabs = Array.from(document.querySelectorAll('[data-an-tab]'));
+  const sections = Array.from(document.querySelectorAll('[data-an-section]'));
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.anTab;
+      tabs.forEach((btn) => {
+        const active = btn === tab;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      sections.forEach((sec) => {
+        const groups = (sec.dataset.anSection || '').split(/\s+/);
+        sec.hidden = target !== 'all' && !groups.includes(target);
+      });
+    });
+  });
 
-        const width = 720, height = 300;
-        const left = 52, right = 16, top = 20, bottom = 42;
-        const plotWidth = width - left - right;
-        const plotHeight = height - top - bottom;
-        const maximum = Math.max(...observed, 1);
-        const tickStep = Math.max(1, Math.ceil(maximum / 4));
-        const scaleMaximum = tickStep * 4;
-        const xFor = index => left + (labels.length === 1 ? plotWidth / 2 : index * plotWidth / Math.max(1, labels.length - 1));
-        const yFor = value => top + plotHeight - (value / scaleMaximum) * plotHeight;
-        const makeSvg = (name, attributes = {}) => {
-            const element = document.createElementNS(svgNamespace, name);
-            Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
-            return element;
-        };
-        const svg = makeSvg('svg', {
-            class: 'analytics-click-trend',
-            viewBox: `0 0 ${width} ${height}`,
-            role: 'img',
-            'aria-label': 'Daily recorded short-link clicks, Smart Bio views, and Smart Bio link clicks. Gaps indicate unavailable Smart Bio event history.',
-            preserveAspectRatio: 'xMidYMid meet',
-        });
+  // 2. Multi-series SVG Trend Chart
+  function renderClickTrend(labels, series) {
+    const host = document.getElementById('trafficChartHost');
+    if (!host) return;
+    host.replaceChildren();
 
-        for (let tick = 0; tick <= scaleMaximum; tick += tickStep) {
-            const y = yFor(tick);
-            svg.appendChild(makeSvg('line', { x1: left, y1: y, x2: width - right, y2: y, stroke: chartGridColor }));
-            const tickLabel = makeSvg('text', { x: left - 10, y: y + 4, 'text-anchor': 'end', fill: chartTextColor });
-            tickLabel.textContent = String(tick);
-            svg.appendChild(tickLabel);
-        }
+    const styles = getComputedStyle(document.documentElement);
+    const gridColor = styles.getPropertyValue('--an-border').trim() || '#e4dbd5';
+    const textColor = styles.getPropertyValue('--an-muted').trim() || '#6b645c';
 
-        tracks.forEach(track => {
-            if (!track.values.length) return;
-            let pathData = '', previousWasObserved = false;
-            track.values.forEach((value, index) => {
-                if (!Number.isFinite(value)) { previousWasObserved = false; return; }
-                pathData += `${previousWasObserved ? 'L' : 'M'}${xFor(index)},${yFor(value)} `;
-                previousWasObserved = true;
-            });
-            if (pathData) svg.appendChild(makeSvg('path', { d: pathData.trim(), fill: 'none', stroke: track.color, 'stroke-width': '3', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
-            track.values.forEach((value, index) => {
-                if (!Number.isFinite(value)) return;
-                const circle = makeSvg('circle', { cx: xFor(index), cy: yFor(value), r: '3', fill: track.color });
-                const title = makeSvg('title');
-                title.textContent = `${labels[index] || ''}: ${value} ${track.label.toLowerCase()}`;
-                circle.appendChild(title); svg.appendChild(circle);
-            });
-        });
-        const labelInterval = Math.max(1, Math.ceil(labels.length / 6));
-        labels.forEach((label, index) => {
-            if (index % labelInterval === 0 || index === labels.length - 1) {
-                const dateLabel = makeSvg('text', { x: xFor(index), y: height - 12, 'text-anchor': 'middle', fill: chartTextColor });
-                dateLabel.textContent = label || '';
-                svg.appendChild(dateLabel);
-            }
-        });
-        host.appendChild(svg);
+    const definitions = [
+      { key: 'clicks', label: 'Short-link clicks', color: '#d97706' },
+      { key: 'bioViews', label: 'Smart Bio views', color: '#0d7a5f' },
+      { key: 'bioClicks', label: 'Smart Bio clicks', color: '#2563eb' },
+      { key: 'pageViews', label: 'Pages & Files views', color: '#7c3aed' },
+    ];
+
+    const tracks = definitions.map((def) => ({
+      ...def,
+      values: Array.isArray(series?.[def.key])
+        ? series[def.key].map((v) => (Number.isFinite(v) ? v : null))
+        : [],
+    }));
+
+    const observed = tracks.flatMap((t) => t.values).filter(Number.isFinite);
+    if (!observed.length || observed.every((v) => v === 0)) {
+      host.classList.add('is-empty');
+      const p = document.createElement('p');
+      p.setAttribute('role', 'status');
+      p.textContent = 'No daily activity recorded in this window yet. Share a short link, Smart Bio, or published Page to populate this timeline.';
+      host.appendChild(p);
+      return;
     }
+    host.classList.remove('is-empty');
 
-    renderClickTrend(<%- JSON.stringify(analytics.charts.labels || []) %>, <%- JSON.stringify(analytics.charts || {}) %>);
+    const width = 760, height = 270;
+    const left = 46, right = 18, top = 18, bottom = 36;
+    const plotW = width - left - right;
+    const plotH = height - top - bottom;
+    const maxVal = Math.max(...observed, 1);
+    const step = Math.max(1, Math.ceil(maxVal / 4));
+    const scaleMax = step * 4;
 
-    const analyzerForm = document.getElementById('contentAnalyzerForm');
-    if (analyzerForm) analyzerForm.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        const button = document.getElementById('contentAnalyzerSubmit');
-        const result = document.getElementById('contentAnalyzerResult');
-        const url = document.getElementById('contentAnalyzerUrl').value.trim();
-        button.disabled = true;
-        button.textContent = 'Checking link…';
-        result.hidden = false;
-        result.replaceChildren();
-        result.textContent = 'Identifying the platform and checking available data sources…';
-        try {
-            const response = await fetch('/api/analytics/analyze-url', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-Token': document.getElementById('contentAnalyzerCsrf').value },
-                body: JSON.stringify({ url }),
-            });
-            const payload = await response.json();
-            if (!response.ok || !payload.success) throw new Error(payload.message || 'This link could not be analyzed.');
-            const data = payload.data;
-            result.replaceChildren();
-            const heading = document.createElement('h3');
-            heading.textContent = `${data.content.platform} · ${data.content.resourceType}`;
-            result.appendChild(heading);
-            if (data.content.title) {
-                const title = document.createElement('p');
-                title.className = 'analyzer-content-title';
-                title.textContent = data.content.title;
-                result.appendChild(title);
-            }
-            if (data.content.channelTitle) {
-                const creator = document.createElement('p');
-                creator.className = 'analyzer-muted';
-                creator.textContent = `By ${data.content.channelTitle}`;
-                result.appendChild(creator);
-            }
-            if (data.metrics.length) {
-                const metrics = document.createElement('div');
-                metrics.className = 'analyzer-metrics';
-                data.metrics.forEach(metric => {
-                    const card = document.createElement('div');
-                    card.className = 'analyzer-metric';
-                    const label = document.createElement('span');
-                    label.textContent = metric.name;
-                    const value = document.createElement('strong');
-                    value.textContent = new Intl.NumberFormat().format(metric.value);
-                    card.append(label, value);
-                    metrics.appendChild(card);
-                });
-                result.appendChild(metrics);
-            }
-            (data.findings || []).forEach(message => {
-                const p = document.createElement('p');
-                p.className = 'analyzer-note';
-                p.textContent = message;
-                result.appendChild(p);
-            });
-            if (data.content.canonicalUrl) {
-                const link = document.createElement('a');
-                link.href = data.content.canonicalUrl;
-                link.target = '_blank';
-                link.rel = 'noopener noreferrer';
-                link.textContent = 'Open original content';
-                result.appendChild(link);
-            }
-            const steps = document.createElement('ul');
-            (data.nextSteps || []).forEach(message => {
-                const li = document.createElement('li');
-                li.textContent = message;
-                steps.appendChild(li);
-            });
-            if (steps.childElementCount) result.appendChild(steps);
-        } catch (error) {
-            result.replaceChildren();
-            const message = document.createElement('p');
-            message.className = 'analyzer-error';
-            message.textContent = error.message;
-            result.appendChild(message);
-        } finally {
-            button.disabled = false;
-            button.innerHTML = 'Analyze link <span aria-hidden="true">→</span>';
-        }
+    const xFor = (i) => left + (labels.length <= 1 ? plotW / 2 : (i * plotW) / Math.max(1, labels.length - 1));
+    const yFor = (v) => top + plotH - (v / scaleMax) * plotH;
+
+    const el = (name, attrs = {}) => {
+      const node = document.createElementNS(svgNs, name);
+      Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+      return node;
+    };
+
+    const svg = el('svg', {
+      class: 'an-chart-svg',
+      viewBox: `0 0 ${width} ${height}`,
+      role: 'img',
+      'aria-label': 'Daily recorded clicks and views across Short Links, Smart Bio, and Pages & Files.',
+      preserveAspectRatio: 'xMidYMid meet',
     });
 
-    // Dynamic Date Range Filter Listener
-    const dateRangeSelect = document.getElementById('globalDateRangeSelect');
-    if (dateRangeSelect) {
-        dateRangeSelect.addEventListener('change', async (e) => {
-            const range = e.target.value;
-            const exportBtn = document.getElementById('exportCsvBtn');
-            if (exportBtn) exportBtn.href = `/api/analytics/export?range=${range}`;
+    for (let tick = 0; tick <= scaleMax; tick += step) {
+      const y = yFor(tick);
+      svg.appendChild(el('line', { x1: left, y1: y, x2: width - right, y2: y, stroke: gridColor, 'stroke-dasharray': tick === 0 ? 'none' : '3 3' }));
+      const lbl = el('text', { x: left - 8, y: y + 4, 'text-anchor': 'end', fill: textColor });
+      lbl.textContent = String(tick);
+      svg.appendChild(lbl);
+    }
 
-            try {
-                const res = await fetch(`/api/analytics/summary?range=${range}`);
-                const resData = await res.json();
-                if (resData.success && resData.data) {
-                    updateDashboardUI(resData.data);
-                }
-            } catch (err) {
-                showAnalyticsToast('Failed to fetch filtered analytics.', true);
-            }
+    tracks.forEach((track) => {
+      if (!track.values.length) return;
+      let path = '';
+      let prev = false;
+      track.values.forEach((val, i) => {
+        if (!Number.isFinite(val)) { prev = false; return; }
+        path += `${prev ? 'L' : 'M'}${xFor(i)},${yFor(val)} `;
+        prev = true;
+      });
+      if (path) {
+        svg.appendChild(el('path', {
+          d: path.trim(),
+          fill: 'none',
+          stroke: track.color,
+          'stroke-width': '2.5',
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+        }));
+      }
+      track.values.forEach((val, i) => {
+        if (!Number.isFinite(val)) return;
+        const dot = el('circle', { cx: xFor(i), cy: yFor(val), r: '3.2', fill: track.color });
+        const title = el('title');
+        title.textContent = `${labels[i] || ''}: ${val.toLocaleString()} ${track.label.toLowerCase()}`;
+        dot.appendChild(title);
+        svg.appendChild(dot);
+      });
+    });
+
+    const interval = Math.max(1, Math.ceil(labels.length / 6));
+    labels.forEach((label, i) => {
+      if (i % interval === 0 || i === labels.length - 1) {
+        const text = el('text', { x: xFor(i), y: height - 10, 'text-anchor': 'middle', fill: textColor });
+        text.textContent = label || '';
+        svg.appendChild(text);
+      }
+    });
+
+    host.appendChild(svg);
+  }
+
+  renderClickTrend(<%- JSON.stringify(analytics.charts.labels || []) %>, <%- JSON.stringify(analytics.charts || {}) %>);
+
+  // 3. Toast helper
+  function showAnalyticsToast(msg, isErr = false) {
+    let toast = document.getElementById('analytics-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'analytics-toast';
+      toast.className = 'an-toast';
+      document.body.appendChild(toast);
+    }
+    toast.classList.toggle('is-error', isErr);
+    toast.textContent = msg;
+    toast.hidden = false;
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { toast.hidden = true; }, 2800);
+  }
+
+  // 4. Date Range Filter
+  const dateRangeSelect = document.getElementById('globalDateRangeSelect');
+  if (dateRangeSelect) {
+    dateRangeSelect.addEventListener('change', async (e) => {
+      const range = e.target.value;
+      const exportBtn = document.getElementById('exportCsvBtn');
+      if (exportBtn) exportBtn.href = `/api/analytics/export?range=${encodeURIComponent(range)}`;
+      try {
+        const res = await fetch(`/api/analytics/summary?range=${encodeURIComponent(range)}`);
+        const payload = await res.json();
+        if (payload.success && payload.data) {
+          const d = payload.data;
+          if (d.summaryCards) {
+            const set = (id, text) => { const n = document.getElementById(id); if (n) n.textContent = text; };
+            set('statTrafficVal', (d.summaryCards.traffic.value || 0).toLocaleString());
+            set('statTrafficGrowth', d.summaryCards.traffic.growth === null
+              ? 'No baseline'
+              : `${d.summaryCards.traffic.growth >= 0 ? '+' : ''}${d.summaryCards.traffic.growth}%`);
+            set('statClicksVal', (d.summaryCards.clicks.value || 0).toLocaleString());
+            set('statViewsVal', d.summaryCards.views.value === null ? '0' : d.summaryCards.views.value.toLocaleString());
+            set('statPagesVal', (d.summaryCards.pages?.value || 0).toLocaleString());
+            set('statDownloadsVal', d.summaryCards.downloads.value === null ? '0' : d.summaryCards.downloads.value.toLocaleString());
+            set('statEngagementVal', d.summaryCards.engagementRate.value === null ? '—' : `${d.summaryCards.engagementRate.value}%`);
+            set('liveClicksVal', (d.summaryCards.clicks.value || 0).toLocaleString());
+          }
+          if (d.charts) renderClickTrend(d.charts.labels || [], d.charts);
+          showAnalyticsToast(`Showing last ${d.selectedRange} days`);
+        }
+      } catch {
+        showAnalyticsToast('Could not update analytics range.', true);
+      }
+    });
+  }
+
+  // 5. Account Selector
+  const accountSelector = document.getElementById('accountSelector');
+  if (accountSelector) {
+    accountSelector.addEventListener('change', function () {
+      const url = new URL(window.location);
+      url.searchParams.set('creatorId', this.value);
+      window.location.href = url.toString();
+    });
+  }
+
+  // 6. Refresh Button
+  const refreshBtn = document.getElementById('refreshStatsBtn');
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', () => window.location.reload());
+  }
+
+  // 7. Live 15s Click Counter
+  let polling = false;
+  setInterval(async () => {
+    if (document.hidden || polling) return;
+    polling = true;
+    try {
+      const res = await fetch('/api/analytics/live-count');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.totalClicks !== undefined) {
+        const liveEl = document.getElementById('liveClicksVal');
+        if (liveEl) liveEl.textContent = Number(data.totalClicks).toLocaleString();
+      }
+    } catch {
+      // keep last known value
+    } finally {
+      polling = false;
+    }
+  }, 15000);
+
+  // 8. Creator Intelligence Link Analyzer
+  const analyzerForm = document.getElementById('contentAnalyzerForm');
+  if (analyzerForm) {
+    analyzerForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = document.getElementById('contentAnalyzerSubmit');
+      const result = document.getElementById('contentAnalyzerResult');
+      const url = document.getElementById('contentAnalyzerUrl').value.trim();
+      button.disabled = true;
+      button.textContent = 'Analyzing…';
+      result.hidden = false;
+      result.textContent = 'Identifying platform and checking public signals…';
+      try {
+        const response = await fetch('/api/analytics/analyze-url', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-CSRF-Token': document.getElementById('contentAnalyzerCsrf').value,
+          },
+          body: JSON.stringify({ url }),
         });
-    }
-
-    // Account selector listener
-    const accountSelector = document.getElementById('accountSelector');
-    if (accountSelector) {
-        accountSelector.addEventListener('change', function() {
-            const creatorId = this.value;
-            const url = new URL(window.location);
-            url.searchParams.set('creatorId', creatorId);
-            window.location.href = url.toString();
+        const payload = await response.json();
+        if (!response.ok || !payload.success) throw new Error(payload.message || 'This link could not be analyzed.');
+        const data = payload.data;
+        result.replaceChildren();
+        const heading = document.createElement('h3');
+        heading.textContent = `${data.content.platform} · ${data.content.resourceType}`;
+        result.appendChild(heading);
+        if (data.content.title) {
+          const title = document.createElement('p');
+          title.style.fontWeight = '600';
+          title.textContent = data.content.title;
+          result.appendChild(title);
+        }
+        if (data.content.channelTitle) {
+          const creator = document.createElement('p');
+          creator.style.color = 'var(--an-muted)';
+          creator.textContent = `By ${data.content.channelTitle}`;
+          result.appendChild(creator);
+        }
+        if (data.metrics?.length) {
+          const metrics = document.createElement('div');
+          metrics.className = 'analyzer-metrics';
+          data.metrics.forEach((metric) => {
+            const card = document.createElement('div');
+            card.className = 'analyzer-metric';
+            const label = document.createElement('span');
+            label.textContent = metric.name;
+            const value = document.createElement('strong');
+            value.textContent = new Intl.NumberFormat().format(metric.value);
+            card.append(label, value);
+            metrics.appendChild(card);
+          });
+          result.appendChild(metrics);
+        }
+        (data.findings || []).forEach((message) => {
+          const p = document.createElement('p');
+          p.style.color = 'var(--an-muted)';
+          p.textContent = message;
+          result.appendChild(p);
         });
-    }
-
-    function updateDashboardUI(data) {
-        if (data.summaryCards) {
-            document.getElementById('statTrafficVal').textContent = data.summaryCards.traffic.value.toLocaleString();
-            document.getElementById('statTrafficGrowth').textContent = data.summaryCards.traffic.growth === null
-                ? 'No prior baseline'
-                : `${data.summaryCards.traffic.growth >= 0 ? '+' : ''}${data.summaryCards.traffic.growth}%`;
-            document.getElementById('statClicksVal').textContent = data.summaryCards.clicks.value.toLocaleString();
-            document.getElementById('statDownloadsVal').textContent = data.summaryCards.downloads.value === null ? '—' : data.summaryCards.downloads.value.toLocaleString();
-            document.getElementById('statRevenueVal').textContent = data.summaryCards.revenue.value === null ? '—' : data.summaryCards.revenue.value.toLocaleString();
-            document.getElementById('statEngagementVal').textContent = data.summaryCards.engagementRate.value === null ? '—' : data.summaryCards.engagementRate.value + '%';
-            document.getElementById('liveClicksVal').textContent = data.summaryCards.clicks.value;
+        if (data.content.canonicalUrl) {
+          const link = document.createElement('a');
+          link.href = data.content.canonicalUrl;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.style.color = 'var(--an-emerald)';
+          link.style.fontWeight = '600';
+          link.textContent = 'Open original content ↗';
+          result.appendChild(link);
         }
-
-        if (data.charts) renderClickTrend(data.charts.labels, data.charts);
-
-        showAnalyticsToast(`Analytics range updated: last ${data.selectedRange} days`);
-    }
-
-    // Avoid overlapping requests on slow connections or polling hidden tabs.
-    let updatingCount = false;
-    setInterval(async () => {
-        if (document.hidden || updatingCount) return;
-        updatingCount = true;
-        try {
-            const res = await fetch('/api/analytics/live-count');
-            if (!res.ok) return;
-            const data = await res.json();
-            if (data.totalClicks !== undefined) {
-                const liveEl = document.getElementById('liveClicksVal');
-                if (liveEl) liveEl.textContent = data.totalClicks;
-            }
-        } catch {
-            // Keep the last observed value until the next successful refresh.
-        } finally {
-            updatingCount = false;
+        if (data.nextSteps?.length) {
+          const steps = document.createElement('ul');
+          steps.style.margin = '10px 0 0 18px';
+          steps.style.color = 'var(--an-muted)';
+          data.nextSteps.forEach((message) => {
+            const li = document.createElement('li');
+            li.textContent = message;
+            steps.appendChild(li);
+          });
+          result.appendChild(steps);
         }
-    }, 15000);
-
-    // Refresh button listener
-    const refreshBtn = document.getElementById('refreshStatsBtn');
-    if (refreshBtn) {
-        refreshBtn.addEventListener('click', () => window.location.reload());
-    }
-
-    function showAnalyticsToast(msg, isErr = false) {
-        let t = document.getElementById('analytics-toast');
-        if (!t) {
-            t = document.createElement('div');
-            t.id = 'analytics-toast';
-            t.style.cssText = 'position:fixed; bottom:24px; right:24px; padding:12px 20px; border:2px solid #111; box-shadow:4px 4px 0 #111; z-index:9999; font-family:"Space Grotesk",monospace; font-weight:700; transition:all 0.3s ease; border-radius:4px;';
-            document.body.appendChild(t);
-        }
-        t.style.background = isErr ? '#E13B3B' : '#2BB673';
-        t.style.color = isErr ? '#fff' : '#111';
-        t.textContent = msg;
-        t.style.display = 'block';
-        setTimeout(() => { t.style.display = 'none'; }, 3000);
-    }
+      } catch (error) {
+        result.replaceChildren();
+        const message = document.createElement('p');
+        message.className = 'analyzer-error';
+        message.textContent = error.message;
+        result.appendChild(message);
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Analyze link →';
+      }
+    });
+  }
+})();
 </script>
 
 <script src="/js/pages/smart-bio-analytics.js" defer></script>
