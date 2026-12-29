@@ -154,11 +154,23 @@ const tools = [
     <label hidden id="proposal">Suggested text<textarea rows="6" id="suggestion"></textarea></label>
     <div class="dialog-actions"><button id="suggest">Suggest edit</button><button class="primary" id="apply-edit" hidden>Apply to draft</button></div>
   </dialog>
+  <dialog id="publish-seo-dialog" aria-labelledby="cp-publish-seo-title">
+    <div class="section-head"><h2 id="cp-publish-seo-title">Publish Resource Page</h2><button type="button" data-close aria-label="Close publish dialog">×</button></div>
+    <p class="guide" style="margin-top:0;">Ready to publish this page to the web?</p>
+    <label style="display:flex;align-items:flex-start;gap:10px;padding:12px;border:1.5px solid var(--border,#252321);background:var(--quiet,#f7f2ec);margin:14px 0;cursor:pointer;">
+      <input type="checkbox" id="cp-publish-ai-seo-check" checked style="width:18px;height:18px;margin-top:2px;flex:none;">
+      <span><strong>Use AI to make Smart SEO for Google &amp; AI Search</strong><br><small style="font-weight:400;opacity:.8;">Automatically crafts an SEO title, meta description, keywords, Article JSON-LD, and adds this page to the sitemap.</small></span>
+    </label>
+    <div class="dialog-actions">
+      <button type="button" data-close>Cancel</button>
+      <button type="button" class="primary" id="cp-confirm-publish">Publish now</button>
+    </div>
+  </dialog>
 </div>
 <script type="application/json" id="initial-page"><%- JSON.stringify({ _id: page._id, draftVersion: page.draftVersion || 0, content: page.content, templateId: page.templateId, linksLayout: page.linksLayout || 'vertical', templates,
   useSavedProfiles: page.useSavedProfiles, suggestedSocials, socialOptions: page.socialOptions || [], selectedSocials: creator.socials || [] }).replace(/</g, '\\u003c') %></script>
 <script src="/js/bio-registry.js?v=profile-icons-1" defer></script>
 <script src="/js/pages/creator-resource-public.js?v=apple-glass-1" defer></script>
 <script src="/js/creator-pages-editor.js?v=shared-settings-1" defer></script>
-<script src="/js/pages/creator-page-enhancements.js?v=apple-glass-1" defer></script>
+<script src="/js/pages/creator-page-enhancements.js?v=ai-seo-publish-1" defer></script>
 <%- include('partials/layout/footer') %>

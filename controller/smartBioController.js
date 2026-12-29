@@ -9,6 +9,8 @@ const service = require('../services/smartBioService');
 const analytics = require('../services/bioAnalyticsService');
 const media = require('../services/bioMediaService');
 const { draftInput, parse, validateHandle, isHttpUrl } = require('../utils/smartBioValidation');
+const { buildPublishedProfileJsonLd } = require('../utils/smartBioSeo');
+const { generateSmartSeo } = require('../services/aiSeoService');
 const renderer = require('../public/js/bio-renderer');
 
 function ok(res, data, status = 200) { return res.status(status).json({ success: true, data }); }
@@ -91,8 +93,28 @@ async function draft(req, res) {
   noCache(res); return ok(res, service.state(doc));
 }
 async function publish(req, res) {
-  const input = parse(z.object({ revision: z.number().int().min(0), pageId: z.string().max(64).optional() }).strict(), req.body);
-  noCache(res); return ok(res, service.state(await service.publish(req.user.id, input.revision, input.pageId)));
+  const input = parse(z.object({ revision: z.number().int().min(0), pageId: z.string().max(64).optional(), enableAiSeo: z.boolean().optional() }).strict(), req.body);
+  let activeRevision = input.revision;
+  let seoApplied = null;
+  if (input.enableAiSeo) {
+    const ownedDoc = await service.owned(req.user.id, input.pageId);
+    const currentDraft = ownedDoc.draftContent || {};
+    seoApplied = await generateSmartSeo({ kind: 'smart_bio', data: { ...currentDraft, username: ownedDoc.handle } });
+    const nextDraft = {
+      ...currentDraft,
+      seo: {
+        ...(currentDraft.seo || {}),
+        title: seoApplied.title.slice(0, 70),
+        description: seoApplied.description.slice(0, 180),
+        indexable: true,
+      },
+    };
+    const updated = await service.mutate(req.user.id, activeRevision, { draftContent: nextDraft }, input.pageId);
+    activeRevision = updated.revision;
+  }
+  noCache(res);
+  const state = service.state(await service.publish(req.user.id, activeRevision, input.pageId));
+  return ok(res, seoApplied ? { ...state, seoApplied } : state);
 }
 async function unpublish(req, res) {
   const input = parse(z.object({ revision: z.number().int().min(0), pageId: z.string().max(64).optional() }).strict(), req.body);
@@ -110,7 +132,10 @@ function publicHtml(req, res, doc, content, preview) {
       previewHtml: renderer.previewDocument(content, { pageId: String(doc._id), username: doc.handle }),
     });
   }
-  return res.render('bio-public', { content, canonical, robots, preview, username: doc.handle, markup: renderer.render(content, { pageId: String(doc._id), username: doc.handle, csrfToken: res.locals.csrfToken, preview }) });
+  const profileJsonLd = !preview && content.seo?.indexable !== false
+    ? buildPublishedProfileJsonLd(content, canonical, doc.handle)
+    : null;
+  return res.render('bio-public', { content, canonical, robots, preview, username: doc.handle, profileJsonLd, markup: renderer.render(content, { pageId: String(doc._id), username: doc.handle, csrfToken: res.locals.csrfToken, preview }) });
 }
 async function publicPage(req, res) {
   bioHeaders(req, res, () => {});

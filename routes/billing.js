@@ -1,10 +1,21 @@
 const express = require("express");
 const { createCheckoutSession } = require("../controller/billing");
-const { protect } = require("../middleware/auth");
+const {
+  getBillingSummary,
+  updateTaxInfo,
+  selectPlanOrRecordPayment,
+  downloadInvoicePdf,
+} = require("../controller/billingPageController");
+const { protect, preventContributorWrites } = require("../middleware/auth");
 const { billingCheckoutLimiter } = require("../middleware/rateLimiters");
 const { idempotencyMiddleware } = require("../middleware/idempotency");
 
 const router = express.Router();
+
+router.get("/summary", protect, getBillingSummary);
+router.patch("/tax-info", protect, preventContributorWrites, updateTaxInfo);
+router.post("/plan", protect, preventContributorWrites, billingCheckoutLimiter, selectPlanOrRecordPayment);
+router.get("/invoices/:invoiceId/pdf", protect, downloadInvoicePdf);
 
 /**
  * @swagger

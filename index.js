@@ -98,10 +98,16 @@ const healthRoutes = require("./routes/health");
 const sponsorshipCalculatorRoutes = require("./routes/sponsorshipCalculator");
 const sponsorshipPublicRoutes = require("./routes/sponsorshipPublic");
 const instatoolsPublicRoutes = require("./routes/instatoolsPublic");
+const smartBioPublicRoutes = require("./routes/smartBioPublic");
 const telemetryRoutes = require("./routes/telemetry");
 const fakeToolsRoutes = require("./routes/fakeTools");
 const { getClientTelemetryConfig } = require("./services/telemetryService");
 const { buildInstaToolsSitemapXml } = require("./utils/instatoolsSeo");
+const {
+  buildSmartBioSitemapXml,
+  buildLlmsTxt,
+  buildLlmsFullTxt,
+} = require("./utils/smartBioSeo");
 const {
   getSiteUrl,
   buildMainSitemapXml,
@@ -191,11 +197,16 @@ const databaseFreeMarketingPages = new Set([
   "/about",
   "/changelog",
   "/robots.txt",
+  "/llms.txt",
+  "/llms-full.txt",
   "/sitemap.xml",
   "/sitemap-sponsorship.xml",
   "/sitemap-instatools.xml",
+  "/sitemap-smart-bio.xml",
+  "/sitemap-pages.xml",
   "/sponsorship-calculator",
   "/instatools",
+  "/smart-bio",
 ]);
 app.use(async (req, res, next) => {
   // These public pages render from bundled templates and never read user data.
@@ -205,7 +216,8 @@ app.use(async (req, res, next) => {
     (["GET", "HEAD"].includes(req.method) &&
       (databaseFreeMarketingPages.has(req.path) ||
         req.path.startsWith("/sponsorship-calculator/") ||
-        req.path.startsWith("/instatools/"))) ||
+        req.path.startsWith("/instatools/") ||
+        req.path.startsWith("/smart-bio/"))) ||
     req.path === "/api/telemetry/beacon" ||
     req.path === "/api/public/sponsorship/calculate" ||
     req.path === "/api/public/sponsorship/auto-estimate" ||
@@ -350,6 +362,7 @@ app.use("/api/instatools", protect, fakeToolsRoutes);
 app.use("/api/telemetry", telemetryRoutes);
 app.use("/", sponsorshipPublicRoutes);
 app.use("/", instatoolsPublicRoutes);
+app.use("/", smartBioPublicRoutes);
 
 // API documentation is rarely requested and swagger-jsdoc scans route/model
 // source files. Build its router on first use so ordinary invocations skip the
@@ -549,6 +562,26 @@ app.get(
 );
 
 // Settings
+app.get(
+  "/billing",
+  protect,
+  asyncHandler(async (req, res) => {
+    const userDoc = isGuestContributor(req.user)
+      ? null
+      : req.verifiedAccount ?? await User.findById(req.user.id)
+          .select("name email alias preferences subscription")
+          .lean();
+    const { buildBillingViewData } = require("./controller/billingPageController");
+    const billing = await buildBillingViewData(req.user.id);
+    return res.render("billing", {
+      services,
+      user: buildAccountViewModel(userDoc, req.user),
+      billing,
+      csrfToken: res.locals.csrfToken,
+    });
+  }),
+);
+
 app.get(
   "/settings",
   protect,
@@ -919,6 +952,91 @@ app.get("/sitemap-instatools.xml", (req, res) => {
     "Cache-Control": "public, max-age=3600, s-maxage=86400",
   });
   return res.send(buildInstaToolsSitemapXml(siteUrl));
+});
+
+app.get("/sitemap-smart-bio.xml", async (req, res) => {
+  const siteUrl = getSiteUrl(req);
+  const pageNum = Math.max(1, Number.parseInt(req.query?.page, 10) || 1);
+  const perPage = 10000;
+  let publishedProfiles = [];
+  try {
+    const mongoose = require("mongoose");
+    if (mongoose.connection.readyState === 1 && process.env.USE_MOCK_DB !== "true") {
+      publishedProfiles = await BioProfile.find({
+        publishingStatus: "published",
+        "publishedContent.seo.indexable": { $ne: false },
+      })
+        .select("handle updatedAt")
+        .sort({ updatedAt: -1 })
+        .skip((pageNum - 1) * perPage)
+        .limit(perPage)
+        .lean();
+    }
+  } catch {
+    publishedProfiles = [];
+  }
+  res.set({
+    "Content-Type": "application/xml; charset=utf-8",
+    "Cache-Control": "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400",
+  });
+  return res.send(buildSmartBioSitemapXml(siteUrl, publishedProfiles));
+});
+
+app.get("/sitemap-pages.xml", async (req, res) => {
+  const siteUrl = getSiteUrl(req);
+  const ResourcePage = require("./model/resourcePage");
+  const { escapeXml } = require("./utils/sponsorshipSeo");
+  const today = new Date().toISOString().slice(0, 10);
+  let pages = [];
+  try {
+    const mongoose = require("mongoose");
+    if (mongoose.connection.readyState === 1 && process.env.USE_MOCK_DB !== "true") {
+      pages = await ResourcePage.find({
+        status: "published",
+        publishedContent: { $ne: null },
+        "publishedContent.seo.indexable": { $ne: false },
+      })
+        .select("slug updatedAt")
+        .sort({ updatedAt: -1 })
+        .limit(10000)
+        .lean();
+    }
+  } catch {
+    pages = [];
+  }
+  const rows = pages
+    .map(
+      (p) => `  <url>
+    <loc>${escapeXml(`${siteUrl}/resources/${encodeURIComponent(p.slug)}`)}</loc>
+    <lastmod>${escapeXml(p.updatedAt ? new Date(p.updatedAt).toISOString().slice(0, 10) : today)}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>`
+    )
+    .join("\n");
+  res.set({
+    "Content-Type": "application/xml; charset=utf-8",
+    "Cache-Control": "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400",
+  });
+  return res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows}\n</urlset>`);
+});
+
+app.get("/llms.txt", (req, res) => {
+  const siteUrl = getSiteUrl(req);
+  res.set({
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": "public, max-age=3600, s-maxage=86400",
+  });
+  return res.send(buildLlmsTxt(siteUrl));
+});
+
+app.get("/llms-full.txt", (req, res) => {
+  const siteUrl = getSiteUrl(req);
+  res.set({
+    "Content-Type": "text/plain; charset=utf-8",
+    "Cache-Control": "public, max-age=3600, s-maxage=86400",
+  });
+  return res.send(buildLlmsFullTxt(siteUrl));
 });
 
 app.get("/sitemap.xml", (req, res) => {

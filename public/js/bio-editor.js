@@ -592,16 +592,36 @@
   $('undo').addEventListener('click', () => historyStep(undo, redo)); $('redo').addEventListener('click', () => historyStep(redo, undo));
   document.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !['INPUT', 'TEXTAREA'].includes(event.target.tagName)) { event.preventDefault(); if (event.shiftKey) historyStep(redo, undo); else historyStep(undo, redo); } });
   $('save').addEventListener('click', () => save().then(() => { updateMeta(); notify('Draft saved.'); }).catch(showError));
-  $('publish').addEventListener('click', async () => {
+  async function executePublish(enableAiSeo) {
+    publishing = true; updateMeta();
+    try {
+      await save();
+      page = await api('publish', 'POST', { pageId: page.id, revision: page.revision, enableAiSeo: Boolean(enableAiSeo) });
+      pages = pages.map(p => p.id === page.id ? page : p);
+      if (page.draft) { draft = structuredClone(page.draft); saved = JSON.stringify(draft); }
+      alert();
+      notify(enableAiSeo ? 'Published with AI Smart SEO enabled! Your page is ready for Google.' : 'Your page is published. Copy your link and share it.');
+    }
+    catch (error) { if (error.status === 409) conflict = true; showError(error); }
+    finally { publishing = false; updateMeta(); }
+  }
+  $('publish').addEventListener('click', () => {
     if (!page) {
       $('claim-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
       $('claim-username').focus();
       return notify('Choose a username below to create your page. You can publish it after that.');
     }
-    publishing = true; updateMeta();
-    try { await save(); page = await api('publish', 'POST', { pageId: page.id, revision: page.revision }); pages = pages.map(p => p.id === page.id ? page : p); alert(); notify('Your page is published. Copy your link and share it.'); }
-    catch (error) { if (error.status === 409) conflict = true; showError(error); }
-    finally { publishing = false; updateMeta(); }
+    const dialog = $('publish-seo-dialog');
+    if (dialog && typeof dialog.showModal === 'function') {
+      dialog.showModal();
+    } else {
+      executePublish(true);
+    }
+  });
+  $('confirm-publish-bio')?.addEventListener('click', () => {
+    const enableAiSeo = Boolean($('publish-ai-seo-check')?.checked);
+    $('publish-seo-dialog')?.close();
+    executePublish(enableAiSeo);
   });
   async function copyUrl() { if (page?.status !== 'published' || !page.publicUrl) return notify('Publish your page first.'); try { await navigator.clipboard.writeText(page.publicUrl); notify('Public link copied.'); } catch { notify(`Copy this URL: ${page.publicUrl}`); } }
   $('copy-url').addEventListener('click', copyUrl);

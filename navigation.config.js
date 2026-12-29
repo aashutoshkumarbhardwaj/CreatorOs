@@ -18,12 +18,15 @@ const groups = [
     ['lead-magnets', 'Lead Magnets', 'M4 4h5v10a3 3 0 006 0V4h5v10a8 8 0 01-16 0zM4 8h5m6 0h5'],
   ]],
   ['Business', [
+    ['creator-crm', 'Creator CRM', 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75', crm, 'Brand deals & contacts'],
     ['contract-manager', 'Contract Manager', 'M10 21H5V3h10l4 4v3M9 8h3m-3 4h2m1 9 1-4 6-6 3 3-6 6z', crm + '?tab=tasks', 'CRM contracts'],
     ['invoice-generator', 'Invoice Generator', 'M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 9h6m-6 4h6', crm + '?tab=invoices', 'CRM invoices'],
     ['brand-marketplace', 'Brand Marketplace', 'M3 8h18v12H3zM8 8V4h8v4M3 12q9 5 18 0M12 13v3'],
     ['media-kit-generator', 'Media Kit Generator', 'M3 4h18v16H3zM7 8h4v5H7zm8 0h2m-2 4h2M7 16h10', crm + '?tab=mediakit', 'CRM media kit'],
   ]],
   ['Content & AI', [
+    ['content-os', 'Content OS', 'M12 2 2 7l10 5 10-5-10-5ZM2 17l10 5 10-5M2 12l10 5 10-5', content, 'Ideas & script workspace'],
+    ['suggestion-tool', 'Captions & Hashtags', 'M10 3 6 21M18 3l-4 18M4 9h17M3 15h17', routes.get('suggestion-tool'), 'Captions, hooks & tags'],
     ['content-calendar', 'Content Calendar', 'M3 5h18v16H3zM3 10h18M8 3v4m8-4v4M8 15h2m4 0h2', routes.get('content-calendar')],
     ['script-studio', 'Script Studio', 'M3 7l17-4 1 4-18 4v10h18V11H3m4-5 3 3m3-4 3 3m-7 7h6m-6 3h3', content + '?tab=script', 'Content OS'],
     ['thumbnail-studio', 'Thumbnail Studio', 'M3 4h18v16H3zM3 17l5-5 4 4 4-6 5 5M9 8h.1'],

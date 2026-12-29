@@ -125,7 +125,7 @@ function versionMatch(version) {
   return version === 0 ? { $in: [0, null] } : version;
 }
 
-async function publishPage(page, version = page.draftVersion || 0) {
+async function publishPage(page, version = page.draftVersion || 0, extraSet = {}) {
   normalizeDocument(page.content);
   descriptionText(page.description || "");
   const socials=page.creator?.socials || [];
@@ -138,7 +138,7 @@ async function publishPage(page, version = page.draftVersion || 0) {
   }
   const published = await ResourcePage.findOneAndUpdate(
     { _id: page._id, userId: page.userId, draftVersion: versionMatch(version) },
-    { $set: { publishedContent: pageSnapshot(page), publishedAt: new Date(), status: "published" } },
+    { $set: { ...extraSet, publishedContent: pageSnapshot(page), publishedAt: new Date(), status: "published" } },
     { new: true, runValidators: true }
   );
   if (!published) throw Object.assign(new Error("Page changed. Review the latest draft."), { status: 409 });
@@ -154,6 +154,7 @@ function safeUrl(input) {
 
 function pageSnapshot(page) {
   return { title: page.title, description: page.description, typography: page.typography || "theme", linksLayout: page.linksLayout || "vertical", templateId: page.templateId || "aurora",
+    seo: page.seo?.toObject ? page.seo.toObject() : (page.seo || undefined),
     creator: page.creator?.toObject ? page.creator.toObject() : page.creator, content: page.content };
 }
 
