@@ -1,5 +1,25 @@
 [
   {
+    "id": "CAPTION-STUDIO-REFERENCE-001",
+    "route": "/suggestions",
+    "priority": "P2",
+    "status": "VERIFIED",
+    "feature": "Reference caption studio and private Content OS handoff",
+    "fixture": "Disposable MongoDB, synthetic creator/studio owners, Chromium and explicitly stubbed inference; no live model calls",
+    "symptom": "Fragmented studio layout, tag/CTA clicks copied instead of inserting, clipboard errors claimed success, unscoped history and 2,000-character saves blocked long captions.",
+    "expected": "Compact responsive controls and real editable drafts; current budgets, insertion, reliable copying, preserved edits and full-text idempotent private saves. Exact server-approved model/provider pairs and honest unavailable states.",
+    "evidence": {
+      "reviewer": "caption_studio_review independent source and final compacted visual acceptance",
+      "plan": "docs/execution-plans/active/caption-studio-reference.md",
+      "before": "artifacts/harness/caption-studio-before",
+      "after": "artifacts/harness/caption-studio-visual-final",
+      "screenshots": "docs/review/caption-studio/README.md",
+      "tests": ["tests/routes/captionStudio.test.js", "tests/services/captionProviders.test.js", "tests/e2e/caption-studio.spec.js", "tests/e2e/content-intelligence.spec.js", "tests/e2e/content-reference.spec.js"]
+    },
+    "verification": "83 backend checks in eight suites and seven combined browser journeys passed, with overlapping four-journey and visual handoffs. Provider approval/no fallback, quota, owner/CSRF, escaping, concurrent replay, long text, all preset edit/reload paths, insertion/copy/error/reset/history, seven widths and dark mode covered. Escaping, shared-fixture interference and independent review findings corrected. Build/syntax and 322-route inventory passed.",
+    "nextAction": "Review local changes. A hosted rollout needs a separately authorized deployment, the partial unique index and server-side inference credentials/model approval. Live quality/native agents/physical devices remain unverified."
+  },
+  {
     "id": "MCP-CONSENT-GROUPS-001",
     "route": "/integrations/consent",
     "priority": "P2",

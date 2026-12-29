@@ -81,6 +81,13 @@ Permanent service requirements:
   adds little value. Platform-aware hooks, CTAs, tone/style and English/Hindi/
   Hinglish; use authorized performance and observable keyword evidence. Preserve
   existing routes/data; no invented popularity, volume or viral guarantees.
+  The studio keeps compact controls beside editable draft angles, active-draft
+  tag/CTA insertion, current editing budgets and private full-text Content OS
+  saves. All offered presets remain editable after saving. Provider selection
+  stays on the server; Hugging Face uses an exact operator-approved model/provider
+  pair with no automatic rerouting. Device history is opt-in and clearly states
+  whether it stores generation results or edited work. Failures preserve edits;
+  retries must not create duplicate saved drafts.
 - **Content OS:** maintain a responsive five-stage production board, real summary
   counters, sponsor/due/search/platform/folder filters and editable four-step
   checklist progress. Retain calendar, ideas, scripts, folders, AI and integration
