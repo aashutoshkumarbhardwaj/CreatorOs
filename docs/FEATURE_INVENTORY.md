@@ -2,12 +2,14 @@
 
 The first column lists reviewed read-only entry pages. The discovery tool intersects it with mounted GET declarations and the service catalog before emitting browser candidates. Dialogs, fixture-dependent public URLs and API endpoints need separate workflow evidence. Access describes the expected local persona. Verification results belong in the [quality scorecard](QUALITY_SCORE.md).
 
-Shared workspace navigation provides a painted loading skeleton while a native
+Shared workspace navigation provides destination-specific loading shapes without
+intercepting or scheduling navigation. A skeleton may paint while a native
 page response is pending. Check normal arrival, Back, canceled unsaved-change
 prompts, in-page tabs, mobile/dark layouts and the Pages & Files library's actual
 loading/error/retry state. Content OS hydrates the initial board from its private
 response snapshot; later mutation refreshes retain current server data. See
-[navigation evidence](review/workspace-navigation/README.md).
+[current loading evidence](review/page-loading/README.md) and the earlier
+[server navigation investigation](review/workspace-navigation/README.md).
 
 | Browser entry pages | Feature and purpose | Access | Controls and workflows to exercise |
 | --- | --- | --- | --- |

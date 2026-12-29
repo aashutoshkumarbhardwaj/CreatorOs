@@ -7,6 +7,7 @@
   const status = document.getElementById('library-status');
   const search = document.getElementById('library-search');
   const retry = document.getElementById('library-retry');
+  const loadingShape = list.querySelector('.workspace-skeleton')?.cloneNode(true);
   let items = [];
   let filter = 'all';
   const formatSize = bytes => bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
@@ -71,6 +72,7 @@
   }
   async function load() {
     list.setAttribute('aria-busy', 'true');
+    if (!items.length && loadingShape && !list.querySelector('.workspace-skeleton')) list.replaceChildren(loadingShape.cloneNode(true));
     retry.hidden = true;
     status.classList.remove('cp-error');
     try {

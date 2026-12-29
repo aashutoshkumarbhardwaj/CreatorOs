@@ -384,7 +384,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/partials/layout/feature-dialog.ejs | `/css/upcoming-tools.css` | — | 1 |
 | view/partials/layout/feature-links.ejs | `/integrations` | — | 0 |
 | view/partials/layout/footer.ejs | `/css/global-assistant.css`, `/services/ai-assistant` | — | 1 |
-| view/partials/layout/header.ejs | `/css/dashboard-layout.css?v=workspace-navigation-1` | — | 0 |
+| view/partials/layout/header.ejs | `/css/dashboard-layout.css?v=page-loading-2` | — | 0 |
 | view/partials/layout/sidebar-links.ejs | `/css/sidebar.css` | — | 0 |
 | view/partials/layout/sidebar.ejs | `#main-content`, `/dashboard` | — | 0 |
 | view/partials/layout/topbar.ejs | `/profile`, `/services/smart-notifications` | — | 0 |
