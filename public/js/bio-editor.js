@@ -141,7 +141,12 @@
       page = result;
       pages = pages.some(p => p.id === result.id) ? pages.map(p => p.id === result.id ? result : p) : [...pages, result];
       renderPageSwitcher();
-      if (JSON.stringify(draft) === submitted) { draft = structuredClone(result.draft); saved = JSON.stringify(draft); } else saved = submitted;
+      if (JSON.stringify(draft) === submitted) {
+        const preservedLayout = draft.profile.socialsLayout;
+        draft = structuredClone(result.draft);
+        if (preservedLayout && !draft.profile.socialsLayout) draft.profile.socialsLayout = preservedLayout;
+        saved = JSON.stringify(draft);
+      } else saved = submitted;
       alert(result.profileSyncWarning || ''); updateMeta();
     }).catch(error => { if (error.status === 409) conflict = true; throw error; }).finally(() => { saving = null; updateMeta(); });
     await saving;

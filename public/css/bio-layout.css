@@ -143,6 +143,8 @@
   flex-flow:row wrap;
   justify-content:center;
   align-items:center;
+  position:relative;
+  z-index:2;
   width:100%;
   padding:8px 0 4px;
   gap:8px;
@@ -151,6 +153,7 @@
   visibility:visible !important;
 }
 .bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social {
+  position:relative;
   display:inline-flex !important;
   align-items:center;
   justify-content:center;
@@ -161,21 +164,27 @@
   min-width:42px;
   min-height:42px;
   padding:9px;
-  border:1px solid color-mix(in srgb,var(--bio-foreground,currentColor) 22%,transparent);
-  background:color-mix(in srgb,var(--bio-card,transparent) 76%,transparent);
-  color:var(--bio-foreground,currentColor);
+  border:1px solid color-mix(in srgb,var(--bio-foreground,currentColor) 26%,transparent) !important;
+  background:color-mix(in srgb,var(--bio-card,transparent) 80%,transparent) !important;
+  color:var(--bio-foreground,currentColor) !important;
   border-radius:50%;
+  cursor:pointer;
+  pointer-events:auto !important;
   transition:transform .16s ease, background .16s ease, border-color .16s ease;
 }
 .bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social:hover {
   transform:translateY(-2px);
-  border-color:currentColor;
+  border-color:currentColor !important;
 }
-.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social svg {
-  display:block;
-  width:21px;
-  height:21px;
-  color:inherit;
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social svg,
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social .bio-brand-icon {
+  display:block !important;
+  width:20px !important;
+  height:20px !important;
+  color:var(--bio-foreground,currentColor) !important;
+  stroke:currentColor !important;
+  opacity:1 !important;
+  visibility:visible !important;
   flex:none;
 }
 .bio-surface[data-look]:not(.sample-phone) .bio-blocks {

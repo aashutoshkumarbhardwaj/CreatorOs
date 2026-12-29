@@ -138,7 +138,8 @@ const exportAnalyticsCsv = asyncHandler(async (req, res) => {
     lines.push(`Recorded short-link clicks,${data.summaryCards.traffic.value},visit history`);
     lines.push(`Total clicks,${data.summaryCards.clicks.value},lifetime total`);
     lines.push(`Total views,${data.summaryCards.views.value ?? ""},${data.summaryCards.views.value === null ? "unavailable" : "stored totals"}`);
-    lines.push("Vault downloads,,not tracked");
+    lines.push(`Pages & Files views,${data.summaryCards.pages?.value ?? 0},published resource pages`);
+    lines.push(`Vault downloads,${data.summaryCards.downloads.value ?? 0},stored vault file downloads`);
     lines.push(`Followers,${data.summaryCards.followers.value ?? ""},${data.summaryCards.followers.value === null ? "unavailable" : "latest snapshot"}`);
     lines.push(`CRM closed-won deals,${data.summaryCards.conversions.value},stored CRM stage`);
     lines.push("Revenue,,currency and payment reconciliation unavailable");
@@ -149,7 +150,8 @@ const exportAnalyticsCsv = asyncHandler(async (req, res) => {
     lines.push("Module,Primary Metric,Secondary Metric");
     lines.push(`Smart Bio,${data.moduleMetrics.smartBio.views} views,${data.moduleMetrics.smartBio.clicks} clicks`);
     lines.push(`URL Shortener,${data.moduleMetrics.urlShortener.totalLinks} links,${data.moduleMetrics.urlShortener.totalClicks} clicks`);
-    lines.push(`File Upload,${data.moduleMetrics.fileUpload.totalFiles} files (${data.moduleMetrics.fileUpload.storageMB} MB),download events not tracked`);
+    lines.push(`Pages & Files,${data.moduleMetrics.resourcePages?.publishedPages ?? 0} published pages,${data.moduleMetrics.resourcePages?.totalViews ?? 0} views`);
+    lines.push(`File Vault,${data.moduleMetrics.fileUpload.totalFiles} files (${data.moduleMetrics.fileUpload.storageMB} MB),${data.moduleMetrics.fileUpload.downloads ?? 0} downloads`);
     lines.push(`Creator CRM,${data.moduleMetrics.creatorCrm.deals} deals (${data.moduleMetrics.creatorCrm.closedWon} won),${data.moduleMetrics.creatorCrm.conversionRate ?? "no baseline"} conv rate`);
     lines.push(`DM Automation,${data.moduleMetrics.dmAutomation.activeTriggers} active triggers,execution events not tracked`);
     lines.push(`Content OS,${data.moduleMetrics.contentOs.published} published posts,${data.moduleMetrics.contentOs.engagementRate ?? "unavailable"} avg engagement`);
