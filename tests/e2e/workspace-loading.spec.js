@@ -62,10 +62,11 @@ test('workspace navigation paints feedback and restores forms, history and unsav
   await page.locator('#bio-nav [data-section=editor]').click();
   await page.getByLabel('Display name', { exact: true }).fill('Unsaved performance fixture');
   const pendingPrompt = page.waitForEvent('dialog');
-  await page.locator('#sidebar a[href="/services/content-os"]').click({ noWaitAfter: true });
+  const leaving = page.locator('#sidebar a[href="/services/content-os"]').click({ noWaitAfter: true });
   const prompt = await pendingPrompt;
   expect(prompt.type()).toBe('beforeunload');
   await prompt.dismiss();
+  await leaving;
   await expect(page).toHaveURL(/\/bio/);
   await expect(page.locator('#workspace-navigation-loading')).toBeHidden();
   await expect(page.getByLabel('Display name', { exact: true })).toBeEditable();

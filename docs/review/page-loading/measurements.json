@@ -1,0 +1,114 @@
+{
+  "conditions": "Isolated Chromium, disposable MongoDB, three click-to-request samples per mode; no CPU/network throttling. Same-run native control disables only the loading script. Not hosted p95/p99.",
+  "before": {
+    "measurements": [
+      {
+        "mode": "normal",
+        "sample": 1,
+        "clickToRequestMs": 66.19384765625
+      },
+      {
+        "mode": "normal",
+        "sample": 2,
+        "clickToRequestMs": 71.472900390625
+      },
+      {
+        "mode": "normal",
+        "sample": 3,
+        "clickToRequestMs": 69.888916015625
+      },
+      {
+        "mode": "paused-frames",
+        "sample": 1,
+        "clickToRequestMs": 144.548095703125
+      },
+      {
+        "mode": "paused-frames",
+        "sample": 2,
+        "clickToRequestMs": 141.376220703125
+      },
+      {
+        "mode": "paused-frames",
+        "sample": 3,
+        "clickToRequestMs": 144.224853515625
+      },
+      {
+        "mode": "without-loading",
+        "sample": 1,
+        "clickToRequestMs": 39.7861328125
+      },
+      {
+        "mode": "without-loading",
+        "sample": 2,
+        "clickToRequestMs": 38.8740234375
+      },
+      {
+        "mode": "without-loading",
+        "sample": 3,
+        "clickToRequestMs": 38.291015625
+      }
+    ],
+    "medians": {
+      "normal": 69.888916015625,
+      "paused-frames": 144.224853515625,
+      "without-loading": 38.8740234375
+    }
+  },
+  "after": {
+    "measurements": [
+      {
+        "mode": "normal",
+        "sample": 1,
+        "clickToRequestMs": 44.7607421875
+      },
+      {
+        "mode": "normal",
+        "sample": 2,
+        "clickToRequestMs": 38.1728515625
+      },
+      {
+        "mode": "normal",
+        "sample": 3,
+        "clickToRequestMs": 42.881103515625
+      },
+      {
+        "mode": "paused-frames",
+        "sample": 1,
+        "clickToRequestMs": 38.6357421875
+      },
+      {
+        "mode": "paused-frames",
+        "sample": 2,
+        "clickToRequestMs": 41.025146484375
+      },
+      {
+        "mode": "paused-frames",
+        "sample": 3,
+        "clickToRequestMs": 37.294189453125
+      },
+      {
+        "mode": "without-loading",
+        "sample": 1,
+        "clickToRequestMs": 36.5361328125
+      },
+      {
+        "mode": "without-loading",
+        "sample": 2,
+        "clickToRequestMs": 40.475830078125
+      },
+      {
+        "mode": "without-loading",
+        "sample": 3,
+        "clickToRequestMs": 39.1767578125
+      }
+    ],
+    "medians": {
+      "normal": 42.881103515625,
+      "paused-frames": 38.6357421875,
+      "without-loading": 39.1767578125
+    }
+  },
+  "dataRender": {
+    "dataReadyToRenderMs": 0.20000000018626451
+  }
+}

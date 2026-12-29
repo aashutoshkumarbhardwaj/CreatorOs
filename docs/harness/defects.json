@@ -1,5 +1,28 @@
 [
   {
+    "id": "PAGE-SPECIFIC-LOADING-001",
+    "route": "/dashboard → workspace services",
+    "priority": "P1",
+    "status": "VERIFIED",
+    "feature": "Destination-aware loading without navigation scheduling",
+    "fixture": "Disposable MongoDB, synthetic creator and Chromium; finite response delays for paint captures only",
+    "symptom": "Every route showed generic metrics/list placeholders; double requestAnimationFrame and 100 ms fallback delayed native requests.",
+    "expected": "Destination geometry, native immediate navigation and ready-data rendering without minimum display duration; preserve cancellation, history and unsaved changes.",
+    "evidence": {
+      "reviewer": "page_loading_review independent source, paired visual and final test-log acceptance",
+      "plan": "docs/execution-plans/active/page-specific-loading.md",
+      "screenshots": "docs/review/page-loading/README.md",
+      "after": "artifacts/harness/page-loading-final",
+      "tests": [
+        "tests/e2e/navigation-dispatch.spec.js",
+        "tests/e2e/page-specific-loading.spec.js",
+        "tests/e2e/workspace-loading.spec.js"
+      ]
+    },
+    "verification": "Eight browser checks passed across thirteen destination paints, request timing with paused frames and native control, data ready/error/retry, snapshot reuse, dialogs/history, canceled clicks, modified tabs/downloads and mobile dark. Normal 69.89→42.88 ms; paused 144.22→38.64 ms; data-ready loading cleanup 0.2 ms. Build/syntax and independent review passed.",
+    "nextAction": "Review local work and verify authenticated hosted latency after an explicitly authorized rollout. No push/deployment; local timings are not p95/p99."
+  },
+  {
     "id": "CAPTION-STUDIO-REFERENCE-001",
     "route": "/suggestions",
     "priority": "P2",

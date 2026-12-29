@@ -159,6 +159,11 @@ diagnostics, never as production capacity evidence.
 Workspace navigation must give immediate accessible feedback while a native page
 request is pending, preserve modified clicks/downloads, browser history and
 unsaved-edit confirmation, and clear loading state after arrival or cancellation.
+Skeleton geometry must match the destination content. Loading presentation must
+never gate native navigation, requests or ready-data rendering on animation
+frames, a timer, minimum duration or animation completion. Cosmetic animation
+respects reduced-motion preferences; cancellation cleanup may use a zero-delay
+task but must never schedule data work or navigation.
 Initial Content OS rendering reuses safely escaped owner-scoped response data;
 refreshes after mutations still read current versions. Authentication is checked
 afresh on every request and private HTML/bootstrap data remains `private, no-store`.

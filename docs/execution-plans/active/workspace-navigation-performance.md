@@ -1,5 +1,10 @@
 # Workspace navigation latency
 
+> Loading scheduling superseded: the [page-specific loading correction](page-specific-loading.md)
+> removes the double-frame/100 ms gate and leaves native navigation immediate.
+> Historical measurements below describe the previous implementation.
+
+
 User symptom: opening Titli, Pages & Files, Smart Bio, AutoDM, CRM and Content OS
 takes roughly 6–7 seconds with no immediate loading feedback.
 
@@ -43,7 +48,7 @@ Final comparison and actual paint captures are saved in
 | Reuse the request's freshly verified account; overlap independent Smart Bio, CRM and Content OS reads; resolve CRM company names from loaded owner brands | Intermediate median TTFB at 120 ms find/aggregate RTT: Bio 625→381 ms, CRM 499→256 ms, Content OS 373→252 ms. Other page medians remain within noise and receive no claimed server speedup. | Keep: 32–49% on changed paths. No cross-request permission cache. |
 | Hydrate Content OS from its escaped private response snapshot | Initial duplicate items/folders GETs: 2→0. Existing API refreshes remain after changes. Script-tag injection fixture stays plain text. | Keep: removes another authenticated fetch waterfall before the board appears. |
 | Explicit Vercel static outputs and asset routes | Source routing checks resolve representative JS/CSS/branding/icons to emitted public files before the function; dynamic/authenticated paths still reach the function. Existing public cold probes were ~306–345 ms, cached probes ~99–182 ms. | Keep configuration fix; hosted post-deployment latency is unverified. |
-| Immediate shared navigation skeleton and real library loading/retry | Finite delayed navigation captured in actual Chromium paint frames; Back and canceled beforeunload retain usable forms. Library errors remove skeleton and offer retry. | Keep as UX, not server-speed evidence. One painted frame is allowed before native navigation; 100 ms timer fallback prevents stalled animation frames. |
+| Immediate shared navigation skeleton and real library loading/retry | Finite delayed navigation captured in actual Chromium paint frames; Back and canceled beforeunload retain usable forms. Library errors remove skeleton and offer retry. | Historical UX approach, now superseded: native navigation must start without a painted-frame wait or timer fallback. |
 
 Auth now reports an `auth` Server-Timing segment, optimized controllers report
 `workspace_data`, and protected responses default to `private, no-store`.

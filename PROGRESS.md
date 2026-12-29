@@ -1,5 +1,15 @@
 # CreatorOS progress
 
+## Page-loading PR handoff
+
+- Publication of all current page-loading changes is authorized. The previous Caption Studio/design-guidance PR #1639 merged; its main-branch tree matches this work's starting tree. Prepare `codex/page-specific-loading` against current main with the existing eight-browser-check/build evidence and independent acceptance. Merge, manual deployment and authenticated hosted timing remain separate.
+
+## Page-specific skeletons without navigation waits
+
+- Reproduced the shared skeleton and double-frame/100 ms fallback overhead, then restored native anchor navigation. Loading presentation adds no scheduled redirect, minimum duration, fetch, or dependency. Destination-specific forms/QR, library, tables, boards, editor/phone, calendar and studio layouts replace the generic metrics/list shape. Coordinated shared asset versions prevent mixed cached markup.
+- Eight isolated Chromium checks passed: thirteen destination paints, native cancellation/new tabs/downloads/history/unsaved edits, mobile dark loading, ready library data/failure/retry and initial Content OS snapshot reuse. Normal click→request medians improved 69.89→42.88 ms; paused frames 144.22→38.64 ms, versus native controls 38.87/39.18 ms. Library JSON→cleared loading took 0.2 ms with animation frames paused. These are local three-sample medians, not hosted p95/p99 or a claim to resolve the full reported 6–7 seconds.
+- Build (232 runtime files), script syntax and 322-route inventory passed. Independent source/visual review accepted. [Plan](docs/execution-plans/active/page-specific-loading.md) and [evidence](docs/review/page-loading/README.md) retain measurements and harness corrections. No push/deployment performed; next is local review followed by an authorized rollout and authenticated hosted timing.
+
 ## Caption Studio and design guidance PR handoff
 
 - Prepared all remaining studio/provider/Content OS changes and preferred design references on `codex/caption-studio-design-guidance`, based on current main after PR #1638 merged. The main update has the same tree as the previous local base, so it introduces no additional application changes to the verified studio work.
