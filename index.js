@@ -96,6 +96,7 @@ const aiAssistantRoutes = require("./routes/aiAssistantRoutes");
 const meetingRoutes = require("./routes/meetingRoutes");
 const healthRoutes = require("./routes/health");
 const sponsorshipCalculatorRoutes = require("./routes/sponsorshipCalculator");
+const fakeToolsRoutes = require("./routes/fakeTools");
 const { generateCsrf, verifyCsrf } = require("./middleware/csrf");
 
 // Generate a per-request nonce before Helmet so early exits (CSRF/validation)
@@ -301,6 +302,7 @@ app.get("/dm/go/:token", require("./services/dmConversation").redirect);
 app.use("/api/instagram/studio", protect, dmStudioRoutes);
 app.use("/api/instagram", instagramRoutes);
 app.use("/api/sponsorship", protect, sponsorshipCalculatorRoutes);
+app.use("/api/fake-tools", protect, fakeToolsRoutes);
 
 // API documentation is rarely requested and swagger-jsdoc scans route/model
 // source files. Build its router on first use so ordinary invocations skip the
@@ -679,6 +681,18 @@ app.get(
       });
     }
 
+    if (service.key === "fake-tools") {
+      const userDoc = req.verifiedAccount ?? await User.findById(req.user.id)
+        .select("name email alias")
+        .lean();
+      return res.render("fake-tools", {
+        service,
+        services,
+        user: buildAccountViewModel(userDoc, req.user),
+        csrfToken: res.locals.csrfToken,
+      });
+    }
+
     return res.render("coming-soon", { service });
   }),
 );
@@ -850,6 +864,7 @@ app.get("/sitemap.xml", (req, res) => {
     "/dm-automation",
     "/services/creator-crm",
     "/services/sponsorship-calculator",
+    "/services/fake-tools",
   ];
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
