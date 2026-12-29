@@ -210,10 +210,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 }
 .bio-socials {
   display:flex;
+  flex-direction:row;
   flex-wrap:wrap;
   gap:8px;
   justify-content:inherit
 }
+.bio-profile > .bio-socials { width:100%; justify-content:center; align-items:center }
+.bio-header-left .bio-profile > .bio-socials { justify-content:flex-start }
 .bio-social {
   display:inline-flex;
   gap:8px;
@@ -404,6 +407,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 }
 .bio-layout-grid .bio-blocks,.bio-layout-bento .bio-blocks {
   grid-template-columns:repeat(2,minmax(0,1fr))
+}
+.bio-layout-grid .bio-blocks > :has(> .bio-link),
+.bio-layout-bento .bio-blocks > :has(> .bio-link) {
+  grid-column:1/-1;
+  grid-row:auto
 }
 .bio-wide,.bio-block-heading,.bio-block-text,.bio-block-divider,.bio-block-spacer,.bio-block-social,.bio-block-gallery,.bio-block-bento,.bio-block-columns,.bio-block-faq,.bio-block-newsletter,.bio-block-lead,.bio-block-collaboration,.bio-block-youtube,.bio-block-spotify {
   grid-column:1/-1
@@ -617,6 +625,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .bio-surface[data-look] .bio-profile p { line-height:1.38; margin:6px 0 0 }
 .bio-surface[data-look] .bio-avatar { width:clamp(72px,27vw,104px); height:auto; aspect-ratio:1; border:0 }
 .bio-surface[data-look] .bio-profile .bio-socials { gap:0; max-width:100%; justify-content:center }
+.bio-surface[data-look] .bio-profile .bio-socials { flex-direction:row; flex-wrap:wrap; align-items:center }
 .bio-surface[data-look] .bio-profile .bio-social { width:42px; height:42px; padding:0; justify-content:center; border:none; background:transparent; color:inherit }
 .bio-surface[data-look] .bio-profile .bio-social span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
 .bio-surface[data-look] .bio-profile .bio-social svg { width:24px; height:24px; color:inherit }

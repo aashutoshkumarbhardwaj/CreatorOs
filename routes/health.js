@@ -2,6 +2,9 @@ const express = require("express");
 const mongoose = require("mongoose");
 const packageJson = require("../package.json");
 const redisClientModule = require("../utils/redisClient");
+const { getLatencyMetrics } = require("../middleware/requestContext");
+const { getAllCircuitBreakerSnapshots } = require("../utils/circuitBreaker");
+const { isOpenTelemetryLoaded } = require("../utils/tracing");
 
 const router = express.Router();
 
@@ -29,7 +32,7 @@ router.get("/health", async (req, res) => {
 
   let redisStatus = "not_configured";
   if (redisClientModule.hasRedisConfig()) {
-    const redisClient = redisClientModule.createRedisClient();
+    const redisClient = redisClientModule.createCacheRedisClient();
     if (redisClient) {
       let timeoutId;
       try {
@@ -104,6 +107,10 @@ router.get("/metrics", async (req, res) => {
     req.query.format === "json" ||
     (req.headers.accept && req.headers.accept.includes("application/json"));
 
+  const latency = getLatencyMetrics();
+  const circuitBreakers = getAllCircuitBreakerSnapshots();
+  const otelLoaded = isOpenTelemetryLoaded();
+
   if (acceptsJson) {
     return res.json({
       uptime_seconds: uptime,
@@ -115,11 +122,40 @@ router.get("/metrics", async (req, res) => {
         heapUsed: memory.heapUsed,
         external: memory.external || 0,
       },
+      http_latency_ms: {
+        p50: latency.p50Ms,
+        p95: latency.p95Ms,
+        p99: latency.p99Ms,
+        count: latency.count,
+        sum: latency.sumMs,
+      },
+      circuit_breakers: circuitBreakers,
+      opentelemetry_loaded: otelLoaded,
       database_connected: dbConnected,
       redis_configured: redisConfigured,
       timestamp: new Date().toISOString(),
     });
   }
+
+  const histogramLines = [
+    "# HELP creatoros_http_request_duration_ms HTTP request duration in milliseconds.",
+    "# TYPE creatoros_http_request_duration_ms histogram",
+    ...latency.buckets.map(
+      (b) => `creatoros_http_request_duration_ms_bucket{le="${b.le}"} ${b.count}`,
+    ),
+    `creatoros_http_request_duration_ms_bucket{le="+Inf"} ${latency.count}`,
+    `creatoros_http_request_duration_ms_sum ${latency.sumMs}`,
+    `creatoros_http_request_duration_ms_count ${latency.count}`,
+    "",
+    "# HELP creatoros_http_request_duration_p95_ms Rolling P95 HTTP request latency in milliseconds.",
+    "# TYPE creatoros_http_request_duration_p95_ms gauge",
+    `creatoros_http_request_duration_p95_ms ${latency.p95Ms}`,
+    "",
+    "# HELP creatoros_http_request_duration_p99_ms Rolling P99 HTTP request latency in milliseconds.",
+    "# TYPE creatoros_http_request_duration_p99_ms gauge",
+    `creatoros_http_request_duration_p99_ms ${latency.p99Ms}`,
+    "",
+  ];
 
   const metricsText = [
     "# HELP process_uptime_seconds Process uptime in seconds.",
@@ -154,6 +190,7 @@ router.get("/metrics", async (req, res) => {
     "# TYPE creatoros_redis_configured gauge",
     `creatoros_redis_configured ${redisConfigured}`,
     "",
+    ...histogramLines,
   ].join("\n");
 
   res.setHeader("Content-Type", "text/plain; version=0.0.4; charset=utf-8");

@@ -2,13 +2,19 @@
 <html lang="en"><head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <%- include('./partials/_icons') %>
+  <% if (page.creator?.avatarUrl) { %>
+    <script nonce="<%= nonce %>">document.addEventListener('error', e => { if (e.target.matches?.('.portrait img')) e.target.hidden = true; }, true);</script>
+  <% } %>
   <title><%= page.title %> · CreatorOS</title><meta name="description" content="<%= page.description %>">
-  <link rel="stylesheet" href="/css/creator-reader.css"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="<%= page.title %>">
+  <meta property="og:description" content="<%= page.description %>">
+  <meta name="theme-color" content="<%= templates[0].background %>">
+  <link rel="stylesheet" href="/css/creator-reader.css?v=shared-settings-1">
+  <link rel="stylesheet" href="/css/signature.css">
+  <% if (templates[0].category !== 'Signature') { %><link rel="stylesheet" href="/css/editions.css"><% } %>
   <%- include('partials/resource-themes') %>
 </head>
 <body class="reader-page">
   <main id="public-resource"><%- include('partials/resource-reader', { isPublic: true }) %></main>
-  <script type="application/json" id="resource-content"><%- JSON.stringify(page.content || {type:'doc',content:[]}).replace(/</g, '\\u003c') %></script>
-  <script src="/js/bio-registry.js" defer></script>
-  <script src="/js/pages/creator-resource-public.js" defer></script>
 </body></html>

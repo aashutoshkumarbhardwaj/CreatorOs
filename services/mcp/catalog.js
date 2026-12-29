@@ -74,14 +74,16 @@ share('pages:publish_request','review','publish_resource_page',{ requires:['page
 share('dm:read','read','list_connected_accounts list_dm_workflows validate_dm_workflow');
 share('dm:write','write','create_dm_workflow',{ requires:['dm:read'] });
 share('dm:write','review','activate_dm_workflow pause_dm_workflow',{ requires:['dm:read'] });
-share('crm:read','read','search_contacts');
-share('crm:write','write','create_contact create_company create_deal update_deal_stage',{ requires:['crm:read'] });
+share('crm:read','read','search_contacts get_crm_record');
+share('crm:write','write','create_contact create_company create_deal update_deal_stage update_crm_record',{ requires:['crm:read'] });
 share('crm:write','write','create_proposal',{ requires:['crm:read','pages:draft'] });
 share('tasks:write','write','create_followup',{ requires:['crm:read','tasks:read'] });
 share('tasks:read','read','list_pending_tasks');
 share('finance:read','read','get_revenue_summary get_pipeline_analytics calculate_sponsorship_rate');
 share('content:read','read','get_creator_profile');
-share('content:write','write','save_content_draft');
+share('content:read','read','list_content_items get_content_item list_content_folders');
+share('content:write','write','save_content_draft create_content_folder');
+share('content:write','write','update_content_draft update_content_folder',{ requires:['content:read'] });
 share('content:write','write','update_brand_voice',{ requires:['content:read'] });
 
 // Generated text stays in the response. It cannot schedule or publish anything.

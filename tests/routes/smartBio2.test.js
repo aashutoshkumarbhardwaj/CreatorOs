@@ -85,7 +85,8 @@ describe('Smart Bio persistent publishing journey', () => {
       const result = await call('get', path);
       expect(result.status).toBe(200);
       expect(result.text).toContain('bio-bootstrap');
-      expect(result.text).not.toContain('creatoros.com/');
+      // The dashboard header includes a canonical URL. The claim form must use the configured origin.
+      expect(result.text).not.toContain('creatoros.com/b/');
       expect(result.headers['cache-control']).toContain('no-store');
     }
   });
@@ -266,4 +267,33 @@ describe('Smart Bio persistent publishing journey', () => {
       expect(created.status).toBe(201); expect(created.body.data.draft.profile.name).toHaveLength(100);
     } finally { await BioProfile.deleteMany({ userId: user._id }); await User.deleteOne({ _id: user._id }); }
   });
+  it('applies Super Link only to the published snapshot and retains exact icon destinations', async () => {
+    const current = (await call('get', '/bio/api/page')).body.data;
+    const content = structuredClone(current.draft);
+    content.superLink = true;
+    content.profile.socials = [{ id: 'super-social', url: 'https://instagram.com/creator/?ref=bio#one' }];
+    content.blocks = [{ id: 'super-block', type: 'link', content: { title: 'Watch the video', url: 'https://youtube.com/watch?v=123&t=20#chapter' } }];
+    const saved = await call('put', '/bio/api/draft').send({ revision: current.revision, content });
+    expect(saved.status).toBe(200);
+    let state = saved.body.data;
+    expect(state.draft.superLink).toBe(true);
+    const published = await call('post', '/bio/api/publish').send({ revision: state.revision });
+    expect(published.status).toBe(200);
+    state = published.body.data;
+    const path = '/r/' + state.id + '.super-social';
+    const android = await request(app).get(path).set('User-Agent', 'Android');
+    expect(android.status).toBe(200);
+    expect(android.text).toContain('package=com.instagram.android');
+    expect(android.text).toContain('id="continue-web"');
+    expect((await request(app).get(path)).headers.location).toBe(content.profile.socials[0].url);
+    content.superLink = false;
+    content.profile.socials[0].url = 'https://example.org/private-draft';
+    const draft = await call('put', '/bio/api/draft').send({ revision: state.revision, content });
+    expect(draft.status).toBe(200);
+    expect((await request(app).get(path).set('User-Agent', 'Android')).text).toContain('package=com.instagram.android');
+    const updated = await call('post', '/bio/api/publish').send({ revision: draft.body.data.revision });
+    expect(updated.status).toBe(200);
+    expect((await request(app).get(path).set('User-Agent', 'Android')).headers.location).toBe('https://example.org/private-draft');
+  });
+
 });

@@ -9,6 +9,8 @@ test('new creator dashboard uses truthful empty states on desktop and mobile', a
     page.locator('form[action="/login"] button[type="submit"]').click(),
   ]);
 
+  // Main content should paint without an entrance animation even with motion enabled.
+  await expect(page.locator('#main-content')).toHaveCSS('animation-name', 'none');
   await expect(page.locator('#main-content')).toHaveCSS('opacity', '1');
   await expect(page.getByText('Active links in your account')).toBeVisible();
   await expect(page.getByText('All-time recorded link clicks')).toBeVisible();

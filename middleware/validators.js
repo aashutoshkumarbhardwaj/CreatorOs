@@ -1,6 +1,7 @@
 const { z } = require('zod');
 const parseAlias = require('../public/js/titli-alias');
 const { wantsHtml } = require('../utils/requestType');
+const contentWorkspace = require('../services/contentWorkspaceService');
 
 const signupSchema = z.object({
   name: z.string().trim().min(1, 'Name is required'),
@@ -60,6 +61,7 @@ const urlShortenSchema = z.object({
     .refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Password must be at most 72 bytes')
     .optional().or(z.literal('')),
   force: z.boolean().optional(),
+  superLink: z.boolean().optional(),
 }).refine(data => data.redirectUrl || data.url, {
   message: "A valid HTTP or HTTPS URL is required",
   path: ["redirectUrl"]
@@ -78,6 +80,7 @@ const urlUpdateSchema = z.object({
   expiresAt: z.string().datetime({ offset: true }).refine(value => new Date(value) > new Date(), 'Expiration date must be in the future').optional().nullable().or(z.literal('')),
   password: z.string().min(4).refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Password must be at most 72 bytes').optional(),
   removePassword: z.boolean().optional(),
+  superLink: z.boolean().optional(),
 }).strict().refine(data => Object.keys(data).length > 0, 'Provide at least one field to update');
 
 const suggestionSchema = z.object({
@@ -110,6 +113,12 @@ const shortIdParamSchema = z.object({
 });
 
 const contentOsItemSchema = z.object({
+  sponsored: z.boolean().optional(),
+  productionChecklist: contentWorkspace.checklist.optional(),
+  integrations: contentWorkspace.fields.integrations.optional(),
+  deadlineAt: z.string().datetime({offset:true}).optional().nullable().or(z.literal('')),
+  platforms: z.array(contentWorkspace.fields.platform).max(12).optional(),
+  performance: z.object({views:z.number().min(0).optional(),engagementRate:z.number().min(0).max(100).optional(),clicks:z.number().min(0).optional(),likes:z.number().min(0).optional()}).optional(),
   title: z.string().trim().min(1, 'Title is required').max(200, 'Title must be at most 200 characters'),
   description: z.string().max(2000).optional().or(z.literal('')),
   type: z.enum(['idea', 'script', 'post', 'template', 'draft']).optional(),

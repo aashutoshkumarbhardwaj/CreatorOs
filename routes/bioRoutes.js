@@ -27,6 +27,7 @@ router.get('/bio/report/:pageId', run(c.reportForm));
 router.post('/bio/report/:pageId', publicFormLimiter, run(c.report));
 router.post('/bio/public/:pageId/leads/:blockId', publicFormLimiter, run(c.submitLead));
 router.use('/bio/api', protect, (req, res, next) => { if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return preventContributorWrites(req, res, next); next(); });
+router.get('/bio/api/pages', run(c.listPages));
 router.get('/bio/api/page', run(c.getPage));
 router.get('/bio/api/username/:handle', limiter(60), run(c.availability));
 router.post('/bio/api/page', writeLimiter, run(c.create));

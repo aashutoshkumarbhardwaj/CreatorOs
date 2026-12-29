@@ -13,7 +13,8 @@ on 2026-12-17. Its controls and startup command are in the operating guide.
 2. Guide creators through account, trigger, media, conditions, reply preview and versioned approval.
 3. Exercise provider and AI doubles, MongoDB isolation, local Redis delays and mobile layouts. Keep live access gated as described in the [setup guide](../../DM_AUTOMATION_SETUP.md).
 4. Exercise the opt-in conversation, button tracking, AI draft, consent list, follow checks and rejected or duplicate deliveries with synthetic recipients.
-5. Next, independently review captures and verify the signed webhook, granted permissions and worker using authorized test accounts before any production launch.
+5. Compared signed-in Instagram setup, rule actions and plan descriptions in Brave. Implemented and locally exercised shared posts, mentions, exclusions, multi-step consent, cards, message buttons, conditional reminders, review queues, starter questions and menus. Keep marketing consent separate from resource delivery.
+6. Next, independently review captures and verify the signed webhook, granted permissions and worker using authorized test accounts before any production launch.
 
 ## Creator dashboard
 
@@ -69,3 +70,13 @@ Implementation and local checks are recorded in [progress](../../../PROGRESS.md)
 6. Check all 48 public templates in both services at 320, 390, 768, 1366 and 1920 px. Inspect the gallery and public screenshots for clipping and distortion.
 
 Independent visual review and a configured AI provider check remain open.
+
+## Creator Pages account selection and live preview
+
+PAGES-001 covers account choices, typefaces and comparing templates with draft content. Run the Creator Pages route suite and the creator-pages and pages public template Playwright journeys. Review the accounts, phone preview and desktop captures in the paired screenshot folders before visual sign-off.
+
+## Shared resource links
+
+For PAGES-001, use the Playwright bio-server fixture with a local database, the Creator Pages tests and template-layouts journeys. Check 48 page templates at the five fixture widths with a visitor session. Inspect the author links, article and long action text. The unauthenticated route must return the latest publication, keep private drafts out of the response and count each GET once.
+
+Local timing used the real Express test app with isolated MongoDB, a synthetic Aurora article with three social links, two actions, a heading and paragraphs. No CPU or network throttling was applied. A single keep-alive HTTP client timed full GET responses on loopback after ten warm-ups. In 100 samples the median fell from 1.71 to 1.25 ms, p95 from 2.88 to 1.67 ms, and p99 from 5.26 to 2.14 ms. Five fresh Brave contexts at 390 × 844 with the app already warm had a median load event of 31.4 ms and first contentful paint of 80 ms. The earlier median paint was 60 ms. Five samples are insufficient to establish a rendering speedup. Review the paired mobile and desktop captures and measure hosted visitor latency and paint before setting a production target.

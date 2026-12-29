@@ -128,8 +128,11 @@ class GoogleCalendarService {
 
     try {
       const redirectUri = this.getRedirectUri();
-      const response = await fetch("https://oauth2.googleapis.com/token", {
+      const { fetchWithTimeout } = require("../utils/httpClient");
+const response = await fetchWithTimeout("https://oauth2.googleapis.com/token", {
         method: "POST",
+        timeoutMs: 10000,
+        breakerName: "google-oauth",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({
           code,
@@ -210,10 +213,13 @@ class GoogleCalendarService {
         };
       }
 
-      const res = await fetch(
+      const { fetchWithTimeout } = require("../utils/httpClient");
+      const res = await fetchWithTimeout(
         `https://www.googleapis.com/calendar/v3/calendars/primary/events?conferenceDataVersion=1${bookingDetails.notifyAttendee ? "&sendUpdates=all" : ""}`,
         {
           method: "POST",
+          timeoutMs: 10000,
+          breakerName: "google-calendar",
           headers: {
             Authorization: `Bearer ${tokens.accessToken}`,
             "Content-Type": "application/json",
@@ -266,10 +272,13 @@ class GoogleCalendarService {
     }
 
     try {
-      await fetch(
+      const { fetchWithTimeout } = require("../utils/httpClient");
+      await fetchWithTimeout(
         `https://www.googleapis.com/calendar/v3/calendars/primary/events/${googleEventId}`,
         {
           method: "DELETE",
+          timeoutMs: 10000,
+          breakerName: "google-calendar",
           headers: {
             Authorization: `Bearer ${tokens.accessToken}`,
           },

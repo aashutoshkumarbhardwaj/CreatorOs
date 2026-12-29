@@ -2,4 +2,4 @@ export type BlockType = 'link' | 'featured' | 'social' | 'heading' | 'text' | 'i
 export interface BioItem { id: string; title: string; text: string; url: string; imageUrl: string; alt: string; price: string; }
 export interface BioBlock { id: string; type: BlockType; enabled: boolean; appearance: { span?: 'normal' | 'wide' }; content: Partial<Omit<BioItem, 'id'>> & { items?: BioItem[]; email?: string; phone?: string; endsAt?: string; size?: number; consentText?: string }; }
 export interface BioProfile { name: string; bio: string; avatarUrl: string; coverImageUrl: string; profession: string; location: string; contactEmail: string; socials: { id: string; url: string }[]; }
-export interface BioSnapshot { profile: BioProfile; templateId: string; appearance: Record<string, string | number | boolean>; blocks: BioBlock[]; seo: { title: string; description: string; imageUrl: string; indexable: boolean }; }
+export interface BioSnapshot { superLink?: boolean; profile: BioProfile; templateId: string; appearance: Record<string, string | number | boolean>; blocks: BioBlock[]; seo: { title: string; description: string; imageUrl: string; indexable: boolean }; }

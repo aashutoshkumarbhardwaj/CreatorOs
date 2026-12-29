@@ -13,7 +13,8 @@ const User = require("../../model/user");
 const ResourcePage = require("../../model/resourcePage");
 const VaultFile = require("../../model/vaultFile");
 const { normalizeDocument } = require("../../services/creatorPageService");
-const app = require("../../index");
+const expressApp = require("../../index");
+let app;
 
 describe("Creator Pages and Files", () => {
   let user; let cookie; let root; let csrf;
@@ -22,6 +23,7 @@ describe("Creator Pages and Files", () => {
 
   beforeAll(async () => {
     expect(mongoose.connection.readyState).toBe(1);
+    await new Promise((resolve,reject)=>{ app=expressApp.listen(0,'127.0.0.1',resolve); app.once('error',reject); });
     root = await fs.mkdtemp(path.join(os.tmpdir(), "creator-pages-test-"));
     process.env.VAULT_STORAGE_PATH = root;
     user = await User.create({ name: "Page Creator", email: "creator-pages@test.invalid", password: "not-a-login-password", isVerified: true });
@@ -30,6 +32,70 @@ describe("Creator Pages and Files", () => {
   });
 
   beforeEach(async () => { await ResourcePage.deleteMany({}); await VaultFile.deleteMany({}); });
+
+  it("offers only the owner's profiles and keeps unticked URLs out of published content", async () => {
+    const BioProfile = require("../../model/bioProfile");
+    const other = new mongoose.Types.ObjectId();
+    const bios = [user._id, other].map((userId, index) => ({
+      userId, handle: "pageauthor" + index, name: "Page author",
+      draftContent: { profile: { socials: [{ url: "https://instagram.com/pageauthor" + index }] } },
+    }));
+    await BioProfile.create(bios);
+    try {
+      const page = (await call("post", "/services/creator-pages/pages").send({ title: "Account choices" })).body.page;
+      const endpoint = "/services/creator-pages/pages/" + page._id;
+      const editor = await request(app).get(endpoint + "/edit").set("Cookie", cookie).expect(200);
+      expect(editor.text).toContain("instagram.com/pageauthor0");
+      expect(editor.text).not.toContain("instagram.com/pageauthor1");
+      await call("patch", endpoint).send({ typography: "unknown" }).expect(400);
+      await call("patch", endpoint).send({ socialOptions:["javascript:void(0)"] }).expect(400);
+      await call("patch", endpoint).send({
+        typography: "mono", socialOptions: ["https://github.com/omitted"],
+        creator: { socials: ["https://instagram.com/pageauthor0"] },
+      }).expect(200);
+      const saved = await ResourcePage.findById(page._id);
+      expect(saved.socialOptions).toEqual(["https://github.com/omitted"]);
+      const published = await call("post", endpoint + "/publish").expect(200);
+      const reader = await request(app).get(published.body.url).expect(200);
+      expect(reader.text).toContain('data-font="mono"');
+      expect(reader.text).toContain("instagram.com/pageauthor0");
+      expect(reader.text).not.toContain("github.com/omitted");
+    } finally {
+      await BioProfile.deleteMany({ userId: { $in: [user._id, other] } });
+    }
+  });
+
+  it("delivers escaped, usable content in the initial HTML and tracks only published GETs", async () => {
+    const page = (await call("post", "/services/creator-pages/pages").send({ title: "Journal" })).body.page;
+    const endpoint = "/services/creator-pages/pages/" + page._id;
+    const url = "/resources/" + page.slug;
+    await request(app).get(url).expect(404);
+    await call("patch", endpoint).send({
+      content: { type: "doc", content: [
+        { type: "paragraph", content: [{ type: "text", text: '</p><script>alert("draft")</script>' }] },
+        { type: "paragraph", content: [{ type: "text", text: "View guide", marks: [
+          { type: "link", attrs: { href: 'https://example.org/" onclick="alert(1)' } },
+        ] }] },
+        { type: "paragraph", content: [{ type: "text", text: "Plain text", marks: [
+          { type: "link", attrs: { href: "javascript:alert(1)" } },
+        ] }] },
+      ] },
+    }).expect(200);
+    await call("post", endpoint + "/publish").expect(200);
+    const first = await request(app).get(url).expect(200);
+    expect(first.text).toContain("&lt;script&gt;alert(");
+    expect(first.text).toContain("View guide</a>");
+    expect(first.text).not.toMatch(/<script[^>]*>alert| onclick="|javascript:|bio-registry.js|id="resource-content"/);
+    await request(app).head(url).expect(200);
+    await Promise.all(Array.from({ length: 5 }, () => request(app).get(url).expect(200)));
+    const visited = await ResourcePage.findById(page._id);
+    expect(visited.viewCount).toBe(6);
+    await call("patch", endpoint).send({ title: "Latest journal" }).expect(200);
+    await call("post", endpoint + "/publish").expect(200);
+    expect((await request(app).get(url)).text).toContain("Latest journal");
+    await call("delete", endpoint).expect(200);
+    await request(app).get(url).expect(404);
+  });
 
   it("keeps published editor JSON inside the supported block and URL allowlists", () => {
     const content = normalizeDocument({ type: "doc", content: [
@@ -43,8 +109,74 @@ describe("Creator Pages and Files", () => {
   });
 
   afterAll(async () => {
+    if (app) await new Promise(resolve=>app.close(resolve));
     await ResourcePage.deleteMany({}); await VaultFile.deleteMany({});
     await User.deleteOne({ _id: user?._id }); await fs.rm(root, { recursive: true, force: true });
+  });
+
+  it("reuses saved profiles in both studios while keeping per-page choices private", async () => {
+    const BioProfile = require('../../model/bioProfile');
+    const owner = user._id;
+    const bio = await require('../../services/smartBioService').create(owner, 'shared-profile-source', {
+      profile: { name: 'Profile owner', socials: [{ id: 'shared-profile-1', url: 'https://instagram.com/sharedowner' }] }, blocks: [],
+    });
+    try {
+      const created = await call('post', '/services/creator-pages/pages').send({ title: 'Imported profiles' }).expect(201);
+      expect(created.body.page.creator.socials).toContain('https://instagram.com/sharedowner');
+      const many = Array.from({length:12}, (_, i) => 'https://example.org/profile' + i);
+      const updated = await call('patch', '/services/creator-pages/pages/' + created.body.page._id).send({creator:{socials:many}}).expect(200);
+      expect(updated.body.page.creator.socials).toHaveLength(12);
+      const endpoint = '/services/creator-pages/pages/' + created.body.page._id;
+      await call('patch', endpoint).send({ creator: { socials: ['https://github.com/frompages'], website: 'https://portfolio.example/' } }).expect(200);
+      const response = await request(app).get('/bio?new=1').set('Cookie', cookie).expect(200);
+      const bootstrap = JSON.parse(response.text.match(/<script id="bio-bootstrap"[^>]*>(.*?)<\/script>/s)[1]);
+      expect(bootstrap.draft.profile.socials.map(s => s.url)).toEqual(expect.arrayContaining(['https://github.com/frompages', 'https://portfolio.example/']));
+      await call('patch', endpoint).send({ creator: { socials: [], website: '' } }).expect(200);
+      const editor = await request(app).get(endpoint + '/edit').set('Cookie', cookie).expect(200);
+      const data = JSON.parse(editor.text.match(/<script type="application\/json" id="initial-page">(.*?)<\/script>/s)[1]);
+      expect(data.selectedSocials).toEqual([]);
+      expect(data.suggestedSocials).toContain('https://instagram.com/sharedowner');
+    } finally {
+      await BioProfile.deleteOne({ _id: bio._id });
+    }
+  });
+
+  it("validates description words and preserves the last valid description", async () => {
+    const created = await call("post", "/services/creator-pages/pages").send({ title: "Descriptions" }).expect(201);
+    const endpoint = "/services/creator-pages/pages/" + created.body.page._id;
+    const allowed = "word ".repeat(500).trim();
+    await call("patch", endpoint).send({ description: allowed }).expect(200);
+    await call("patch", endpoint).send({ description: allowed + " extra" }).expect(400);
+    expect((await ResourcePage.findById(created.body.page._id)).description).toBe(allowed);
+    const { validDescription } = require("../../src/creator-pages/limits");
+    expect(validDescription(allowed)).toBe(true);
+    expect(validDescription(allowed + " extra")).toBe(false);
+    expect(validDescription("a".repeat(20001))).toBe(false);
+  });
+
+  it("counts marked text as one word and rejects over-limit documents", () => {
+    const { documentWords } = require("../../src/creator-pages/limits");
+    const paragraph = text => ({ type: "paragraph", content: [{ type: "text", text }] });
+    const doc = { type: "doc", content: [paragraph("Hello"), paragraph("page")] };
+    doc.content[0].content.push({ type: "text", text: "World", marks: [{ type: "italic" }] });
+    expect(documentWords(doc)).toBe(2);
+    const part = paragraph("hello ".repeat(100));
+    expect(() => normalizeDocument({ type: "doc", content: Array(5).fill(part) })).not.toThrow();
+    expect(() => normalizeDocument({ type: "doc", content: Array(6).fill(part) })).toThrow("500");
+  });
+
+  it("requires the reviewed draft and rejects oversized edits without replacing saved text", async () => {
+    const created = await call("post", "/services/creator-pages/pages").send({ title: "Versions" });
+    const endpoint = "/services/creator-pages/pages/" + created.body.page._id;
+    const saved = await call("patch", endpoint).send({ title: "Newer draft", draftVersion: 0 }).expect(200);
+    await call("patch", endpoint).send({ title: "Earlier tab", draftVersion: 0 }).expect(409);
+    await call("post", endpoint + "/publish").send({ draftVersion: 0 }).expect(409);
+    const invalid = await call("patch", endpoint).send({
+      content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "x ".repeat(5001).trim() }] }] }
+    }).expect(400);
+    expect(invalid.body.error.message).toContain("10,000");
+    const published = await call("post", endpoint + "/publish").send({ draftVersion: saved.body.page.draftVersion }).expect(200);
+    expect(published.body.page.publishedContent.title).toBe("Newer draft");
   });
 
   it("keeps edits private until publish and serves the published snapshot without login", async () => {
@@ -73,6 +205,11 @@ describe("Creator Pages and Files", () => {
     const uploaded = await call("post", "/services/creator-pages/files/upload").attach("file", pdf, { filename: "guide.pdf", contentType: "application/pdf" });
     expect(uploaded.status).toBe(201);
     const file = uploaded.body.file;
+    const text = "guide ".repeat(500).trim();
+    const endpoint = `/services/creator-pages/files/${file._id}`;
+    await call("patch", endpoint).send({ description: text }).expect(200);
+    await call("patch", endpoint).send({ description: text + " extra" }).expect(400);
+    expect((await VaultFile.findById(file._id)).description).toBe(text);
     const storedPath = path.join(root, file.storedFilename);
     expect((await fs.readFile(storedPath)).equals(pdf)).toBe(true);
     expect((await request(app).get(`/resources/files/${file.shareToken}`)).status).toBe(404);

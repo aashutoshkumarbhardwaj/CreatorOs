@@ -200,3 +200,19 @@ describe("buildUnifiedAnalyticsData", () => {
     expect(Creator.findById).not.toHaveBeenCalled();
   });
 });
+
+test('analytics starts independent reads together and isolates a failed section', async () => {
+  resetMocksToEmpty();
+  let release;
+  Url.find.mockReturnValueOnce({ lean: () => new Promise(resolve => { release = resolve; }) });
+  VaultFile.find.mockClear();
+  Upload.find.mockImplementationOnce(() => { throw new Error('unavailable'); });
+  const pending = buildUnifiedAnalyticsData('user-1');
+  await Promise.resolve();
+  const started = VaultFile.find.mock.calls.length;
+  release([{ totalClicks: 5, visitHistory: [{ timestamp: new Date() }] }]);
+  const data = await pending;
+  expect(started).toBe(1);
+  expect(data.charts.clicks.at(-1)).toBe(1);
+  expect(data.totalClicks).toBe(5);
+});

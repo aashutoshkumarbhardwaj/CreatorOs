@@ -58,7 +58,7 @@
 .titli-modes label:has(:checked) svg { stroke: var(--accent-teal); }
 [data-theme=dark] .titli-modes label:has(:checked) svg { stroke: currentColor; }
 .titli-url { display: block; font-weight: 700; font-size: 1.25rem; }
-.titli input:not([type=radio]) {
+.titli input:not([type=radio]):not([type=checkbox]) {
   display: block;
   width: 100%;
   min-width: 0;
@@ -277,3 +277,7 @@
 #photo-output label { display: inline-flex; gap: .5rem; align-items: center; min-height: 2.75rem; cursor: pointer; }
 #photo-strong { display: inline-block; width: 1.25rem; height: 1.25rem; margin: 0; }
 #photo-output .titli-actions { margin-top: .5rem; }
+
+.titli .super-link-option{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:650;margin-top:16px;flex-wrap:wrap}
+.titli .super-link-option input{width:20px;height:20px;accent-color:var(--text);flex:none}
+.titli .super-link-help{font-size:.8125rem;margin-top:0}

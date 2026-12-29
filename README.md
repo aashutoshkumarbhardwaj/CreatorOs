@@ -44,7 +44,7 @@ Imagine you teach balcony gardening. You’ve made a planting calendar and want 
 <details>
 <summary><strong>See the AutoDM editor and delivery controls</strong></summary>
 
-Choose posts, Reels, incoming DMs, Story replies or mentions, Live comments, or a shared post. Set keyword exclusions, rotate public acknowledgements, add buttons and schedule follow-ups. You can ask for a follow or an email address. The recipient can skip the prompt. A STOP reply suppresses future delivery.
+Choose posts, Reels, incoming DMs, Story replies or mentions, Live comments, or a shared post. Set keyword exclusions, rotate public acknowledgements, add buttons and schedule follow-ups. A recipient can skip each follow or email prompt independently. A STOP reply suppresses future delivery.
 
 ![AutoDM draft with a 30-second delay, private planting calendar link and a public acknowledgement](docs/readme/autodm.png)
 
@@ -64,8 +64,8 @@ A QR visit and a direct visit to the same short link contribute to its click tot
 
 | Tool | What you can do |
 | --- | --- |
-| **Titli and Link Library** | Edit destinations, protect links with a password, set expiry dates and search your links. Try keyword, number and emoji aliases in beta. |
-| **Pages & Files** | Draft resources, add social links and reuse public files. Production file uploads need configured storage. |
+| **Titli and My Links** | Edit destinations, protect links with a password, set expiry dates and search your links. Try keyword, number and emoji aliases in beta. |
+| **Creator Pages and Files** | Draft resources, add social links and reuse public files. Production file uploads need configured storage. |
 | **Creator CRM** | Track contacts, deals, invoices, recorded payments and follow-ups. Estimate sponsorship rates in INR and save a rate card. |
 | **Content OS** | Move ideas through a board, draft scripts and captions, and organize a calendar. Scheduling a calendar item does not publish it to social media. |
 | **Inbox and planning** | Search saved messages, mark important conversations, track tasks and review bookings. Some tools are grouped under **Coming Soon** as previews. |

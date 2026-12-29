@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const bcrypt = require('bcryptjs');
+const { hashPassword, verifyPassword } = require('../utils/passwordHash');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const User = require('../model/user');
@@ -12,6 +12,18 @@ const { deleteAccount } = require('../services/accountDeletionService');
 
 const asyncHandler = fn => (req, res, next) =>
     Promise.resolve(fn(req, res, next)).catch(next);
+
+router.get('/social-profiles', asyncHandler(async (req,res) => {
+    res.set('Cache-Control','private, no-store');
+    res.json(await require('../services/savedProfiles').profileState(req.user.id));
+}));
+router.put('/social-profiles', preventContributorWrites, asyncHandler(async (req,res) => {
+    const { z } = require('zod');
+    const result = z.object({ revision:z.number().int().min(0), profiles:z.array(z.string().max(500)).max(60) }).strict().safeParse(req.body);
+    if (!result.success) return res.status(400).json({error:'Choose up to 60 profiles and a valid revision.'});
+    res.set('Cache-Control','private, no-store');
+    res.json(await require('../services/savedProfiles').writeProfiles(req.user.id,result.data.revision,result.data.profiles));
+}));
 
 function buildBillingPayload(user) {
     const sub = user.subscription || {};
@@ -138,7 +150,7 @@ router.put('/security/2fa', preventContributorWrites, asyncHandler(async (req, r
             return res.status(401).json({ error: 'Password is required to update 2FA settings' });
         }
 
-        const isMatch = await bcrypt.compare(password, user.password);
+        const isMatch = await verifyPassword(password, user.password);
         if (!isMatch) {
             return res.status(401).json({ error: 'Incorrect password' });
         }
@@ -205,7 +217,7 @@ router.put('/security/password', preventContributorWrites, asyncHandler(async (r
         return res.status(400).json({ error: 'Cannot change password for third-party authenticated accounts.' });
     }
     
-    const isMatch = await bcrypt.compare(oldPassword, user.password);
+    const isMatch = await verifyPassword(oldPassword, user.password);
     if (!isMatch) {
         return res.status(400).json({ error: 'Incorrect old password' });
     }
@@ -214,8 +226,7 @@ router.put('/security/password', preventContributorWrites, asyncHandler(async (r
         return res.status(400).json({ error: 'New password must be at least 8 characters.' });
     }
 
-    const salt = await bcrypt.genSalt(12);
-    user.password = await bcrypt.hash(newPassword, salt);
+    user.password = await hashPassword(newPassword);
     user.passwordChangedAt = new Date();
     await user.save();
 
@@ -292,7 +303,7 @@ router.post('/account/request-deletion', preventContributorWrites, asyncHandler(
     }
     
     if (user.authProvider === 'local') {
-        const isMatch = await bcrypt.compare(password, user.password);
+        const isMatch = await verifyPassword(password, user.password);
         if (!isMatch) {
             return res.status(401).json({ error: 'Incorrect password' });
         }

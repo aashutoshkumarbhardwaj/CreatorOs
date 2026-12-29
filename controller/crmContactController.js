@@ -7,6 +7,15 @@ const { parseCsv, stringifyContacts } = require("../services/crmCsvService");
 const asyncHandler = require("../utils/asyncHandler");
 
 function ownerId(req) { return req.user?.id || req.user?._id; }
+function bindCrmVersion(req, res, query, set) {
+  if (req.body.updatedAt === undefined) return true;
+  const parsed = require('../services/crmWorkspaceService').time.safeParse(req.body.updatedAt);
+  if (!parsed.success) { res.status(400).json({success:false,message:'A valid updatedAt version is required.'}); return false; }
+  query.updatedAt = new Date(parsed.data);
+  set.updatedAt = new Date(Math.max(Date.now(),query.updatedAt.getTime()+1));
+  return true;
+}
+
 function escapeRegex(value) { return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 function duplicateError(res, existing) {
   return res.status(409).json({ success: false, message: "A contact with this email already exists.", duplicateId: String(existing._id) });
@@ -86,14 +95,26 @@ const updateContact = asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: "Company not found in this CRM." });
   }
   if (req.body.consent?.status) {
-    input.consent = { status: req.body.consent.status, source: req.body.consent.source || "", capturedAt: req.body.consent.status === "consented" ? new Date() : null };
+    const current = await CrmContact.findOne({_id:req.params.id,creatorId}).select('consent').lean();
+    if (!current) return res.status(404).json({success:false,message:'Contact not found.'});
+    const status=req.body.consent.status, source=req.body.consent.source||'';
+    if (status!==current.consent?.status || source!==(current.consent?.source||'')) {
+      input.consent={status,source,capturedAt:status==='consented'?new Date():null};
+    }
   }
   if (input.email) {
     const duplicate = await CrmContact.findOne({ creatorId, email: input.email, _id: { $ne: req.params.id } }).select("_id").lean();
     if (duplicate) return duplicateError(res, duplicate);
   }
-  const contact = await CrmContact.findOneAndUpdate({ _id: req.params.id, creatorId }, { $set: input }, { new: true, runValidators: true }).populate("companyId", "companyName");
-  if (!contact) return res.status(404).json({ success: false, message: "Contact not found." });
+  const query={_id:req.params.id,creatorId};
+  if(!bindCrmVersion(req,res,query,input))return;
+  const update={$set:input};
+  if(typeof req.body.email==='string' && !req.body.email.trim()){delete input.email;update.$unset={email:1};}
+  const contact = await CrmContact.findOneAndUpdate(query,update,{new:true,runValidators:true,timestamps:req.body.updatedAt===undefined}).populate("companyId","companyName");
+  if (!contact) {
+    if(req.body.updatedAt!==undefined && await CrmContact.exists({_id:req.params.id,creatorId}))return res.status(409).json({success:false,message:"Contact changed. Reload before saving."});
+    return res.status(404).json({success:false,message:"Contact not found."});
+  }
   return res.json({ success: true, data: contact });
 });
 

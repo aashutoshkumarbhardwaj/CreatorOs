@@ -43,6 +43,7 @@
     "bcryptjs": "^3.0.3",
     "brace-expansion": "^2.1.2",
     "bullmq": "^5.78.1",
+    "compression": "^1.8.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",

@@ -107,4 +107,17 @@ describe('CRM contacts', () => {
     expect(response.body.duplicates).toHaveLength(1);
     expect(await CrmContact.countDocuments({ creatorId: ownerId })).toBe(2);
   });
+
+  test('unrelated contact edits preserve the original consent timestamp',async()=>{
+    const capturedAt=new Date('2026-01-01T10:00:00Z');
+    const contact=await CrmContact.create({creatorId:ownerId,name:'Consent fixture',email:'consent@fixture.test',consent:{status:'consented',source:'Direct request',capturedAt}});
+    const response=await request(app).put('/api/crm/contacts/'+contact._id).send({name:'Updated fixture',consent:{status:'consented',source:'Direct request'},updatedAt:contact.updatedAt.toISOString()});
+    expect(response.status).toBe(200);expect(new Date(response.body.data.consent.capturedAt)).toEqual(capturedAt);
+  });
+
+  test('clearing email removes the saved field rather than retaining its old value',async()=>{
+    const contact=await CrmContact.create({creatorId:ownerId,name:'Clear email',email:'clear@fixture.test'});
+    const response=await request(app).put('/api/crm/contacts/'+contact._id).send({name:'Clear email',email:'',updatedAt:contact.updatedAt.toISOString()});
+    expect(response.status).toBe(200);expect((await CrmContact.findById(contact._id).lean()).email).toBeUndefined();
+  });
 });

@@ -7,6 +7,7 @@ const Url = require("../model/url");
 const parseAlias = require("../public/js/titli-alias");
 const { isValidUrl } = require("../utils/validators");
 const { assertSafePublicHttpUrl } = require("../utils/ssrf");
+const { invalidateDashboardCache } = require("../utils/dashboardHelper");
 const asyncHandler = require("../utils/asyncHandler");
 
 const MAX_TAGS_PER_LINK = 10;
@@ -110,6 +111,7 @@ function serializeLink(entry, hostBase) {
     expiresAt: entry.expiresAt || null,
     isExpired: entry.expiresAt ? new Date(entry.expiresAt) < new Date() : false,
     hasPassword: !!entry.password,
+    superLink: entry.superLink === true,
     securitySettingsReviewRequired: Number(entry.securitySettingsVersion || 0) < 1,
     archived: !!entry.archived,
     favorite: !!entry.favorite,
@@ -137,6 +139,7 @@ async function handleGenerateShortURL(req, res) {
     expiresAt,
     password,
     force,
+    superLink,
     utmSource,
     utmMedium,
     utmCampaign,
@@ -246,6 +249,7 @@ async function handleGenerateShortURL(req, res) {
       linkedAt: new Date(),
       expiresAt: parsedExpiresAt,
       password: hashedPassword,
+      superLink: superLink === true,
       campaignName: req.body.campaignName || "Untitled Campaign",
       qrFgColor: req.body.qrFgColor || "#1a1a1a",
       qrBgColor: req.body.qrBgColor || "#ffffff",
@@ -266,6 +270,7 @@ async function handleGenerateShortURL(req, res) {
   }
 
   const hostBase = `${req.protocol}://${req.get("host")}`;
+  if (req.user?.id) await invalidateDashboardCache(req.user.id);
 
   return res.status(201).json({
     message: "Link created successfully",
@@ -332,20 +337,23 @@ async function handleListUserLinks(req, res) {
   const includeArchived =
     req.query?.archived === "true" || req.query?.archived === "only";
 
-  const entries = await Url.listForUser(userId, {
-    limit: limit + 1,
-    cursor,
-    includeArchived,
-    archivedOnly: req.query?.archived === "only",
-    favoriteOnly: req.query?.favorite === "true",
-    search: String(req.query?.search || "").slice(0, 100),
-    tag: String(req.query?.tag || "").slice(0, 30),
-  });
+  const [entries, userStats] = await Promise.all([
+    Url.listForUser(userId, {
+      omitVisits: true,
+      limit: limit + 1,
+      cursor,
+      includeArchived,
+      archivedOnly: req.query?.archived === "only",
+      favoriteOnly: req.query?.favorite === "true",
+      search: String(req.query?.search || "").slice(0, 100),
+      tag: String(req.query?.tag || "").slice(0, 30),
+    }),
+    Url.getStatsForUser(userId),
+  ]);
   const hasMore = entries.length > limit;
   const pageEntries = hasMore ? entries.slice(0, limit) : entries;
 
   const links = pageEntries.map((entry) => serializeLink(entry, hostBase));
-  const userStats = await Url.getStatsForUser(userId);
 
   return res.json({
     links,
@@ -417,7 +425,7 @@ const handleGenerateShortUrlRender = asyncHandler(async (req, res) => {
   // Keep native form posts on the same validated path as My Links.
   try {
     const { link, duplicate } = await createShortLinkForUser({
-      input: req.body,
+      input: { ...req.body, superLink: req.body.superLink === 'on' || req.body.superLink === true },
       actor: req.user,
       origin: `${req.protocol}://${req.get("host")}`,
     });
@@ -626,6 +634,7 @@ const handleDeleteShortURL = asyncHandler(async (req, res) => {
   }
 
   await Url.findByIdAndDelete(entry._id);
+  if (req.user?.id) await invalidateDashboardCache(req.user.id);
 
   return res.json({
     success: true,
@@ -636,7 +645,7 @@ const handleDeleteShortURL = asyncHandler(async (req, res) => {
 // ── Edit an Existing Link ─────────────────────────────────────────────────
 const handleUpdateShortURL = asyncHandler(async (req, res) => {
   const { shortId } = req.params;
-  const { redirectUrl, title, tag, tags, expiresAt, password, removePassword } =
+  const { redirectUrl, title, tag, tags, expiresAt, password, removePassword, superLink } =
     req.body;
 
   const entry = await Url.findOne({ shortId });
@@ -650,6 +659,7 @@ const handleUpdateShortURL = asyncHandler(async (req, res) => {
   }
 
   const updates = {};
+  if (superLink !== undefined) updates.superLink = superLink;
 
   if (redirectUrl !== undefined) {
     if (!isValidUrl(redirectUrl)) {
@@ -714,6 +724,7 @@ const handleUpdateShortURL = asyncHandler(async (req, res) => {
     { $set: updates },
     { new: true },
   );
+  if (req.user?.id) await invalidateDashboardCache(req.user.id);
   const hostBase = `${req.protocol}://${req.get("host")}`;
 
   return res.json({ success: true, link: serializeLink(updated, hostBase) });
@@ -736,6 +747,7 @@ const handleToggleFavorite = asyncHandler(async (req, res) => {
     { $set: { favorite: !entry.favorite } },
     { new: true },
   );
+  if (req.user?.id) await invalidateDashboardCache(req.user.id);
   return res.json({ success: true, favorite: updated.favorite });
 });
 
@@ -756,6 +768,7 @@ const handleToggleArchive = asyncHandler(async (req, res) => {
     { $set: { archived: !entry.archived } },
     { new: true },
   );
+  if (req.user?.id) await invalidateDashboardCache(req.user.id);
   return res.json({ success: true, archived: updated.archived });
 });
 
@@ -852,6 +865,8 @@ const handleBulkImport = asyncHandler(async (req, res) => {
       });
     }
   }
+
+  if (created.length && req.user?.id) await invalidateDashboardCache(req.user.id);
 
   return res.status(201).json({
     success: true,

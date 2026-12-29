@@ -1,3 +1,4 @@
+const { savedProfiles } = require('../services/savedProfiles');
 const express = require("express");
 const multer = require("multer");
 const fs = require("fs/promises");
@@ -6,6 +7,7 @@ const crypto = require("crypto");
 const mongoose = require("mongoose");
 const { protect, preventContributorWrites } = require("../middleware/auth");
 const ResourcePage = require("../model/resourcePage");
+const readerMarkup = require("../public/js/pages/creator-resource-public");
 const VaultFile = require("../model/vaultFile");
 const Upload = require("../model/upload");
 const User = require("../model/user");
@@ -45,14 +47,40 @@ function validFileSignature(file) {
 router.get("/pages/:id/edit", protect, run(async (req, res) => {
   const page = await ResourcePage.findOne({ _id: req.params.id, userId: req.user.id }).lean();
   if (!page) return res.status(404).render("bio-message", { title: "Page not found", message: "This resource page is unavailable.", back: "/file-upload", csrfToken: res.locals.csrfToken });
-  return res.render("creator-page-editor", { title: page.title, page, templates, user: req.user, csrfToken: res.locals.csrfToken });
+  const suggestedSocials = await savedProfiles(req.user.id);
+  page.useSavedProfiles = typeof page.useSavedProfiles === 'boolean' ? page.useSavedProfiles : !(page.creator?.socials?.length || page.creator?.website);
+  if (page.useSavedProfiles) {
+    if (page.creator?.website) page.socialOptions=[...new Set([...(page.socialOptions || []),page.creator.website])].slice(0,15);
+    page.creator = { ...page.creator, socials: suggestedSocials.slice(0, 15), website:'' };
+  }
+  return res.render("creator-page-editor", { title: page.title, page, templates, suggestedSocials, user: req.user, csrfToken: res.locals.csrfToken });
 }));
 router.get("/pages", protect, run(async (req, res) => {
-  const pages = await ResourcePage.find({ userId: req.user.id }).sort({ updatedAt: -1 }).limit(100).lean();
-  const files = await VaultFile.find({ userId: req.user.id }).sort({ createdAt: -1 }).limit(100).lean();
-  const legacyFiles = await Upload.find({ userId: req.user.id, folder: { $ne: "smart-bio" } }).select("filename url mimetype size createdAt").sort({ createdAt: -1 }).limit(100).lean();
-  const usage = await VaultFile.aggregate([{ $match: { userId: new mongoose.Types.ObjectId(req.user.id) } }, { $group: { _id: null, bytes: { $sum: "$size" } } }]);
-  return res.json({ success: true, pages, files, legacyFiles, storage: { used: usage[0]?.bytes || 0, quota: USER_STORAGE_QUOTA } });
+  const rawLimit = Number.parseInt(req.query?.limit, 10);
+  const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 100) : 50;
+  const rawPage = Number.parseInt(req.query?.page, 10);
+  const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+  const skip = (page - 1) * limit;
+  const [pageRows, fileRows, legacyRows, usage] = await Promise.all([
+    ResourcePage.find({ userId: req.user.id }).sort({ updatedAt: -1 }).skip(skip).limit(limit + 1).lean(),
+    VaultFile.find({ userId: req.user.id }).sort({ createdAt: -1 }).skip(skip).limit(limit + 1).lean(),
+    Upload.find({ userId: req.user.id, folder: { $ne: "smart-bio" } }).select("filename url mimetype size createdAt").sort({ createdAt: -1 }).skip(skip).limit(limit + 1).lean(),
+    VaultFile.aggregate([{ $match: { userId: new mongoose.Types.ObjectId(req.user.id) } }, { $group: { _id: null, bytes: { $sum: "$size" } } }]),
+  ]);
+  const hasMorePages = pageRows.length > limit;
+  const hasMoreFiles = fileRows.length > limit;
+  const hasMoreLegacyFiles = legacyRows.length > limit;
+  const pages = hasMorePages ? pageRows.slice(0, limit) : pageRows;
+  const files = hasMoreFiles ? fileRows.slice(0, limit) : fileRows;
+  const legacyFiles = hasMoreLegacyFiles ? legacyRows.slice(0, limit) : legacyRows;
+  return res.json({
+    success: true,
+    pages,
+    files,
+    legacyFiles,
+    storage: { used: usage[0]?.bytes || 0, quota: USER_STORAGE_QUOTA },
+    pagination: { page, limit, hasMorePages, hasMoreFiles, hasMoreLegacyFiles },
+  });
 }));
 router.post("/pages", protect, preventContributorWrites, run(async (req, res) => {
   const page = await createPage(req.user.id, req.body?.title);
@@ -65,14 +93,33 @@ router.post("/ai/draft", protect, preventContributorWrites, aiGenerationLimiter,
   return res.status(201).json({ success: true, page: saved });
 }));
 router.patch("/pages/:id", protect, preventContributorWrites, run(async (req, res) => {
-  const page = await saveDraft(req.user.id, req.params.id, req.body || {});
+  let page;
+  try {
+    page = await saveDraft(req.user.id, req.params.id, req.body || {});
+  } catch (error) {
+    if (error.status === 400) return jsonError(res, 400, error.message);
+    throw error;
+  }
+  if (!page && req.body?.draftVersion !== undefined) {
+    return jsonError(res, 409, "Draft changed or unavailable. Copy your edits and reload before saving.");
+  }
   if (!page) return jsonError(res, 404, "Resource page not found.");
   return res.json({ success: true, page });
 }));
 router.post("/pages/:id/publish", protect, preventContributorWrites, run(async (req, res) => {
   const page = await ResourcePage.findOne({ _id: req.params.id, userId: req.user.id });
   if (!page) return jsonError(res, 404, "Resource page not found.");
-  const published = await require("../services/creatorPageService").publishPage(page);
+  const version = req.body?.draftVersion;
+  if (version !== undefined && version !== (page.draftVersion || 0)) {
+    return jsonError(res, 409, "The draft changed before publishing. Reload and review it first.");
+  }
+  let published;
+  try {
+    published = await require("../services/creatorPageService").publishPage(page);
+  } catch (error) {
+    if ([400, 409].includes(error.status)) return jsonError(res, error.status, error.message);
+    throw error;
+  }
   return res.json({ success: true, url: `/resources/${published.slug}`, page: published });
 }));
 router.delete("/pages/:id", protect, preventContributorWrites, run(async (req, res) => {
@@ -108,6 +155,7 @@ router.patch("/files/:id", protect, preventContributorWrites, run(async (req, re
     update.originalName = path.basename(req.body.originalName).trim().slice(0, 180);
     if (!update.originalName) return jsonError(res, 400, "File name cannot be empty.");
   }
+  if (req.body?.description !== undefined) update.description = require("../src/creator-pages/limits").descriptionText(req.body.description);
   if (["public", "private"].includes(req.body?.visibility)) update.visibility = req.body.visibility;
   const file = await VaultFile.findOneAndUpdate({ _id: req.params.id, userId: req.user.id }, { $set: update }, { new: true, runValidators: true });
   if (!file) return jsonError(res, 404, "File not found.");
@@ -129,11 +177,10 @@ router.get("/files/:id/download", protect, run(async (req, res) => {
 }));
 
 publicRouter.get("/:slug", run(async (req, res) => {
-  const page = await ResourcePage.findOne({ slug: req.params.slug, status: "published" }).lean();
+  const page = await ResourcePage.openPublished(req.params.slug, req.method === "GET");
   if (!page?.publishedContent) return res.status(404).render("bio-message", { title: "Resource not found", message: "This creator resource is not published or is no longer available.", back: "/" });
-  if (req.method === "GET") await ResourcePage.recordView(page._id);
   const theme = templates.find(t => t.id === page.publishedContent.templateId) || templates.find(t => t.id === "aurora");
-  return res.render("creator-resource-public", { page: page.publishedContent, templates: [theme], slug: page.slug });
+  return res.render("creator-resource-public", { page: page.publishedContent, templates: [theme], readerMarkup, cache: true });
 }));
 publicRouter.get("/files/:token", run(async (req, res) => {
   const file = await VaultFile.findOne({ shareToken: req.params.token, visibility: "public" }).lean();

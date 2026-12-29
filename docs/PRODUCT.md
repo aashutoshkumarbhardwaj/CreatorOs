@@ -10,7 +10,7 @@ Permanent service requirements:
 
 - **Titi/Titli:** shorten within seconds; optional aliases, expiry, passwords,
   UTM parameters; copy/share, QR download, editing, search and organization.
-  Reliable validated redirects, abuse controls, and central click analytics.
+  Reliable validated redirects, abuse controls, and central click analytics. Optional Super Link offers mobile app handoff with an exact web fallback; device and browser restrictions remain explicit.
   Keep the primary interface simple.
 - **Creator Pages / File Upload:** creator identity above customizable resource
   blocks (text, headings, images, files, links, videos, buttons, CTAs, tables,
@@ -20,10 +20,35 @@ Permanent service requirements:
   reversible. Share public resources without visitor accounts. Store bytes in
   object storage, with validated uploads, signed private access, passwords,
   expiry, previews, download tracking, and storage limits; never database blobs.
+  Page bodies and page/file descriptions have a 500-word maximum with no minimum.
+  Preserve older oversized bodies and allow incremental shortening; reject growth
+  and publication until within the limit. Never silently truncate stored content.
+  Keep CreatorOS credits at the bottom of short readers, following longer content.
 - **Smart Bio:** preserve its working publishing journey. Incrementally improve
   templates, social icons, mobile performance, customization and analytics.
+  Real draft links open their saved destinations without analytics. Expanded
+  and saved previews default to phone width, including Full screen. Optional
+  Super Link follows draft/public snapshot boundaries.
   Attach pages, files and short links; make supported operations available to
   the assistant. Run regressions before shared changes.
+- **Shared social profiles:** Settings owns up to 60 validated public HTTPS
+  profile URLs. Smart Bio and Pages remember successful additions for reuse.
+  Pages inherit up to 15 defaults unless the creator chooses page-specific icons.
+  Empty legacy drafts inherit too. Icons sit horizontally below name/username
+  and open the exact account destination. Explicit Settings removals must not
+  reappear through unchanged older drafts. Preserve intentional hidden selections.
+  Settings changes never republish existing public snapshots. Publishing an
+  inherited draft requires saving the displayed, current defaults first.
+- **Integrations:** expose client setup, server/permission details, read-only
+  discovery handshake, real authorizations, disconnect, copyable prompts and real
+  activity. Distinguish configuration, verified handshake and authorized clients;
+  do not fabricate online status, latency or events. Preserve scoped consent and
+  exact-payload approval. Missing configuration must remain visibly unavailable.
+  MCP consent must show the actual signed-in account and five permission groups,
+  with global/group selection and individual review of only requested scopes.
+  Ongoing access is explicit and optional; group presentation must not expand
+  grants or replace the separate approval for consequential actions. Preserve
+  native consent submission when enhancement scripts are unavailable.
 - **Analytics:** one central intelligence system for native services, authorized
   social/ad accounts, imports, content, CRM and revenue. Support public URL and
   creative analysis where sources permit. Label actual/calculated/estimated/
@@ -36,22 +61,46 @@ Permanent service requirements:
   workflows with triggers, conditions, actions, permitted delays and approvals.
   Enforce messaging windows, opt-outs, quotas and platform restrictions; no
   unsolicited bulk messaging. Mark missing credentials/app review as blocked.
+  Keep the overview compact with three recorded summaries, trend provenance,
+  searchable/filterable automation rows, public-comment replies, audience and
+  safety/account views. Status switches pause or open the saved activation review;
+  they cannot bypass approval. Retain templates, inbox/chat tools and the separate
+  local simulator. Mobile layouts preserve table semantics and touch targets.
 - **Creator CRM:** creator/agency contacts, brands, clients, sponsorship leads,
   deals, communications, notes, follow-ups, tasks, deliverables, values, invoices,
   revenue, custom fields, tags and filters. Kanban/table/detail views. Agency
   clients require workspace isolation and roles. AI research, audits, proposals
   and drafts need evidence; external sending needs approval. Expose secure,
   validated tools. Review open-source licenses before reuse.
+  Keep summaries, follow-ups and grouped lanes tied to actual CRM records. Preserve
+  stages, currencies, profiles, custom fields, raw text and unchanged consent
+  provenance during edits. Clearing optional values must persist; unknown currency
+  must not be silently reassigned. Private agent edits require owner/relationship
+  checks and current versions. Do not implicitly expand financial write permissions.
 - **Captions:** prefer integration with Content OS/assistant if a separate tool
   adds little value. Platform-aware hooks, CTAs, tone/style and English/Hindi/
   Hinglish; use authorized performance and observable keyword evidence. Preserve
   existing routes/data; no invented popularity, volume or viral guarantees.
+- **Content OS:** maintain a responsive five-stage production board, real summary
+  counters, sponsor/due/search/platform/folder filters and editable four-step
+  checklist progress. Retain calendar, ideas, scripts, folders, AI and integration
+  views; keep scheduled/published records accessible. Browser and agent edits use
+  current versions to prevent lost changes. Date editors must round-trip the
+  creator's local time to the same stored instant. Expose validated owner-scoped
+  draft/folder tools through the assistant and MCP, while preserving reviewed
+  scheduling and publishing. Exports must select a specific item and label payload
+  downloads honestly rather than claiming an external connection or delivery.
 - **Sponsorship intelligence:** INR-first, evidence-backed ranges for supported
   platforms. Consider views, engagement, audience, niche, effort, formats,
   deliverables, duration, rights, exclusivity and voluntary past rates. Store
   source dates, samples and limitations; anecdotes are not benchmarks. Explain
   confidence and negotiation/package adjustments; offer rate cards, proposals,
   media kits, CRM deals and voluntary privacy-preserving outcome feedback.
+  The calculator keeps a compact account/deliverable form beside a quote card
+  with anchor, range, effective CPM, breakdown and source notes. Preserve manual,
+  evidence and heuristic distinctions in the UI and exports. Reset synchronizes
+  all platform controls; changed inputs invalidate old quote actions. Optional
+  campaign duration is saved as context only, never an implicit rate multiplier.
 - **AI Creator Assistant:** global toggle/panel and full workspace with page
   context, attachments, history, plans, progress, previews, approvals and results.
   Use a small orchestration layer over shared typed/validated tools and existing
@@ -99,6 +148,16 @@ case-insensitive filesystems because historical `performance.md` already exists)
 Verify transfer size, LCP/layout stability and API
 latency after shared shell or asset changes. Treat localhost bursts as synthetic
 diagnostics, never as production capacity evidence.
+
+Workspace navigation must give immediate accessible feedback while a native page
+request is pending, preserve modified clicks/downloads, browser history and
+unsaved-edit confirmation, and clear loading state after arrival or cancellation.
+Initial Content OS rendering reuses safely escaped owner-scoped response data;
+refreshes after mutations still read current versions. Authentication is checked
+afresh on every request and private HTML/bootstrap data remains `private, no-store`.
+Legacy Vercel build configurations explicitly emit public static assets before
+the function fallback. Version changed shared CSS/JS URLs together so existing
+browser caches cannot mix old loading behavior with new markup.
 
 Production security rules: never grant a synthetic identity outside explicit
 non-production mock mode; mock DNS/domain verification is development-only;

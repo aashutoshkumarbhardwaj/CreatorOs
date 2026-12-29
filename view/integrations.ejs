@@ -1,4 +1,4 @@
-<%- include('partials/layout/header',{ activeNav:'integrations',title:'Integrations',extraHead:'<link rel="stylesheet" href="/css/integrations.css">' }) %>
+<%- include('partials/layout/header',{ activeNav:'integrations',title:'Integrations',bodyClass:'integrations-page',extraHead:'<link rel="stylesheet" href="/css/integrations.css?v=consent-groups-1">' }) %>
 <% const displayDate = value => value.toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})+' IST';
 const reviewLabels = {
   publish_smart_bio:'Publish Smart Bio',unpublish_smart_bio:'Take Smart Bio offline',publish_resource_page:'Publish Creator Page',
@@ -8,29 +8,18 @@ const reviewLabels = {
 }; %>
 <div class="agent-hub">
   <% if (pending) { %>
-  <section class="agent-consent">
-    <span class="agent-kicker">CREATOROS / CONNECTION REQUEST</span>
-    <h1>Connect <%= pending.name %>?</h1>
-    <p><strong><%= user.name %></strong> · <%= user.email %></p>
-    <a href="/logout">Switch account</a>
-    <p>This local client provided its own name. Only continue if you started this sign-in. Selected data can be sent to the agent and its provider.</p>
-    <details><summary>Connection details</summary><p>Client ID <code><%= pending.clientId %></code></p><p>Callback <code><%= pending.redirect %></code></p></details>
-    <form method="post" action="/integrations/consent">
-      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <input type="hidden" name="account" value="<%= user.id %>">
-      <input type="hidden" name="requestId" value="<%= pending._id %>">
-      <fieldset><legend>Choose permissions</legend>
-      <% for(const key of pending.scopes) { %>
-        <label><input type="checkbox" name="scopes" value="<%= key %>" <%= key==='links:read'?'checked':'' %>><span><%= permissions[key] %></span></label>
-      <% } %>
-      </fieldset>
-      <p>Access lasts 15 minutes unless you allow ongoing access. Public changes require a separate review. You can disconnect at any time.</p>
-      <div class="agent-row"><button name="decision" value="allow" class="agent-primary">Allow selected</button><button name="decision" value="deny">Cancel</button></div>
-    </form>
-  </section>
+  <%- include('partials/integrations/consent') %>
   <% } else { %>
-  <div class="agent-row"><h1>Integrations</h1><span class="agent-kicker">MCP BETA</span></div>
-  <p>Connect an AI agent to your personal CreatorOS workspace.</p>
+  <header class="agent-banner">
+    <div><div class="agent-row"><h1>Integrations</h1><span class="agent-kicker">MCP Beta</span></div>
+    <p>Connect an AI coding or desktop agent to your CreatorOS workspace to create links, inspect analytics, and update Smart Bio via natural language.</p></div>
+    <span class="agent-gateway" id="agent-gateway"><span aria-hidden="true" class="agent-dot"></span><span id="agent-gateway-label"><%= endpoint ? 'MCP gateway configured' : 'MCP gateway disabled' %></span></span>
+  </header>
+  <ol class="agent-steps" aria-label="Connect in three steps">
+    <li><span>1</span><div><strong>Copy client setup</strong><small>Run the command or save the config</small></div></li>
+    <li><span>2</span><div><strong>Authorize in browser</strong><small>Approve selected workspace permissions</small></div></li>
+    <li><span>3</span><div><strong>Start prompting</strong><small>Use CreatorOS tools from your agent</small></div></li>
+  </ol>
   <% if (notice) { %><p role="status" class="agent-notice"><%= notice %></p><% } %>
   <% for (const op of reviews) { %>
     <section id="review-<%= op._id %>" class="agent-review">
@@ -64,49 +53,82 @@ const reviewLabels = {
     </section>
   <% } %>
   <div class="agent-columns">
-    <section>
-      <h2>Connect an agent</h2>
+    <section class="agent-setup" aria-labelledby="agent-setup-title">
+      <div class="agent-section-heading"><h2 id="agent-setup-title">Connect an agent</h2><span class="agent-icon" aria-hidden="true">⌘</span></div>
       <% if(endpoint){ %>
-        <p>Choose your client, then run the setup command in its terminal. Finish sign-in and choose permissions in your browser.</p>
+        <p>Pick your AI client below, copy its setup, and complete sign-in in your browser.</p>
         <label for="agent-client">Client</label>
-        <select id="agent-client"><option>Codex CLI</option><option>Claude Code</option><option>Hermes Agent</option><option>Other MCP client</option></select>
+        <select id="agent-client"><option>Codex CLI</option><option>Claude Code</option><option>Hermes Agent</option><option>Other MCP client</option><option>Cursor</option><option>Windsurf</option></select>
+        <div class="agent-client-buttons" role="group" aria-label="Choose your AI client" hidden>
+          <% for (const label of ['Codex CLI','Claude Code','Cursor','Windsurf']) { %><button type="button" data-agent-client="<%= label %>" aria-pressed="<%= label==='Codex CLI' ? 'true':'false' %>"><%= label %></button><% } %>
+        </div>
+        <div class="agent-terminal">
+          <div class="agent-terminal-bar"><span class="agent-terminal-dots" aria-hidden="true">● ● ●</span><span id="agent-command-label">codex-cli · shell</span><button type="button" id="agent-copy">Copy command</button></div>
+          <pre id="agent-command" data-endpoint="<%= endpoint %>" tabindex="0">codex mcp add creatoros --url <%= endpoint %>
+codex mcp login creatoros</pre>
+        </div>
+        <p id="agent-feedback" class="agent-feedback" role="status" aria-live="polite"></p>
         <div id="agent-claude" hidden>
-          <p>Prepare a public client ID for a new connection on local port 39461. This grants no account access. Claude Code may need a fresh sign-in after the access token expires.</p>
+          <p>Prepare a public client ID for local port 39461. This grants no account access. Sign in again if your client cannot renew an expired token.</p>
           <button type="button" id="agent-register">Prepare Claude Code</button>
         </div>
-        <pre id="agent-command" data-endpoint="<%= endpoint %>" tabindex="0"><%= endpoint %></pre>
-        <div class="agent-row"><button id="agent-copy" class="agent-primary">Copy command</button><span id="agent-feedback" role="status"></span></div>
-        <details><summary>Server address</summary><code><%= endpoint %></code><p>Use Streamable HTTP with OAuth. A client needs a local callback and public registration.</p></details>
+        <div id="agent-cursor" hidden>
+          <p>Prepare a public desktop client ID, then merge this config into <code>.cursor/mcp.json</code>. Enable CreatorOS in the client and complete its browser sign-in. Web callbacks are not supported.</p>
+          <button type="button" id="agent-register-cursor">Prepare Cursor</button>
+        </div>
+        <p id="agent-client-help">OAuth opens in your default browser. Choose only the permissions you need.</p>
+        <details class="agent-disclosure"><summary>Server address &amp; permissions preview</summary><code><%= endpoint %></code>
+          <p>Streamable HTTP with OAuth. No API key to paste. Your browser approval controls each client's access. Public changes need a separate review.</p>
+          <details><summary>Available permissions</summary><ul><% for(const [scope,label] of Object.entries(permissions)){ %><li><strong><%= scope %></strong> — <%= label %></li><% } %></ul></details>
+          <p>Only local OAuth callbacks are accepted. Native-client sign-in and provider connectivity are not verified by this page.</p>
+        </details>
+        <div class="agent-setup-footer"><small>Check the gateway before signing in</small><button type="button" id="agent-handshake" class="agent-primary">▷ Test handshake</button></div>
+        <p id="agent-handshake-result" class="agent-feedback" role="status" aria-live="polite">Read-only check. Does not authorize an agent or verify native-client login.</p>
       <% } else { %>
         <p role="status">Agent connections are disabled on this server. Ask your administrator to enable MCP, then reload this page.</p>
-        <details>
-          <summary>Server setup</summary>
-          <p>Use a persistent MongoDB database. Set <code>MCP_ENABLED=true</code> and set <code>MCP_ORIGIN</code> to the exact HTTPS origin used to sign in, without the <code>/mcp</code> path. Restart the server after updating its settings.</p>
+        <details class="agent-disclosure"><summary>Server setup</summary>
+          <p>Use a persistent MongoDB database. Set <code>MCP_ENABLED=true</code> and <code>MCP_ORIGIN</code> to the exact HTTPS sign-in origin, without <code>/mcp</code>. Restart after updating settings.</p>
         </details>
       <% } %>
     </section>
-    <section>
-      <div class="agent-row"><h2>Connected agents</h2><a href="/integrations">Check connection</a></div>
-      <% if(!grants.length){ %><p>No agents connected. Once you allow access, the client and its last activity will appear here.</p><% } %>
+    <section class="agent-connections" aria-labelledby="agent-connections-title">
+      <div class="agent-section-heading"><h2 id="agent-connections-title">Connected agents</h2><a href="/integrations" class="agent-check">↻ Check connection</a></div>
+      <div class="agent-bridge" aria-hidden="true"><div><span>♙</span><small>AI agent</small></div><span class="agent-bridge-line"></span><div><span>ϟ</span><small>CreatorOS</small></div></div>
+      <% if(!grants.length){ %><div class="agent-empty"><span aria-hidden="true">⌁</span><h3>No agents connected yet</h3><p>Run the setup and allow access in your browser. Test handshake checks the gateway only.</p></div><% } %>
       <% for(const g of grants){ %>
         <article>
-          <h3><%= g.name %></h3>
+          <div class="agent-section-heading"><h3><%= g.name %></h3><span class="agent-pill"><%= g.accessUntil && g.accessUntil > new Date() ? 'Authorized' : 'Token expired' %></span></div>
           <p><%= g.lastSeen?'Last request '+displayDate(g.lastSeen):'Waiting for the first request' %><br>Permission expires <%= displayDate(g.expiresAt) %></p>
-          <% if(g.accessUntil && g.accessUntil <= new Date()){ %>
-            <p>Access token expired. Your client can renew it with ongoing access. If tools are missing, disconnect and sign in again.</p>
-          <% } %>
+          <% if(g.accessUntil && g.accessUntil <= new Date()){ %><p>Access token expired. Your client can renew it with ongoing access. If tools are missing, disconnect and sign in again.</p><% } %>
           <details><summary><%= g.scopes.length %> permissions</summary><ul><% for(const s of g.scopes){ %><li><%= permissions[s] %></li><% } %></ul></details>
           <form method="post" action="/integrations/revoke"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button name="id" value="<%= g._id %>">Disconnect</button></form>
         </article>
       <% } %>
       <% if(grants.length){ %><form action="/integrations/revoke" method="post" id="agent-all"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button name="id" value="all">Disconnect all</button></form><% } %>
+      <div class="agent-connections-footer"><span><%= toolCount %> MCP tools in catalog</span><span class="agent-pill">Permission scoped</span></div>
+      <p class="agent-fine-print">Saved authorizations, not a live client session. Check connection refreshes this list.</p>
     </section>
   </div>
-  <section><h2>Recent activity</h2>
-    <% if(!events.length){ %><p>No connection activity yet.</p><% } %>
-    <% for(const event of events){ %><div class="agent-entry"><strong><%= event.name %></strong><span><%= event.tool.replaceAll('_',' ') %></span><span><%= event.outcome %></span><time><%= displayDate(event.createdAt) %></time></div><% } %>
+  <div class="agent-prompts-heading"><div class="agent-row"><h2>Try asking your agent</h2><span class="agent-pill">1-click copy</span></div><small>Ready-to-use workflows</small></div>
+  <div class="agent-prompts">
+    <% const prompts = [
+      {label:'Titi Links',text:'Ask me for my YouTube launch URL, then request a short link with alias creator-kit-26 and generate its QR code after I approve it.',kind:'links'},
+      {label:'Geo Analytics',text:'Rank my top 5 CreatorOS links by measured clicks over the past 14 days. Show available country data and explain any gaps.',kind:'analytics'},
+      {label:'Smart Bio',text:'Read my Smart Bio draft and ask which link to feature. Update the private draft, then request a publication preview for my approval.',kind:'bio'}
+    ]; for(const prompt of prompts){ %>
+      <button type="button" class="agent-prompt" data-agent-prompt="<%= prompt.text %>" aria-label="Copy <%= prompt.label %> prompt"><span class="agent-prompt-top"><span class="agent-prompt-tag agent-prompt-tag--<%= prompt.kind %>"><%= prompt.label %></span><span aria-hidden="true">▢</span></span><span>“<%= prompt.text %>”</span></button>
+    <% } %>
+  </div>
+  <p id="agent-prompt-feedback" class="agent-feedback" role="status" aria-live="polite"></p>
+  <section class="agent-activity" aria-labelledby="agent-activity-title">
+    <div class="agent-section-heading"><div class="agent-row"><h2 id="agent-activity-title">Recent activity</h2><span class="agent-pill"><%= events.length %> events</span></div><small>Your workspace log · latest 15</small></div>
+    <% if(!events.length){ %><p>No connection activity yet. Approved connections and tool requests will appear here.</p><% } else { %>
+      <div class="agent-table-wrap" tabindex="0" role="region" aria-label="Recent agent activity"><table><thead><tr><th scope="col">Tool or action</th><th scope="col">Agent</th><th scope="col">Status</th><th scope="col">Time (IST)</th></tr></thead><tbody>
+      <% for(const event of events){ %><tr><td><code><%= event.tool %></code></td><td><%= event.name %></td><td><span class="agent-pill"><%= event.outcome %></span></td><td><time datetime="<%= event.createdAt.toISOString() %>"><%= displayDate(event.createdAt) %></time></td></tr><% } %>
+      </tbody></table></div>
+    <% } %>
   </section>
-  <script defer src="/js/pages/integrations.js"></script>
+  <script defer src="/js/pages/integrations.js?v=reference-1"></script>
   <% } %>
 </div>
-<%- include('partials/layout/footer') %>
+<%- include('partials/layout/footer',{hideFloatingTools:Boolean(pending)}) %>

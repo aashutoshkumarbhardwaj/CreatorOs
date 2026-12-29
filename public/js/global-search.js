@@ -7,6 +7,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let links = [];
   let linksLoaded = false;
   let linksLoadPromise = null;
+  let debounceTimer = null;
+  let searchRevision = 0;
 
   function getCsrfToken() {
     const match = document.cookie.match(/(?:^|;\s*)_csrf=([^;]*)/);
@@ -104,14 +106,18 @@ document.addEventListener("DOMContentLoaded", () => {
       .replace(/'/g, "&#039;");
   }
 
-  searchInput.addEventListener("input", async () => {
+  searchInput.addEventListener("input", () => {
+    const revision = ++searchRevision;
+    clearTimeout(debounceTimer);
     const query = searchInput.value.trim();
     if (!query) {
       renderResults("");
       return;
     }
-    await loadLinks();
-    renderResults(searchInput.value.trim());
+    debounceTimer = setTimeout(async () => {
+      await loadLinks();
+      if (revision === searchRevision) renderResults(searchInput.value.trim());
+    }, 250);
   });
 
   searchInput.addEventListener("focus", async () => {
@@ -119,12 +125,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (query) {
       await loadLinks();
-      renderResults(searchInput.value.trim());
+      if (searchInput.value.trim()) renderResults(searchInput.value.trim());
     }
   });
 
   searchInput.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
+      clearTimeout(debounceTimer);
+      searchRevision += 1;
       searchInput.value = "";
       resultsContainer.innerHTML = "";
       resultsContainer.hidden = true;

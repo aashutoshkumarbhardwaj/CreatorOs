@@ -74,3 +74,14 @@ describe("URL list API pagination", () => {
     }));
   });
 });
+
+it("starts the summary while the link page is still pending", async () => {
+  let release;
+  Url.listForUser.mockReturnValueOnce(new Promise(resolve => { release = resolve; }));
+  Url.getStatsForUser.mockClear();
+  const pending = handleListUserLinks(createRequest(), createResponse());
+  const started = Url.getStatsForUser.mock.calls.length;
+  release([]);
+  await pending;
+  expect(started).toBe(1);
+});

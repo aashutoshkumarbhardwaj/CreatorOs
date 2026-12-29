@@ -33,6 +33,7 @@ async function connect(page,request,scopes,google=true,selected=scopes) {
     }
   }
   await expect(page.locator('.agent-consent')).toBeVisible();
+  await page.locator('.consent-scope-details').evaluateAll(details=>details.forEach(detail=>{detail.open=true;}));
   for (const checkbox of await page.locator('input[name=scopes]').all()) await checkbox.setChecked(selected.includes(await checkbox.inputValue()));
   await page.screenshot({animations:'disabled',path:test.info().outputPath('consent-'+selected.length+'.png')});
   await page.locator('button[value=allow]').click();

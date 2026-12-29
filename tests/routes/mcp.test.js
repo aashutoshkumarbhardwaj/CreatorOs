@@ -110,11 +110,45 @@ test('links and QR use owned records and only retained events in date windows',a
   expect((await read('get_operation',{operationId:pending.operationId})).status).toBe('rejected');
 });
 
+test('Super Link mutations keep approval and stale-review protection',async()=>{
+  const Url=require('../../model/url');
+  const row=await Url.create({shortId:'super-agent',redirectUrl:'https://example.test/path#exact',userId:actor.id});
+  const pending=await change('update_link',{shortId:row.shortId,superLink:true});
+  expect(pending.status).toBe('pending');
+  expect((await Url.findById(row._id)).superLink).toBe(false);
+  expect((await approve(pending.operationId)).status).toBe('completed');
+  expect((await read('list_links')).items.find(item=>item.shortId===row.shortId).superLink).toBe(true);
+  const stale=await change('update_link',{shortId:row.shortId,title:'Reviewed title'});
+  await Url.updateOne({_id:row._id},{$set:{superLink:false}});
+  await expect(approve(stale.operationId)).rejects.toMatchObject({status:409});
+  expect((await Url.findById(row._id)).title).not.toBe('Reviewed title');
+});
+
+test('legacy links reject a concurrent Super Link toggle during the approved atomic write',async()=>{
+  const Url=require('../../model/url');
+  const row=await Url.create({shortId:'legacy-super-agent',redirectUrl:'https://example.test/legacy',userId:actor.id});
+  const collection=require('mongoose').model('Url').collection;
+  await collection.updateOne({_id:row._id},{$unset:{superLink:''}});
+  const pending=await change('update_link',{shortId:row.shortId,title:'Approved legacy title'});
+  const original=Url.findOneAndUpdate.bind(Url);
+  const raced=jest.spyOn(Url,'findOneAndUpdate').mockImplementationOnce((query,update,options)=>({
+    select(fields){return {lean:async()=>{
+      await collection.updateOne({_id:row._id},{$set:{superLink:true}});
+      return original(query,update,options).select(fields).lean();
+    }};}
+  }));
+  try {
+    expect((await approve(pending.operationId)).status).toBe('failed');
+    expect((await Url.findById(row._id)).title).not.toBe('Approved legacy title');
+    expect((await Url.findById(row._id)).superLink).toBe(true);
+  } finally {raced.mockRestore();}
+});
+
 test('approved alias, duplicate detection, UTM and expiration use the shared link handler',async()=>{
-  const input={redirectUrl:'https://example.test/shop',customSlug:'studio-shop',utmSource:'launch',utmMedium:'email',expiresAt:after(3600).toISOString()};
+  const input={redirectUrl:'https://example.test/shop',customSlug:'studio-shop',superLink:true,utmSource:'launch',utmMedium:'email',expiresAt:after(3600).toISOString()};
   async function submit(args) {return approve((await change('shorten_url',args)).operationId);}
   const created=await submit(input);
-  expect(created.result).toMatchObject({shortId:'studio-shop',duplicate:false});
+  expect(created.result).toMatchObject({shortId:'studio-shop',duplicate:false,superLink:true});
   const link=await require('../../model/url').findOne({shortId:'studio-shop',userId:actor.id});
   expect(link.redirectUrl).toContain('utm_source=launch');
   expect(link.expiresAt.toISOString()).toBe(input.expiresAt);
@@ -146,6 +180,24 @@ test('CRM and task writes persist and stay separate from cash receipts',async()=
   const {id:taskId}=await write('create_task',{title:'Check'});
   await write('update_task',{taskId,status:'completed'});
   expect(await read('list_pending_tasks')).toHaveLength(1);
+});
+
+test('MCP clients manage complete Content OS drafts and folders with scoped versioned edits',async()=>{
+  const folder=await write('create_content_folder',{name:'Agent production',color:'#f2e9e1'});
+  const created=await write('save_content_draft',{title:'Agent camera guide',platform:'youtube',status:'filming',folderId:String(folder._id),sponsored:true,productionChecklist:{idea:true,script:true,filming:false,editing:false},scriptDetails:{hook:'A clear setup',body:'Explain the lighting',cta:'Save this'},mediaAssets:[{url:'https://example.org/lighting.png',name:'Lighting',type:'image'}]});
+  const item=await read('get_content_item',{itemId:created.id});
+  expect(item.sponsored).toBe(true); expect(item.status).toBe('filming');
+  const args={itemId:created.id,updatedAt:new Date(item.updatedAt).toISOString(),changes:{productionChecklist:{idea:true,script:true,filming:true,editing:true},status:'ready',deadlineAt:after(3600).toISOString()},requestKey:randomUUID()};
+  const completed=await read('update_content_draft',args);
+  expect(completed.status).toBe('completed');
+  expect((await read('update_content_draft',args)).operationId).toBe(completed.operationId);
+  const actual=await read('get_content_item',{itemId:created.id});
+  expect(actual.productionChecklist.editing).toBe(true); expect(actual.scriptDetails.hook).toBe('A clear setup');
+  expect((await read('list_content_items',{search:'Agent camera',limit:10})).items).toHaveLength(1);
+  expect((await read('list_content_folders')).folders.some(row=>row.name==='Agent production')).toBe(true);
+  const scoped={...g.toObject(),scopes:['content:read']};
+  await expect(invoke(scoped,actor,'update_content_draft',{...args,requestKey:randomUUID()})).rejects.toMatchObject({status:403});
+  expect((await change('update_content_draft',{itemId:created.id,updatedAt:new Date(item.updatedAt).toISOString(),changes:{title:'Stale'}})).status).toBe('failed');
 });
 
 test('Content OS saves only private drafts until a schedule is approved',async()=>{
@@ -331,6 +383,24 @@ test('expired or changed requests cannot execute',async()=>{
     await Operation.updateOne({_id:op.operationId},{$set:patch});
     await expect(approve(op.operationId)).rejects.toMatchObject({status:409});
   }
+});
+
+test('MCP CRM draft edits preserve fields, ownership, versions and financial boundaries',async()=>{
+  const brand=await write('create_company',{companyName:'MCP Audio Studio',contactName:'Asha',category:'Audio',notes:'Relationship notes'});
+  const contact=await write('create_contact',{name:'MCP Asha',companyId:brand.id,notes:'Warm introduction',website:'https://example.org/asha'});
+  expect((await read('get_crm_record',{kind:'contact',recordId:contact.id})).consent.status).toBe('unknown');
+  const deal=await write('create_deal',{dealName:'MCP Audio review',companyName:'MCP Audio Studio',brandId:brand.id,contactId:contact.id,deliverables:'One dedicated review',amount:60000,currency:'INR',priority:'high'});
+  const current=await read('get_crm_record',{kind:'deal',recordId:deal.id});
+  expect(current.deliverables).toBe('One dedicated review');
+  const args={kind:'deal',recordId:deal.id,updatedAt:new Date(current.updatedAt).toISOString(),changes:{notes:'Updated private proposal',stage:'proposal_sent'},requestKey:randomUUID()};
+  const changed=await read('update_crm_record',args);expect(changed.status).toBe('completed');
+  expect((await read('update_crm_record',args)).operationId).toBe(changed.operationId);
+  const afterEdit=await read('get_crm_record',{kind:'deal',recordId:deal.id});
+  expect(afterEdit.notes).toBe('Updated private proposal');expect(afterEdit.deliverables).toBe('One dedicated review');
+  expect((await change('update_crm_record',{...args,requestKey:randomUUID(),changes:{notes:'Stale'}})).status).toBe('failed');
+  const scoped={...g.toObject(),scopes:['crm:read']};
+  await expect(invoke(scoped,actor,'update_crm_record',{...args,requestKey:randomUUID()})).rejects.toMatchObject({status:403});
+  expect(catalog.has('record_invoice_payment')).toBe(false);
 });
 
 test('revocation cancels pending changes and audit records contain no raw input',async()=>{

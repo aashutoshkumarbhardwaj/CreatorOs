@@ -247,6 +247,7 @@ test('AutoDM guides a connected creator through media, preview and saved review'
   await id('next').click();
   await id('next').click();
   await expect(id('list')).toContainText('Next spring');
+  await id('search').fill('Next spring');
   await id('status').selectOption('draft');
   const download = page.waitForEvent('download');
   await id('export').click();

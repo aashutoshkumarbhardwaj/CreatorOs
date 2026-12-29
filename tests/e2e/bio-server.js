@@ -21,6 +21,16 @@ async function main() {
   const mongo = await MongoMemoryServer.create({ binary: { systemBinary }, instance: { dbName: 'creatoros_bio_test' } });
   process.env.MONGODB_URI = mongo.getUri();
   await mongoose.connect(process.env.MONGODB_URI);
+  // Performance probes only: model a remote database round trip without using
+  // an external database. This hook is confined to the disposable test server.
+  const queryDelay = Number(process.env.TEST_DB_QUERY_DELAY_MS || 0);
+  if (Number.isFinite(queryDelay) && queryDelay > 0 && queryDelay <= 500) {
+    mongoose.plugin(schema => {
+      const wait = () => new Promise(resolve => setTimeout(resolve, queryDelay));
+      schema.pre(/^find/, wait);
+      schema.pre('aggregate', wait);
+    });
+  }
   const User = require('../../model/user');
   await User.create({ name: 'Taylor Reed', email: 'creator@bio.test', password: await bcrypt.hash('BioBrowserTest123!', 10), isVerified: true });
   await require('../../scripts/harness/fixture').seedInbox();

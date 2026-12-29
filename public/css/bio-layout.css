@@ -1,0 +1,187 @@
+/* Shared by the visitor, saved draft and sandboxed studio previews. */
+.bio-surface[data-look]:not(.sample-phone) .bio-page {
+  width:100%;
+  padding-inline:clamp(16px,5vw,24px);
+}
+.bio-surface[data-look]:not(.sample-phone).bio-header-center .bio-profile {
+  display:flex;
+  align-items:center;
+  flex-direction:column;
+  text-align:center;
+}
+.bio-surface[data-look].bio-header-center .bio-profile :is(.bio-profile-copy,.bio-socials,.bio-description,.bio-avatar) {
+  margin-inline:auto;
+  max-width:100%;
+  min-width:0;
+}
+.bio-surface[data-look].bio-header-center .bio-profile .bio-socials {
+  display:flex;
+  flex-flow:row wrap;
+  justify-content:center;
+}
+.bio-surface[data-look] .bio-profile .bio-social { flex:none }
+.bio-surface[data-look] .bio-profile-copy { overflow-wrap:anywhere; max-width:100% }
+.bio-surface[data-look] .bio-block .bio-link { min-width:0; height:auto }
+.bio-surface[data-look] .bio-block .bio-link > svg { flex-shrink:0 }
+.bio-surface[data-look] .bio-block .bio-link > .bio-brand-icon { margin:0 }
+.bio-surface[data-look] img.bio-avatar { display:block; object-fit:cover }
+
+.bio-surface[data-look] .bio-profile .bio-contact {
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  min-height:44px;
+  max-width:100%;
+  padding:9px 18px;
+  text-decoration:none;
+  border:1px solid currentColor;
+  border-radius:var(--bio-radius);
+}
+.bio-surface[data-look] .bio-blocks > .bio-block:has(> .bio-link) {
+  grid-column:1 / -1;
+  grid-row:auto;
+}
+.bio-surface[data-look] .bio-block .bio-socials {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:10px;
+}
+.bio-surface[data-look] .bio-block .bio-social { width:100%; min-height:48px; justify-content:center }
+.bio-surface[data-look] :is(.bio-block,.bio-link-copy,.bio-profile-copy,.bio-profile-copy > *) {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.bio-surface[data-look] .bio-link-copy { white-space:normal }
+.bio-surface[data-look] .bio-footer {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  gap:8px 16px;
+  margin-inline:auto;
+  max-width:100%;
+}
+.bio-surface[data-look] .bio-footer .bio-credit {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:40px;
+  padding:8px 18px;
+  background:var(--bio-foreground);
+  color:var(--bio-background);
+  border-radius:999px;
+  font:600 13px/1.4 system-ui,sans-serif;
+  text-decoration:none;
+}
+.bio-surface[data-look] .bio-footer span { flex-basis:100% }
+
+.bio-surface[data-look] .bio-blocks { min-width:0 }
+.bio-surface[data-look] .bio-link > .bio-link-copy { min-width:0; flex:1 }
+.bio-surface[data-look] .bio-link .bio-link-copy :is(strong,small,p) {
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.bio-surface[data-look] .bio-contact { overflow-wrap:anywhere }
+.bio-surface[data-look].bio-header-center .bio-profile h1 { margin-inline:auto; text-align:center }
+
+
+/* Keep the credit at the bottom when there is little content. */
+.bio-surface[data-look]:not(.sample-phone) .bio-page { min-height:100svh; display:flex; flex-direction:column }
+.bio-surface[data-look]:not(.sample-phone) .bio-footer { margin-top:auto; padding-top:32px; width:100% }
+.bio-surface[data-look]:not(.sample-phone) .bio-profile-copy { width:100% }
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-socials { display:flex; flex-flow:row wrap; gap:4px; justify-content:center; width:100%; padding:8px 0; background:transparent }
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social { display:inline-flex; visibility:visible; opacity:1; width:44px; height:44px; min-height:44px; padding:10px; flex:none; color:inherit; background:transparent }
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social svg { display:block; width:24px; height:24px; margin:0; color:inherit; flex:none }
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+.bio-surface[data-look]:not(.sample-phone) .bio-description { white-space:normal; line-height:1.6; max-width:48ch; margin-inline:auto; text-wrap:pretty }
+.bio-surface[data-look]:not(.sample-phone) .bio-block:has(> .bio-link) { overflow:hidden }
+.bio-surface[data-look]:not(.sample-phone) .bio-block .bio-link { min-height:56px; text-align:center; padding:14px 18px }
+.bio-surface[data-look]:not(.sample-phone) .bio-link-copy strong { display:block; overflow-wrap:anywhere }
+
+.bio-surface.sample-phone .bio-footer { display:none }
+
+/* Use a reading column at every preview size while retaining each theme's colours and link shapes. */
+.bio-surface[data-look]:not(.sample-phone) .bio-page {
+  max-width: 512px;
+  padding: clamp(32px, 6vh, 56px) 20px 24px;
+  gap: 0;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-profile {
+  margin-bottom: 24px;
+  gap: 14px;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-avatar {
+  width: 80px;
+  height: 80px;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-profile h1 {
+  font-size: clamp(19px, 5vw, 24px);
+  font-weight: 700;
+  letter-spacing: -.025em;
+  line-height: 1.25;
+  margin-block: 0 4px;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-handle {
+  font-size: 13px;
+  margin-block: 4px 6px;
+  opacity: .8;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-description {
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 36ch;
+  margin-block: 6px;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-location {
+  font-size: 12px;
+  opacity: .8;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-socials {
+  padding-block: 0;
+  gap: 2px;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social {
+  padding: 11px;
+  border: 0;
+  border-radius: 50%;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-profile .bio-social svg {
+  width: 22px;
+  height: 22px;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-blocks {
+  gap: 12px;
+}
+.bio-surface[data-look]:not(.sample-phone) .bio-block .bio-link {
+  min-height: 52px;
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 14px 16px;
+}
+.bio-surface[data-edition]:not(.sample-phone) {
+  --size: min(100%, 640px) auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bio-surface[data-look] .bio-block .bio-link {
+    transition: transform 160ms ease-out, box-shadow 160ms ease-out;
+  }
+  .bio-surface[data-look] .bio-block .bio-link:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Explicit appearance settings continue to control the saved page. */
+.bio-surface[data-look]:not(.sample-phone)[data-overrides~="width"] .bio-page {
+  max-width: calc(var(--bio-width) + 48px);
+}
+.bio-surface[data-look]:not(.sample-phone)[data-overrides~="fontSize"] :is(.bio-profile .bio-description, .bio-block .bio-link) {
+  font-size: var(--bio-fontSize);
+}
+.bio-surface[data-look]:not(.sample-phone)[data-overrides~="gap"] .bio-blocks {
+  gap: var(--bio-gap);
+}
+.bio-surface[data-look]:not(.sample-phone)[data-overrides~="padding"] .bio-block .bio-link {
+  padding: var(--bio-padding);
+}

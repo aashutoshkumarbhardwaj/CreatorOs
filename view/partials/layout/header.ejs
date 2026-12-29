@@ -9,9 +9,11 @@
     }) %>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <% if (typeof csrfMeta !== 'undefined' && csrfMeta) { %><meta name="csrf-token" content="<%= csrfToken %>"><% } %>
     <%- include('../_brand_head') %>
     <%- include('../_fonts') %>
-    <link href="/css/dashboard-layout.css" rel="stylesheet">
+    <link href="/css/dashboard-layout.css?v=workspace-navigation-1" rel="stylesheet">
+    <script src="/js/workspace-navigation.js?v=workspace-navigation-1" defer></script>
     <% if (typeof extraHead !== 'undefined') { %>
         <%- extraHead %>
     <% } %>
@@ -19,5 +21,6 @@
 <body class="<%= typeof bodyClass !== 'undefined' ? bodyClass : '' %>" <%- typeof bodyAttributes !== 'undefined' ? bodyAttributes : '' %>>
     <div class="dashboard-layout <%= typeof layoutClass !== 'undefined' ? layoutClass : '' %>" id="dashboardLayout">
         <%- include('./sidebar', { activeNav: typeof activeNav !== 'undefined' ? activeNav : 'dashboard' }) %>
+        <%- include('./navigation-loading') %>
         <main class="<%= typeof mainClass !== 'undefined' ? mainClass : 'main' %>" id="main-content" tabindex="-1">
             <%- include('./topbar', { user: typeof user !== 'undefined' ? user : { initials: 'U', name: 'User' } }) %>

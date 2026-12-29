@@ -51,9 +51,34 @@ The protocol accepts Streamable HTTP POST at `/mcp`. Discovery uses `/.well-know
 
 Use `MCP_DISABLED_TOOLS` for comma-separated tool names. Restart after changing configuration. To retire the service, revoke connections first, disable MCP and restart. The feature switch stops calls but does not erase grants. Do not re-enable after an incident until affected grants are revoked. Shared account deletion clears grants, reviews, recovery data and activity. Per-minute limits are 120 requests per client and 240 per owner, with further limits per owner and tool of 60 reads, 15 writes or 5 AI actions. Tool results are capped at 100,000 bytes before protocol duplication.
 
+## Account consent
+
+The browser displays **Continue as [your signed-in name]**, your account email and
+the requesting client's self-reported name. Review only the access requested by
+that client, arranged in five groups:
+
+1. **Links & Publishing:** short links, analytics, Smart Bio, Creator Pages and files.
+2. **Content & AI:** content drafts and configured AI generation.
+3. **Business & Finance:** CRM records and financial reads.
+4. **Messages & Automations:** DM rules, saved messages and notifications.
+5. **Planning & Connection:** tasks, meetings and optional ongoing access.
+
+Use **Select all requested permissions**, select an individual group, or expand a
+group to choose individual permissions. Partially selected groups show a mixed
+checkbox. Groups not requested by the client remain informational and grant
+nothing. Ongoing access is never checked by default; selecting its group or all
+requested permissions includes it only if the client requested it. At least one
+workspace permission is required. Cancel returns no authorization code.
+
+Grouping does not change canonical scopes or consequential-action reviews. With
+scripts unavailable, native disclosures, individual checkboxes and submission
+still work. The [consent plan](execution-plans/active/mcp-consent-groups.md) records
+local Google-simulator, email/2FA, subset-grant and responsive verification; these
+checks do not establish real Google or native-client compatibility.
+
 ## Coverage and approval boundaries
 
-The [catalog](../services/mcp/catalog.js) and [service handlers](../services/mcp/workflows.js) define 71 actions under 27 permission choices including ongoing access. Five AI actions require a configured provider. Clients with writes can also discover `get_operation` and `cancel_operation`. New internal tools are private until classified. The two infrastructure health tools stay internal.
+The [catalog](../services/mcp/catalog.js) and [service handlers](../services/mcp/workflows.js) define 79 actions under 27 permission choices including ongoing access. Five AI actions require a configured provider. Clients with writes can also discover `get_operation` and `cancel_operation` (81 tools total). New internal tools are private until classified. The two infrastructure health tools stay internal.
 
 | Area | Available in this beta | Boundary |
 | --- | --- | --- |
@@ -62,8 +87,27 @@ The [catalog](../services/mcp/catalog.js) and [service handlers](../services/mcp
 | Pages and Vault | List, inspect, create, edit a block or document, restore, attach a public file, request publication | File metadata needs separate access. Uploads and sharing changes stay in the browser. |
 | CRM and tasks | Contacts, companies, deals, notes, deliverables, proposals, follow-ups, tasks, contract status, media kits, invoices, payments and estimates | Financial records and contracts are read-only. No billing actions or assigning work across accounts. |
 | Content and AI | Brand voice, private drafts, suggestions, saved content and approved calendar placements | No external posting. Calendar-only entries cannot be claimed by the simulated publishing worker. Generated text requires separate permission. |
+
 | Inbox and automation | Search saved messages, change flags, create paused rules and review activation or pausing | No direct sends, mailbox sync or bypass of provider permissions. |
 | Meetings and notices | Check local availability and conflicts, request a free event invitation or local cancellation, read notices and change quiet hours | Invitations require separate Google Calendar authorization. Paid bookings and external cancellations stay outside MCP. |
+
+Content production tools: `save_content_draft`, `list_content_items`,
+`get_content_item`, `update_content_draft`, `list_content_folders`,
+`create_content_folder` and `update_content_folder`. Read tools need `content:read`;
+updates also need `content:write` and the current `updatedAt` from a read. Write
+calls use the existing `requestKey` operation/replay contract. Production fields
+include platform, private stage, script/scenes, tags/folder, deadline, sponsorship,
+the four-step checklist, HTTPS assets and integration references. Read lists are
+bounded; use filters and retrieve a known ID for full details. Scheduled/published
+items cannot be edited through private draft tools. Scheduling keeps the separate
+browser approval path; these tools never post externally.
+
+Hermes and other MCP clients use the same catalog and scoped protocol. The local
+Content OS verification exercises MCP discovery, actual operations, replay,
+ownership, stale versions and scheduling gates. It does not establish native
+Hermes execution or a live model/provider connection.
+
+Private CRM tools include `get_crm_record` and `update_crm_record` for brands, deals and contacts. Reads require `crm:read`; updates also require `crm:write`, current `updatedAt` and request replay keys. Creation supports private UI fields with linked-record checks and explicit consent provenance. Invoice/payment and contract mutations remain outside these tools. Native Hermes execution for these fields is unverified.
 
 All writes need an 8–100 character request key. Reuse it only for identical retries. Operations are bound to one grant. Private Bio and Page edits have a 24-hour recovery window. Pending reviews expire after ten minutes. Browser approval checks the owner, client, grant, scopes, target and normalized input again. A changed draft needs a new request. A client can withdraw a pending review. It cannot approve it or interrupt an external request already in progress. Receipts and private recovery snapshots expire after 24 hours, redacted activity after 90 days. An unfinished execution older than ten minutes is returned as unconfirmed. If an outcome is unconfirmed, inspect CreatorOS before attempting another write.
 

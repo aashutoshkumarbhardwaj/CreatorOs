@@ -11,9 +11,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function initCrmActions() {
   document.addEventListener("click", (event) => {
+    const edit=event.target.closest('[data-edit-crm-type]');
+    if(edit){openCrmRecordEditor(edit.dataset.editCrmType,JSON.parse(decodeURIComponent(edit.dataset.crmRecord)));return;}
+    const lane=event.target.closest('[data-new-deal-stage]');
+    if(lane){openCrmRecordEditor('deal',{stage:lane.dataset.newDealStage});return;}
+    const complete=event.target.closest('[data-complete-task]');
+    if(complete){completeCrmTask(complete);return;}
     const openButton = event.target.closest("[data-open-crm-modal]");
     if (openButton) {
-      window.openCrmModal(openButton.dataset.openCrmModal);
+      const kind=({'add-deal-modal':'deal','add-brand-modal':'brand','add-invoice-modal':'invoice'})[openButton.dataset.openCrmModal];
+      if(openButton.dataset.openCrmModal==="add-contact-modal")openCrmContactEditor({});else if(kind)openCrmRecordEditor(kind,{});else window.openCrmModal(openButton.dataset.openCrmModal);
       return;
     }
 
@@ -147,7 +154,7 @@ function getCsrfToken() {
 }
 
 function getHeaders() {
-  const headers = { "Content-Type": "application/json" };
+  const headers = { "Content-Type": "application/json", Accept:"application/json" };
   const csrf = getCsrfToken();
   if (csrf) headers["X-CSRF-Token"] = csrf;
   return headers;
@@ -182,7 +189,7 @@ function initCrmSearchAndFilter() {
   const categoryFilter = document.getElementById("crm-category-filter");
 
   if (searchInput) {
-    searchInput.addEventListener("input", filterCrmContent);
+    let filterTimer;searchInput.addEventListener("input",()=>{clearTimeout(filterTimer);filterTimer=setTimeout(filterCrmContent,180);});
     searchInput.addEventListener("input", () => {
       clearTimeout(window.crmContactSearchTimer);
       window.crmContactSearchTimer = setTimeout(() => {
@@ -193,6 +200,7 @@ function initCrmSearchAndFilter() {
       }, 250);
     });
   }
+  document.getElementById("crm-priority-filter")?.addEventListener("change",filterCrmContent);
   if (categoryFilter) {
     categoryFilter.addEventListener("change", filterCrmContent);
   }
@@ -270,7 +278,8 @@ function renderCrmContacts(contacts) {
     const activity = document.createElement("button"); activity.type = "button"; activity.className = "crm-btn-secondary"; activity.textContent = "Log activity"; activity.dataset.crmContactActivity = contact._id;
     const followup = document.createElement("button"); followup.type = "button"; followup.className = "crm-btn-secondary"; followup.textContent = "Follow-up"; followup.dataset.crmFollowupContact = contact._id; followup.dataset.crmFollowupTitle = contact.name;
     const remove = document.createElement("button"); remove.type = "button"; remove.className = "crm-btn-secondary"; remove.textContent = "Delete"; remove.dataset.crmDeleteContact = contact._id;
-    actionCell.append(activity, followup, remove); row.appendChild(actionCell); body.appendChild(row);
+    const edit=document.createElement('button');edit.type='button';edit.className='crm-btn-secondary';edit.textContent='Edit';edit.addEventListener('click',()=>openCrmContactEditor(contact));
+    actionCell.append(edit,activity, followup, remove); row.appendChild(actionCell); body.appendChild(row);
   });
 }
 
@@ -286,6 +295,7 @@ async function saveCrmContact(event) {
     return divider < 1 ? null : { key: line.slice(0, divider).trim(), value: line.slice(divider + 1).trim() };
   }).filter(Boolean);
   const data = {
+    ...(values.updatedAt?{updatedAt:values.updatedAt}:{}),
     name: values.name, jobTitle: values.jobTitle, email: values.email, phone: values.phone,
     companyId: values.companyId || null, leadSource: values.leadSource, industry: values.industry, niche: values.niche,
     website: values.website, tags: String(values.tags || "").split(",").map(tag => tag.trim()).filter(Boolean),
@@ -293,7 +303,7 @@ async function saveCrmContact(event) {
     customFields, notes: values.notes, consent: { status: values.consentStatus, source: values.consentSource },
   };
   try {
-    const response = await fetch("/api/crm/contacts", { method: "POST", headers: getHeaders(), body: JSON.stringify(data) });
+    const response = await fetch("/api/crm/contacts"+(values.recordId?"/"+values.recordId:""), { method: values.recordId?"PUT":"POST", headers: getHeaders(), body: JSON.stringify(data) });
     const result = await response.json();
     if (!response.ok || !result.success) throw new Error(result.duplicateId ? `${result.message} Existing contact ID: ${result.duplicateId}` : result.message || "Contact could not be saved.");
     form.reset(); window.closeCrmModal("add-contact-modal"); contactListPage = 1; await loadCrmContacts();
@@ -343,6 +353,7 @@ function filterCrmContent() {
   const query = (document.getElementById("crm-search-input")?.value || "").toLowerCase();
   const category = (document.getElementById("crm-category-filter")?.value || "all").toLowerCase();
 
+  const priority=document.getElementById("crm-priority-filter")?.value||"all";
   // Filter Deal Cards
   const dealCards = document.querySelectorAll(".deal-card");
   dealCards.forEach((card) => {
@@ -352,13 +363,19 @@ function filterCrmContent() {
     const matchesQuery = !query || text.includes(query);
     const matchesCategory = category === "all" || cardCategory === category;
 
-    if (matchesQuery && matchesCategory) {
+    if (matchesQuery && matchesCategory && (priority==="all" || card.dataset.priority===priority)) {
       card.style.display = "";
     } else {
       card.style.display = "none";
     }
   });
 
+  document.querySelectorAll('.pipeline-col').forEach(lane=>{
+    const visible=[...lane.querySelectorAll('.deal-card')].filter(card=>card.style.display!=='none');
+    lane.querySelector('.lane-count').textContent=visible.length;
+    const totals={};for(const card of visible){const currency=card.dataset.currency||'Unspecified';totals[currency]=(totals[currency]||0)+Number(card.dataset.amount||0);}
+    lane.querySelector('.lane-total').textContent=Object.entries(totals).map(([currency,amount])=>crmFilteredMoney(amount,currency)).join(' · ')||'₹0';
+  });
   // Filter Brand Rows
   const brandRows = document.querySelectorAll(".brand-row");
   brandRows.forEach((row) => {
@@ -389,115 +406,57 @@ function filterCrmContent() {
 
 // ── MODALS ──
 function initCrmModals() {
+  document.querySelectorAll(".crm-modal-close").forEach(button=>button.setAttribute("aria-label","Dismiss dialog"));
+  document.addEventListener('keydown',event=>{
+    const modal=document.querySelector('.crm-modal-overlay.active');if(!modal)return;
+    if(event.key==='Escape'){event.preventDefault();window.closeCrmModal(modal.id);return;}
+    if(event.key==='Tab'){const controls=[...modal.querySelectorAll('button,input,select,textarea,a')].filter(el=>!el.disabled&&el.getClientRects().length);const first=controls[0],last=controls.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}
+  });
   document.querySelectorAll("[data-close-modal]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const modal = btn.closest(".crm-modal-overlay");
-      if (modal) modal.classList.remove("active");
+      if (modal) window.closeCrmModal(modal.id);
     });
   });
 
   document.querySelectorAll(".crm-modal-overlay").forEach((overlay) => {
     overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) overlay.classList.remove("active");
+      if (e.target === overlay) window.closeCrmModal(overlay.id);
     });
   });
 }
 
+let crmReturnFocus=null;
 window.openCrmModal = function (modalId) {
   const modal = document.getElementById(modalId);
-  if (modal) modal.classList.add("active");
+  if (modal){crmReturnFocus=document.activeElement;modal.classList.add("active");modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');const heading=modal.querySelector('h3');if(heading){if(!heading.id)heading.id=modalId+'-title';modal.setAttribute('aria-labelledby',heading.id);}modal.querySelector('input:not([type=hidden]),select,textarea,button')?.focus();}
 };
 
 window.closeCrmModal = function (modalId) {
   const modal = document.getElementById(modalId);
   if (modal) modal.classList.remove("active");
+  crmReturnFocus?.focus();
 };
 
 // ── FORMS & AJAX ──
 function initCrmForms() {
-  // Add Deal Form
-  const addDealForm = document.getElementById("form-add-deal");
-  if (addDealForm) {
-    addDealForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const formData = new FormData(addDealForm);
-      const data = Object.fromEntries(formData.entries());
-
-      try {
-        const res = await fetch("/api/crm/deals", {
-          method: "POST",
-          headers: getHeaders(),
-          body: JSON.stringify(data),
-        });
-        const result = await res.json();
-        if (result.success) {
-          window.location.reload();
-        } else {
-          alert(result.message || "Failed to create deal");
-        }
-      } catch (err) {
-        console.error(err);
-        alert("Error creating deal");
+  for(const [kind,endpoint] of [['deal','deals'],['brand','brands'],['invoice','invoices']]) {
+    const form=document.getElementById('form-add-'+kind);if(!form)continue;
+    form.addEventListener('submit',async event=>{
+      event.preventDefault();const button=form.querySelector('[type=submit]');if(button.disabled)return;
+      const data=Object.fromEntries(new FormData(form));const recordId=data.recordId;delete data.recordId;
+      if(!data.updatedAt)delete data.updatedAt;
+      if(recordId && data.currency==='')delete data.currency;
+      if(kind==='brand'){
+        data.socialLinks={linkedin:data.linkedin||'',instagram:data.instagram||'',twitter:data.twitter||''};
+        delete data.linkedin;delete data.instagram;delete data.twitter;
       }
-    });
-  }
-
-  // Add Brand Form
-  const addBrandForm = document.getElementById("form-add-brand");
-  if (addBrandForm) {
-    addBrandForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const formData = new FormData(addBrandForm);
-      const data = Object.fromEntries(formData.entries());
-      data.socialLinks = {
-        linkedin: data.linkedin || "",
-        instagram: data.instagram || "",
-        twitter: data.twitter || "",
-      };
-
+      const feedback=form.querySelector('.crm-save-feedback');feedback.textContent='Saving…';button.disabled=true;
       try {
-        const res = await fetch("/api/crm/brands", {
-          method: "POST",
-          headers: getHeaders(),
-          body: JSON.stringify(data),
-        });
-        const result = await res.json();
-        if (result.success) {
-          window.location.reload();
-        } else {
-          alert(result.message || "Failed to create brand");
-        }
-      } catch (err) {
-        console.error(err);
-        alert("Error creating brand contact");
-      }
-    });
-  }
-
-  // Add Invoice Form
-  const addInvoiceForm = document.getElementById("form-add-invoice");
-  if (addInvoiceForm) {
-    addInvoiceForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const formData = new FormData(addInvoiceForm);
-      const data = Object.fromEntries(formData.entries());
-
-      try {
-        const res = await fetch("/api/crm/invoices", {
-          method: "POST",
-          headers: getHeaders(),
-          body: JSON.stringify(data),
-        });
-        const result = await res.json();
-        if (result.success) {
-          window.location.reload();
-        } else {
-          alert(result.message || "Failed to create invoice");
-        }
-      } catch (err) {
-        console.error(err);
-        alert("Error creating invoice");
-      }
+        const response=await fetch('/api/crm/'+endpoint+(recordId?'/'+encodeURIComponent(recordId):''),{method:recordId?'PUT':'POST',headers:getHeaders(),signal:AbortSignal.timeout(15000),body:JSON.stringify(data)});
+        const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||'Could not save '+kind+'.');
+        window.location.reload();
+      }catch(error){feedback.textContent=error.message||'Save failed. Your inputs are still here.';button.disabled=false;}
     });
   }
 
@@ -537,7 +496,7 @@ window.updateDealStage = async function (dealId, stage) {
     const res = await fetch(`/api/crm/deals/${dealId}`, {
       method: "PUT",
       headers: getHeaders(),
-      body: JSON.stringify({ stage }),
+      body: JSON.stringify({ stage, updatedAt:document.querySelector(`[data-update-deal-stage="${dealId}"]`)?.dataset.version }),
     });
     const result = await res.json();
     if (result.success) {
@@ -654,3 +613,37 @@ window.triggerIntegrationOutreach = function (platform, email, companyName) {
     window.open(`https://x.com/search?q=${encodeURIComponent(companyName || "")}`, "_blank", "noopener,noreferrer");
   }
 };
+
+function openCrmRecordEditor(kind,record) {
+  const form=document.getElementById('form-add-'+kind);if(!form)return;
+  form.reset();form.querySelector('.crm-save-feedback').textContent='';
+  for(const control of form.elements){
+    const key=control.name;if(!key)continue;
+    let value=record[key];if(['linkedin','instagram','twitter'].includes(key))value=record.socialLinks?.[key];
+    if(value!==undefined && value!==null){if(control.tagName==='SELECT' && ![...control.options].some(option=>option.value===String(value))){const option=new Option(String(value),String(value));control.add(option);}if(control.type==='date')value=String(value).slice(0,10);control.value=value;}
+  }
+  form.elements.recordId.value=record._id||'';form.elements.updatedAt.value=record.updatedAt||'';
+  if(record._id && form.elements.currency && !record.currency){if(![...form.elements.currency.options].some(option=>option.value===''))form.elements.currency.add(new Option('Currency not recorded · keep unchanged',''));form.elements.currency.value='';}
+  const title=document.querySelector('#add-'+kind+'-modal .crm-modal-header h3');
+  if(title)title.textContent=(record._id?'Edit ':'New ')+kind;
+  form.querySelector('[type=submit]').textContent=record._id?'Save changes':({'deal':'Create Deal','brand':'Add Brand','invoice':'Create Invoice'})[kind];
+  window.openCrmModal('add-'+kind+'-modal');
+}
+async function completeCrmTask(button){
+  button.disabled=true;const feedback=document.getElementById('crm-workspace-status');
+  try{
+    const response=await fetch('/api/tasks/'+button.dataset.completeTask+'/status',{method:'PATCH',headers:getHeaders(),signal:AbortSignal.timeout(15000),body:JSON.stringify({status:'completed'})});
+    const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||result.message||'Could not complete reminder.');
+    window.location.reload();
+  }catch(error){feedback.textContent=error.message;button.disabled=false;}
+}
+
+function openCrmContactEditor(contact){
+  const form=document.getElementById('form-add-contact');form.reset();
+  for(const control of form.elements){let value=contact[control.name];if(['instagram','youtube','linkedin','x'].includes(control.name))value=contact.socialProfiles?.[control.name];if(control.name==='consentStatus')value=contact.consent?.status;if(control.name==='consentSource')value=contact.consent?.source;if(control.name==='companyId')value=contact.companyId?._id||contact.companyId||'';if(control.name==='customFields')value=(contact.customFields||[]).map(field=>field.key+'='+field.value).join('\n');if(control.name==='tags')value=(contact.tags||[]).join(', ');if(value!==undefined&&value!==null)control.value=value;}
+  form.elements.recordId.value=contact._id||'';form.elements.updatedAt.value=contact.updatedAt||'';
+  document.getElementById('crm-contact-form-error').hidden=true;
+  window.openCrmModal('add-contact-modal');
+}
+
+function crmFilteredMoney(amount,currency){if(currency==='Unspecified')return 'Currency not recorded · '+amount.toLocaleString('en-IN');try{return new Intl.NumberFormat('en-IN',{style:'currency',currency,maximumFractionDigits:0}).format(amount);}catch{return currency+' '+amount.toLocaleString('en-IN');}}

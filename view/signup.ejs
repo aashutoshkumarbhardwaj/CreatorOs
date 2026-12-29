@@ -15,8 +15,12 @@
     
     <!-- Google Fonts: common fonts via shared partial -->
     <%- include('./partials/_fonts') %>
-    <!-- Page-specific font: Fraunces -->
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&display=swap" rel="stylesheet">
+    <!-- Page-specific font: Fraunces (non-blocking) -->
+    <link id="signup-fraunces-font" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&display=swap" rel="stylesheet" media="print">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&display=swap" rel="stylesheet"></noscript>
+    <script nonce="<%= nonce %>">
+      (() => { const l = document.getElementById('signup-fraunces-font'); if (!l) return; const a = () => { l.media = 'all'; }; l.addEventListener('load', a, { once: true }); if (l.sheet) a(); })();
+    </script>
     <style>
         :root {
             --cream: #F4EAD5;
@@ -520,7 +524,7 @@
         <!-- Left Panel -->
         <section class="left-panel">
             <a href="/" class="brand-badge">
-                <img class="brand-badge-logo" src="<%= BRAND.logo %>" alt="CreatorOS Logo">
+                <img class="brand-badge-logo" src="<%= BRAND.logo %>" width="1200" height="630" decoding="async" alt="CreatorOS Logo">
             </a>
 
             <h1>Start your <br><span class="highlight-text">empire</span> today.</h1>

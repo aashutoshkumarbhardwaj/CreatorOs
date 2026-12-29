@@ -1,4 +1,9 @@
-const bcrypt = require("bcryptjs");
+const {
+    hashPassword,
+    verifyPassword,
+    needsRehash,
+    getDummyHash,
+} = require("../utils/passwordHash");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const connectDB = require("../connect");
@@ -281,7 +286,7 @@ const signup = asyncHandler(async (req, res, next) => {
         return res.status(409).json({ success: false, message: "User already exists" });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 12);
+    const hashedPassword = await hashPassword(password);
     const verificationToken = generateVerificationToken();
     const verificationTokenExpiry = getVerificationTokenExpiry();
 
@@ -358,31 +363,40 @@ const login = asyncHandler(async (req, res, next) => {
         return res.status(429).json({ success: false, message: lockoutMessage });
     }
 
-    const DUMMY_HASH = "$2a$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUU";
+    const DUMMY_HASH = getDummyHash();
 
     const user = await User.findOne({ email: normalizedEmail }).select("+twoFactorSecret");
     if (!user) {
-        await bcrypt.compare(password, DUMMY_HASH);
+        await verifyPassword(password, DUMMY_HASH);
         await recordFailedLoginAttempt(normalizedEmail);
         if (wantsHtml(req)) return res.redirect("/login?error=" + encodeURIComponent(GENERIC_LOGIN_ERROR));
         return res.status(401).json({ success: false, message: GENERIC_LOGIN_ERROR });
     }
 
     // Google-only (or otherwise passwordless) accounts have no local password hash.
-    // Comparing against undefined throws inside bcrypt and becomes a 500 — treat like a failed login.
+    // Comparing against undefined throws inside hash verify and becomes a 500 — treat like a failed login.
     const hasLocalPassword = typeof user.password === "string" && user.password.length > 0;
     if (!hasLocalPassword) {
-        await bcrypt.compare(password, DUMMY_HASH);
+        await verifyPassword(password, DUMMY_HASH);
         await recordFailedLoginAttempt(normalizedEmail);
         if (wantsHtml(req)) return res.redirect("/login?error=" + encodeURIComponent(GENERIC_LOGIN_ERROR));
         return res.status(401).json({ success: false, message: GENERIC_LOGIN_ERROR });
     }
 
-    const isMatch = await bcrypt.compare(password, user.password);
+    const isMatch = await verifyPassword(password, user.password);
     if (!isMatch) {
         await recordFailedLoginAttempt(normalizedEmail);
         if (wantsHtml(req)) return res.redirect("/login?error=" + encodeURIComponent(GENERIC_LOGIN_ERROR));
         return res.status(401).json({ success: false, message: GENERIC_LOGIN_ERROR });
+    }
+
+    // Transparently upgrade legacy bcrypt hashes to Argon2id on successful login.
+    if (needsRehash(user.password)) {
+        try {
+            user.password = await hashPassword(password);
+        } catch {
+            // Do not block login if opportunistic rehash fails.
+        }
     }
 
     const isProduction = process.env.NODE_ENV === "production";
@@ -915,7 +929,7 @@ const resetPassword = asyncHandler(async (req, res) => {
     }
 
     try {
-        const hashedPassword = await bcrypt.hash(newPassword, 12);
+        const hashedPassword = await hashPassword(newPassword);
         user.password = hashedPassword;
         user.passwordChangedAt = new Date();
         await user.save();

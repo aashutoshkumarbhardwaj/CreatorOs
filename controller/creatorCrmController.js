@@ -12,6 +12,15 @@ function getUserId(req) {
   return req.user?.id || req.user?._id;
 }
 
+function bindCrmVersion(req, res, query, set) {
+  if (req.body.updatedAt === undefined) return true;
+  const parsed = require('../services/crmWorkspaceService').time.safeParse(req.body.updatedAt);
+  if (!parsed.success) { res.status(400).json({success:false,message:'A valid updatedAt version is required.'}); return false; }
+  query.updatedAt = new Date(parsed.data);
+  set.updatedAt = new Date(Math.max(Date.now(),query.updatedAt.getTime()+1));
+  return true;
+}
+
 function sumByCurrency(records) {
   return records.reduce((totals, record) => {
     const currency = record.currency || "Unspecified";
@@ -173,13 +182,14 @@ const updateBrand = asyncHandler(async (req, res) => {
     }
   });
 
-  const brand = await CrmBrand.findOneAndUpdate(
-    { _id: req.params.id, creatorId: userId },
-    { $set: updateData },
-    { new: true, runValidators: true }
-  );
+  const query = { _id:req.params.id, creatorId:userId };
+  if (!bindCrmVersion(req,res,query,updateData)) return;
+  const brand = await CrmBrand.findOneAndUpdate(query,{$set:updateData},{new:true,runValidators:true,timestamps:req.body.updatedAt===undefined});
 
-  if (!brand) return res.status(404).json({ success: false, message: "Brand not found" });
+  if (!brand) {
+    if(req.body.updatedAt!==undefined && await CrmBrand.exists({_id:req.params.id,creatorId:userId}))return res.status(409).json({success:false,message:"Brand changed. Reload before saving."});
+    return res.status(404).json({success:false,message:"Brand not found"});
+  }
   res.json({ success: true, data: brand });
 });
 
@@ -268,6 +278,8 @@ const updateDeal = asyncHandler(async (req, res) => {
       updateData[field] = req.body[field];
     }
   });
+  if (updateData.contactId === "") updateData.contactId = null;
+  if (updateData.expectedCloseDate === "") updateData.expectedCloseDate = null;
   if (updateData.contactId && !(await CrmContact.exists({ _id: updateData.contactId, creatorId: userId }))) {
     return res.status(404).json({ success: false, message: "Contact not found" });
   }
@@ -275,6 +287,7 @@ const updateDeal = asyncHandler(async (req, res) => {
   const current = await CrmDeal.findOne({ _id: req.params.id, creatorId: userId }).select("stage stageHistory").lean();
   if (!current) return res.status(404).json({ success: false, message: "Deal not found" });
   const query = { _id: req.params.id, creatorId: userId };
+  if (!bindCrmVersion(req,res,query,updateData)) return;
   const update = { $set: updateData };
   if (updateData.stage && updateData.stage !== current.stage) {
     query.stage = current.stage;
@@ -286,7 +299,7 @@ const updateDeal = asyncHandler(async (req, res) => {
     history.push({ stage: updateData.stage, changedBy: userId, changedAt, reason: updateData.stage === "closed_lost" ? updateData.lostReason || "" : "" });
     update.$push = { stageHistory: { $each: history } };
   }
-  const deal = await CrmDeal.findOneAndUpdate(query, update, { new: true, runValidators: true });
+  const deal = await CrmDeal.findOneAndUpdate(query, update, { new: true, runValidators: true,timestamps:req.body.updatedAt===undefined });
 
   if (!deal) return res.status(409).json({ success: false, message: "Deal stage changed concurrently. Refresh and try again." });
   res.json({ success: true, data: deal });

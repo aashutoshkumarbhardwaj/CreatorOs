@@ -18,7 +18,7 @@ async function fixture(service, theme) {
     const blocks = titles.map((title, i) => ({ id: 'link-' + i, type: 'link', enabled: true, content: { title, url } }));
     const content = { templateId, profile, blocks, seo: {} };
     return ejs.renderFile(path.resolve('view/bio-public.ejs'), {
-      content, robots: 'noindex', canonical: '', preview: false,
+      content, robots: 'noindex', canonical: '', preview: false, nonce: 'layout',
       markup: render(content, { username, pageId: 'layout' }),
     });
   }
@@ -30,7 +30,7 @@ async function fixture(service, theme) {
       ...titles.map(text => ({ type: 'paragraph', content: [{ type: 'text', text, marks: [{ type: 'link', attrs: { href: url } }] }] })),
     ] },
   };
-  return ejs.renderFile(path.resolve('view/creator-resource-public.ejs'), { page, templates: [theme], nonce: 'layout' });
+  return ejs.renderFile(path.resolve('view/creator-resource-public.ejs'), { page, templates: [theme], nonce: 'layout', readerMarkup: require('../../public/js/pages/creator-resource-public') });
 }
 
 for (const service of ['bio', 'pages']) {
@@ -50,7 +50,7 @@ for (const service of ['bio', 'pages']) {
       const surface = page.locator('[data-look]');
       await expect(surface).toHaveAttribute('data-look', t.id);
       await expect(surface.locator('.demo-portrait')).toHaveCount(0);
-      await expect(surface.locator('.bio-social,.author-socials a')).toHaveCount(urls.length);
+      await expect(surface.locator('.bio-social,.author-socials a')).toHaveCount(urls.length + (service === 'pages' ? 1 : 0));
       const actions = surface.locator('.bio-block-link .bio-link,.page-button');
       await expect(actions).toHaveCount(titles.length);
       await expect(actions.first()).toHaveAttribute('href', service === 'bio' ? '/r/layout.link-0' : url);
@@ -71,6 +71,19 @@ for (const service of ['bio', 'pages']) {
         await page.setViewportSize({ width, height: width < 700 ? 844 : 960 });
         const issues = await actions.evaluateAll(links => {
           const out = [];
+          const reader = document.querySelector('.reader');
+          if (reader) {
+            const profile = reader.querySelector('.author');
+            const article = reader.querySelector('article');
+            if (profile.scrollWidth > profile.clientWidth + 1) out.push('profile overflow');
+            if (article.scrollWidth > article.clientWidth + 1) out.push('article overflow');
+            for (const target of profile.querySelectorAll('a[href]')) {
+              const rect = target.getBoundingClientRect();
+              if (rect.width < 44 || rect.height < 44 || rect.left < 0 || rect.right > innerWidth + 1) {
+                out.push('profile action ' + target.textContent);
+              }
+            }
+          }
           if (document.documentElement.scrollWidth > innerWidth + 1) out.push('horizontal scroll');
           for (const link of links) {
             const rect = link.getBoundingClientRect();

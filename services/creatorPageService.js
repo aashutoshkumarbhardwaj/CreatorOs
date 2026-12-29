@@ -1,3 +1,5 @@
+const { savedProfiles, normalizeProfile } = require('./savedProfiles');
+const { MAX_PAGE_WORDS, documentWords, descriptionText } = require('../src/creator-pages/limits');
 const crypto = require("crypto");
 const ResourcePage = require("../model/resourcePage");
 const User = require("../model/user");
@@ -6,7 +8,7 @@ const { templates } = require("../public/js/bio-registry");
 const MAX_CONTENT_CHARS = 200000;
 const BLOCK_TYPES = new Set(["doc", "paragraph", "codeBlock", "text", "heading", "bulletList", "orderedList", "listItem", "blockquote", "horizontalRule", "hardBreak", "image", "youtube", "table", "tableRow", "tableCell", "tableHeader", "taskList", "taskItem"]);
 
-function normalizeDocument(value) {
+function normalizeDocument(value, wordLimit = MAX_PAGE_WORDS) {
   if (!value || typeof value !== "object" || JSON.stringify(value).length > MAX_CONTENT_CHARS) {
     const error = new Error("Page content is missing or too large."); error.status = 400; throw error;
   }
@@ -14,8 +16,11 @@ function normalizeDocument(value) {
     if (depth > 20 || !node || typeof node !== "object" || !BLOCK_TYPES.has(node.type)) return null;
     const out = { type: node.type };
     if (node.type === "text") {
-      out.text = String(node.text || "").slice(0, 10000);
-      if (Array.isArray(node.marks)) out.marks = node.marks.filter(mark => ["bold", "italic", "strike", "code", "link", "highlight", "underline"].includes(mark?.type)).slice(0, 8).map(mark => ({ type: mark.type, ...(mark.type === "link" && /^https?:\/\//i.test(mark.attrs?.href || "") ? { attrs: { href: String(mark.attrs.href).slice(0, 1000) } } : {}) }));
+      out.text = String(node.text || "");
+      if (out.text.length > 10000) {
+        throw Object.assign(new Error("Split long text into sections of at most 10,000 characters."), { status: 400 });
+      }
+      if (Array.isArray(node.marks)) out.marks = node.marks.filter(mark => ["bold", "italic", "strike", "code", "link", "highlight", "underline"].includes(mark?.type)).slice(0, 15).map(mark => ({ type: mark.type, ...(mark.type === "link" && /^https?:\/\//i.test(mark.attrs?.href || "") ? { attrs: { href: String(mark.attrs.href).slice(0, 1000) } } : {}) }));
     }
     if (node.type === "heading") out.attrs = { level: [1, 2, 3].includes(Number(node.attrs?.level)) ? Number(node.attrs.level) : 2 };
     if (node.type === "image") {
@@ -31,11 +36,19 @@ function normalizeDocument(value) {
     }
     if (["tableCell", "tableHeader"].includes(node.type)) out.attrs = { colspan: Math.max(1, Math.min(10, Number(node.attrs?.colspan) || 1)), rowspan: Math.max(1, Math.min(20, Number(node.attrs?.rowspan) || 1)), colwidth: null };
     if (node.type === "taskItem") out.attrs = { checked: Boolean(node.attrs?.checked) };
-    if (Array.isArray(node.content)) out.content = node.content.map(child => clean(child, depth + 1)).filter(Boolean).slice(0, 500);
+    if (Array.isArray(node.content)) {
+      if (node.content.length > 500) {
+        throw Object.assign(new Error("Use at most 500 blocks per section."), { status: 400 });
+      }
+      out.content = node.content.map(child => clean(child, depth + 1)).filter(Boolean);
+    }
     return out;
   }
   const document = clean(value);
   if (!document || document.type !== "doc") { const error = new Error("Page content format is invalid."); error.status = 400; throw error; }
+  if (documentWords(document) > wordLimit) {
+    throw Object.assign(new Error('Page content must be 500 words or fewer. Older long drafts may be shortened without growing them.'), { status: 400 });
+  }
   return document;
 }
 
@@ -47,30 +60,58 @@ function makeSlug(title) {
 async function createPage(userId, title, profile = {}) {
   const existing = await User.findById(userId).select("name alias avatar bio").lean();
   const identity = { name: existing?.name, username: existing?.alias, avatarUrl: existing?.avatar, description: existing?.bio, ...profile };
-  return ResourcePage.create({ userId, slug: makeSlug(title), title: String(title || "Untitled resource").trim().slice(0, 120), creator: { name: String(identity.name || "").slice(0, 80), username: String(identity.username || "").replace(/^@/, "").slice(0, 40), description: String(identity.description || "").slice(0, 300), avatarUrl: safeUrl(identity.avatarUrl), website: safeUrl(identity.website) } });
+  const socials = await savedProfiles(userId);
+  return ResourcePage.create({ userId, socialsConfigured: true, useSavedProfiles: true, slug: makeSlug(title), title: String(title || "Untitled resource").trim().slice(0, 120), creator: { socials: socials.slice(0, 15), name: String(identity.name || "").slice(0, 80), username: String(identity.username || "").replace(/^@/, "").slice(0, 40), description: String(identity.description || "").slice(0, 300), avatarUrl: safeUrl(identity.avatarUrl), website: safeUrl(identity.website) } });
 }
 
 async function saveDraft(userId, id, changes) {
   const update = {};
+  const current = await ResourcePage.findOne({ _id:id, userId }).lean();
+  if (!current) return null;
+  if (changes.useSavedProfiles !== undefined && typeof changes.useSavedProfiles !== 'boolean') throw Object.assign(new Error('Choose whether to use saved profiles.'), {status:400});
+  if (changes.useSavedProfiles !== undefined) update.useSavedProfiles = changes.useSavedProfiles;
+  if (changes.typography !== undefined) {
+    if (!ResourcePage.schema.path("typography").enumValues.includes(changes.typography)) {
+      throw Object.assign(new Error("Unknown font."), { status: 400 });
+    }
+    update.typography = changes.typography;
+  }
+  if (Array.isArray(changes.socialOptions)) {
+    if (changes.socialOptions.length>15 || changes.socialOptions.some(url=>!normalizeProfile(url))) throw Object.assign(new Error('Use up to 15 public HTTPS profile options, without credentials.'), {status:400});
+    update.socialOptions = [...new Set(changes.socialOptions.map(normalizeProfile))];
+  }
   if (changes.templateId !== undefined) {
     if (!templates.some(t => t.id === changes.templateId)) throw Object.assign(new Error("Unknown page template."), { status: 400 });
     update.templateId = changes.templateId;
   }
   if (typeof changes.title === "string") update.title = changes.title.trim().slice(0, 120) || "Untitled resource";
-  if (typeof changes.description === "string") update.description = changes.description.trim().slice(0, 300);
-  if (changes.content) update.content = normalizeDocument(changes.content);
+  if (typeof changes.description === "string") update.description = descriptionText(changes.description);
+  if (changes.content) update.content = normalizeDocument(changes.content, Math.max(MAX_PAGE_WORDS,documentWords(current.content)));
   if (changes.creator && typeof changes.creator === "object") {
+    const socials=changes.creator.socials || [];
+    if (!Array.isArray(socials) || socials.length>15 || socials.some(url=>!normalizeProfile(url)) || (changes.creator.website && !normalizeProfile(changes.creator.website))) {
+      throw Object.assign(new Error('Use up to 15 public HTTPS social profiles and a public HTTPS website, without credentials.'), {status:400});
+    }
+    update.socialsConfigured = true;
+    if (changes.useSavedProfiles === undefined) update.useSavedProfiles = false;
     update.creator = {
       name: String(changes.creator.name || "").slice(0, 80),
       username: String(changes.creator.username || "").replace(/^@/, "").slice(0, 40),
       description: String(changes.creator.description || "").slice(0, 300),
-      socials: Array.isArray(changes.creator.socials) ? [...new Set(changes.creator.socials.map(safeUrl).filter(url => url.startsWith("https://")))].slice(0, 8) : [],
-      avatarUrl: safeUrl(changes.creator.avatarUrl), website: safeUrl(changes.creator.website),
+      socials: [...new Set(socials.map(normalizeProfile))],
+      avatarUrl: safeUrl(changes.creator.avatarUrl), website: changes.creator.website ? normalizeProfile(changes.creator.website) : '',
     };
   }
   const query = { _id: id, userId };
-  if (changes.draftVersion !== undefined) query.draftVersion = versionMatch(changes.draftVersion);
-  return ResourcePage.findOneAndUpdate(query, { $set: update, $inc: { draftVersion: 1 } }, { new: true, runValidators: true });
+  query.draftVersion = versionMatch(changes.draftVersion === undefined ? current.draftVersion || 0 : changes.draftVersion);
+  const saved = await ResourcePage.findOneAndUpdate(query, { $set: update, $inc: { draftVersion: 1 } }, { new: true, runValidators: true });
+  if (saved) {
+    const known = new Set([...(current.creator?.socials || []), ...(current.socialOptions || []), current.creator?.website].map(normalizeProfile).filter(Boolean));
+    const selected=update.creator ? [...(!update.useSavedProfiles ? update.creator.socials : []),update.creator.website] : [];
+    const warning=await require('./savedProfiles').rememberForDraft(userId, [...(update.socialOptions || []),...selected].filter(url => url && !known.has(url)));
+    if (warning) return {...saved.toObject(),profileSyncWarning:warning};
+  }
+  return saved;
 }
 
 function versionMatch(version) {
@@ -79,6 +120,16 @@ function versionMatch(version) {
 }
 
 async function publishPage(page, version = page.draftVersion || 0) {
+  normalizeDocument(page.content);
+  descriptionText(page.description || "");
+  const socials=page.creator?.socials || [];
+  if (socials.some(url=>!normalizeProfile(url)) || (page.creator?.website && !normalizeProfile(page.creator.website))) {
+    throw Object.assign(new Error('Review the public HTTPS profile links before publishing.'), {status:400});
+  }
+  const inherited=page.useSavedProfiles === true || (page.useSavedProfiles === undefined && !socials.length && !page.creator?.website);
+  if (inherited && JSON.stringify(socials.map(normalizeProfile)) !== JSON.stringify((await savedProfiles(page.userId)).slice(0,15))) {
+    throw Object.assign(new Error('Saved profiles changed. Reopen the page, review its icons and save before publishing.'), {status:409});
+  }
   const published = await ResourcePage.findOneAndUpdate(
     { _id: page._id, userId: page.userId, draftVersion: versionMatch(version) },
     { $set: { publishedContent: pageSnapshot(page), publishedAt: new Date(), status: "published" } },
@@ -96,7 +147,7 @@ function safeUrl(input) {
 }
 
 function pageSnapshot(page) {
-  return { title: page.title, description: page.description, templateId: page.templateId || "aurora",
+  return { title: page.title, description: page.description, typography: page.typography || "theme", templateId: page.templateId || "aurora",
     creator: page.creator?.toObject ? page.creator.toObject() : page.creator, content: page.content };
 }
 

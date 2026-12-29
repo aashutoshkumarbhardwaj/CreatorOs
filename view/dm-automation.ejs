@@ -1038,7 +1038,7 @@
         
         if (matched) {
           replyDiv.innerHTML = `
-            <div class="avatar" style="width:1.3rem; height:1.3rem; font-size:0.6rem; background:none; border:none;"><img src="<%= BRAND.icon %>" alt="CreatorOS Icon" style="display:block; width:100%; height:100%; object-fit:contain;"></div>
+            <div class="avatar" style="width:1.3rem; height:1.3rem; font-size:0.6rem; background:none; border:none;"><img src="<%= BRAND.icon %>" width="512" height="512" loading="lazy" decoding="async" alt="CreatorOS Icon" style="display:block; width:100%; height:100%; object-fit:contain;"></div>
             <div>
               <strong style="font-size:0.75rem;">@creator_account</strong>
               <span style="font-size:0.75rem; margin-left:0.25rem;">Simulation preview: a matching DM response would be prepared. No message was sent.</span>
@@ -1054,7 +1054,7 @@
           logInteraction(commentText, 'Comment reply preview');
         } else {
           replyDiv.innerHTML = `
-            <div class="avatar" style="width:1.3rem; height:1.3rem; font-size:0.6rem; background:none; border:none;"><img src="<%= BRAND.icon %>" alt="CreatorOS Icon" style="display:block; width:100%; height:100%; object-fit:contain;"></div>
+            <div class="avatar" style="width:1.3rem; height:1.3rem; font-size:0.6rem; background:none; border:none;"><img src="<%= BRAND.icon %>" width="512" height="512" loading="lazy" decoding="async" alt="CreatorOS Icon" style="display:block; width:100%; height:100%; object-fit:contain;"></div>
             <div>
               <strong style="font-size:0.75rem;">@creator_account</strong>
               <span style="font-size:0.75rem; margin-left:0.25rem;">No draft matched this test comment. No message was sent.</span>

@@ -1,0 +1,25 @@
+name = "creatoros-mcp-gateway"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Set to your deployed CreatorOS Express origin (without /mcp or trailing slash)
+# Example: "https://app.creatoros.example"
+CREATOROS_ORIGIN = "https://officialcreatoros.vercel.app"
+# Optional: require Cloudflare Access JWT assertion at the edge for /mcp
+REQUIRE_ACCESS_HEADER = "false"
+
+# Optional bindings — uncomment and configure with `wrangler r2 bucket create` /
+# `wrangler kv namespace create` when deploying on Cloudflare.
+#
+# [[r2_buckets]]
+# binding = "CREATOROS_MEDIA"
+# bucket_name = "creatoros-media"
+#
+# [[kv_namespaces]]
+# binding = "CREATOROS_CACHE"
+# id = "replace-with-kv-namespace-id"
+#
+# [ai]
+# binding = "AI"

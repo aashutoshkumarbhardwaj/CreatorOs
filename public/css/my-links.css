@@ -677,7 +677,7 @@
         .status-card-retro.accepted {
             background-color: var(--success);
         }
-        .panel { padding: 1.35rem; animation: enterUp 0.62s ease 0.18s both; }
+        .panel { padding: 1.35rem; }
 
         .status-card-retro.expired {
             background-color: var(--accent-red);
@@ -929,7 +929,7 @@
 
 
         
-        .table-panel { padding: 0; overflow: hidden; animation-delay: 0.28s; }
+        .table-panel { padding: 0; overflow: hidden; }
 
         .table-head-retro {
             display: flex;
@@ -996,7 +996,6 @@
     text-align: center;
     border: 2px dashed var(--border);
     color: var(--muted-2);
-    animation: fadeSlideUp 0.5s ease;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
     background: var(--card-bg);
 }

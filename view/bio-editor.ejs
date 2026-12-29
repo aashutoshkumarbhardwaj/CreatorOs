@@ -10,7 +10,11 @@
     activeNav: 'smart-bio',
     title: 'Smart Bio Editor',
     extraHead: `
-        <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link id="bio-editor-fonts" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" media="print">
+        <noscript><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
+        <script nonce="${nonce}">(()=>{const l=document.getElementById('bio-editor-fonts');if(!l)return;const a=()=>{l.media='all';};l.addEventListener('load',a,{once:true});if(l.sheet)a();})();</script>
         <link rel="stylesheet" href="/css/bio-editor.css">
     `
 }) %>

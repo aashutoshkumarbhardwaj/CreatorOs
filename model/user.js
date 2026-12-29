@@ -56,6 +56,9 @@ const userSchema = new mongoose.Schema(
             type: String,
             maxlength: 50,
         },
+        socialProfiles: { type:[String], default:[] },
+        socialProfilesConfigured: { type:Boolean, default:false },
+        socialProfilesRevision: { type:Number, default:0 },
         
         bio: {
             type: String,
@@ -361,22 +364,17 @@ class MockUserModel {    constructor(data = {}) {
     }
 }
 
-const bcrypt = require("bcryptjs");
-
-// Pre-seed the test user in Mock DB so login works immediately
-(async () => {
-    let hashed;
-    try {
-        hashed = await bcrypt.hash("Password123!", 12);
-    } catch (e) {
-        hashed = "hashed_password"; // fallback
-    }
-    
+// The public local fixture has a fixed bcrypt hash. Avoid hashing on server
+// startup, including when connectDB selects mock mode after module import.
+let seeded = false;
+function ensureMockUser() {
+    if (seeded) return;
+    seeded = true;
     mockUsers.push(new MockUserModel({
         _id: "000000000000000000000001",
         name: "Test User",
         email: "test@local.com",
-        password: hashed,
+        password: "$2b$12$y/PnYKjRXPsvQXytRJrjjOmCmfwrBeS2EtDYpRva3syUKzDYVxDee",
         role: "creator",
         authProvider: "local",
         alias: "@test_creator",
@@ -395,10 +393,12 @@ const bcrypt = require("bcryptjs");
         createdAt: new Date(),
         updatedAt: new Date()
     }));
-})();
+}
 
 function getActiveUserModel() {
-    return process.env.USE_MOCK_DB === "true" ? MockUserModel : MongooseUserModel;
+    if (process.env.USE_MOCK_DB !== "true") return MongooseUserModel;
+    ensureMockUser();
+    return MockUserModel;
 }
 
 module.exports = new Proxy(MongooseUserModel, {
@@ -408,7 +408,7 @@ module.exports = new Proxy(MongooseUserModel, {
         return typeof value === "function" ? value.bind(activeModel) : value;
     },
     construct(target, args) {
-        if (process.env.USE_MOCK_DB === "true") {
+        if (getActiveUserModel() === MockUserModel) {
             return new MockUserModel(...args);
         }
         return Reflect.construct(target, args);
