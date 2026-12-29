@@ -148,7 +148,7 @@ describe("Unified Analytics Helper & Workspace Navigation UX", () => {
     expect(live.activeTriggers).toBe(1);
   });
 
-  test("workspace-navigation.js prevents same-page reload and uses in-place element skeleton", () => {
+  test("workspace-navigation.js prevents same-page reload, caches revisited pages, prefetches on hover, and swaps right pane only", () => {
     const navScript = fs.readFileSync(
       path.join(__dirname, "../../public/js/workspace-navigation.js"),
       "utf8",
@@ -156,6 +156,18 @@ describe("Unified Analytics Helper & Workspace Navigation UX", () => {
     expect(navScript).toContain("samePath && sameSearch");
     expect(navScript).toContain("event.preventDefault()");
     expect(navScript).toContain("is-element-skeleton");
+    expect(navScript).toContain("pageCache");
+    expect(navScript).toContain("applyRightPaneHtml");
+    expect(navScript).toContain("schedulePrefetch");
     expect(navScript).toContain("billing");
+  });
+
+  test("autodm.css does not override the shared left sidebar or topbar", () => {
+    const autodmCss = fs.readFileSync(
+      path.join(__dirname, "../../public/css/autodm.css"),
+      "utf8",
+    );
+    expect(autodmCss).not.toContain(".autodm-workspace .sidebar");
+    expect(autodmCss).not.toContain(".autodm-workspace .topbar");
   });
 });

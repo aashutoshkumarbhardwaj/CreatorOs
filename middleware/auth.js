@@ -4,6 +4,43 @@ const { wantsHtml } = require("../utils/requestType");
 const { isEmailTransportConfigured } = require("../utils/email");
 const { performance } = require("node:perf_hooks");
 
+// Short-lived in-memory user verification cache (15s TTL) to avoid redundant
+// MongoDB Atlas round-trips across rapid workspace navigations and API bursts.
+const AUTH_CACHE_TTL_MS = 15 * 1000;
+const AUTH_CACHE_MAX = 500;
+const authUserCache = new Map();
+
+function getCachedAuthUser(cacheKey) {
+    if (process.env.NODE_ENV === "test") return null;
+    const entry = authUserCache.get(cacheKey);
+    if (!entry) return null;
+    if (Date.now() > entry.expiresAt) {
+        authUserCache.delete(cacheKey);
+        return null;
+    }
+    return entry.user;
+}
+
+function setCachedAuthUser(cacheKey, user) {
+    if (process.env.NODE_ENV === "test" || !user) return;
+    if (authUserCache.size >= AUTH_CACHE_MAX) {
+        const oldestKey = authUserCache.keys().next().value;
+        if (oldestKey) authUserCache.delete(oldestKey);
+    }
+    authUserCache.set(cacheKey, { user, expiresAt: Date.now() + AUTH_CACHE_TTL_MS });
+}
+
+function invalidateAuthUserCache(userId) {
+    if (!userId) {
+        authUserCache.clear();
+        return;
+    }
+    const prefix = `${String(userId)}:`;
+    for (const key of authUserCache.keys()) {
+        if (key.startsWith(prefix)) authUserCache.delete(key);
+    }
+}
+
 /**
  * @function protect
  * @description Middleware to ensure the request is authenticated via a valid JWT token.
@@ -54,10 +91,15 @@ const protect = async (req, res, next) => {
                 });
             }
         } else {
-            const User = require("../model/user");
-            const user = await User.findOne({ email: decoded.email },
-                "name email alias bio avatar twoFactorEnabled preferences passwordChangedAt updatedAt createdAt subscription scheduledDeletionAt deletionConfirmed isVerified authProvider",
-                { lean: true });
+            const cacheKey = `${decoded.id || ""}:${decoded.email || ""}`;
+            let user = getCachedAuthUser(cacheKey);
+            if (!user) {
+                const User = require("../model/user");
+                user = await User.findOne({ email: decoded.email },
+                    "name email alias bio avatar twoFactorEnabled preferences passwordChangedAt updatedAt createdAt subscription scheduledDeletionAt deletionConfirmed isVerified authProvider",
+                    { lean: true });
+                if (user) setCachedAuthUser(cacheKey, user);
+            }
 
             if (!user) {
                 if (wantsHtml(req)) return res.redirect("/login");
@@ -242,4 +284,5 @@ module.exports = {
     requireAdmin,
     preventContributorWrites,
     redirectIfAuthenticated,
+    invalidateAuthUserCache,
 };

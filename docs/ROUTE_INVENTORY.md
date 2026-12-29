@@ -372,7 +372,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/about.ejs | `/`, `/css/style.css` | — | 0 |
 | view/ai-assistant.ejs | `/css/ai-assistant.css` | `chat`, `tools` | 0 |
 | view/analytics-dashboard.ejs | `/bio`, `/bio/api/analytics.csv`, `/css/analytics-dashboard.css?v=an-v3`, `/services/content-os`, `/services/creator-crm`, `/services/creator-pages`, `/services/dm-automation`, `/services/file-upload`, `/services/url-shortener` | — | 0 |
-| view/autodm.ejs | `/css/autodm.css` | — | 1 |
+| view/autodm.ejs | `/css/autodm.css?v=sidebar-fix-1` | — | 1 |
 | view/billing.ejs | `/css/billing.css?v=1` | — | 2 |
 | view/bio-editor.ejs | `/css/bio-editor.css` | — | 0 |
 | view/bio-message.ejs | `/`, `/css/smart-bio-editor.css` | — | 0 |
@@ -417,7 +417,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/partials/layout/feature-dialog.ejs | `/css/upcoming-tools.css` | — | 1 |
 | view/partials/layout/feature-links.ejs | `/integrations` | — | 0 |
 | view/partials/layout/footer.ejs | `/css/global-assistant.css`, `/services/ai-assistant` | — | 1 |
-| view/partials/layout/header.ejs | `/css/dashboard-layout.css?v=nav-ux-3` | — | 0 |
+| view/partials/layout/header.ejs | `/css/dashboard-layout.css?v=nav-ux-4` | — | 0 |
 | view/partials/layout/sidebar-links.ejs | `/css/sidebar.css` | — | 0 |
 | view/partials/layout/sidebar.ejs | `#main-content`, `/dashboard` | — | 0 |
 | view/partials/layout/topbar.ejs | `/profile`, `/services/smart-notifications` | — | 0 |

@@ -1,9 +1,10 @@
 (function () {
   'use strict';
 
-  document.addEventListener('DOMContentLoaded', () => {
+  function initBillingPage() {
     const root = document.querySelector('.bl-content');
-    if (!root) return;
+    if (!root || root.dataset.billingBound === 'true') return;
+    root.dataset.billingBound = 'true';
 
     const razorpayLink = root.dataset.razorpayLink || 'https://razorpay.me/@aashutoshkumarbhardwaj';
     let activeCycle = root.dataset.billingCycle === 'annual' ? 'annual' : 'monthly';
@@ -164,5 +165,11 @@
     });
 
     updateCycleUi();
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initBillingPage, { once: true });
+  } else {
+    initBillingPage();
+  }
 })();
