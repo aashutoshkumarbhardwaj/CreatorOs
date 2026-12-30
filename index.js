@@ -102,19 +102,11 @@ const smartBioPublicRoutes = require("./routes/smartBioPublic");
 const telemetryRoutes = require("./routes/telemetry");
 const fakeToolsRoutes = require("./routes/fakeTools");
 const { getClientTelemetryConfig } = require("./services/telemetryService");
-const { buildInstaToolsSitemapXml } = require("./utils/instatoolsSeo");
-const {
-  buildSmartBioSitemapXml,
-  buildLlmsTxt,
-  buildLlmsFullTxt,
-} = require("./utils/smartBioSeo");
-const {
-  getSiteUrl,
-  buildMainSitemapXml,
-  buildSponsorshipSitemapXml,
-  buildRobotsTxt,
-} = require("./utils/sponsorshipSeo");
+const { buildLlmsTxt, buildLlmsFullTxt } = require("./utils/smartBioSeo");
+const { getSiteUrl } = require("./utils/seoCore");
 const { generateCsrf, verifyCsrf } = require("./middleware/csrf");
+const publicMarketing = require("./routes/publicMarketing");
+const publicSitemaps = require("./routes/publicSitemaps");
 
 // Generate a per-request nonce before Helmet so early exits (CSRF/validation)
 // still receive CSP headers that reference res.locals.nonce.
@@ -186,6 +178,7 @@ app.use((req, res, next) => {
 app.use(serverTimingMiddleware);
 app.use(cacheHeadersMiddleware);
 app.use(cookieParser());
+app.use(require("./middleware/seoMetadata"));
 
 // Dynamic application routes still require persistent MongoDB. Static files
 // above can be returned independently of this connection path.
@@ -200,6 +193,9 @@ const databaseFreeMarketingPages = new Set([
   "/llms.txt",
   "/llms-full.txt",
   "/sitemap.xml",
+  "/sitemap-static.xml",
+  "/sitemap",
+  "/features",
   "/sitemap-sponsorship.xml",
   "/sitemap-instatools.xml",
   "/sitemap-smart-bio.xml",
@@ -217,7 +213,7 @@ app.use(async (req, res, next) => {
       (databaseFreeMarketingPages.has(req.path) ||
         req.path.startsWith("/sponsorship-calculator/") ||
         req.path.startsWith("/instatools/") ||
-        req.path.startsWith("/smart-bio/"))) ||
+        req.path.startsWith("/smart-bio/") || req.path.startsWith("/features/"))) ||
     req.path === "/api/telemetry/beacon" ||
     req.path === "/api/public/sponsorship/calculate" ||
     req.path === "/api/public/sponsorship/auto-estimate" ||
@@ -281,7 +277,7 @@ app.post(
 );
 const mcpRoutes = require("./routes/mcp");
 app.use(mcpRoutes.protocol);
-app.use(generateCsrf);
+app.use((req, res, next) => res.locals.cookieFreePublicPage ? next() : generateCsrf(req, res, next));
 app.use(verifyCsrf);
 app.use(passport.initialize());
 
@@ -485,12 +481,15 @@ function buildEmptyInviteSummary() {
 // ── ROUTES ───────────────────────────────────────────────────────────────────
 
 // Home / services hub
-app.get("/", redirectIfAuthenticated, (req, res) => {
-  res.render("services-hub", { services });
-});
+app.get("/", (req, res, next) => {
+  // Also cover authenticated redirects that exit before the public renderer.
+  res.set("Cache-Control", "private, no-store");
+  next();
+}, redirectIfAuthenticated, publicMarketing.renderLanding);
+app.use(publicMarketing.router);
 
 app.get("/services", (req, res) => {
-  res.redirect("/");
+  res.redirect(301, "/");
 });
 
 app.get("/terms", (req, res) => {
@@ -927,99 +926,7 @@ app.post(
 app.get("/q/:shortId", handleQrRedirect);
 
 // ── ROBOTS & SITEMAPS ───────────────────────────────────
-app.get("/robots.txt", (req, res) => {
-  const siteUrl = getSiteUrl(req);
-  res.set({
-    "Content-Type": "text/plain; charset=utf-8",
-    "Cache-Control": "public, max-age=3600, s-maxage=86400",
-  });
-  return res.send(buildRobotsTxt(siteUrl));
-});
-
-app.get("/sitemap-sponsorship.xml", (req, res) => {
-  const siteUrl = getSiteUrl(req);
-  res.set({
-    "Content-Type": "application/xml; charset=utf-8",
-    "Cache-Control": "public, max-age=3600, s-maxage=86400",
-  });
-  return res.send(buildSponsorshipSitemapXml(siteUrl));
-});
-
-app.get("/sitemap-instatools.xml", (req, res) => {
-  const siteUrl = getSiteUrl(req);
-  res.set({
-    "Content-Type": "application/xml; charset=utf-8",
-    "Cache-Control": "public, max-age=3600, s-maxage=86400",
-  });
-  return res.send(buildInstaToolsSitemapXml(siteUrl));
-});
-
-app.get("/sitemap-smart-bio.xml", async (req, res) => {
-  const siteUrl = getSiteUrl(req);
-  const pageNum = Math.max(1, Number.parseInt(req.query?.page, 10) || 1);
-  const perPage = 10000;
-  let publishedProfiles = [];
-  try {
-    const mongoose = require("mongoose");
-    if (mongoose.connection.readyState === 1 && process.env.USE_MOCK_DB !== "true") {
-      publishedProfiles = await BioProfile.find({
-        publishingStatus: "published",
-        "publishedContent.seo.indexable": { $ne: false },
-      })
-        .select("handle updatedAt")
-        .sort({ updatedAt: -1 })
-        .skip((pageNum - 1) * perPage)
-        .limit(perPage)
-        .lean();
-    }
-  } catch {
-    publishedProfiles = [];
-  }
-  res.set({
-    "Content-Type": "application/xml; charset=utf-8",
-    "Cache-Control": "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400",
-  });
-  return res.send(buildSmartBioSitemapXml(siteUrl, publishedProfiles));
-});
-
-app.get("/sitemap-pages.xml", async (req, res) => {
-  const siteUrl = getSiteUrl(req);
-  const ResourcePage = require("./model/resourcePage");
-  const { escapeXml } = require("./utils/sponsorshipSeo");
-  const today = new Date().toISOString().slice(0, 10);
-  let pages = [];
-  try {
-    const mongoose = require("mongoose");
-    if (mongoose.connection.readyState === 1 && process.env.USE_MOCK_DB !== "true") {
-      pages = await ResourcePage.find({
-        status: "published",
-        publishedContent: { $ne: null },
-        "publishedContent.seo.indexable": { $ne: false },
-      })
-        .select("slug updatedAt")
-        .sort({ updatedAt: -1 })
-        .limit(10000)
-        .lean();
-    }
-  } catch {
-    pages = [];
-  }
-  const rows = pages
-    .map(
-      (p) => `  <url>
-    <loc>${escapeXml(`${siteUrl}/resources/${encodeURIComponent(p.slug)}`)}</loc>
-    <lastmod>${escapeXml(p.updatedAt ? new Date(p.updatedAt).toISOString().slice(0, 10) : today)}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>`
-    )
-    .join("\n");
-  res.set({
-    "Content-Type": "application/xml; charset=utf-8",
-    "Cache-Control": "public, max-age=600, s-maxage=3600, stale-while-revalidate=86400",
-  });
-  return res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows}\n</urlset>`);
-});
+app.use(publicSitemaps);
 
 app.get("/llms.txt", (req, res) => {
   const siteUrl = getSiteUrl(req);
@@ -1039,20 +946,12 @@ app.get("/llms-full.txt", (req, res) => {
   return res.send(buildLlmsFullTxt(siteUrl));
 });
 
-app.get("/sitemap.xml", (req, res) => {
-  const siteUrl = getSiteUrl(req);
-  res.set({
-    "Content-Type": "application/xml; charset=utf-8",
-    "Cache-Control": "public, max-age=3600, s-maxage=86400",
-  });
-  return res.send(buildMainSitemapXml(siteUrl));
-});
-
 // Dynamic fallback profile route (e.g. creatoros.com/alex)
 app.get('/:handle', renderPublicBioProfile);
 
 // ── 404 HANDLER ──
 app.use((req, res) => {
+  res.set("X-Robots-Tag", "noindex, nofollow");
   res.status(404).render("404", {
     url: req.originalUrl,
   });

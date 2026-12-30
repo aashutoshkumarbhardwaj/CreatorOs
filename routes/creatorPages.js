@@ -196,6 +196,7 @@ publicRouter.get("/:slug", run(async (req, res) => {
   if (!page?.publishedContent) return res.status(404).render("bio-message", { title: "Resource not found", message: "This creator resource is not published or is no longer available.", back: "/" });
   const theme = templates.find(t => t.id === page.publishedContent.templateId) || templates.find(t => t.id === "aurora");
   const canonical = `${getSiteUrl(req)}/resources/${encodeURIComponent(req.params.slug)}`;
+  res.set("X-Robots-Tag", page.publishedContent.seo?.indexable === false ? "noindex, nofollow" : "index, follow, max-image-preview:large");
   return res.render("creator-resource-public", { page: page.publishedContent, templates: [theme], readerMarkup, canonical, cache: true });
 }));
 publicRouter.get("/files/:token", run(async (req, res) => {

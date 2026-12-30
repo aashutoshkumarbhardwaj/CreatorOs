@@ -1,5 +1,29 @@
 [
   {
+    "id": "PUBLIC-SEO-LANDING-001",
+    "route": "/, /features, /sitemap and published discovery XML",
+    "priority": "P2",
+    "status": "VERIFIED",
+    "feature": "Canonical public discovery, bounded published sitemaps and truthful landing content",
+    "fixture": "Disposable MongoDB and Chromium149; synthetic publication and customer-rail fixtures; no live providers",
+    "symptom": "Stale three-module home; canonical pointed to a redirect; undiscovered/truncated published maps, draft/daily dates and silently empty database failures.",
+    "expected": "Fourteen factual guides, responsive real product previews, consent-only story rail, consistent metadata and discoverable snapshot-filtered sitemap shards; private records stay protected/noindex.",
+    "evidence": {
+      "reviewer": "seo_review independent source and paired visual acceptance after origin/cache/control corrections; final authenticated root cache fix re-reviewed",
+      "plan": "docs/execution-plans/active/public-seo-landing.md",
+      "screenshots": "docs/review/public-seo-landing/README.md",
+      "after": "artifacts/harness/seo-landing/browser-complete",
+      "tests": [
+        "tests/utils/publicSeo.test.js",
+        "tests/routes/publicSeo.test.js",
+        "tests/e2e/public-marketing.spec.js",
+        "tests/e2e/site-performance.spec.js"
+      ]
+    },
+    "verification": "61 tests/six suites; six combined Chromium journeys/nine widths; build/syntax254, inventory355, new documentation/JSON/whitespace checks passed. Copy lint0/0. Broader Taste FAIL26/20warnings retained, not claimed passed. Actual customer material remains pending and hidden.",
+    "nextAction": "Obtain approved customer content and permission; review local change before authorized publication. Hosted indexing, Search Console ownership and field performance remain unverified. Preserve unrelated workspace-shell changes."
+  },
+  {
     "id": "WORKSPACE-IDLE-RENDER-001",
     "route": "Workspace shell and sidebar",
     "priority": "P1",
@@ -48,7 +72,7 @@
   },
   {
     "id": "PAGE-SPECIFIC-LOADING-001",
-    "route": "/dashboard → workspace services",
+    "route": "/dashboard \u2192 workspace services",
     "priority": "P1",
     "status": "VERIFIED",
     "feature": "Destination-aware loading without navigation scheduling",
@@ -66,7 +90,7 @@
         "tests/e2e/workspace-loading.spec.js"
       ]
     },
-    "verification": "Eight browser checks passed across thirteen destination paints, request timing with paused frames and native control, data ready/error/retry, snapshot reuse, dialogs/history, canceled clicks, modified tabs/downloads and mobile dark. Normal 69.89→42.88 ms; paused 144.22→38.64 ms; data-ready loading cleanup 0.2 ms. Build/syntax and independent review passed.",
+    "verification": "Eight browser checks passed across thirteen destination paints, request timing with paused frames and native control, data ready/error/retry, snapshot reuse, dialogs/history, canceled clicks, modified tabs/downloads and mobile dark. Normal 69.89\u219242.88 ms; paused 144.22\u219238.64 ms; data-ready loading cleanup 0.2 ms. Build/syntax and independent review passed.",
     "nextAction": "Review local work and verify authenticated hosted latency after an explicitly authorized rollout. No push/deployment; local timings are not p95/p99."
   },
   {
@@ -84,7 +108,13 @@
       "before": "artifacts/harness/caption-studio-before",
       "after": "artifacts/harness/caption-studio-visual-final",
       "screenshots": "docs/review/caption-studio/README.md",
-      "tests": ["tests/routes/captionStudio.test.js", "tests/services/captionProviders.test.js", "tests/e2e/caption-studio.spec.js", "tests/e2e/content-intelligence.spec.js", "tests/e2e/content-reference.spec.js"]
+      "tests": [
+        "tests/routes/captionStudio.test.js",
+        "tests/services/captionProviders.test.js",
+        "tests/e2e/caption-studio.spec.js",
+        "tests/e2e/content-intelligence.spec.js",
+        "tests/e2e/content-reference.spec.js"
+      ]
     },
     "verification": "83 backend checks in eight suites and seven combined browser journeys passed, with overlapping four-journey and visual handoffs. Provider approval/no fallback, quota, owner/CSRF, escaping, concurrent replay, long text, all preset edit/reload paths, insertion/copy/error/reset/history, seven widths and dark mode covered. Escaping, shared-fixture interference and independent review findings corrected. Build/syntax and 322-route inventory passed.",
     "nextAction": "Review local changes. A hosted rollout needs a separately authorized deployment, the partial unique index and server-side inference credentials/model approval. Live quality/native agents/physical devices remain unverified."
@@ -104,7 +134,14 @@
       "before": "artifacts/harness/mcp-consent-before",
       "after": "artifacts/harness/mcp-consent-handoff",
       "screenshots": "docs/review/mcp-consent/README.md",
-      "tests": ["tests/routes/mcp-consent.test.js", "tests/routes/mcp.test.js", "tests/routes/integrations-page.test.js", "tests/e2e/mcp-consent.spec.js", "tests/e2e/mcp.spec.js", "tests/e2e/integrations-page.spec.js"]
+      "tests": [
+        "tests/routes/mcp-consent.test.js",
+        "tests/routes/mcp.test.js",
+        "tests/routes/integrations-page.test.js",
+        "tests/e2e/mcp-consent.spec.js",
+        "tests/e2e/mcp.spec.js",
+        "tests/e2e/integrations-page.spec.js"
+      ]
     },
     "verification": "31 backend checks and eight browser journeys passed; final three consent journeys repeated. Exact scope partition/filtering, escaped identity, CSRF/account binding, request replay, subset tokens, ongoing access, cancellation, native fallback, keyboard, seven widths and dark states covered. Fixed stale no-JavaScript count and removed consent overlays. Independent source/visual review, build, syntax and inventory passed.",
     "nextAction": "Review local work, then verify an explicitly authorized deployment and live Google configuration separately. Native clients and hosted behavior were not retested."
@@ -116,7 +153,7 @@
     "status": "IN_REVIEW",
     "feature": "Workspace navigation performance and visible loading",
     "fixture": "Disposable MongoDB, synthetic creators, Chromium; 120 ms find/aggregate-only delay for matched timing; read-only public hosted probes",
-    "symptom": "User reports 6–7 second service navigation with no feedback. Code has redundant/serial account and workspace reads, duplicate initial Content OS fetches, and only a function build output for public assets.",
+    "symptom": "User reports 6\u20137 second service navigation with no feedback. Code has redundant/serial account and workspace reads, duplicate initial Content OS fetches, and only a function build output for public assets.",
     "expected": "Reduce measured critical-path work, route public static outputs separately, show immediate painted loading feedback, preserve auth freshness, owner isolation, unsaved changes, history and actual data/error states.",
     "evidence": {
       "reviewer": "navigation_performance_review independent source and final visual acceptance",
@@ -124,10 +161,15 @@
       "before": "artifacts/harness/navigation-before",
       "after": "artifacts/harness/workspace-navigation-handoff",
       "screenshots": "docs/review/workspace-navigation/README.md",
-      "tests": ["tests/performance/workspaceReads.test.js", "tests/performance/staticDeployment.test.js", "tests/e2e/workspace-latency.spec.js", "tests/e2e/workspace-loading.spec.js"]
+      "tests": [
+        "tests/performance/workspaceReads.test.js",
+        "tests/performance/staticDeployment.test.js",
+        "tests/e2e/workspace-latency.spec.js",
+        "tests/e2e/workspace-loading.spec.js"
+      ]
     },
     "verification": "79 backend checks, 14 combined browser journeys, eight-route profile and overlapping five-check handoff passed. Local Bio/CRM/Content median TTFB improved 39/48/33 percent; other paths within noise. Actual painted desktop/mobile feedback, safe hydration and zero duplicate initial board reads verified. Build, syntax, inventory and independent review passed.",
-    "nextAction": "Review local changes, then verify an explicitly authorized deployment: authenticated hosted timing, function cold starts/database region and static CDN behavior. Production 6–7 second symptom is not yet verified resolved."
+    "nextAction": "Review local changes, then verify an explicitly authorized deployment: authenticated hosted timing, function cold starts/database region and static CDN behavior. Production 6\u20137 second symptom is not yet verified resolved."
   },
   {
     "id": "AUTODM-OVERVIEW-001",
@@ -144,7 +186,14 @@
       "before": "artifacts/harness/autodm-before-overview",
       "after": "artifacts/harness/autodm-complete",
       "screenshots": "docs/review/autodm-overview/README.md",
-      "tests": ["tests/e2e/autodm-reference.spec.js", "tests/e2e/dm-automation.spec.js", "tests/routes/dmStudio.test.js", "tests/dmIncomingAutomation.test.js", "tests/dmDeliveryService.test.js", "tests/routes/instagramDmTriggerIdor.test.js"]
+      "tests": [
+        "tests/e2e/autodm-reference.spec.js",
+        "tests/e2e/dm-automation.spec.js",
+        "tests/routes/dmStudio.test.js",
+        "tests/dmIncomingAutomation.test.js",
+        "tests/dmDeliveryService.test.js",
+        "tests/routes/instagramDmTriggerIdor.test.js"
+      ]
     },
     "verification": "51 Jest checks, four Chromium journeys, seven widths, dark contrast, mobile navigation, build, syntax and route inventory passed. Independent findings corrected and final source/visual review accepted with no remaining actionable findings.",
     "nextAction": "Review local changes. Live Meta/AI provider behavior, hosted worker and physical-device checks require a configured approved environment."
@@ -164,7 +213,14 @@
       "before": "artifacts/harness/crm-before",
       "after": "artifacts/harness/crm-release",
       "logs": "artifacts/harness/crm-handoff",
-      "tests": ["tests/e2e/creator-crm.spec.js", "tests/e2e/crm-reference.spec.js", "tests/services/crmWorkspaceService.test.js", "tests/routes/crmContacts.test.js", "tests/routes/crmMassAssignment.test.js", "tests/routes/mcp.test.js"]
+      "tests": [
+        "tests/e2e/creator-crm.spec.js",
+        "tests/e2e/crm-reference.spec.js",
+        "tests/services/crmWorkspaceService.test.js",
+        "tests/routes/crmContacts.test.js",
+        "tests/routes/crmMassAssignment.test.js",
+        "tests/routes/mcp.test.js"
+      ]
     },
     "verification": "67 tests across seven suites, both Chromium journeys, seven widths, dark contrast and production build passed. Independent findings corrected with no remaining actionable issues. Previous Content OS changes preserved.",
     "nextAction": "Review local changes; native Hermes, physical devices and hosted/provider behavior remain unverified. Financial/payment/contract writes remain outside MCP."
@@ -184,7 +240,12 @@
       "before": "artifacts/harness/content-board-before",
       "after": "artifacts/harness/content-visual-final",
       "logs": "artifacts/harness/content-handoff",
-      "tests": ["tests/e2e/content-reference.spec.js", "tests/e2e/content-intelligence.spec.js", "tests/services/contentWorkspaceService.test.js", "tests/routes/mcp.test.js"]
+      "tests": [
+        "tests/e2e/content-reference.spec.js",
+        "tests/e2e/content-intelligence.spec.js",
+        "tests/services/contentWorkspaceService.test.js",
+        "tests/routes/mcp.test.js"
+      ]
     },
     "verification": "61 checks across six suites and three distinct Chromium journeys across final batches passed. Seven widths, immediate dark contrast, script conflicts, comments, non-UTC dates, exports and MCP replay/owner/scope/version/approval boundaries covered. Independent findings were corrected; build, syntax and inventory passed.",
     "nextAction": "Review local changes and verify native Hermes plus hosted behavior after authorization. External integration cards generate payload downloads; no provider connection is implied."
@@ -204,7 +265,12 @@
       "before": "artifacts/harness/sponsorship-before",
       "after": "artifacts/harness/sponsorship-verified",
       "logs": "artifacts/harness/sponsorship-handoff",
-      "tests": ["tests/e2e/sponsorship-intelligence.spec.js", "tests/e2e/sponsorship-reference.spec.js", "tests/routes/sponsorshipCalculator.test.js", "tests/services/sponsorshipPricingService.test.js"]
+      "tests": [
+        "tests/e2e/sponsorship-intelligence.spec.js",
+        "tests/e2e/sponsorship-reference.spec.js",
+        "tests/routes/sponsorshipCalculator.test.js",
+        "tests/services/sponsorshipPricingService.test.js"
+      ]
     },
     "verification": "34 checks in three suites, four Chromium journeys and the build passed. Browser checks cover nine platforms/16 formats, seven widths, dark mode, negative adjustments, duration persistence, stale responses and hidden invalid metrics. Independent findings fixed and re-reviewed with no remaining actionable findings.",
     "nextAction": "Review the local changes; verify hosted behavior and physical-device interaction after an authorized deployment. Preserve benchmark provenance and heuristic limitations."
@@ -224,7 +290,12 @@
         "artifacts/harness/profile-settings-complete/profile-settings-Smart-Bio-32de8--default-on-an-earlier-page/settings-card-390.png",
         "artifacts/harness/profile-settings-complete/profile-settings-Smart-Bio-32de8--default-on-an-earlier-page/page-bottom-credit-390.png"
       ],
-      "tests": ["tests/routes/sharedProfileSettings.test.js", "tests/routes/creatorPages.test.js", "tests/e2e/profile-settings.spec.js", "tests/e2e/shared-profiles.spec.js"]
+      "tests": [
+        "tests/routes/sharedProfileSettings.test.js",
+        "tests/routes/creatorPages.test.js",
+        "tests/e2e/profile-settings.spec.js",
+        "tests/e2e/shared-profiles.spec.js"
+      ]
     },
     "verification": "Combined final checks passed 136 tests across seven suites and 18 distinct browser journeys across isolated batches. Independent review findings were corrected and re-reviewed. Build, syntax and route inventory passed. Mobile Settings drawer and bottom-credit captures reviewed.",
     "nextAction": "Review the local changes and verify hosted profile migration and physical-device behavior after an authorized deployment. Secondary profile-sync warnings require manual Settings repair."
@@ -244,7 +315,12 @@
         "artifacts/harness/integrations-layout-verified/integrations-page-client-s-384ef-very-and-responsive-layouts/integrations-1440.png",
         "artifacts/harness/integrations-layout-verified/integrations-page-client-s-384ef-very-and-responsive-layouts/integrations-390.png"
       ],
-      "tests": ["tests/routes/integrations-page.test.js", "tests/e2e/integrations-page.spec.js", "tests/e2e/integrations-disabled.spec.js", "tests/e2e/mcp.spec.js"]
+      "tests": [
+        "tests/routes/integrations-page.test.js",
+        "tests/e2e/integrations-page.spec.js",
+        "tests/e2e/integrations-disabled.spec.js",
+        "tests/e2e/mcp.spec.js"
+      ]
     },
     "verification": "Included in the final 136 checks and 18 distinct browser journeys. Setup, enabled/disabled discovery, real grant controls, activity, six widths and dark mode passed. Independent code and visual review completed locally. No fabricated uptime, latency or native-client proof.",
     "nextAction": "Verify native Cursor/Windsurf sign-in and real provider interoperability with authorized test clients, then hosted behavior after an authorized deployment."
@@ -296,7 +372,10 @@
         "artifacts/harness/screenshots/dm/card-1440.png",
         "artifacts/harness/screenshots/dm/card-390.png"
       ],
-      "tests": ["tests/e2e/dm-automation.spec.js", "tests/routes/dmStudio.test.js"]
+      "tests": [
+        "tests/e2e/dm-automation.spec.js",
+        "tests/routes/dmStudio.test.js"
+      ]
     },
     "verification": "Isolated Chromium covered the dashboard from 360 to 1920 pixels, the guided editor, account tools and simulation. Jest checked approval, recipient isolation, consent and conditional delivery. A loopback Redis worker honored STOP with a simulated provider.",
     "nextAction": "Obtain independent visual review and verify signed share events, profile publishing, moderation and delivery with authorized test accounts."
@@ -318,7 +397,11 @@
         "artifacts/harness/screenshots/overview/final-390.png",
         "artifacts/harness/screenshots/overview/overview-dark.png"
       ],
-      "tests": ["tests/e2e/dashboard-truth.spec.js", "tests/utils/dashboardHelper.integration.test.js", "tests/routes/creatorPages.test.js"]
+      "tests": [
+        "tests/e2e/dashboard-truth.spec.js",
+        "tests/utils/dashboardHelper.integration.test.js",
+        "tests/routes/creatorPages.test.js"
+      ]
     },
     "verification": "Checked the new and populated layouts, chart controls, destinations, ownership, DM states and retained history. Local diagnostics are in PROGRESS.md.",
     "nextAction": "Review paired captures independently, then verify live worker and snapshot availability on an authorized hosted fixture."
@@ -334,7 +417,12 @@
     "expected": "Only mock database initialization should seed a synthetic account.",
     "evidence": {
       "screenshots": [],
-      "tests": ["scripts/performance/load-test.js", "scripts/performance/route-p99.js", "tests/model/userStartup.test.js", "tests/e2e/performance-profile.spec.js"]
+      "tests": [
+        "scripts/performance/load-test.js",
+        "scripts/performance/route-p99.js",
+        "tests/model/userStartup.test.js",
+        "tests/e2e/performance-profile.spec.js"
+      ]
     },
     "verification": "Immediate 100-request local public burst p99 fell from 331.2 to 56.4 ms with no failures. User model import performed no hash and the local mock password verified. See docs/execution-plans/active/p99-latency.md.",
     "nextAction": "Review cold and warm measurements independently and compare with hosted traffic after release."
@@ -453,7 +541,7 @@
     "priority": "P1",
     "status": "IN_REVIEW",
     "fixture": "Isolated local CreatorOS fixture, saved Vercel Agent Browser run 8be0d1e8-69e6-44ae-896e-2dbce72f328d",
-    "symptom": "Opening the Inbox returned HTTP 500 at both 390 and 1440 px. Both snapshots show the error heading and Return to Home as the only action. The screenshots show template source and “messages is not defined”. The desktop screenshot identifies view/inbox.ejs line 69 and exposes the absolute local path.",
+    "symptom": "Opening the Inbox returned HTTP 500 at both 390 and 1440 px. Both snapshots show the error heading and Return to Home as the only action. The screenshots show template source and \u201cmessages is not defined\u201d. The desktop screenshot identifies view/inbox.ejs line 69 and exposes the absolute local path.",
     "expected": "Signed-in creators can view and organize only their persisted messages. Empty and unavailable-provider states are clear, status changes require authentication and CSRF, and actions persist after refresh.",
     "evidence": {
       "reviewer": "Codex",

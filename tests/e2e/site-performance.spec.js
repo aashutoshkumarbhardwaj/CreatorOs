@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-test('services landing page keeps static assets cacheable and leaves optional animation off by default', async ({ browser }) => {
+test('services landing keeps static assets cacheable without loading decorative animation', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   await page.addInitScript(() => {
@@ -26,12 +26,12 @@ test('services landing page keeps static assets cacheable and leaves optional an
   });
 
   await page.goto('/');
-  await expect(page.locator('#nav3dToggle')).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#nav3dToggle')).toHaveCount(0);
   await expect(page.locator('#particles')).toBeHidden();
 
   const asset = await page.request.get('/css/style.css');
   expect(asset.ok()).toBe(true);
-  expect(asset.headers()['cache-control']).toContain('s-maxage=3600');
+  expect(asset.headers()['cache-control']).toContain('s-maxage=86400');
   expect(asset.headers()['set-cookie']).toBeUndefined();
   expect(asset.headers()['x-cache']).toBeUndefined();
   expect(thirdPartyHeavyRequests).toEqual([]);

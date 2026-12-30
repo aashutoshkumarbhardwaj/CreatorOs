@@ -1,5 +1,34 @@
 # CreatorOS progress
 
+## Public SEO, complete feature discovery and landing page
+
+- Rebuilt the landing page around real product previews, fourteen feature guides,
+  connected creator workflows, agent permissions and native FAQs. Preserved
+  CreatorOS paper/ink/teal, responsive layouts and honest demonstration labels.
+  Added a consent-filtered manual customer rail; it stays omitted until approved
+  names, quotes and public URLs arrive. No invented endorsements or private-data
+  scan. [SEO setup](docs/SEO.md) includes the approved-content schema.
+- Root sitemap index now discovers all bounded published Bio/Creator Page shards
+  plus product guides; real publication dates replace invented daily/draft dates.
+  Published opt-outs/drafts remain excluded, errors return retryable 503, origins
+  and canonical/social metadata agree, and private/error routes are noindex.
+  Cacheable form-free GETs issue no visitor cookie; login and all state changes
+  retain CSRF. Existing ownership/publication approvals remain intact.
+- Final local checks passed: 61 tests/six Jest suites, six combined Chromium
+  journeys at nine widths, build/syntax254, route inventory355 and documentation,
+  JSON and whitespace checks. Independent source/paired visual review accepted
+  after correcting domain divergence, cookie/cache interaction and a nonworking
+  legacy effect control. Final touch targets/contrast/focus refinements are
+  browser-covered. Copy lint0/0; broader Taste audit remains FAIL26/20warnings
+  and is not claimed passed. [Evidence/limits](docs/review/public-seo-landing/README.md)
+  and [plan](docs/execution-plans/active/public-seo-landing.md).
+- Branch `codex/public-seo-landing` remains local/uncommitted; no push, deployment
+  or Search Console action. Skills/local configs remain ignored and installed.
+  Other workspace-shell edits observed during handoff remain untouched and are
+  outside this SEO validation. Approved customer material and authorized hosted
+  indexing/field performance checks are the remaining handoff work.
+
+
 ## Styled first paint, idle navigation and sidebar spacing
 
 - Reproduced a 260 ms partial-navigation CSS race (shortener exposed without its stylesheet) and an indefinitely pending fetch leaving the dashboard busy. Removed private HTML caching, partial page swaps and script replay; restored native anchors with destination-aware feedback. Shared shell CSS loads in the head, with coordinated asset versions. Visibility/history/canceled-edit recovery clears stale busy state; normal pending navigation keeps its skeleton visible.
@@ -326,7 +355,7 @@
   logic. The earlier HTML handler ignored aliases and campaign tags. The
   new regression reproduced this before the fix. Copied links and exports
   use the same public URL, including when BASE_URL ends in a slash.
-- Four Jest suites passed 60 tests across URL creation, URL controllers,
+- Four Jest suites passed 61 tests across URL creation, URL controllers,
   Smart Bio and assistant tools. The production build and route inventory
   check passed. Regeneration picked up the already mounted Inbox PATCH
   and its shifted source lines. No routes were added.

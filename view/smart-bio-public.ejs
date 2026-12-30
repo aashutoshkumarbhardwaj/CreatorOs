@@ -13,7 +13,7 @@
   <%- include('partials/_fonts') %>
   <link rel="stylesheet" href="/css/sponsorship-public.css?v=2">
   <% for (const schema of jsonLd) { %>
-    <script type="application/ld+json"><%- JSON.stringify(schema).replace(/</g, '\\u003c') %></script>
+  <script type="application/ld+json" nonce="<%= nonce %>"><%- serializeJsonLd(schema) %></script>
   <% } %>
   <%- include('partials/_telemetry') %>
 </head>

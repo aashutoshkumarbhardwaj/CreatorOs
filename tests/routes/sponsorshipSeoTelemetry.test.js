@@ -50,7 +50,7 @@ describe('Sponsorship Rate Calculator — Public SEO Pages', () => {
       expect(res.text).toContain(`rel="canonical" href="`);
       expect(res.text).toContain('name="creatoros-trace-id"');
 
-      const ldMatches = [...res.text.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+      const ldMatches = [...res.text.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)];
       expect(ldMatches.length).toBe(3);
       const types = ldMatches.map((m) => JSON.parse(m[1])['@type']);
       expect(types).toEqual(['WebApplication', 'BreadcrumbList', 'FAQPage']);
@@ -68,9 +68,9 @@ describe('Sitemaps & robots.txt', () => {
     const main = await request(server).get('/sitemap.xml');
     expect(main.status).toBe(200);
     expect(main.headers['content-type']).toContain('application/xml');
-    expect(main.text).toContain('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
-    expect(main.text).toContain('/sponsorship-calculator</loc>');
-    expect(main.text).toContain('/sponsorship-calculator/instagram</loc>');
+    expect(main.text).toContain('<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">');
+    expect(main.text).toContain('/sitemap-sponsorship.xml</loc>');
+    expect(main.text).toContain('/sitemap-pages.xml</loc>');
     // Must never list private auth-gated pages
     expect(main.text).not.toContain('/dashboard</loc>');
     expect(main.text).not.toContain('/settings</loc>');
@@ -92,7 +92,7 @@ describe('Sitemaps & robots.txt', () => {
     expect(res.text).toContain('Disallow: /api/');
     expect(res.text).toContain('Disallow: /services/');
     expect(res.text).toContain('/sitemap.xml');
-    expect(res.text).toContain('/sitemap-sponsorship.xml');
+    expect(res.text.match(/Sitemap:/g)).toHaveLength(1);
   });
 });
 

@@ -248,42 +248,15 @@ function buildPublishedProfileJsonLd(content, canonical, username) {
   };
 }
 
-function buildSmartBioSitemapXml(siteUrl, publishedProfiles = []) {
-  const today = new Date().toISOString().slice(0, 10);
-  const staticEntries = [
-    { loc: `${siteUrl}/smart-bio`, lastmod: today, changefreq: 'weekly', priority: '0.95' },
-    ...SMART_BIO_SUBPAGES.map((p) => ({
-      loc: `${siteUrl}/smart-bio/${p.slug}`,
-      lastmod: today,
-      changefreq: 'weekly',
-      priority: '0.85',
-    })),
-  ];
-
-  const creatorEntries = (publishedProfiles || [])
-    .filter((doc) => doc && typeof doc.handle === 'string' && /^[a-z0-9_-]{3,30}$/i.test(doc.handle))
-    .map((doc) => ({
-      loc: `${siteUrl}/b/${encodeURIComponent(doc.handle.toLowerCase())}`,
-      lastmod: doc.updatedAt ? new Date(doc.updatedAt).toISOString().slice(0, 10) : today,
-      changefreq: 'weekly',
-      priority: '0.7',
-    }));
-
-  const rows = [...staticEntries, ...creatorEntries]
-    .map(
-      ({ loc, lastmod, changefreq, priority }) => `  <url>
-    <loc>${escapeXml(loc)}</loc>
-    <lastmod>${escapeXml(lastmod)}</lastmod>
-    <changefreq>${escapeXml(changefreq)}</changefreq>
-    <priority>${escapeXml(priority)}</priority>
-  </url>`
-    )
-    .join('\n');
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${rows}
-</urlset>`;
+function buildSmartBioSitemapXml(siteUrl, publishedProfiles = [], {includeStatic=true} = {}) {
+  const staticEntries=includeStatic ? [
+    {loc:`${siteUrl}/smart-bio`},
+    ...SMART_BIO_SUBPAGES.map(page=>({loc:`${siteUrl}/smart-bio/${page.slug}`}))
+  ]:[];
+  const creatorEntries=publishedProfiles
+    .filter(doc=>doc && typeof doc.handle==='string' && /^[a-z0-9_-]{3,30}$/i.test(doc.handle))
+    .map(doc=>({loc:`${siteUrl}/b/${encodeURIComponent(doc.handle.toLowerCase())}`,lastmod:doc.publishedAt}));
+  return require('./seoCore').buildUrlSetXml([...staticEntries,...creatorEntries]);
 }
 
 function buildLlmsTxt(siteUrl) {
