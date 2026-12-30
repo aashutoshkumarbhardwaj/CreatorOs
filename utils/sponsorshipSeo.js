@@ -159,27 +159,7 @@ const BENCHMARK_SUMMARY = Object.freeze([
   { tier: 'Mega', followers: '1M+', low: '₹1,00,000', median: '₹2,00,000', high: '₹3,00,000', sample: 94 },
 ]);
 
-function getSiteUrl(req) {
-  const configured = (process.env.SITE_URL || process.env.APP_URL || BRAND.siteUrl || 'https://creatoros.com').trim();
-  try {
-    const parsed = new URL(configured);
-    return parsed.origin;
-  } catch {
-    if (req && req.get && req.get('host')) {
-      return `${req.protocol || 'https'}://${req.get('host')}`;
-    }
-    return 'https://creatoros.com';
-  }
-}
-
-function escapeXml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
+const { getSiteUrl, escapeXml, buildUrlSetXml } = require('./seoCore');
 
 function getPlatformSeo(slug) {
   if (!slug) return HUB_SEO;
@@ -246,25 +226,6 @@ function buildSponsorshipJsonLd(pageMeta, siteUrl) {
   ];
 }
 
-function buildUrlSetXml(entries) {
-  const today = new Date().toISOString().slice(0, 10);
-  const rows = entries
-    .map(
-      ({ loc, changefreq = 'weekly', priority = '0.7', lastmod = today }) => `  <url>
-    <loc>${escapeXml(loc)}</loc>
-    <lastmod>${escapeXml(lastmod)}</lastmod>
-    <changefreq>${escapeXml(changefreq)}</changefreq>
-    <priority>${escapeXml(priority)}</priority>
-  </url>`
-    )
-    .join('\n');
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${rows}
-</urlset>`;
-}
-
 function buildSponsorshipSitemapXml(siteUrl) {
   const entries = [
     { loc: `${siteUrl}/sponsorship-calculator`, changefreq: 'weekly', priority: '0.95' },
@@ -277,84 +238,16 @@ function buildSponsorshipSitemapXml(siteUrl) {
   return buildUrlSetXml(entries);
 }
 
-function buildMainSitemapXml(siteUrl) {
-  const entries = [
-    { loc: `${siteUrl}/`, changefreq: 'weekly', priority: '1.0' },
-    { loc: `${siteUrl}/smart-bio`, changefreq: 'weekly', priority: '0.95' },
-    { loc: `${siteUrl}/smart-bio/templates`, changefreq: 'weekly', priority: '0.9' },
-    { loc: `${siteUrl}/smart-bio/for-instagram`, changefreq: 'weekly', priority: '0.85' },
-    { loc: `${siteUrl}/smart-bio/for-youtube`, changefreq: 'weekly', priority: '0.85' },
-    { loc: `${siteUrl}/smart-bio/for-freelancers`, changefreq: 'weekly', priority: '0.85' },
-    { loc: `${siteUrl}/smart-bio/vs-linktree`, changefreq: 'weekly', priority: '0.9' },
-    { loc: `${siteUrl}/instatools`, changefreq: 'weekly', priority: '0.95' },
-    { loc: `${siteUrl}/instatools/comment-generator`, changefreq: 'weekly', priority: '0.85' },
-    { loc: `${siteUrl}/instatools/question-box`, changefreq: 'weekly', priority: '0.85' },
-    { loc: `${siteUrl}/instatools/poll-generator`, changefreq: 'weekly', priority: '0.85' },
-    { loc: `${siteUrl}/sponsorship-calculator`, changefreq: 'weekly', priority: '0.95' },
-    ...SPONSORSHIP_PLATFORMS.map((p) => ({
-      loc: `${siteUrl}/sponsorship-calculator/${p.slug}`,
-      changefreq: 'weekly',
-      priority: '0.85',
-    })),
-    { loc: `${siteUrl}/about`, changefreq: 'monthly', priority: '0.6' },
-    { loc: `${siteUrl}/changelog`, changefreq: 'weekly', priority: '0.6' },
-    { loc: `${siteUrl}/privacy`, changefreq: 'yearly', priority: '0.3' },
-    { loc: `${siteUrl}/terms`, changefreq: 'yearly', priority: '0.3' },
-  ];
-  return buildUrlSetXml(entries);
-}
-
 function buildRobotsTxt(siteUrl) {
+  // One policy for all crawlers. More-specific bot groups previously lost restrictions.
   return [
-    'User-agent: *',
-    'Allow: /',
-    'Allow: /smart-bio',
-    'Allow: /b/',
-    'Allow: /instatools',
-    'Allow: /sponsorship-calculator',
-    'Allow: /resources/',
-    'Allow: /llms.txt',
-    'Allow: /llms-full.txt',
-    'Disallow: /api/',
-    'Disallow: /bio/api/',
-    'Disallow: /dashboard',
-    'Disallow: /settings',
-    'Disallow: /profile',
-    'Disallow: /my-links',
-    'Disallow: /services/',
-    'Disallow: /inbox',
-    'Disallow: /vault',
-    'Disallow: /file-upload',
-    'Disallow: /login',
-    'Disallow: /signup',
-    '',
-    '# AI Search & Assistant Crawlers explicitly welcomed on public pages',
-    'User-agent: GPTBot',
-    'Allow: /',
-    'Disallow: /api/',
-    'Disallow: /services/',
-    '',
-    'User-agent: OAI-SearchBot',
-    'Allow: /',
-    'Disallow: /api/',
-    'Disallow: /services/',
-    '',
-    'User-agent: ClaudeBot',
-    'Allow: /',
-    'Disallow: /api/',
-    'Disallow: /services/',
-    '',
-    'User-agent: PerplexityBot',
-    'Allow: /',
-    'Disallow: /api/',
-    'Disallow: /services/',
-    '',
-    `Sitemap: ${siteUrl}/sitemap.xml`,
-    `Sitemap: ${siteUrl}/sitemap-smart-bio.xml`,
-    `Sitemap: ${siteUrl}/sitemap-pages.xml`,
-    `Sitemap: ${siteUrl}/sitemap-instatools.xml`,
-    `Sitemap: ${siteUrl}/sitemap-sponsorship.xml`,
-    '',
+    'User-agent: *', 'Allow: /', 'Allow: /sponsorship-calculator',
+    'Disallow: /api/', 'Disallow: /services/', 'Disallow: /bio',
+    'Disallow: /dashboard', 'Disallow: /settings', 'Disallow: /profile',
+    'Disallow: /my-links', 'Disallow: /inbox', 'Disallow: /vault',
+    'Disallow: /file-upload', 'Disallow: /integrations', 'Disallow: /billing',
+    'Disallow: /auth/', 'Disallow: /oauth/', 'Disallow: /mcp',
+    'Disallow: /resources/files/', '', `Sitemap: ${siteUrl}/sitemap.xml`, ''
   ].join('\n');
 }
 
@@ -367,6 +260,5 @@ module.exports = {
   getPlatformSeo,
   buildSponsorshipJsonLd,
   buildSponsorshipSitemapXml,
-  buildMainSitemapXml,
   buildRobotsTxt,
 };

@@ -1,0 +1,13 @@
+<% if(showcase.length) { %>
+<section class="m-section m-customers" id="creators"><div class="m-wrap">
+  <div class="m-section-head"><div><p class="m-eyebrow">Creator stories</p><h2>Made with CreatorOS.</h2><p>Public work and words shared with permission.</p></div><div class="m-rail-buttons"><button type="button" data-rail-prev="customer-stories" aria-label="Previous customer story">←</button><button type="button" data-rail-next="customer-stories" aria-label="Next customer story">→</button></div></div>
+  <div class="m-customer-rail" id="customer-stories" data-rail role="region" aria-label="Customer stories" tabindex="0">
+    <% for(const story of showcase) { %><article class="m-customer">
+      <% if(story.image) { %><img src="<%= story.image %>" width="480" height="300" loading="lazy" decoding="async" alt="<%= story.name %>’s CreatorOS page"><% } %>
+      <% if(story.quote) { %><blockquote><%= story.quote %></blockquote><% } %>
+      <div class="m-customer-person"><strong><%= story.name %></strong><% if(story.role) { %><span><%= story.role %></span><% } %></div>
+      <% if(story.url) { %><a href="<%= story.url %>" target="_blank" rel="noopener noreferrer" aria-label="Open <%= story.name %>’s public example in a new tab">See the creator’s work ↗</a><% } %>
+    </article><% } %>
+  </div>
+</div></section>
+<% } %>

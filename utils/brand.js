@@ -1,6 +1,6 @@
 const BRAND = {
   name: 'CreatorOS',
-  siteUrl: 'https://creatoros.com',
+  siteUrl: 'https://officialcreatoros.vercel.app',
   logo: '/assets/branding/wordmark-light.svg',
   logoDark: '/assets/branding/wordmark-dark.svg',
   icon: '/assets/branding/icon-light.svg',
@@ -14,7 +14,7 @@ const BRAND = {
   android192: '/android-chrome-192x192.png?v=studio-key',
   android512: '/android-chrome-512x512.png?v=studio-key',
   manifest: '/site.webmanifest?v=studio-key',
-  ogImage: 'https://creatoros.com/assets/creatoros-logo.jpeg?v=studio-key',
+  ogImage: 'https://officialcreatoros.vercel.app/assets/creatoros-logo.jpeg?v=studio-key',
   description: 'CreatorOS is the all-in-one operating system for creators, unifying links, analytics, automation, CRM, and publishing workflows in one workspace.',
 };
 

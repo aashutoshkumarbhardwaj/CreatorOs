@@ -43,11 +43,13 @@
   <meta property="og:type" content="article">
   <meta property="og:title" content="<%= seoTitle %>">
   <meta property="og:description" content="<%= seoDesc %>">
+  <meta property="og:image" content="<%= pageSeo({title:seoTitle,description:seoDesc}).image %>">
+  <meta name="twitter:image" content="<%= pageSeo({title:seoTitle,description:seoDesc}).image %>">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="<%= seoTitle %>">
   <meta name="twitter:description" content="<%= seoDesc %>">
   <meta name="theme-color" content="<%= templates[0].background %>">
-  <script type="application/ld+json"><%- JSON.stringify(articleJsonLd).replace(/</g, '\\u003c') %></script>
+  <script type="application/ld+json" nonce="<%= nonce %>"><%- serializeJsonLd(articleJsonLd) %></script>
   <link rel="stylesheet" href="/css/creator-reader.css?v=taste-profile-1">
   <link rel="stylesheet" href="/css/signature.css">
   <% if (templates[0].category !== 'Signature') { %><link rel="stylesheet" href="/css/editions.css"><% } %>

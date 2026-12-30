@@ -1,0 +1,5 @@
+<div class="m-feature-groups">
+<% for(const group of groups) { %><section class="m-feature-group" aria-label="<%= group %>"><h3><%= group %></h3><div class="m-feature-list">
+<% for(const item of features.filter(f=>f.group===group)) { %><a class="m-feature" href="/features/<%= item.slug %>"><span class="m-feature-icon" aria-hidden="true"><%= item.icon %></span><span><strong><%= item.name %></strong><span><%= item.description %></span></span><span class="m-arrow" aria-hidden="true">↗</span></a><% } %>
+</div></section><% } %>
+</div>

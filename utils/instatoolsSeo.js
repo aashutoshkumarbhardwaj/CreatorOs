@@ -183,26 +183,10 @@ function buildInstaToolsJsonLd(pageMeta, siteUrl) {
 }
 
 function buildInstaToolsSitemapXml(siteUrl) {
-  const today = new Date().toISOString().slice(0, 10);
-  const entries = [
-    { loc: `${siteUrl}/instatools`, priority: '0.95' },
-    ...INSTATOOLS_PAGES.map((p) => ({ loc: `${siteUrl}/instatools/${p.slug}`, priority: '0.85' })),
-  ];
-  const rows = entries
-    .map(
-      ({ loc, priority }) => `  <url>
-    <loc>${escapeXml(loc)}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>${priority}</priority>
-  </url>`
-    )
-    .join('\n');
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${rows}
-</urlset>`;
+  return require('./seoCore').buildUrlSetXml([
+    {loc:`${siteUrl}/instatools`},
+    ...INSTATOOLS_PAGES.map(page=>({loc:`${siteUrl}/instatools/${page.slug}`}))
+  ]);
 }
 
 module.exports = {

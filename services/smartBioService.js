@@ -13,7 +13,7 @@ function requirePersistence() {
   if (process.env.USE_MOCK_DB === 'true' || mongoose.connection.readyState !== 1) fail(503, 'PERSISTENCE_UNAVAILABLE', 'Smart Bio requires a connected MongoDB database. Your changes have not been saved.');
 }
 function publicOrigin() {
-  const raw = process.env.BIO_PUBLIC_ORIGIN || process.env.APP_URL || process.env.BASE_URL;
+  const raw = process.env.SITE_URL || process.env.BIO_PUBLIC_ORIGIN || process.env.APP_URL || process.env.BASE_URL;
   if (!raw) return process.env.NODE_ENV === 'production' ? null : `http://localhost:${process.env.PORT || 3000}`;
   try {
     const value = new URL(raw);

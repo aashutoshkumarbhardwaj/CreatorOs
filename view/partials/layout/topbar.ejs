@@ -10,6 +10,10 @@
         </svg>
         <input type="text" id="search-links-input" class="search-input"
             placeholder="<%= typeof searchPlaceholder !== 'undefined' ? searchPlaceholder : 'Search shortened links...' %>" />
+        <span id="topbar-nav-loader" class="topbar-nav-loader" role="status" aria-live="polite" hidden>
+            <span class="topbar-nav-spinner" aria-hidden="true"></span>
+            <span class="topbar-nav-text" id="topbar-nav-loader-text">Loading…</span>
+        </span>
         <div id="global-search-results" class="global-search-results" role="listbox" aria-label="Search results" hidden>
         </div>
     </div>

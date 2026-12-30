@@ -13,7 +13,7 @@
   <%- include('partials/_fonts') %>
   <link rel="stylesheet" href="/css/fake-tools.css?v=3">
   <% for (const schema of jsonLd) { %>
-    <script type="application/ld+json"><%- JSON.stringify(schema).replace(/</g, '\\u003c') %></script>
+  <script type="application/ld+json" nonce="<%= nonce %>"><%- serializeJsonLd(schema) %></script>
   <% } %>
   <%- include('partials/_telemetry') %>
   <script src="/js/pages/fake-tools.js?v=3" defer></script>

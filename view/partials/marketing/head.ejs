@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="sharp" data-buttons="block">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="page-type" content="software"><meta name="site-kind" content="software">
+  <%- include('../_seo',{title,description,canonical:typeof canonical==='undefined'?undefined:canonical}) %>
+  <%- include('../_brand_head') %>
+  <link rel="stylesheet" href="/css/marketing.css?v=public-seo-1">
+  <%- include('../_telemetry') %>
+  <% if(typeof jsonLd!=='undefined') { %><script type="application/ld+json" nonce="<%= nonce %>"><%- serializeJsonLd(jsonLd) %></script><% } %>
+  <script src="/js/pages/marketing.js?v=public-seo-1" defer></script>
+</head>
+<body class="marketing">
+<a class="m-skip" href="#main">Skip to content</a>
+<header class="m-nav" id="navbar"><div class="m-wrap m-nav-inner">
+  <a href="/" class="m-brand" aria-label="CreatorOS home"><img src="<%= BRAND.logo %>" width="174" height="36" alt="CreatorOS"></a>
+  <nav aria-label="Main navigation" class="m-nav-links"><a href="/features">Features</a><a href="/smart-bio/templates">Templates</a><a href="/instatools">InstaTools</a><a href="/about">About</a></nav>
+  <div class="m-nav-actions"><a href="/login" class="m-signin">Sign in</a><a href="/signup" class="m-button primary" aria-label="Create your workspace"><span class="m-cta-label">Create your workspace</span><span class="m-cta-mobile" aria-hidden="true">Start</span> <span aria-hidden="true">↗</span></a></div>
+  <button id="navToggle" class="m-menu-toggle" type="button" aria-expanded="false" aria-controls="mobileMenu" aria-label="Open navigation">☰</button>
+</div><nav id="mobileMenu" aria-label="Mobile navigation" hidden><a href="/features">Features</a><a href="/smart-bio/templates">Templates</a><a href="/instatools">InstaTools</a><a href="/about">About</a><a href="/login">Sign in</a><a href="/signup">Create your workspace ↗</a></nav><noscript><nav class="m-nojs-nav" aria-label="Mobile navigation"><a href="/features">Features</a><a href="/smart-bio/templates">Templates</a><a href="/instatools">InstaTools</a><a href="/about">About</a><a href="/login">Sign in</a></nav></noscript></header>

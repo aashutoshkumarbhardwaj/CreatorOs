@@ -4,7 +4,7 @@ const net = require('net');
 const { isPrivateIP } = require('./ssrf');
 const registry = require('../public/js/bio-registry');
 
-const RESERVED_HANDLES = new Set(['admin', 'login', 'signup', 'dashboard', 'bio', 'api', 'services', 'invites', 'logout', 'settings', 'profile', 'health', 'metrics', 'docs', 'auth', 'billing', 'domain', 'suggestions', 'analytics', 'instagram', 'sponsors', 'content', 'urls', 'ai', 'css', 'js', 'images', 'public', 'support', 'help', 'terms', 'privacy', 'about', 'contact', 'home', 'u', 'b', 'r', 'assets', 'uploads', 'robots', 'sitemap', 'editor', 'appearance', 'templates', 'preview']);
+const RESERVED_HANDLES = new Set(['admin', 'login', 'signup', 'dashboard', 'bio', 'api', 'services', 'invites', 'logout', 'settings', 'profile', 'health', 'metrics', 'docs', 'auth', 'billing', 'domain', 'suggestions', 'analytics', 'instagram', 'sponsors', 'content', 'urls', 'ai', 'css', 'js', 'images', 'public', 'support', 'help', 'terms', 'privacy', 'about', 'contact', 'home', 'u', 'b', 'r', 'assets', 'uploads', 'robots', 'sitemap', 'features', 'editor', 'appearance', 'templates', 'preview']);
 const MAX_BIO_WORDS = 100;
 const MAX_BIO_CHARACTERS = 5000;
 const wordCount = value => String(value || '').trim().match(/\S+/gu)?.length || 0;

@@ -196,3 +196,22 @@ simulated success or fake analytics as real functionality.
 
 Do not push, deploy, add paid infrastructure, or perform destructive operations
 without explicit approval. Preserve unrelated user edits.
+
+
+## Public discovery and customer proof
+
+- Public feature guides describe actual capabilities and setup requirements;
+  authenticated service routes remain private. Use the configured public origin
+  consistently for canonical/share metadata, published Bio URLs and sitemaps.
+- The root sitemap index must discover all bounded published-content shards.
+  Exclude drafts and published SEO opt-outs, use publication dates only and
+  return a retryable error when persistence is unavailable. Do not invent dates.
+- Keep auth/workspace/error routes noindex in addition to real authorization.
+  Do not rely on robots directives to secure private information. Cacheable
+  form-free marketing GETs must not issue visitor-specific cookies.
+- Customer examples and testimonials require approved display content and
+  publication permission. Never mine private records or invent endorsements.
+  Omit the customer rail when no approved material exists. Demonstration product
+  screenshots must be identified as demonstrations, not customer proof.
+- See [public SEO operations](SEO.md) for origin setup, customer schema and the
+  authorized hosted verification/Search Console handoff.
