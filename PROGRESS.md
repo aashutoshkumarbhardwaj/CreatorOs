@@ -1,5 +1,12 @@
 # CreatorOS progress
 
+## Styled first paint, idle navigation and sidebar spacing
+
+- Reproduced a 260 ms partial-navigation CSS race (shortener exposed without its stylesheet) and an indefinitely pending fetch leaving the dashboard busy. Removed private HTML caching, partial page swaps and script replay; restored native anchors with destination-aware feedback. Shared shell CSS loads in the head, with coordinated asset versions. Visibility/history/canceled-edit recovery clears stale busy state; normal pending navigation keeps its skeleton visible.
+- Distributed desktop sidebar spare height between service rows instead of the 294.6 px blank gap below Coming Soon. Kept 44 px targets, mobile scrolling and accessible account controls. Existing app records, routes, auth/approval checks and locally installed skills remain unchanged.
+- All 16 Chromium journeys passed together: delayed CSS/refresh/new tabs, simulated four-hour idle, expired auth cookie, native history/canceled unsaved Bio changes, real content-card links, no-JavaScript navigation, thirteen destination shapes, ready/error/retry data, paused frames, dark/reduced motion and eight responsive sidebar sizes. Build/syntax (247 files), 351-route inventory, local docs/JSON and whitespace checks passed. Independent source/runtime/paired visual review accepted after correcting premature loading cleanup and its capture test. [Evidence and limits](docs/review/workspace-idle-rendering/README.md), [plan](docs/execution-plans/active/workspace-idle-rendering.md).
+- Publication is authorized on `codex/workspace-idle-rendering`. Main after PR #1647 (`f298923`) has the same starting file tree as the verified work, so the new PR contains only navigation, CSS loading, sidebar fixes and their tests/evidence. Imported skills and local agent configs remain ignored and installed locally. Direct hosted-refresh flashing, physical long-idle devices and production timing still need an authorized hosted check. No merge or manual deployment.
+
 ## Bio PR tooling cleanup
 
 - PR #1647 now excludes the 253 imported skill/config files from its final diff. Removed them from Git tracking only, with byte-for-byte local preservation, and ignored locally installed skill libraries plus Codex agents/hooks. Previously tracked files remain unchanged. Application code, tests, screenshots, icon provenance and useful design/setup notes remain in the PR.

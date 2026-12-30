@@ -174,6 +174,13 @@ afresh on every request and private HTML/bootstrap data remains `private, no-sto
 Legacy Vercel build configurations explicitly emit public static assets before
 the function fallback. Version changed shared CSS/JS URLs together so existing
 browser caches cannot mix old loading behavior with new markup.
+Shared shell stylesheets must be discovered in the document head before content
+paints. Never bypass stylesheet readiness with a fixed timeout. Workspace anchors
+must keep native document navigation; do not cache private HTML in an app-managed
+page cache, replace panes or replay scripts to simulate navigation. A returning
+or expired session must follow the normal server authentication path. Keep
+loading feedback visible for a normal pending request and clear it after a
+canceled departure or restored tab without imposing a minimum duration.
 
 Production security rules: never grant a synthetic identity outside explicit
 non-production mock mode; mock DNS/domain verification is development-only;

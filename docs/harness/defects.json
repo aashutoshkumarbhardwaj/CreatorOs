@@ -1,5 +1,29 @@
 [
   {
+    "id": "WORKSPACE-IDLE-RENDER-001",
+    "route": "Workspace shell and sidebar",
+    "priority": "P1",
+    "status": "VERIFIED",
+    "feature": "Styled first paint, native idle navigation and balanced sidebar spacing",
+    "fixture": "Disposable real MongoDB, synthetic Taylor Reed, Chromium149; delayed local responses and browser-clock idle simulation",
+    "symptom": "260ms partial-navigation CSS shortcut exposed unstyled shortener; suspended fetch left dashboard busy; large Coming Soon-to-Account gap.",
+    "expected": "Native documents with fresh auth, critical CSS before paint, no private HTML cache or script replay; native cancellation/history and 44px responsive sidebar controls.",
+    "evidence": {
+      "reviewer": "workspace_resilience_review independent source, paired visual, actual card-link and corrected dark loading acceptance",
+      "plan": "docs/execution-plans/active/workspace-idle-rendering.md",
+      "screenshots": "docs/review/workspace-idle-rendering/README.md",
+      "after": "artifacts/harness/idle-navigation/release",
+      "tests": [
+        "tests/e2e/workspace-resilience.spec.js",
+        "tests/e2e/workspace-loading.spec.js",
+        "tests/e2e/page-specific-loading.spec.js",
+        "tests/e2e/navigation-dispatch.spec.js"
+      ]
+    },
+    "verification": "16 final Chromium journeys passed together; build/syntax247, routes351, docs/JSON/whitespace checks passed. Actual dark/reduced-motion loading frame reviewed after fixing early cleanup; sidebar covers8 sizes; held CSS shows styled first paint; auth expiry and four-hour idle simulated.",
+    "nextAction": "Review local changes; obtain authorization before publishing/deploying. Verify hosted direct-refresh behavior, real devices and production latency separately."
+  },
+  {
     "id": "BIO-TASTE-FINISH-001",
     "route": "/bio, Creator Pages editor/reader",
     "priority": "P2",

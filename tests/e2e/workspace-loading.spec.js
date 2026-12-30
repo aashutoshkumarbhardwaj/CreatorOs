@@ -62,7 +62,7 @@ test('workspace navigation paints feedback and restores forms, history and unsav
   await page.locator('#bio-nav [data-section=editor]').click();
   await page.getByLabel('Display name', { exact: true }).fill('Unsaved performance fixture');
   const pendingPrompt = page.waitForEvent('dialog');
-  const leaving = page.locator('#sidebar a[href="/services/content-os"]').click({ noWaitAfter: true });
+  const leaving = page.locator('#sidebar a[href="/integrations"]').click({ noWaitAfter: true });
   const prompt = await pendingPrompt;
   expect(prompt.type()).toBe('beforeunload');
   await prompt.dismiss();
@@ -80,12 +80,12 @@ test('navigation paints a mobile dark skeleton and clears on arrival', async ({ 
   await page.locator('#theme-toggle').click();
   await page.locator('#sidebarToggle').click();
   const finish = await feedbackCapture(page, info, 'navigation-mobile-dark');
-  await page.route('**/services/content-os', async route => { await new Promise(resolve => setTimeout(resolve, 1200)); await route.continue(); });
-  await page.locator('#sidebar a[href="/services/content-os"]').click();
-  await page.waitForURL('**/services/content-os');
-  expect((await finish()).title).toBe('Content OS');
+  await page.route('**/services/dm-automation', async route => { await new Promise(resolve => setTimeout(resolve, 1200)); await route.continue(); });
+  await page.locator('#sidebar a[href="/services/dm-automation"]').click();
+  await page.waitForURL('**/services/dm-automation');
+  expect((await finish()).title).toBe('DM Automation');
   await expect(page.locator('#workspace-navigation-loading')).toBeHidden();
-  await expect(page.locator('.os-header-title')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'AutoDM', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
