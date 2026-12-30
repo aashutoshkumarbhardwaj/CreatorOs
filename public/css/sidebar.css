@@ -24,13 +24,21 @@
 }
 
 .sidebar .sidebar-section { margin-bottom: 1.125rem; }
+/* Use spare height between service rows rather than below Coming Soon.
+   A short viewport keeps natural row heights and scrolls the sidebar. */
+.sidebar nav[aria-label="Services"] {
+    flex: 1 0 auto;
+    align-content: space-between;
+    gap: 6px;
+    margin-bottom: 0;
+}
 .sidebar .sidebar-label {
     margin: 0 0 .25rem;
     padding-left: .75rem;
     letter-spacing: .1em;
 }
 .sidebar .sidebar-footer {
-    margin-top: auto;
+    margin-top: 1rem;
     padding-top: .625rem;
     border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
 }

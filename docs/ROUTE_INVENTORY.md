@@ -414,13 +414,13 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/partials/dashboard/dashboard.ejs | `/services/url-shortener` | — | 0 |
 | view/partials/integrations/consent.ejs | `/logout` | — | 0 |
 | view/partials/layout/back-to-top.ejs | `#` | — | 0 |
-| view/partials/layout/feature-dialog.ejs | `/css/upcoming-tools.css` | — | 1 |
+| view/partials/layout/feature-dialog.ejs | — | — | 1 |
 | view/partials/layout/feature-links.ejs | `/integrations` | — | 0 |
-| view/partials/layout/footer.ejs | `/css/global-assistant.css`, `/services/ai-assistant` | — | 1 |
-| view/partials/layout/header.ejs | `/css/dashboard-layout.css?v=nav-ux-4` | — | 0 |
-| view/partials/layout/sidebar-links.ejs | `/css/sidebar.css` | — | 0 |
+| view/partials/layout/footer.ejs | `/services/ai-assistant` | — | 1 |
+| view/partials/layout/header.ejs | `/css/dashboard-layout.css?v=native-ready-1` | — | 0 |
 | view/partials/layout/sidebar.ejs | `#main-content`, `/dashboard` | — | 0 |
 | view/partials/layout/topbar.ejs | `/profile`, `/services/smart-notifications` | — | 0 |
+| view/partials/layout/workspace-styles.ejs | `/css/global-assistant.css`, `/css/sidebar.css?v=native-ready-1`, `/css/upcoming-tools.css` | — | 0 |
 | view/partials/resource-reader.ejs | `/` | — | 0 |
 | view/partials/workspace-sidebar.ejs | `/dashboard` | — | 0 |
 | view/privacy-policy.ejs | `/`, `/css/style.css` | — | 0 |

@@ -1,0 +1,6 @@
+<%# Shell styles belong in the head so the first content paint is already styled. %>
+<link rel="stylesheet" href="/css/sidebar.css?v=native-ready-1">
+<link rel="stylesheet" href="/css/upcoming-tools.css">
+<% if (typeof user !== 'undefined' && user && (typeof hideFloatingTools === 'undefined' || !hideFloatingTools)) { %>
+<link rel="stylesheet" href="/css/global-assistant.css">
+<% } %>
