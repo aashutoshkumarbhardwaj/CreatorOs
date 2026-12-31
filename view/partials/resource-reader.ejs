@@ -15,18 +15,11 @@
           <img alt="" width="80" height="80" decoding="async" referrerpolicy="no-referrer" <% if (creator.avatarUrl) { %>src="<%= creator.avatarUrl %>"<% } else { %>hidden<% } %>>
         </div>
         <div class="byline">
-          <div class="byline-head">
-            <% if (hasBio) { %>
-              <button type="button" class="author-bio-toggle author-name-toggle" aria-expanded="false" aria-controls="author-bio-panel" title="Toggle bio">
-                <strong><%= creator.name || 'Creator' %></strong>
-                <svg class="author-bio-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-              </button>
-            <% } else { %>
-              <button type="button" class="author-bio-toggle author-name-toggle" aria-expanded="false" aria-controls="author-bio-panel" data-no-bio="true" title="Creator">
-                <strong><%= creator.name || 'Creator' %></strong>
-                <svg class="author-bio-chevron" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 9l6 6 6-6"/></svg>
-              </button>
-            <% } %>
+          <div class="byline-head" data-bio-trigger>
+            <strong><%= creator.name || 'Creator' %></strong>
+            <button type="button" class="author-bio-toggle author-name-toggle" aria-expanded="false" aria-controls="author-bio-panel" aria-label="Toggle creator bio" <% if (!hasBio) { %>hidden<% } %>>
+              <svg class="author-bio-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
           </div>
           <span><%= creator.username ? '@' + creator.username : '' %></span>
           <div class="author-links">

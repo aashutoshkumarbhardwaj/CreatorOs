@@ -24,11 +24,10 @@
   <script nonce="<%= nonce %>">
     document.addEventListener('error', e => { if (e.target.matches?.('.portrait img')) e.target.hidden = true; }, true);
     document.addEventListener('click', e => {
-      const btn = e.target.closest?.('.author-bio-toggle');
-      const bioWrap = !btn ? e.target.closest?.('.author-bio-wrap') : null;
-      if (!btn && !bioWrap) return;
-      const author = (btn || bioWrap).closest('.author');
-      const toggle = btn || author?.querySelector('.author-bio-toggle');
+      const trigger = e.target.closest?.('.author-bio-toggle, .byline-head[data-bio-trigger], .author-bio-wrap');
+      if (!trigger) return;
+      const author = trigger.closest('.author');
+      const toggle = author?.querySelector('.author-bio-toggle');
       const panel = author?.querySelector('.author-bio-wrap');
       if (!panel || !toggle) return;
       if (!(panel.querySelector('.author-bio')?.textContent || '').trim()) return;
@@ -53,7 +52,7 @@
   <meta name="theme-color" content="<%= templates[0].background %>">
   <script type="application/ld+json" nonce="<%= nonce %>"><%- serializeJsonLd(articleJsonLd) %></script>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;600;700&family=Lora:ital,wght@0,500;0,700;1,400&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="/css/creator-reader.css?v=socials-reader-3">
+  <link rel="stylesheet" href="/css/creator-reader.css?v=socials-reader-4">
   <link rel="stylesheet" href="/css/signature.css">
   <% if (templates[0].category !== 'Signature') { %><link rel="stylesheet" href="/css/editions.css"><% } %>
   <%- include('partials/resource-themes') %>

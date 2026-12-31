@@ -9,11 +9,10 @@
       if (event.target.matches?.('.portrait img')) event.target.hidden = true;
     }, true);
     document.addEventListener('click', event => {
-      const btn = event.target.closest?.('.author-bio-toggle');
-      const bioWrap = !btn ? event.target.closest?.('.author-bio-wrap') : null;
-      if (!btn && !bioWrap) return;
-      const author = (btn || bioWrap).closest('.author');
-      const toggle = btn || author?.querySelector('.author-bio-toggle');
+      const trigger = event.target.closest?.('.author-bio-toggle, .byline-head[data-bio-trigger], .author-bio-wrap');
+      if (!trigger) return;
+      const author = trigger.closest('.author');
+      const toggle = author?.querySelector('.author-bio-toggle');
       const panel = author?.querySelector('.author-bio-wrap');
       if (!panel || !toggle) return;
       const bioText = (panel.querySelector('.author-bio')?.textContent || '').trim();

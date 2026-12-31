@@ -182,14 +182,15 @@
   .reader .author-links :is(a,.author-site) { max-width:100%; min-width:0 }
 }
 
-/* Social icons fill the sleek horizontal row directly below creator name & handle. */
+/* Social icons fill a clean horizontal row directly below @username (matching Smart Bio). */
 .reader .byline .author-links {
-  display:flex !important; align-items:center; flex-wrap:wrap; gap:7px;
+  display:flex !important; align-items:center; flex-wrap:wrap; gap:10px;
   margin-top:10px; min-width:0;
 }
 .reader .byline .author-links:has(.author-socials:empty) { display:none !important }
 .reader .byline .author-socials {
-  display:flex !important; flex-flow:row wrap; gap:7px; justify-content:flex-start;
+  display:flex !important; flex-flow:row wrap !important; align-items:center;
+  gap:10px; justify-content:flex-start;
   overflow:visible;
   flex:1 1 auto; min-width:0; padding:2px 0;
 }
@@ -197,21 +198,21 @@
 .reader .byline .author-socials::-webkit-scrollbar { display:none }
 .reader .byline .author-socials a {
   display:inline-flex !important; align-items:center; justify-content:center;
-  flex:0 0 36px; width:36px; height:36px; min-width:36px; min-height:36px; padding:8px;
-  border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);
-  background:color-mix(in srgb,var(--ink) 10%,transparent);
-  color:var(--ink); border-radius:50%; cursor:pointer; pointer-events:auto;
-  text-decoration:none;
-  transition:transform .16s cubic-bezier(.22,1,.36,1), background .16s ease, border-color .16s ease;
+  flex:0 0 34px; width:34px; height:34px; min-width:34px; min-height:34px; padding:6px;
+  border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);
+  background:color-mix(in srgb,var(--ink) 9%,transparent);
+  color:var(--ink) !important; border-radius:50%; cursor:pointer; pointer-events:auto;
+  text-decoration:none; opacity:.95;
+  transition:transform .16s cubic-bezier(.22,1,.36,1), background .16s ease, border-color .16s ease, opacity .16s ease;
 }
 .reader .byline .author-socials a:hover {
   transform:translateY(-1.5px);
   background:color-mix(in srgb,var(--ink) 18%,transparent);
-  border-color:color-mix(in srgb,var(--ink) 36%,transparent);
-  text-decoration:none;
+  border-color:color-mix(in srgb,var(--ink) 38%,transparent);
+  opacity:1; text-decoration:none;
 }
 .reader .byline .author-socials a span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
-.reader .byline .author-socials a svg { width:18px; height:18px; color:inherit; flex:none; display:block }
+.reader .byline .author-socials a svg { width:19px; height:19px; color:inherit; flex:none; display:block }
 .reader .byline .author-socials a svg[data-brand-mark] { fill:currentColor; stroke:none; stroke-width:0 }
 .reader .byline .author-socials a:focus-visible { outline:2px solid currentColor; outline-offset:2px }
 @media (prefers-reduced-motion:reduce) {

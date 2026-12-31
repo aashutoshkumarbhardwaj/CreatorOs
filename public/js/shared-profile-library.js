@@ -69,7 +69,9 @@
         const urls=[...selected],profiles=[...new Set([...state.profiles,...urls])];
         if(options.persist!==false && profiles.length>60)throw Error('Your library holds up to 60 links. Remove unused links in Settings first.');
         if(options.persist!==false && profiles.length!==state.profiles.length)state=await request('','PUT',{revision:state.revision,profiles});
-        await options.onApply?.(urls,state);dialog.close();
+        await options.onApply?.(urls,state);
+        window.dispatchEvent(new CustomEvent('creatoros:social-profiles-applied',{detail:{urls,state}}));
+        dialog.close();
       }catch(error){status.textContent=error.message;}
       finally{busy=false;apply.disabled=false;close.disabled=false;}
     };
