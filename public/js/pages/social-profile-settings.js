@@ -24,19 +24,27 @@
       link.href=url; link.target='_blank'; link.rel='noopener noreferrer';
       text.textContent=platform+' · '+new URL(url).host+new URL(url).pathname;
       link.append(icon,text); remove.type='button'; remove.textContent='Remove'; remove.setAttribute('aria-label','Remove '+platform+' '+url);
-      remove.onclick=() => {profiles=profiles.filter(value=>value!==url);render();status.textContent='Profile removed from this list. Save profiles to apply.';address.focus();};
+      remove.onclick=() => {profiles=profiles.filter(value=>value!==url);if(address.dataset.editing===url)resetEntry();render();status.textContent='Profile removed from this list. Save profiles to apply.';address.focus();};
       row.append(link,remove); list.append(row);
+      const edit=document.createElement('button');edit.type='button';edit.textContent='Edit';edit.setAttribute('aria-label','Edit '+platform+' '+url);
+      edit.onclick=()=>{network.value='';address.value=url;address.dataset.editing=url;address.focus();document.getElementById('shared-social-add').textContent='Update link';document.getElementById('shared-social-cancel-edit').hidden=false;status.textContent='Edit the URL, update it, then save profiles. Existing published pages keep their snapshot.';};
+      row.insertBefore(edit,remove);
     }
     document.getElementById('shared-social-empty').hidden=profiles.length>0;
   }
   function add() {
     const url=window.ProfileFields.profileURL(network.value,address.value);
     if (!url) {status.textContent='Choose a platform and enter a handle, or use a full HTTPS profile or website URL.';address.focus();return;}
-    if (profiles.includes(url)) {status.textContent='That profile is already saved in this list.';return;}
-    if (profiles.length>=60) {status.textContent='You can save up to 60 profiles. Remove one before adding another.';return;}
-    profiles.push(url);render();address.value='';address.focus();status.textContent='Profile added. Save profiles to reuse it across your workspace.';
+    const editing=address.dataset.editing;
+    if (profiles.includes(url) && url!==editing) {status.textContent='That profile is already saved in this list.';return;}
+    if (!profiles.includes(editing) && profiles.length>=60) {status.textContent='You can save up to 60 profiles. Remove one before adding another.';return;}
+    if(editing && profiles.includes(editing))profiles=profiles.map(value=>value===editing?url:value);else profiles.push(url);
+    resetEntry();render();address.focus();status.textContent='Link updated in this list. Save profiles to reuse it across your workspace.';
   }
+  function resetEntry(){delete address.dataset.editing;address.value='';document.getElementById('shared-social-add').textContent='Add profile';document.getElementById('shared-social-cancel-edit').hidden=true;}
+  document.getElementById('shared-social-cancel-edit').onclick=()=>{resetEntry();address.focus();status.textContent='Edit canceled.';};
   document.getElementById('shared-social-add').onclick=add;
+  document.getElementById('shared-social-import').onclick=()=>window.SharedProfileLibrary.open({selected:profiles,limit:60,persist:false,discover:true,onApply(urls){profiles=urls;render();status.textContent='Import selected. Save profiles to apply this library; published pages stay unchanged.';}});
   address.onkeydown=event => {if(event.key==='Enter' && !event.isComposing){event.preventDefault();add();}};
   network.onchange=() => {address.placeholder=network.value ? '@yourname' : 'https://example.com';address.focus();};
   async function load() {

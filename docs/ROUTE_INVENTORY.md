@@ -178,16 +178,17 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | PUT | `/api/crm/media-kit` | protect | routes/creatorCrmRoutes.js:80 |
 | GET | `/api/crm/media-kit` | protect | routes/creatorCrmRoutes.js:80 |
 | GET | `/api/settings/social-profiles` | protect | routes/settings.js:16 |
-| PUT | `/api/settings/social-profiles` | protect | routes/settings.js:20 |
-| PUT | `/api/settings/profile` | protect | routes/settings.js:78 |
-| GET | `/api/settings/billing` | protect | routes/settings.js:116 |
-| PUT | `/api/settings/security/2fa` | protect | routes/settings.js:140 |
-| PUT | `/api/settings/security/password` | protect | routes/settings.js:210 |
-| POST | `/api/settings/account/request-deletion` | protect | routes/settings.js:291 |
-| POST | `/api/settings/account/confirm-deletion` | protect | routes/settings.js:372 |
-| POST | `/api/settings/account/cancel-deletion` | protect | routes/settings.js:427 |
-| DELETE | `/api/settings/account` | protect | routes/settings.js:461 |
-| PUT | `/api/settings/preferences` | protect | routes/settings.js:521 |
+| GET | `/api/settings/social-profiles/discover` | protect | routes/settings.js:20 |
+| PUT | `/api/settings/social-profiles` | protect | routes/settings.js:24 |
+| PUT | `/api/settings/profile` | protect | routes/settings.js:82 |
+| GET | `/api/settings/billing` | protect | routes/settings.js:120 |
+| PUT | `/api/settings/security/2fa` | protect | routes/settings.js:144 |
+| PUT | `/api/settings/security/password` | protect | routes/settings.js:214 |
+| POST | `/api/settings/account/request-deletion` | protect | routes/settings.js:295 |
+| POST | `/api/settings/account/confirm-deletion` | protect | routes/settings.js:376 |
+| POST | `/api/settings/account/cancel-deletion` | protect | routes/settings.js:431 |
+| DELETE | `/api/settings/account` | protect | routes/settings.js:465 |
+| PUT | `/api/settings/preferences` | protect | routes/settings.js:525 |
 | POST | `/api/content/schedule` | protect | routes/content.js:27 |
 | GET | `/api/content/scheduled` | protect | routes/content.js:40 |
 | DELETE | `/api/content/scheduled/:id` | protect | routes/content.js:57 |
@@ -385,14 +386,14 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/bio-public.ejs | `/css/bio-layout.css?v=taste-profile-1`, `/css/editions.css?v=socials-fix-2`, `/css/signature.css?v=socials-fix-2`, `/css/smart-bio-public.css?v=socials-fix-2` | — | 0 |
 | view/bio-report.ejs | `/css/smart-bio-editor.css` | — | 0 |
 | view/bio-saved-preview.ejs | `/css/studio-preview.css` | — | 0 |
-| view/bio-studio.ejs | `#editor-main`, `/bio`, `/bio/api/qr?format=png`, `/bio/api/qr?format=svg`, `/bio/editor?tab=blocks`, `/bio/templates`, `/css/smart-bio-editor.css?v=blocks-ux-1`, `/css/studio-preview.css` | — | 5 |
+| view/bio-studio.ejs | `#editor-main`, `/bio`, `/bio/api/qr?format=png`, `/bio/api/qr?format=svg`, `/bio/editor?tab=blocks`, `/bio/templates`, `/css/shared-profile-library.css?v=universal-links-1`, `/css/smart-bio-editor.css?v=blocks-ux-1`, `/css/studio-preview.css` | — | 5 |
 | view/booking-dashboard.ejs | `/api/meetings/google/connect`, `/css/booking.css`, `/css/crm.css` | `bookings`, `event-types`, `settings` | 0 |
 | view/changelog.ejs | `/`, `/css/style.css` | — | 0 |
 | view/coming-soon.ejs | `/`, `/css/coming-soon.css` | — | 0 |
 | view/confirm-deletion.ejs | `/settings` | — | 0 |
 | view/content-os.ejs | `/css/content-os.css?v=production-1`, `/integrations`, `/services/file-upload` | `ai`, `calendar`, `folders`, `ideas`, `integrations`, `kanban`, `script` | 1 |
 | view/creator-crm.ejs | `/api/crm/contacts/export.csv`, `/css/crm.css?v=grounded-1`, `/services/task-manager` | `brands`, `contacts`, `invoices`, `mediakit`, `pipeline`, `tasks` | 5 |
-| view/creator-page-editor.ejs | `/css/creator-editor.css?v=super-links-1`, `/css/creator-reader.css?v=taste-profile-1`, `/css/editions.css`, `/css/signature.css`, `/css/studio-preview.css`, `/file-upload`, `/settings#social-profiles` | — | 5 |
+| view/creator-page-editor.ejs | `/css/creator-editor.css?v=super-links-1`, `/css/creator-reader.css?v=taste-profile-1`, `/css/editions.css`, `/css/shared-profile-library.css?v=universal-links-1`, `/css/signature.css`, `/css/studio-preview.css`, `/file-upload`, `/settings#social-profiles` | — | 5 |
 | view/creator-resource-public.ejs | `/css/creator-reader.css?v=taste-profile-1`, `/css/editions.css`, `/css/signature.css` | — | 0 |
 | view/dashboard.ejs | `/css/dashboard.css?v=overview2`, `/my-links`, `/services/dm-automation` | — | 0 |
 | view/dm-automation.ejs | `#`, `/css/dm-automation.css`, `/services/dm-automation` | — | 0 |
@@ -407,7 +408,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/integrations.ejs | `/bio/preview`, `/css/integrations.css?v=consent-groups-1`, `/integrations` | — | 0 |
 | view/invite-accept.ejs | `/`, `/login` | — | 0 |
 | view/login.ejs | `/`, `/auth/google`, `/forgot-password`, `/login`, `/signup` | — | 0 |
-| view/my-links.ejs | `#`, `/`, `/css/my-links.css`, `/services/url-shortener`, `/settings` | — | 1 |
+| view/my-links.ejs | `#`, `/`, `/css/my-links.css`, `/css/shared-profile-library.css?v=universal-links-1`, `/services/url-shortener`, `/settings` | — | 1 |
 | view/partials/_brand_head.ejs | `/css/style.css` | — | 0 |
 | view/partials/_icons.ejs | `/assets/branding/icon-dark.svg`, `/assets/branding/icon-light.svg` | — | 0 |
 | view/partials/_instatools-studio.ejs | — | — | 1 |
@@ -440,7 +441,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/resend-verification.ejs | `/dashboard`, `/signup` | — | 0 |
 | view/reset-password.ejs | `/login` | — | 0 |
 | view/services-hub.ejs | `/features`, `/features/analytics`, `/features/creator-pages`, `/features/dm-automation`, `/features/integrations`, `/features/smart-bio`, `/signup`, `/smart-bio/templates` | — | 0 |
-| view/settings.ejs | `#billing`, `#global`, `#link-library`, `#profile`, `#security`, `#smart-bio`, `#social-profiles`, `/bio`, `/css/settings.css?v=shared-settings-1`, `/css/workspace-shell.css`, `/my-links` | — | 3 |
+| view/settings.ejs | `#billing`, `#global`, `#link-library`, `#profile`, `#security`, `#smart-bio`, `#social-profiles`, `/bio`, `/css/settings.css?v=shared-settings-1`, `/css/shared-profile-library.css?v=universal-links-1`, `/css/workspace-shell.css`, `/my-links` | — | 3 |
 | view/signup.ejs | `/`, `/auth/google`, `/login` | — | 0 |
 | view/smart-bio-public.ejs | `/`, `/bio`, `/css/sponsorship-public.css?v=2`, `/instatools`, `/llms.txt`, `/privacy`, `/sitemap-smart-bio.xml`, `/sitemap.xml`, `/smart-bio`, `/smart-bio/templates`, `/sponsorship-calculator` | — | 0 |
 | view/smart-notifications.ejs | `/css/smart-notifications.css` | `analytics`, `feed`, `prefs` | 0 |

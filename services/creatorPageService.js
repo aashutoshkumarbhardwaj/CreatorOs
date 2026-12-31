@@ -112,9 +112,10 @@ async function saveDraft(userId, id, changes) {
   query.draftVersion = versionMatch(changes.draftVersion === undefined ? current.draftVersion || 0 : changes.draftVersion);
   const saved = await ResourcePage.findOneAndUpdate(query, { $set: update, $inc: { draftVersion: 1 } }, { new: true, runValidators: true });
   if (saved) {
-    const known = new Set([...(current.creator?.socials || []), ...(current.socialOptions || []), current.creator?.website].map(normalizeProfile).filter(Boolean));
+    const {pageDestinations}=require('./savedProfiles');
+    const known = new Set(pageDestinations(current));
     const selected=update.creator ? [...(!update.useSavedProfiles ? update.creator.socials : []),update.creator.website] : [];
-    const warning=await require('./savedProfiles').rememberForDraft(userId, [...(update.socialOptions || []),...selected].filter(url => url && !known.has(url)));
+    const warning=await require('./savedProfiles').rememberForDraft(userId, [...(update.socialOptions || []),...selected,...pageDestinations({content:update.content})].filter(url => url && !known.has(url)));
     if (warning) return {...saved.toObject(),profileSyncWarning:warning};
   }
   return saved;

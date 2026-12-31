@@ -1,4 +1,4 @@
-<%- include('partials/layout/header', { activeNav: 'file-upload', title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="/css/creator-editor.css?v=super-links-1"><link rel="stylesheet" href="/css/studio-preview.css"><script src="/js/studio-preview.js?v=super-links-1" defer></script><link rel="stylesheet" href="/css/creator-reader.css?v=taste-profile-1"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">' }) %>
+<%- include('partials/layout/header', { activeNav: 'file-upload', csrfMeta: true, title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="/css/creator-editor.css?v=super-links-1"><link rel="stylesheet" href="/css/shared-profile-library.css?v=universal-links-1"><script src="/js/shared-profile-library.js?v=universal-links-1" defer></script><link rel="stylesheet" href="/css/studio-preview.css"><script src="/js/studio-preview.js?v=super-links-1" defer></script><link rel="stylesheet" href="/css/creator-reader.css?v=taste-profile-1"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">' }) %>
 <%- include('partials/resource-themes') %>
 <% const creator = page.creator || {};
 const tools = [
@@ -44,6 +44,7 @@ const tools = [
             <span>Social accounts <small id="account-summary"></small></span>
             <span class="profile-edit">Edit</span>
           </summary>
+          <button type="button" id="choose-library-profiles" aria-haspopup="dialog">Choose from link library</button>
           <label class="saved-profile-toggle"><input type="checkbox" id="use-saved-profiles"> Use saved profiles</label>
           <p class="guide" id="account-help">Saved profiles are selected by default. Untick a profile to customize this page. Manage the reusable list in <a href="/settings#social-profiles">Settings</a>.</p>
           <div id="social-list" role="group" aria-labelledby="account-help"></div>
@@ -171,6 +172,6 @@ const tools = [
   useSavedProfiles: page.useSavedProfiles, suggestedSocials, socialOptions: page.socialOptions || [], selectedSocials: creator.socials || [] }).replace(/</g, '\\u003c') %></script>
 <script src="/js/bio-registry.js?v=taste-profile-1" defer></script>
 <script src="/js/pages/creator-resource-public.js?v=apple-glass-1" defer></script>
-<script src="/js/creator-pages-editor.js?v=taste-publish-1" defer></script>
+<script src="/js/creator-pages-editor.js?v=universal-links-1" defer></script>
 <script src="/js/pages/creator-page-enhancements.js?v=taste-publish-1" defer></script>
 <%- include('partials/layout/footer') %>

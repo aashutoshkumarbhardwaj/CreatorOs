@@ -1,5 +1,32 @@
 [
   {
+    "id": "UNIVERSAL-SOCIAL-LIBRARY-001",
+    "relatedDefect": "PROFILE-SETTINGS-001",
+    "route": "/settings, /bio, Creator Pages editor and /my-links",
+    "priority": "P1",
+    "status": "VERIFIED",
+    "feature": "Recovery and reuse of previously stored links with explicit icon selection",
+    "fixture": "Disposable MongoDB8.2, synthetic creators and Chromium149; original68453a5 app copy for baseline; no live accounts",
+    "symptom": "Canonical profiles missed Bio block/legacy links and there was no explicit recovery when Settings was configured; editors held stale suggestions.",
+    "expected": "Source-paged owner-only import and fresh shared picker, editable Settings links, exact horizontal icon destinations and stable reviewed publication snapshots.",
+    "evidence": {
+      "reviewer": "seo_review independent source and paired visual acceptance after CSRF/Saved filtering/normalized-create/publication corrections",
+      "plan": "docs/execution-plans/active/universal-social-library.md",
+      "screenshots": "docs/review/universal-social-library/README.md",
+      "after": "artifacts/harness/social-library/browser-handoff",
+      "tests": [
+        "tests/routes/universalSocialLibrary.test.js",
+        "tests/routes/sharedProfileSettings.test.js",
+        "tests/routes/smartBio2.test.js",
+        "tests/e2e/universal-social-library.spec.js",
+        "tests/e2e/profile-settings.spec.js",
+        "tests/e2e/bio-profile-consistency.spec.js"
+      ]
+    },
+    "verification": "47 checks/five Jest suites with open-handle diagnostics, ten combined Chromium journeys and final matched capture/import replay passed; build256/inventory356. New unsaved imports in three consumers, removal/stale edits/caps/source paging/normalization, link-only publish and direct public icons verified.40 concurrent GET counts and100request local HTTP probe are diagnostic. An intermediate Settings run had two transient assertions; isolated11 and combined46/47 passed, logs retained.",
+    "nextAction": "Review local diff before publishing. Guarded10k-VU staging workload parsed but not run; verify hot counter capacity, deployed latency, devices, screen readers and unpublish races before scale claims. No push/deployment."
+  },
+  {
     "id": "ANALYTICS-USABILITY-001",
     "route": "/services/analytics-dashboard and /api/analytics",
     "priority": "P1",

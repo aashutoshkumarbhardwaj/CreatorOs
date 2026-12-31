@@ -8,6 +8,14 @@ export function setupAccounts(page, scheduleSave) {
   const error = get('social-error');
   const registry = window.BioRegistry;
   const useSaved = get('use-saved-profiles');
+  get('choose-library-profiles').onclick=()=>window.SharedProfileLibrary.open({selected:[...selected],limit:15,onApply(urls,state){
+    selected.clear();for(const url of urls)selected.add(url);
+    suggested.clear();for(const url of state.profiles)suggested.add(url);
+    page.suggestedSocials=state.profiles;
+    for(const url of urls)if(!suggested.has(url))manual.add(url);
+    list.replaceChildren();for(const url of new Set([...selected,...manual,...suggested]))row(url);
+    page.useSavedProfiles=false;useSaved.checked=false;refresh();
+  }});
   for (const [name,prefix] of platforms) {
     const option=document.createElement('option'); option.value=prefix; option.textContent=name; network.append(option);
   }

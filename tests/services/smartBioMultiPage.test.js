@@ -13,6 +13,7 @@ jest.mock('../../model/user', () => ({
 }));
 jest.mock('../../services/savedProfiles', () => ({
   normalizeProfile: value => value,
+  bioDestinations: (...args) => jest.requireActual('../../services/savedProfiles').bioDestinations(...args),
   savedProfiles: jest.fn().mockResolvedValue(['https://instagram.com/shared.fixture']),
   rememberForDraft: jest.fn().mockResolvedValue(null),
 }));

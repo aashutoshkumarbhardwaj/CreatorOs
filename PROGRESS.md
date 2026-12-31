@@ -1,5 +1,34 @@
 # CreatorOS progress
 
+## Universal social profiles and reusable link library
+
+- Added owner-scoped, source-paginated import from Bio profile/block/legacy links,
+  Page profiles/text links and shortened-link destinations. Newly added validated
+  draft links are remembered; unchanged links never resurrect Settings removals.
+  One searchable checkbox picker now serves Settings, Bio, Pages and My Links.
+  Settings supports URL editing/removal; drafts keep their own icon selection.
+  Public icons remain horizontal below name/username, inline and directly linked.
+  Published snapshots, glass reader styling and save-before-publish approvals
+  are preserved. See [operations](docs/SHARED_LINK_LIBRARY.md).
+- Fixed review findings: missing CSRF meta in three consumers, unsaved candidates
+  shown as Saved, raw/normalized creation divergence and newly remembered links
+  feeding unreviewed icons back into empty Bio drafts and blocking publication.
+  Final independent source and paired visual review accepted these corrections.
+- 47 checks/five Jest suites and ten combined Chromium journeys passed, plus
+  one matching capture/import replay. Covered real new-URL imports in all three
+  consumers, owner/CSRF/revisions, paging, removals, limits/conflicts, exact
+  destinations, mobile/dark/keyboard, normalized create and link-only publishing.
+  Build/runtime syntax256, changed browser syntax and inventory356 passed.
+  One intermediate combined run had two transient Settings assertions; isolated11
+  and final combined46/47 passed, with raw logs retained for recurrence analysis.
+- Forty simultaneous public GETs preserved exact counts, and a100-request warm
+  HTTP probe checked normal public reads without library dependencies. These are
+  diagnostics, not10,000-user certification. The guarded staging script is parsed,
+  not executed; hosted capacity/devices remain unverified. [Plan](docs/execution-plans/active/universal-social-library.md)
+  and [evidence](docs/review/universal-social-library/README.md).
+- Local branch `codex/universal-social-library`; no push or deployment. Analytics
+  PR1650 remains separate. Skills and local agent configuration remain excluded.
+
 ## Analytics usability, useful reports and bounded reads
 
 - Reproduced repetitive tabs and partial date refresh, then replaced the page

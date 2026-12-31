@@ -17,6 +17,10 @@ router.get('/social-profiles', asyncHandler(async (req,res) => {
     res.set('Cache-Control','private, no-store');
     res.json(await require('../services/savedProfiles').profileState(req.user.id));
 }));
+router.get('/social-profiles/discover', asyncHandler(async (req,res) => {
+    res.set('Cache-Control','private, no-store');
+    res.json(await require('../services/savedProfiles').discoverProfiles(req.user.id,req.query));
+}));
 router.put('/social-profiles', preventContributorWrites, asyncHandler(async (req,res) => {
     const { z } = require('zod');
     const result = z.object({ revision:z.number().int().min(0), profiles:z.array(z.string().max(500)).max(60) }).strict().safeParse(req.body);

@@ -8,6 +8,9 @@
   const emptyEl = document.getElementById("empty-state");
   const searchInput = document.getElementById("link-search");
   const shortenForm = document.getElementById("shorten-form");
+  document.getElementById('choose-library-link').onclick=()=>window.SharedProfileLibrary.open({selected:[],limit:1,onApply(urls){
+    if(!urls.length)return;const input=document.getElementById('redirect-url');input.value=urls[0];input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();
+  }});
   const resultBanner = document.getElementById("result-banner");
   const resultText = document.getElementById("result-text");
   const duplicateBanner = document.getElementById("duplicate-banner");
