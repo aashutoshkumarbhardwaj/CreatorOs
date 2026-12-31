@@ -19,14 +19,29 @@ describe("Creator Pages Reader — Clickable Social Icons & Minimalist Bio Toggl
     expect(html).toContain("<svg");
   });
 
-  test("resource-reader.ejs places invisible toggle on creator name and removes rectangular Less button", () => {
+  test("resource-reader.ejs keeps creator name outside bio toggle and places social icons below @username", () => {
     const tpl = fs.readFileSync(
       path.join(__dirname, "../../view/partials/resource-reader.ejs"),
       "utf8",
     );
-    expect(tpl).toContain("author-name-toggle");
-    expect(tpl).toContain("author-bio-chevron");
+    expect(tpl).toContain("<strong><%= creator.name || 'Creator' %></strong>");
+    expect(tpl.indexOf("<strong>")).toBeLessThan(tpl.indexOf("author-bio-toggle"));
+    expect(tpl.indexOf("creator.username")).toBeLessThan(tpl.indexOf("author-socials"));
     expect(tpl).not.toContain('class="toggle-label">About');
+  });
+
+  test("Link Library selection triggers instant preview sync and draft save", () => {
+    const libraryJs = fs.readFileSync(
+      path.join(__dirname, "../../public/js/shared-profile-library.js"),
+      "utf8",
+    );
+    const enhJs = fs.readFileSync(
+      path.join(__dirname, "../../public/js/pages/creator-page-enhancements.js"),
+      "utf8",
+    );
+    expect(libraryJs).toContain("creatoros:social-profiles-applied");
+    expect(enhJs).toContain("creatoros:social-profiles-applied");
+    expect(enhJs).toContain("persistSelectedSocials");
   });
 
   test("creator-reader.css increases frosted card opacity to 81% and keeps toggle borderless inside #creator-editor", () => {

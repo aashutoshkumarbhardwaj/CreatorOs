@@ -83,8 +83,11 @@ async function saveDraft(userId, id, changes) {
     update.linksLayout = changes.linksLayout;
   }
   if (Array.isArray(changes.socialOptions)) {
-    if (changes.socialOptions.length>15 || changes.socialOptions.some(url=>!normalizeProfile(url))) throw Object.assign(new Error('Use up to 15 public HTTPS profile options, without credentials.'), {status:400});
-    update.socialOptions = [...new Set(changes.socialOptions.map(normalizeProfile))];
+    if (changes.socialOptions.some(url => String(url || "").trim() && !normalizeProfile(url))) {
+      throw Object.assign(new Error("Use up to 15 public HTTPS profile options, without credentials."), { status: 400 });
+    }
+    const cleanedOptions = [...new Set(changes.socialOptions.map(normalizeProfile).filter(Boolean))].slice(0, 15);
+    update.socialOptions = cleanedOptions;
   }
   if (changes.templateId !== undefined) {
     if (!templates.some(t => t.id === changes.templateId)) throw Object.assign(new Error("Unknown page template."), { status: 400 });
@@ -94,18 +97,21 @@ async function saveDraft(userId, id, changes) {
   if (typeof changes.description === "string") update.description = descriptionText(changes.description);
   if (changes.content) update.content = normalizeDocument(changes.content, Math.max(MAX_PAGE_WORDS,documentWords(current.content)));
   if (changes.creator && typeof changes.creator === "object") {
-    const socials=changes.creator.socials || [];
-    if (!Array.isArray(socials) || socials.length>15 || socials.some(url=>!normalizeProfile(url)) || (changes.creator.website && !normalizeProfile(changes.creator.website))) {
-      throw Object.assign(new Error('Use up to 15 public HTTPS social profiles and a public HTTPS website, without credentials.'), {status:400});
+    const rawSocials = Array.isArray(changes.creator.socials) ? changes.creator.socials : [];
+    if (rawSocials.some(url => String(url || "").trim() && !normalizeProfile(url)) || (changes.creator.website && !normalizeProfile(changes.creator.website))) {
+      throw Object.assign(new Error("Use up to 15 public HTTPS social profiles and a public HTTPS website, without credentials."), { status: 400 });
     }
+    const cleanedSocials = [...new Set(rawSocials.map(normalizeProfile).filter(Boolean))].slice(0, 15);
+    const cleanedWebsite = changes.creator.website ? normalizeProfile(changes.creator.website) : '';
     update.socialsConfigured = true;
     if (changes.useSavedProfiles === undefined) update.useSavedProfiles = false;
     update.creator = {
       name: String(changes.creator.name || "").slice(0, 80),
       username: String(changes.creator.username || "").replace(/^@/, "").slice(0, 40),
       description: String(changes.creator.description || "").slice(0, 300),
-      socials: [...new Set(socials.map(normalizeProfile))],
-      avatarUrl: safeUrl(changes.creator.avatarUrl), website: changes.creator.website ? normalizeProfile(changes.creator.website) : '',
+      socials: cleanedSocials,
+      avatarUrl: safeUrl(changes.creator.avatarUrl),
+      website: cleanedWebsite,
     };
   }
   const query = { _id: id, userId };

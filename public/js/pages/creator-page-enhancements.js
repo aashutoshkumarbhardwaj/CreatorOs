@@ -1,16 +1,20 @@
 (function () {
   'use strict';
 
-  document.addEventListener('DOMContentLoaded', () => {
+  function initCreatorPageEnhancements() {
     const root = document.getElementById('creator-editor');
     const reader = document.querySelector('#preview-body .reader');
     const linksSelect = document.getElementById('reader-links-layout');
     const bioInput = document.getElementById('creator-description');
-    if (!root || !reader) return;
-
+    const nameInput = document.getElementById('creator-name');
+    const usernameInput = document.getElementById('creator-username');
+    const avatarInput = document.getElementById('creator-avatar');
     const socialList = document.getElementById('social-list');
     const websiteInput = document.getElementById('creator-website');
     const useSavedInput = document.getElementById('use-saved-profiles');
+    const saveState = document.getElementById('save-state');
+    if (!root || !reader) return;
+
     let initialPageData = {};
     try {
       initialPageData = JSON.parse(document.getElementById('initial-page')?.textContent || '{}');
@@ -18,14 +22,15 @@
       initialPageData = {};
     }
 
+    let explicitAppliedUrls = null;
+    let syncingNav = false;
+
     function syncBioToggle() {
       const toggle = reader.querySelector('.author-bio-toggle');
       const wrap = reader.querySelector('.author-bio-wrap');
-      const chevron = toggle?.querySelector('.author-bio-chevron');
       if (!toggle) return;
       const hasBio = Boolean((bioInput?.value || '').trim());
-      toggle.dataset.noBio = hasBio ? 'false' : 'true';
-      if (chevron) chevron.hidden = !hasBio;
+      toggle.hidden = !hasBio;
       if (!hasBio && wrap) {
         wrap.hidden = true;
         toggle.setAttribute('aria-expanded', 'false');
@@ -37,6 +42,9 @@
         ? Array.from(socialList.querySelectorAll('input[type="checkbox"]:checked'), (el) => el.value).filter(Boolean)
         : [];
       let base = checked;
+      if (!base.length && Array.isArray(explicitAppliedUrls) && explicitAppliedUrls.length) {
+        base = explicitAppliedUrls;
+      }
       if (!base.length) {
         const useSaved = useSavedInput ? useSavedInput.checked : initialPageData.useSavedProfiles !== false;
         if (Array.isArray(initialPageData.selectedSocials) && initialPageData.selectedSocials.length) {
@@ -46,7 +54,7 @@
         }
       }
       const site = (websiteInput?.value || '').trim();
-      return [...base, site].filter(Boolean);
+      return [...new Set([...base, site].filter(Boolean))].slice(0, 15);
     }
 
     function syncSocialIcons() {
@@ -55,7 +63,58 @@
       const urls = collectActiveSocialUrls();
       const markup = window.resourceReader.socials(urls);
       if (nav.innerHTML !== markup) {
+        syncingNav = true;
         nav.innerHTML = markup;
+        syncingNav = false;
+      }
+      const summary = document.getElementById('account-summary');
+      if (summary && urls.length) {
+        summary.textContent = `${urls.length} shown on this page`;
+      }
+    }
+
+    async function persistSelectedSocials(urls) {
+      const api = root.dataset.api;
+      const csrf = root.dataset.csrf;
+      if (!api || !initialPageData._id) return;
+      try {
+        if (saveState) {
+          saveState.classList.remove('cp-save-error');
+          saveState.textContent = 'Saving…';
+        }
+        const res = await fetch(`${api}/pages/${encodeURIComponent(initialPageData._id)}`, {
+          method: 'PATCH',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf || '' },
+          body: JSON.stringify({
+            useSavedProfiles: false,
+            socialOptions: urls.slice(0, 15),
+            creator: {
+              name: (nameInput?.value || '').trim(),
+              username: (usernameInput?.value || '').trim().replace(/^@/, ''),
+              description: (bioInput?.value || '').trim(),
+              avatarUrl: (avatarInput?.value || '').trim(),
+              website: (websiteInput?.value || '').trim(),
+              socials: urls.slice(0, 15),
+            },
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.success) {
+          initialPageData.selectedSocials = urls.slice(0, 15);
+          if (saveState) {
+            saveState.classList.remove('cp-save-error');
+            saveState.textContent = 'Saved as draft';
+          }
+        } else if (saveState) {
+          saveState.classList.add('cp-save-error');
+          saveState.textContent = data.error?.message || 'Could not save selected links.';
+        }
+      } catch (_e) {
+        if (saveState) {
+          saveState.classList.add('cp-save-error');
+          saveState.textContent = 'Could not save selected links.';
+        }
       }
     }
 
@@ -64,34 +123,60 @@
       syncBioToggle();
     }
 
-    // Keep social icons visible & synced immediately in Live Preview even if the
-    // esbuild editor bundle initializes after DOMContentLoaded or uses older defaults.
+    // Keep social icons visible & synced immediately in Live Preview
     if (socialList) {
-      socialList.addEventListener('change', syncSocialIcons);
-      const observer = new MutationObserver(() => syncSocialIcons());
-      observer.observe(socialList, { childList: true, subtree: true });
+      socialList.addEventListener('change', () => {
+        explicitAppliedUrls = null;
+        syncSocialIcons();
+      });
+      const listObserver = new MutationObserver(() => syncSocialIcons());
+      listObserver.observe(socialList, { childList: true, subtree: true });
     }
     if (websiteInput) websiteInput.addEventListener('input', syncSocialIcons);
-    if (useSavedInput) useSavedInput.addEventListener('change', syncSocialIcons);
+    if (useSavedInput) useSavedInput.addEventListener('change', () => {
+      explicitAppliedUrls = null;
+      syncSocialIcons();
+    });
+
+    // Guard against stale pre-built bundle clearing .author-socials on initial hydration
+    const navEl = reader.querySelector('.author-socials');
+    if (navEl) {
+      const navObserver = new MutationObserver(() => {
+        if (syncingNav) return;
+        const expected = collectActiveSocialUrls();
+        if (expected.length > 0 && !navEl.querySelector('a')) {
+          syncSocialIcons();
+        }
+      });
+      navObserver.observe(navEl, { childList: true });
+    }
+
+    // Instant render + guaranteed draft save when user clicks "Use selected links" in Link Library
+    window.addEventListener('creatoros:social-profiles-applied', (event) => {
+      const urls = Array.isArray(event.detail?.urls) ? event.detail.urls.filter(Boolean) : [];
+      explicitAppliedUrls = urls;
+      initialPageData.selectedSocials = urls;
+      initialPageData.useSavedProfiles = false;
+      syncSocialIcons();
+      persistSelectedSocials(urls);
+    });
+
     syncSocialIcons();
     setTimeout(syncSocialIcons, 120);
     setTimeout(syncSocialIcons, 450);
 
     // If the esbuild editor bundle has not been rebuilt yet, persist linksLayout directly
-    // via PATCH so the selector works immediately on deploy as well as after build:creator-pages.
     if (linksSelect && !linksSelect.dataset.boundByEditor) {
-      const initial = JSON.parse(document.getElementById('initial-page')?.textContent || '{}');
       const api = root.dataset.api;
       const csrf = root.dataset.csrf;
-      const saveState = document.getElementById('save-state');
 
       linksSelect.addEventListener('change', async () => {
         const nextLayout = linksSelect.value === 'horizontal' ? 'horizontal' : 'vertical';
         reader.dataset.linksLayout = nextLayout;
-        if (!api || !initial._id) return;
+        if (!api || !initialPageData._id) return;
         try {
           if (saveState) saveState.textContent = 'Saving…';
-          const res = await fetch(`${api}/pages/${encodeURIComponent(initial._id)}`, {
+          const res = await fetch(`${api}/pages/${encodeURIComponent(initialPageData._id)}`, {
             method: 'PATCH',
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf || '' },
@@ -104,12 +189,11 @@
       });
     }
 
-    // Publish AI Smart SEO confirmation pop-up (works immediately even before esbuild rebuild)
+    // Publish AI Smart SEO confirmation pop-up
     const publishBtn = document.getElementById('publish-page');
     const publishDialog = document.getElementById('publish-seo-dialog');
     const confirmBtn = document.getElementById('cp-confirm-publish');
     const aiSeoCheck = document.getElementById('cp-publish-ai-seo-check');
-    const saveState = document.getElementById('save-state');
 
     if (publishBtn && publishDialog && confirmBtn && !publishBtn.dataset.aiSeoBound) {
       publishBtn.dataset.aiSeoBound = '1';
@@ -134,14 +218,17 @@
           root.dispatchEvent(new CustomEvent('creatoros:publish-page', { detail: { enableAiSeo } }));
           return;
         }
-        // A stale/missing editor bundle cannot attest to the currently visible
-        // draft. Keep the draft private and recover by reloading the editor.
         if (saveState) {
           saveState.textContent = 'Reload this editor before publishing. Your saved draft is still available.';
           saveState.classList.add('cp-save-error');
         }
-        return;
       });
     }
-  });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCreatorPageEnhancements, { once: true });
+  } else {
+    initCreatorPageEnhancements();
+  }
 })();
