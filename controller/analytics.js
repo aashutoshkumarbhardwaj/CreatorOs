@@ -97,16 +97,18 @@ const triggerRefresh = asyncHandler(async (req, res) => {
     res.json({ success: true, message: "Refresh successful", data: snapshot });
 });
 
-const { buildUnifiedAnalyticsData, getLiveCounts } = require("../utils/analyticsHelper");
+const { getLiveCounts } = require("../utils/analyticsHelper");
 
 // GET /api/analytics/summary
 const getAnalyticsSummary = asyncHandler(async (req, res) => {
     const userId = req.user ? req.user.id : "mock_user_id";
-    const data = await buildUnifiedAnalyticsData(userId, {
+    const data = await require("../services/analyticsCache").summary(userId, {
+        refresh:req.query.refresh === "1",
         range: req.query.range || "30",
         creatorId: req.query.creatorId || null,
         shortLinkId: req.query.link || null,
     });
+    res.setHeader("Cache-Control", "private, no-store");
     res.json({ success: true, data });
 });
 
@@ -114,6 +116,7 @@ const getAnalyticsSummary = asyncHandler(async (req, res) => {
 const getLiveCount = asyncHandler(async (req, res) => {
     const userId = req.user ? req.user.id : "mock_user_id";
     const counts = await getLiveCounts(userId);
+    res.setHeader("Cache-Control", "private, no-store");
     res.json({
         success: true,
         ...counts,
@@ -125,45 +128,41 @@ const getLiveCount = asyncHandler(async (req, res) => {
 const exportAnalyticsCsv = asyncHandler(async (req, res) => {
     const userId = req.user ? req.user.id : "mock_user_id";
     const range = req.query.range || "30";
-    const data = await buildUnifiedAnalyticsData(userId, { range });
+    const data = await require("../services/analyticsCache").summary(userId, { range, shortLinkId:req.query.link || null, creatorId:req.query.creatorId || null });
 
-    const lines = [];
-    lines.push("CreatorOS Unified Analytics Report");
-    lines.push(`Generated At,${new Date().toISOString()}`);
-    lines.push(`Date Range,Last ${data.rangeDays} days`);
-    lines.push("");
-
-    lines.push("--- OVERVIEW METRICS ---");
-    lines.push("Metric,Value,Data status");
-    lines.push(`Recorded short-link clicks,${data.summaryCards.traffic.value},visit history`);
-    lines.push(`Total clicks,${data.summaryCards.clicks.value},lifetime total`);
-    lines.push(`Total views,${data.summaryCards.views.value ?? ""},${data.summaryCards.views.value === null ? "unavailable" : "stored totals"}`);
-    lines.push(`Pages & Files views,${data.summaryCards.pages?.value ?? 0},published resource pages`);
-    lines.push(`Vault downloads,${data.summaryCards.downloads.value ?? 0},stored vault file downloads`);
-    lines.push(`Followers,${data.summaryCards.followers.value ?? ""},${data.summaryCards.followers.value === null ? "unavailable" : "latest snapshot"}`);
-    lines.push(`CRM closed-won deals,${data.summaryCards.conversions.value},stored CRM stage`);
-    lines.push("Revenue,,currency and payment reconciliation unavailable");
-    lines.push(`Engagement rate,${data.summaryCards.engagementRate.value ?? ""},${data.summaryCards.engagementRate.value === null ? "unavailable" : "stored post totals"}`);
-    lines.push("");
-
-    lines.push("--- MODULE BREAKDOWN ---");
-    lines.push("Module,Primary Metric,Secondary Metric");
-    lines.push(`Smart Bio,${data.moduleMetrics.smartBio.views} views,${data.moduleMetrics.smartBio.clicks} clicks`);
-    lines.push(`URL Shortener,${data.moduleMetrics.urlShortener.totalLinks} links,${data.moduleMetrics.urlShortener.totalClicks} clicks`);
-    lines.push(`Pages & Files,${data.moduleMetrics.resourcePages?.publishedPages ?? 0} published pages,${data.moduleMetrics.resourcePages?.totalViews ?? 0} views`);
-    lines.push(`File Vault,${data.moduleMetrics.fileUpload.totalFiles} files (${data.moduleMetrics.fileUpload.storageMB} MB),${data.moduleMetrics.fileUpload.downloads ?? 0} downloads`);
-    lines.push(`Creator CRM,${data.moduleMetrics.creatorCrm.deals} deals (${data.moduleMetrics.creatorCrm.closedWon} won),${data.moduleMetrics.creatorCrm.conversionRate ?? "no baseline"} conv rate`);
-    lines.push(`DM Automation,${data.moduleMetrics.dmAutomation.activeTriggers} active triggers,execution events not tracked`);
-    lines.push(`Content OS,${data.moduleMetrics.contentOs.published} published posts,${data.moduleMetrics.contentOs.engagementRate ?? "unavailable"} avg engagement`);
-    lines.push("");
-
-    lines.push("--- TOP PERFORMING CONTENT ---");
-    lines.push("Title,Source Module,Metric Summary,Date");
-    (data.topContent || []).forEach(item => {
-        lines.push(`"${item.title.replace(/"/g, '""')}",${item.source},"${item.metrics}",${item.date}`);
-    });
-
-    const csvContent = lines.join("\n");
+    const cell=value=>{
+        const text=String(value ?? '');
+        return '"'+(/^[\s]*[=+@\-]|^[\t\r]/.test(text)?"'":'')+text.replace(/"/g,'""')+'"';
+    };
+    const rows=[
+        ['CreatorOS Unified Analytics Report'],['Generated At',data.generatedAt],
+        ['Date Range',`Last ${data.rangeDays} days · UTC`],['Short-link filter',data.scope.shortLinkId||'All owned links'],
+        ['Social account context',data.scope.creatorId||'All owned accounts'],
+        ['Unavailable sources',data.issues.join('; ')],[],
+        ['--- OVERVIEW METRICS ---'],['Metric','Value','Data status'],
+        ['Recorded short-link clicks',data.summaryCards.traffic.value,data.sources.links.partial?'retained history; lower bound':'recorded period events'],
+        ['Bio page views',data.report.bioViews,'recorded period events;180-day retention'],
+        ['Bio link clicks',data.report.bioClicks,'recorded period events;180-day retention'],
+        ['Pages & Files period views',data.report.pageViews,'recorded daily totals;60-day retention'],
+        ['Pages & Files lifetime views',data.summaryCards.pages.value,'lifetime; not period-filtered'],
+        ['Vault downloads',data.summaryCards.downloads.value,'lifetime; dates not recorded'],
+        ['Total clicks',data.summaryCards.clicks.value,'lifetime short-link and Bio counters'],
+        ['Followers',data.summaryCards.followers.value,'latest owned account snapshot; not period-filtered'],
+        ['Engagement rate',data.summaryCards.engagementRate.value,'stored social post totals; not period-filtered'],
+        ['Revenue','','currency and payment reconciliation unavailable'],[],
+        ['--- MODULE BREAKDOWN ---'],['Module','Lifetime count'],
+        ['URL Shortener',data.moduleMetrics.urlShortener.totalLinks],
+        ['Smart Bio',data.moduleMetrics.smartBio.pages],
+        ['Creator CRM closed-won deals',data.moduleMetrics.creatorCrm.closedWon],
+        ['DM active keyword triggers',data.moduleMetrics.dmAutomation.activeTriggers],
+        ['Content OS scheduled items',data.moduleMetrics.contentOs.scheduled],[],
+        ['--- TOP PERFORMING CONTENT ---'],['Title','Source Module','Metric Summary','Workspace or public URL'],
+        ...data.topContent.map(item=>[item.title,item.source,item.metrics,item.url]),[],
+        ['--- DAILY RECORDED EVENTS ---'],['UTC date','Short-link clicks','Bio views','Bio clicks','Page views'],
+        ...data.period.dates.map((date,index)=>[date,data.charts.clicks[index],data.charts.bioViews[index],data.charts.bioClicks[index],data.charts.pageViews[index]])
+    ];
+    const csvContent=rows.map(row=>row.map(cell).join(',')).join('\r\n');
+    res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("Content-Type", "text/csv");
     res.setHeader("Content-Disposition", `attachment; filename="creatoros_analytics_${range}d_${Date.now()}.csv"`);
     res.status(200).send(csvContent);

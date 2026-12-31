@@ -1,5 +1,42 @@
 # CreatorOS progress
 
+## Analytics usability, useful reports and bounded reads
+
+- Reproduced repetitive tabs and partial date refresh, then replaced the page
+  with six distinct creator reports: Overview, Links & traffic, Smart Bio,
+  Pages & files, Link analyzer and Page speed. Compact hierarchy, one selectable
+  chart, period metrics, bounded rankings and collapsed lifetime context replace
+  the repeated card wall. Native/keyboard/history navigation, scoped filters,
+  Refresh/CSV, selected Bio Details and real resource destinations now agree.
+- Replaced full-history transfers and automatic polling with owner-first Mongo
+  aggregates, bounded source concurrency/rows/timeouts, same-key coalescing and
+  a bounded15-second cache with optional Redis. Eight distinct active builds
+  per process cap overload; retryable503 avoids an unbounded wait queue. Added
+  the Post Creator-owner index. Fixed UTC/retention and User-versus-Creator
+  ownership; source failure, unknown history and zero remain distinct. Version2
+  Bio lifetime counters remain unavailable instead of displaying false zeros.
+  Global operator telemetry is administrator-only; creator speed explains its
+  missing owner data. No unsupported provider/demographic metrics are invented.
+- Local checks:60 tests/ten Jest suites and twelve final functional Chromium
+  journeys passed, plus one temporary paired visual-capture check. Six analytics
+  journeys, two dashboard and four Bio profile regressions cover seven report
+  widths, keyboard/history, no-JS, dark/reduced motion, scoped export, submissions
+  pagination, exact destinations, pending/error/retry and no duplicate initial
+  reads. Build/syntax256 and inventory355 passed. Independent source findings
+  corrected; final independent source and paired visual review accepted.
+- Disposable200-link/50,000-event helper workload: database replies fell from
+  114,273,055 to110,000 bytes across25 builds; p95 600.88→78.08/67.49 ms in two
+  final repeats. These are local diagnostic samples. Ten-thousand same-key
+  promise coalescing is not10,000-user capacity. The guarded staging workload
+  and monitoring/stop/rollout plan are prepared but not executed. Live Redis,
+  hosted latency/capacity, providers and devices remain unverified.
+- [Operations](docs/ANALYTICS_WORKSPACE.md), [plan](docs/execution-plans/active/analytics-usability.md)
+  and [visual/test evidence](docs/review/analytics-usability/README.md) record
+  reproduction and limits. The broader legacy Bio drag test fails identically
+  on unchanged baseline; no Bio runtime fix or unrelated test rewrite was added.
+  Prepared on `codex/analytics-usability` for a user-requested PR; no deployment.
+  Skills and agent configurations remain local and ignored.
+
 ## Public SEO, complete feature discovery and landing page
 
 - Rebuilt the landing page around real product previews, fourteen feature guides,

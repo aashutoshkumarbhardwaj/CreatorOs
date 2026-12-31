@@ -73,6 +73,7 @@ function errorHandler(err, req, res, next) {
 
   const status = err.status && Number.isInteger(err.status) ? err.status : 500;
   const message = getSafeErrorMessage(err, isProduction);
+  if (status === 503 && err.retryAfter === 2) res.set("Retry-After", "2");
   res.set("X-Robots-Tag", "noindex, nofollow");
 
   if (wantsHtml(req)) {

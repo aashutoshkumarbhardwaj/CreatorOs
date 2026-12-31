@@ -17,13 +17,14 @@ beforeAll(async () => {
   server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   const user = await User.create({
-    name: 'SEO Telemetry Fixture',
+    name: 'SEO Telemetry Operator Fixture',
+    role: 'admin',
     email: 'seo-telemetry@fixture.test',
     password: 'local-test-password',
     isVerified: true,
   });
   authCookie = [
-    `token=${jwt.sign({ id: String(user._id), email: user.email, name: user.name }, process.env.JWT_SECRET)}`,
+    `token=${jwt.sign({ id: String(user._id), email: user.email, name: user.name, role: user.role }, process.env.JWT_SECRET)}`,
     '_csrf=seo-telemetry-csrf',
   ];
 });
@@ -141,7 +142,7 @@ describe('Free 10k+ User Traceability & RUM Telemetry', () => {
     expect(beacon.body.accepted).toBe(4);
     expect(beacon.body.traceId).toBeTruthy();
 
-    // Summary requires auth
+    // Process-wide operator telemetry requires authenticated admin access
     expect((await request(server).get('/api/telemetry/summary').set('Accept', 'application/json')).status).toBe(401);
 
     const summary = await request(server)

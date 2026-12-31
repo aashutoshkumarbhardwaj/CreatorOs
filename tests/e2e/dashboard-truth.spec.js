@@ -119,7 +119,10 @@ test('populated overview compares periods, supports keyboard inspection and open
     expect(response.url(), path).not.toMatch(/\/login|\/dashboard(?:\?|$)/);
   }
   await dashboard.locator('.ov-clicks.ov-metric .ov-arrow').click();
-  await expect(page.locator('#analytics-range')).toHaveValue('7');
+  await expect(page).toHaveURL(/\/bio\/analytics\?range=7$/);
+  await page.goBack();
+  await dashboard.getByRole('link',{name:'Analytics',exact:true}).click();
+  await expect(page.getByLabel('Reporting period',{exact:true})).toHaveValue('7');
   await page.goBack();
   await dashboard.locator('.ov-pages.ov-metric .ov-arrow').click();
   await expect(page).toHaveURL(/\/file-upload$/);

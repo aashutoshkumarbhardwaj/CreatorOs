@@ -1,5 +1,30 @@
 [
   {
+    "id": "ANALYTICS-USABILITY-001",
+    "route": "/services/analytics-dashboard and /api/analytics",
+    "priority": "P1",
+    "status": "VERIFIED",
+    "feature": "Distinct useful reports with consistent filters and bounded owner reads",
+    "fixture": "Disposable MongoDB8.2, synthetic analytics/dashboard/Bio users and Chromium149; no live providers or Redis",
+    "symptom": "Tabs repeat most sections, range refresh loses filters and updates partial widgets, full retained histories transfer into Node, misleading global telemetry and incorrect page destinations.",
+    "expected": "Six distinct report jobs, native/keyboard/history behavior, consistent scope/export, honest period/lifetime/unknowns, exact links and bounded owner-scoped database/cache work.",
+    "evidence": {
+      "reviewer": "analytics_review earlier source corrections; seo_review final v2-null propagation and paired visual acceptance, no actionable findings",
+      "plan": "docs/execution-plans/active/analytics-usability.md",
+      "screenshots": "docs/review/analytics-usability/README.md",
+      "after": "artifacts/harness/analytics-ux/browser-final",
+      "tests": [
+        "tests/services/analyticsWorkspace.test.js",
+        "tests/services/analyticsCache.test.js",
+        "tests/e2e/analytics-dashboard.spec.js",
+        "tests/e2e/dashboard-truth.spec.js",
+        "tests/e2e/bio-profile-consistency.spec.js"
+      ]
+    },
+    "verification": "60 tests/ten Jest suites and twelve functional Chromium journeys plus one temporary capture check passed. Seven report widths/no-JS/keyboard/history/dark/pending/retry covered; build256/inventory355 passed. Disposable workload DB replies114MB→110KB across25 builds; local helper p95 601→67–78ms. Legacy Bio drag fails identically on unchanged baseline and is not counted as passed.",
+    "nextAction": "Review local changes before an authorized staging rollout. Execute the guarded 10,000-distinct-user workload and verify shared Redis, deployed index, tenant isolation, hosted percentiles and devices; none is certified here. No push/deployment."
+  },
+  {
     "id": "PUBLIC-SEO-LANDING-001",
     "route": "/, /features, /sitemap and published discovery XML",
     "priority": "P2",
