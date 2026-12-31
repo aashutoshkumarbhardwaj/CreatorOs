@@ -185,12 +185,12 @@ export function setupPreview(page, scheduleSave) {
     const bioWrap = find('.author-bio-wrap');
     if (bioToggle) {
       const hasBio = Boolean((c.description || '').trim());
-      bioToggle.hidden = !hasBio;
+      bioToggle.dataset.noBio = hasBio ? 'false' : 'true';
+      const chevron = bioToggle.querySelector('.author-bio-chevron');
+      if (chevron) chevron.hidden = !hasBio;
       if (!hasBio && bioWrap) {
         bioWrap.hidden = true;
         bioToggle.setAttribute('aria-expanded', 'false');
-        const label = bioToggle.querySelector('.toggle-label');
-        if (label) label.textContent = 'About';
       }
     }
     find('.reader-title').textContent = data.title.trim() || 'Untitled resource';

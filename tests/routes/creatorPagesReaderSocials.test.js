@@ -1,0 +1,41 @@
+const fs = require("fs");
+const path = require("path");
+const resourceReader = require("../../public/js/pages/creator-resource-public");
+
+describe("Creator Pages Reader — Clickable Social Icons & Minimalist Bio Toggle", () => {
+  test("renders clickable social icons for https, http, and protocol-less URLs", () => {
+    const html = resourceReader.socials([
+      "https://instagram.com/ashu",
+      "linkedin.com/in/aashutoshkumar",
+      "http://github.com/aashutoshkumarbhardwaj",
+      "https://portfolioo-phi-neon.vercel.app",
+    ]);
+
+    expect(html).toContain('href="https://instagram.com/ashu"');
+    expect(html).toContain('href="https://linkedin.com/in/aashutoshkumar"');
+    expect(html).toContain('href="http://github.com/aashutoshkumarbhardwaj"');
+    expect(html).toContain('href="https://portfolioo-phi-neon.vercel.app/"');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain("<svg");
+  });
+
+  test("resource-reader.ejs places invisible toggle on creator name and removes rectangular Less button", () => {
+    const tpl = fs.readFileSync(
+      path.join(__dirname, "../../view/partials/resource-reader.ejs"),
+      "utf8",
+    );
+    expect(tpl).toContain("author-name-toggle");
+    expect(tpl).toContain("author-bio-chevron");
+    expect(tpl).not.toContain('class="toggle-label">About');
+  });
+
+  test("creator-reader.css increases frosted card opacity to 81% and keeps toggle borderless inside #creator-editor", () => {
+    const css = fs.readFileSync(
+      path.join(__dirname, "../../public/css/creator-reader.css"),
+      "utf8",
+    );
+    expect(css).toContain("color-mix(in srgb,var(--sheet) 81%,transparent)");
+    expect(css).toContain("#creator-editor .reader .author-bio-toggle");
+    expect(css).toContain("background:transparent");
+  });
+});

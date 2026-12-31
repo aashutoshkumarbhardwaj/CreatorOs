@@ -8,17 +8,54 @@
     const bioInput = document.getElementById('creator-description');
     if (!root || !reader) return;
 
+    const socialList = document.getElementById('social-list');
+    const websiteInput = document.getElementById('creator-website');
+    const useSavedInput = document.getElementById('use-saved-profiles');
+    let initialPageData = {};
+    try {
+      initialPageData = JSON.parse(document.getElementById('initial-page')?.textContent || '{}');
+    } catch (_e) {
+      initialPageData = {};
+    }
+
     function syncBioToggle() {
       const toggle = reader.querySelector('.author-bio-toggle');
       const wrap = reader.querySelector('.author-bio-wrap');
+      const chevron = toggle?.querySelector('.author-bio-chevron');
       if (!toggle) return;
       const hasBio = Boolean((bioInput?.value || '').trim());
-      toggle.hidden = !hasBio;
+      toggle.dataset.noBio = hasBio ? 'false' : 'true';
+      if (chevron) chevron.hidden = !hasBio;
       if (!hasBio && wrap) {
         wrap.hidden = true;
         toggle.setAttribute('aria-expanded', 'false');
-        const label = toggle.querySelector('.toggle-label');
-        if (label) label.textContent = 'About';
+      }
+    }
+
+    function collectActiveSocialUrls() {
+      const checked = socialList
+        ? Array.from(socialList.querySelectorAll('input[type="checkbox"]:checked'), (el) => el.value).filter(Boolean)
+        : [];
+      let base = checked;
+      if (!base.length) {
+        const useSaved = useSavedInput ? useSavedInput.checked : initialPageData.useSavedProfiles !== false;
+        if (Array.isArray(initialPageData.selectedSocials) && initialPageData.selectedSocials.length) {
+          base = initialPageData.selectedSocials;
+        } else if (useSaved && Array.isArray(initialPageData.suggestedSocials) && initialPageData.suggestedSocials.length) {
+          base = initialPageData.suggestedSocials;
+        }
+      }
+      const site = (websiteInput?.value || '').trim();
+      return [...base, site].filter(Boolean);
+    }
+
+    function syncSocialIcons() {
+      const nav = reader.querySelector('.author-socials');
+      if (!nav || !window.resourceReader || typeof window.resourceReader.socials !== 'function') return;
+      const urls = collectActiveSocialUrls();
+      const markup = window.resourceReader.socials(urls);
+      if (nav.innerHTML !== markup) {
+        nav.innerHTML = markup;
       }
     }
 
@@ -26,6 +63,19 @@
       bioInput.addEventListener('input', syncBioToggle);
       syncBioToggle();
     }
+
+    // Keep social icons visible & synced immediately in Live Preview even if the
+    // esbuild editor bundle initializes after DOMContentLoaded or uses older defaults.
+    if (socialList) {
+      socialList.addEventListener('change', syncSocialIcons);
+      const observer = new MutationObserver(() => syncSocialIcons());
+      observer.observe(socialList, { childList: true, subtree: true });
+    }
+    if (websiteInput) websiteInput.addEventListener('input', syncSocialIcons);
+    if (useSavedInput) useSavedInput.addEventListener('change', syncSocialIcons);
+    syncSocialIcons();
+    setTimeout(syncSocialIcons, 120);
+    setTimeout(syncSocialIcons, 450);
 
     // If the esbuild editor bundle has not been rebuilt yet, persist linksLayout directly
     // via PATCH so the selector works immediately on deploy as well as after build:creator-pages.

@@ -10,15 +10,17 @@
     }, true);
     document.addEventListener('click', event => {
       const btn = event.target.closest?.('.author-bio-toggle');
-      if (!btn) return;
-      const author = btn.closest('.author');
+      const bioWrap = !btn ? event.target.closest?.('.author-bio-wrap') : null;
+      if (!btn && !bioWrap) return;
+      const author = (btn || bioWrap).closest('.author');
+      const toggle = btn || author?.querySelector('.author-bio-toggle');
       const panel = author?.querySelector('.author-bio-wrap');
-      if (!panel) return;
-      const expanded = btn.getAttribute('aria-expanded') === 'true';
-      btn.setAttribute('aria-expanded', String(!expanded));
+      if (!panel || !toggle) return;
+      const bioText = (panel.querySelector('.author-bio')?.textContent || '').trim();
+      if (!bioText) return;
+      const expanded = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!expanded));
       panel.hidden = expanded;
-      const label = btn.querySelector('.toggle-label');
-      if (label) label.textContent = expanded ? 'About' : 'Less';
     });
   }
 })(function (registry) {
@@ -126,8 +128,24 @@
     return proseHtml + '<section class="reader-links" aria-label="Links"><div class="reader-links-grid">' + links.join('') + '</div></section>';
   }
 
+  function normalizeSocialUrl(raw) {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return '';
+    const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed.replace(/^\/+/, '')}`;
+    try {
+      const parsed = new URL(candidate);
+      if ((parsed.protocol === 'https:' || parsed.protocol === 'http:') && parsed.hostname.includes('.')) {
+        return parsed.href;
+      }
+    } catch {
+      return '';
+    }
+    return '';
+  }
+
   function socials(urls) {
-    return [...new Set(urls)].filter(url => /^https:\/\//i.test(url) && URL.canParse(url)).map(url => {
+    const normalized = [...new Set((Array.isArray(urls) ? urls : []).map(normalizeSocialUrl).filter(Boolean))];
+    return normalized.map(url => {
       const platform = registry.recognizeSocial(url);
       const address = new URL(url);
       const parts = address.pathname.split('/').filter(Boolean);
