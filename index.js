@@ -211,6 +211,8 @@ app.use(async (req, res, next) => {
   if (
     (["GET", "HEAD"].includes(req.method) &&
       (databaseFreeMarketingPages.has(req.path) ||
+        req.path === "/api/instagram/webhook" ||
+        req.path === "/api/webhooks/instagram" ||
         req.path.startsWith("/sponsorship-calculator/") ||
         req.path.startsWith("/instatools/") ||
         req.path.startsWith("/smart-bio/") || req.path.startsWith("/features/"))) ||
@@ -244,6 +246,17 @@ app.use(
     },
   }),
 );
+// Meta / Instagram webhook endpoints must be mounted BEFORE mongoSanitize
+// (which replaces dots in query keys like hub.mode -> hub_mode) and BEFORE
+// CSRF/auth middleware so Meta GET verification and HMAC-signed POST events
+// are publicly reachable with untouched query parameters and rawBody.
+app.get(["/api/instagram/webhook", "/api/webhooks/instagram"], verifyWebhook);
+app.post(
+  ["/api/instagram/webhook", "/api/webhooks/instagram"],
+  verifyWebhookSignature,
+  handleInstagramWebhook,
+);
+
 // Fix for Vercel Serverless: req.query is a getter, so direct assignment throws TypeError.
 app.use((req, res, next) => {
   ["body", "params", "headers", "query"].forEach((key) => {
@@ -266,15 +279,6 @@ app.use((req, res, next) => {
 });
 // Observability endpoints (/health, /metrics) must be mounted before CSRF middleware
 app.use("/", healthRoutes);
-
-// Instagram webhook must be mounted before the global CSRF middleware so Meta
-// callbacks (which carry no _csrf cookie) are verified by HMAC signature only.
-app.get("/api/instagram/webhook", verifyWebhook);
-app.post(
-  "/api/instagram/webhook",
-  verifyWebhookSignature,
-  handleInstagramWebhook,
-);
 const mcpRoutes = require("./routes/mcp");
 app.use(mcpRoutes.protocol);
 app.use((req, res, next) => res.locals.cookieFreePublicPage ? next() : generateCsrf(req, res, next));

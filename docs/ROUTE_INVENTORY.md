@@ -10,11 +10,13 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 
 | Method | Path | Guard | Declaration |
 | --- | --- | --- | --- |
-| POST | `/api/billing/webhook` | inspect handler | index.js:233 |
+| POST | `/api/billing/webhook` | inspect handler | index.js:235 |
+| GET | `/api/instagram/webhook` | inspect handler | index.js:253 |
+| GET | `/api/webhooks/instagram` | inspect handler | index.js:253 |
+| POST | `/api/instagram/webhook` | inspect handler | index.js:254 |
+| POST | `/api/webhooks/instagram` | inspect handler | index.js:254 |
 | GET | `/health` | inspect handler | routes/health.js:16 |
 | GET | `/metrics` | inspect handler | routes/health.js:98 |
-| GET | `/api/instagram/webhook` | inspect handler | index.js:272 |
-| POST | `/api/instagram/webhook` | inspect handler | index.js:273 |
 | GET | `/signup` | inspect handler | routes/auth.js:63 |
 | GET | `/login` | inspect handler | routes/auth.js:84 |
 | POST | `/signup` | inspect handler | routes/auth.js:116 |
@@ -96,7 +98,7 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/services/ai-assistant/api/agent/memory` | protect | routes/aiAssistantRoutes.js:64 |
 | PUT | `/services/ai-assistant/api/agent/memory` | protect | routes/aiAssistantRoutes.js:65 |
 | DELETE | `/services/ai-assistant/api/agent/memory/:id` | protect | routes/aiAssistantRoutes.js:66 |
-| GET | `/services/content-calendar` | protect | index.js:327 |
+| GET | `/services/content-calendar` | protect | index.js:331 |
 | GET | `/services/smart-notifications` | protect | routes/smartNotificationRoutes.js:28 |
 | GET | `/notifications` | protect | routes/smartNotificationRoutes.js:29 |
 | GET | `/api/notifications` | protect | routes/smartNotificationRoutes.js:32 |
@@ -137,8 +139,8 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/api/meetings/google/connect` | protect | routes/meetingRoutes.js:66 |
 | GET | `/api/meetings/google/callback` | inspect handler | routes/meetingRoutes.js:67 |
 | POST | `/api/meetings/google/disconnect` | protect | routes/meetingRoutes.js:68 |
-| POST | `/dashboard/accept-invite` | protect | index.js:331 |
-| GET | `/invites/accept/:token` | inspect handler | index.js:337 |
+| POST | `/dashboard/accept-invite` | protect | index.js:335 |
+| GET | `/invites/accept/:token` | inspect handler | index.js:341 |
 | GET | `/api/billing/summary` | protect | routes/billing.js:15 |
 | PATCH | `/api/billing/tax-info` | protect | routes/billing.js:16 |
 | POST | `/api/billing/plan` | protect | routes/billing.js:17 |
@@ -215,7 +217,7 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/api/analytics/:creatorId/snapshots/latest` | protect | routes/analytics.js:48 |
 | GET | `/api/analytics/:creatorId/engagement-history` | protect | routes/analytics.js:49 |
 | POST | `/api/analytics/:creatorId/refresh` | protect | routes/analytics.js:50 |
-| GET | `/dm/go/:token` | inspect handler | index.js:352 |
+| GET | `/dm/go/:token` | inspect handler | index.js:356 |
 | GET | `/api/instagram/studio` | protect | routes/dmStudio.js:50 |
 | POST | `/api/instagram/studio/accounts/:id/default` | protect | routes/dmStudio.js:202 |
 | PUT | `/api/instagram/studio/accounts/:id/profile` | protect | routes/dmStudio.js:218 |
@@ -277,27 +279,27 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | POST | `/api/public/instatools/optimize` | inspect handler | routes/instatoolsPublic.js:58 |
 | GET | `/smart-bio` | inspect handler | routes/smartBioPublic.js:39 |
 | GET | `/smart-bio/:subpage` | inspect handler | routes/smartBioPublic.js:40 |
-| GET | `/` | inspect handler | index.js:484 |
+| GET | `/` | inspect handler | index.js:488 |
 | GET | `/features` | inspect handler | routes/publicMarketing.js:35 |
 | GET | `/features/:slug` | inspect handler | routes/publicMarketing.js:39 |
 | GET | `/sitemap` | inspect handler | routes/publicMarketing.js:45 |
-| GET | `/services` | inspect handler | index.js:491 |
-| GET | `/terms` | inspect handler | index.js:495 |
-| GET | `/privacy` | inspect handler | index.js:499 |
-| GET | `/about` | inspect handler | index.js:503 |
-| GET | `/confirm-deletion` | inspect handler | index.js:507 |
-| GET | `/services/bio-builder` | inspect handler | index.js:510 |
-| GET | `/changelog` | inspect handler | index.js:514 |
-| GET | `/dashboard` | protect | index.js:519 |
-| GET | `/profile` | protect | index.js:551 |
-| GET | `/billing` | protect | index.js:564 |
-| GET | `/settings` | protect | index.js:584 |
-| GET | `/my-links` | protect | index.js:605 |
-| GET | `/inbox` | protect | index.js:626 |
-| PATCH | `/inbox/:id` | protect | index.js:631 |
-| GET | `/analytics` | protect | index.js:633 |
-| GET | `/vault` | protect | index.js:642 |
-| GET | `/file-upload` | protect | index.js:646 |
+| GET | `/services` | inspect handler | index.js:495 |
+| GET | `/terms` | inspect handler | index.js:499 |
+| GET | `/privacy` | inspect handler | index.js:503 |
+| GET | `/about` | inspect handler | index.js:507 |
+| GET | `/confirm-deletion` | inspect handler | index.js:511 |
+| GET | `/services/bio-builder` | inspect handler | index.js:514 |
+| GET | `/changelog` | inspect handler | index.js:518 |
+| GET | `/dashboard` | protect | index.js:523 |
+| GET | `/profile` | protect | index.js:555 |
+| GET | `/billing` | protect | index.js:568 |
+| GET | `/settings` | protect | index.js:588 |
+| GET | `/my-links` | protect | index.js:609 |
+| GET | `/inbox` | protect | index.js:630 |
+| PATCH | `/inbox/:id` | protect | index.js:635 |
+| GET | `/analytics` | protect | index.js:637 |
+| GET | `/vault` | protect | index.js:646 |
+| GET | `/file-upload` | protect | index.js:650 |
 | GET | `/bio` | protect | routes/bioRoutes.js:22 |
 | GET | `/bio/editor` | protect | routes/bioRoutes.js:22 |
 | GET | `/bio/appearance` | protect | routes/bioRoutes.js:22 |
@@ -333,9 +335,9 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/bio/:handle` | inspect handler | routes/bioRoutes.js:54 |
 | GET | `/b/:handle` | inspect handler | routes/bioRoutes.js:54 |
 | GET | `/bio-media/:filename` | inspect handler | routes/bioRoutes.js:56 |
-| GET | `/services/fake-tools` | inspect handler | index.js:668 |
-| GET | `/services/:serviceKey` | protect | index.js:670 |
-| POST | `/services/url-shortener/shorten` | protect | index.js:790 |
+| GET | `/services/fake-tools` | inspect handler | index.js:672 |
+| GET | `/services/:serviceKey` | protect | index.js:674 |
+| POST | `/services/url-shortener/shorten` | protect | index.js:794 |
 | POST | `/services/file-upload/upload` | protect | routes/fileUpload.js:143 |
 | GET | `/services/file-upload/storage-usage` | protect | routes/fileUpload.js:222 |
 | PATCH | `/services/file-upload/rename/:filename` | protect | routes/fileUpload.js:236 |
@@ -353,9 +355,9 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/services/creator-pages/files/:id/download` | protect | routes/creatorPages.js:185 |
 | GET | `/resources/:slug` | inspect handler | routes/creatorPages.js:194 |
 | GET | `/resources/files/:token` | inspect handler | routes/creatorPages.js:202 |
-| GET | `/u/:shortId` | inspect handler | index.js:851 |
-| POST | `/u/:shortId` | inspect handler | index.js:890 |
-| GET | `/q/:shortId` | inspect handler | index.js:927 |
+| GET | `/u/:shortId` | inspect handler | index.js:855 |
+| POST | `/u/:shortId` | inspect handler | index.js:894 |
+| GET | `/q/:shortId` | inspect handler | index.js:931 |
 | GET | `/robots.txt` | inspect handler | routes/publicSitemaps.js:22 |
 | GET | `/sitemap.xml` | inspect handler | routes/publicSitemaps.js:23 |
 | GET | `/sitemap-static.xml` | inspect handler | routes/publicSitemaps.js:24 |
@@ -363,9 +365,9 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/sitemap-instatools.xml` | inspect handler | routes/publicSitemaps.js:26 |
 | GET | `/sitemap-smart-bio.xml` | inspect handler | routes/publicSitemaps.js:27 |
 | GET | `/sitemap-pages.xml` | inspect handler | routes/publicSitemaps.js:28 |
-| GET | `/llms.txt` | inspect handler | index.js:932 |
-| GET | `/llms-full.txt` | inspect handler | index.js:941 |
-| GET | `/:handle` | inspect handler | index.js:951 |
+| GET | `/llms.txt` | inspect handler | index.js:936 |
+| GET | `/llms-full.txt` | inspect handler | index.js:945 |
+| GET | `/:handle` | inspect handler | index.js:955 |
 
 ## Template navigation
 

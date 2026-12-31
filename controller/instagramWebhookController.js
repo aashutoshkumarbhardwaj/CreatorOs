@@ -15,40 +15,54 @@ function buildEventId(senderId, recipientId, message, timestamp) {
   return crypto.createHash("sha256").update(stableIdentity).digest("hex");
 }
 
-// Verify the webhook from Meta
+// Verify the webhook from Meta (Instagram Login / Unified Login API)
 const verifyWebhook = (req, res) => {
-  const VERIFY_TOKEN = process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN;
+  res.setHeader("Cache-Control", "no-store");
+  const verifyToken = String(process.env.INSTAGRAM_WEBHOOK_VERIFY_TOKEN || "").trim();
 
-  if (!VERIFY_TOKEN) {
+  if (!verifyToken) {
     console.error("[Webhook] INSTAGRAM_WEBHOOK_VERIFY_TOKEN is not configured");
     return res.sendStatus(500);
   }
 
-  const mode = req.query["hub.mode"];
-  const token = req.query["hub.verify_token"];
-  const challenge = req.query["hub.challenge"];
+  const mode = req.query["hub.mode"] ?? req.query["hub_mode"];
+  const token = req.query["hub.verify_token"] ?? req.query["hub_verify_token"];
+  const challenge = req.query["hub.challenge"] ?? req.query["hub_challenge"];
 
-  if (mode && token) {
-    if (mode === "subscribe" && token === VERIFY_TOKEN) {
-      console.log("WEBHOOK_VERIFIED");
-      return res.status(200).send(challenge);
-    } else {
-      return res.sendStatus(403);
-    }
+  if (
+    typeof mode !== "string" ||
+    typeof token !== "string" ||
+    typeof challenge !== "string" ||
+    !mode ||
+    !token ||
+    !challenge
+  ) {
+    return res.status(400).type("text/plain").send("Missing hub variables");
   }
 
-  return res.status(400).send("Missing hub variables");
+  const expectedBuf = Buffer.from(verifyToken, "utf8");
+  const receivedBuf = Buffer.from(token, "utf8");
+  const tokenMatches =
+    expectedBuf.length === receivedBuf.length &&
+    crypto.timingSafeEqual(expectedBuf, receivedBuf);
+
+  if (mode === "subscribe" && tokenMatches) {
+    console.log("[Webhook] Meta webhook verified");
+    return res.status(200).type("text/plain").send(challenge);
+  }
+
+  return res.sendStatus(403);
 };
 
 const verifyWebhookSignature = (req, res, next) => {
   const signature = req.headers["x-hub-signature-256"];
 
-  if (!signature) {
+  if (!signature || typeof signature !== "string") {
     console.warn("[Webhook] Missing X-Hub-Signature-256 header");
     return res.sendStatus(403);
   }
 
-  const APP_SECRET = process.env.INSTAGRAM_APP_SECRET;
+  const APP_SECRET = String(process.env.INSTAGRAM_APP_SECRET || "").trim();
 
   if (!APP_SECRET) {
     console.error("[Webhook] INSTAGRAM_APP_SECRET is not configured");
