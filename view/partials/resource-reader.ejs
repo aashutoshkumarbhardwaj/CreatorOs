@@ -1,6 +1,11 @@
 <% const theme = templates.find(t => t.id === page.templateId) || templates.find(t => t.id === 'aurora') || templates[0];
    const creator = page.creator || {};
-   const hasBio = Boolean((creator.description || '').trim()); %>
+   const hasBio = Boolean((creator.description || '').trim());
+   const fallbackSocials = (typeof suggestedSocials !== 'undefined' && Array.isArray(suggestedSocials)) ? suggestedSocials : [];
+   const initialSocials = (Array.isArray(creator.socials) && creator.socials.length)
+     ? creator.socials
+     : (page.useSavedProfiles !== false ? fallbackSocials : []);
+   const allSocials = [...initialSocials, creator.website].filter(Boolean); %>
 <div class="reader" data-font="<%= page.typography || 'theme' %>" data-links-layout="<%= page.linksLayout || 'vertical' %>" data-look="<%= theme.id %>" <% if (theme.category !== 'Signature') { %>data-edition<% } %> data-theme-id="<%= theme.id %>" data-layout="<%= theme.layout %>" data-header="<%= theme.header %>">
   <div class="reader-inner">
     <header class="author">
@@ -10,14 +15,22 @@
           <img alt="" width="80" height="80" decoding="async" referrerpolicy="no-referrer" <% if (creator.avatarUrl) { %>src="<%= creator.avatarUrl %>"<% } else { %>hidden<% } %>>
         </div>
         <div class="byline">
-          <strong><%= creator.name || 'Creator' %></strong>
+          <div class="byline-head">
+            <% if (hasBio) { %>
+              <button type="button" class="author-bio-toggle author-name-toggle" aria-expanded="false" aria-controls="author-bio-panel" title="Toggle bio">
+                <strong><%= creator.name || 'Creator' %></strong>
+                <svg class="author-bio-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+            <% } else { %>
+              <button type="button" class="author-bio-toggle author-name-toggle" aria-expanded="false" aria-controls="author-bio-panel" data-no-bio="true" title="Creator">
+                <strong><%= creator.name || 'Creator' %></strong>
+                <svg class="author-bio-chevron" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+            <% } %>
+          </div>
           <span><%= creator.username ? '@' + creator.username : '' %></span>
           <div class="author-links">
-            <nav class="author-socials" aria-label="Social accounts"><% if (typeof readerMarkup !== 'undefined' && readerMarkup) { %><%- readerMarkup.socials([...(creator.socials || []), creator.website].filter(Boolean)) %><% } %></nav>
-            <button type="button" class="author-bio-toggle" aria-expanded="false" aria-controls="author-bio-panel" <% if (!hasBio) { %>hidden<% } %>>
-              <span class="toggle-label">About</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-            </button>
+            <nav class="author-socials" aria-label="Social accounts"><% if (typeof readerMarkup !== 'undefined' && readerMarkup && allSocials.length) { %><%- readerMarkup.socials(allSocials) %><% } %></nav>
           </div>
         </div>
         <div class="author-bio-wrap" id="author-bio-panel" hidden>

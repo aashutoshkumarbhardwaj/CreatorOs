@@ -319,7 +319,7 @@ describe("Creator Pages and Files", () => {
     const published = await call("post", endpoint + "/publish").expect(200);
     const html = (await request(app).get(published.body.url).expect(200)).text;
     expect(html).toContain('data-links-layout="horizontal"');
-    expect(html).toContain('class="author-bio-toggle" aria-expanded="false"');
+    expect(html).toMatch(/class="author-bio-toggle[^"]*" aria-expanded="false"/);
     expect(html).toContain('id="author-bio-panel" hidden');
     expect(html).toContain('<section class="reader-links"');
     expect(html.indexOf("My daily desk setup notes.")).toBeLessThan(html.indexOf('<section class="reader-links"'));
