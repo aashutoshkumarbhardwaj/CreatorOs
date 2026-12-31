@@ -55,7 +55,7 @@ router.get("/pages/:id/edit", protect, run(async (req, res) => {
     if (page.creator?.website) page.socialOptions=[...new Set([...(page.socialOptions || []),page.creator.website])].slice(0,15);
     page.creator = { ...page.creator, socials: suggestedSocials.slice(0, 15), website:'' };
   }
-  return res.render("creator-page-editor", { title: page.title, page, templates, suggestedSocials, user: req.user, csrfToken: res.locals.csrfToken });
+  return res.render("creator-page-editor", { title: page.title, page, templates, suggestedSocials, readerMarkup, user: req.user, csrfToken: res.locals.csrfToken });
 }));
 router.get("/pages", protect, run(async (req, res) => {
   const rawLimit = Number.parseInt(req.query?.limit, 10);

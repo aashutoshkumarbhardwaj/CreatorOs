@@ -6,7 +6,7 @@ const resourcePageSchema = new mongoose.Schema({
   title: { type: String, required: true, maxlength: 120, default: "Untitled resource" },
   description: { type: String, maxlength: 20000, validate: { validator: require("../src/creator-pages/limits").validDescription, message: "Description must be 500 words or fewer." }, default: "" },
   templateId: { type: String, default: "aurora", enum: require("../public/js/bio-registry").templates.map(t => t.id) },
-  typography: { type: String, enum: ["theme", "sans", "serif", "mono"], default: "theme" },
+  typography: { type: String, enum: ["theme", "sans", "grotesk", "rounded", "serif", "book", "slab", "mono"], default: "theme" },
   linksLayout: { type: String, enum: ["vertical", "horizontal"], default: "vertical" },
   socialsConfigured: { type: Boolean, default: false },
   useSavedProfiles: { type:Boolean },

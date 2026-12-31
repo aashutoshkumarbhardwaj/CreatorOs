@@ -13,7 +13,7 @@
           <strong><%= creator.name || 'Creator' %></strong>
           <span><%= creator.username ? '@' + creator.username : '' %></span>
           <div class="author-links">
-            <nav class="author-socials" aria-label="Social accounts"><% if (isPublic) { %><%- readerMarkup.socials([...(creator.socials || []), creator.website].filter(Boolean)) %><% } %></nav>
+            <nav class="author-socials" aria-label="Social accounts"><% if (typeof readerMarkup !== 'undefined' && readerMarkup) { %><%- readerMarkup.socials([...(creator.socials || []), creator.website].filter(Boolean)) %><% } %></nav>
             <button type="button" class="author-bio-toggle" aria-expanded="false" aria-controls="author-bio-panel" <% if (!hasBio) { %>hidden<% } %>>
               <span class="toggle-label">About</span>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>

@@ -2,6 +2,7 @@ import { MAX_PAGE_WORDS, documentWords, descriptionWords, validDescription } fro
 import { setupAccounts } from './accounts';
 
 const get = id => document.getElementById(id);
+let activePage = null;
 
 export function profile() {
   const value = key => get('creator-' + key).value.trim();
@@ -14,11 +15,16 @@ export function profile() {
     } catch { /* Report omitted addresses in the profile panel. */ }
     return '';
   }
+  const checked = Array.from(get('social-list').querySelectorAll('input:checked'), input => input.value);
+  const fallback = checked.length === 0 && activePage?.useSavedProfiles
+    ? (activePage.selectedSocials?.length ? activePage.selectedSocials : activePage.suggestedSocials) || []
+    : [];
   return { name: value('name'), username: value('username').replace(/^@/, ''), description: value('description'), avatarUrl: address(value('avatar')), website: address(value('website')),
-    socials: Array.from(get('social-list').querySelectorAll('input:checked'), input => input.value) };
+    socials: checked.length ? checked : fallback };
 }
 
 export function setupPreview(page, scheduleSave) {
+  activePage = page;
   setupAccounts(page, scheduleSave);
   const body = get('preview-body');
   const reader = body.querySelector('.reader');
