@@ -14,7 +14,7 @@ export function setupAccounts(page, scheduleSave) {
     page.suggestedSocials=state.profiles;
     for(const url of urls)if(!suggested.has(url))manual.add(url);
     list.replaceChildren();for(const url of new Set([...selected,...manual,...suggested]))row(url);
-    page.useSavedProfiles=false;useSaved.checked=false;refresh();
+    page.useSavedProfiles=false;useSaved.checked=false;page.selectedSocials=[...selected];refresh();
   }});
   for (const [name,prefix] of platforms) {
     const option=document.createElement('option'); option.value=prefix; option.textContent=name; network.append(option);
@@ -39,6 +39,7 @@ export function setupAccounts(page, scheduleSave) {
     updateSummary();
     error.hidden = true;
     page.socialOptions = [...manual];
+    page.selectedSocials = [...selected];
     scheduleSave();
   }
   function showError(message) {
@@ -103,6 +104,9 @@ export function setupAccounts(page, scheduleSave) {
     page.useSavedProfiles=useSaved.checked;
     if (useSaved.checked) {
       selected.clear(); for (const url of [...suggested].slice(0,15)) selected.add(url);
+      for (const url of selected) {
+        if (!list.querySelector('input[value="'+CSS.escape(url)+'"]')) row(url);
+      }
       for (const tick of list.querySelectorAll('input')) tick.checked=selected.has(tick.value);
     }
     refresh();
