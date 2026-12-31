@@ -151,19 +151,52 @@
       navObserver.observe(navEl, { childList: true });
     }
 
-    // Instant render + guaranteed draft save when user clicks "Use selected links" in Link Library
+    // Instant render when user clicks "Use selected links" in Link Library.
+    // Let the editor's own debounced save persist first; only fall back to direct PATCH
+    // if the editor didn't finish saving within 1.6s (prevents 409 draftVersion races).
     window.addEventListener('creatoros:social-profiles-applied', (event) => {
       const urls = Array.isArray(event.detail?.urls) ? event.detail.urls.filter(Boolean) : [];
       explicitAppliedUrls = urls;
       initialPageData.selectedSocials = urls;
       initialPageData.useSavedProfiles = false;
       syncSocialIcons();
-      persistSelectedSocials(urls);
+      setTimeout(() => {
+        const text = (saveState?.textContent || '').trim();
+        if (text !== 'Saved as draft' && !text.startsWith('Saving')) {
+          persistSelectedSocials(urls);
+        }
+      }, 1600);
     });
+
+    // If no social icons are present yet on load, automatically discover from Smart Bio
+    // so the icons appear below @username without manual setup.
+    async function hydrateFromSmartBioIfEmpty() {
+      const existing = collectActiveSocialUrls();
+      if (existing.length > 0) return;
+      if (useSavedInput && !useSavedInput.checked && initialPageData.useSavedProfiles === false) return;
+      try {
+        const res = await fetch('/api/settings/social-profiles/discover?source=bio', {
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json' },
+        });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        const urls = Array.isArray(data.candidates)
+          ? data.candidates.map((c) => c?.url).filter(Boolean).slice(0, 15)
+          : [];
+        if (!urls.length) return;
+        explicitAppliedUrls = urls;
+        initialPageData.suggestedSocials = urls;
+        syncSocialIcons();
+      } catch (_e) {
+        // silent fallback
+      }
+    }
 
     syncSocialIcons();
     setTimeout(syncSocialIcons, 120);
     setTimeout(syncSocialIcons, 450);
+    hydrateFromSmartBioIfEmpty();
 
     // If the esbuild editor bundle has not been rebuilt yet, persist linksLayout directly
     if (linksSelect && !linksSelect.dataset.boundByEditor) {
