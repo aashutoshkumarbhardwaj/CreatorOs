@@ -6,7 +6,7 @@
     layoutClass: 'settings-layout',
     mainClass: 'workspace-main settings-main',
     csrfMeta: true,
-    extraHead: '<link rel="stylesheet" href="/css/workspace-shell.css"><link rel="stylesheet" href="/css/settings.css?v=shared-settings-1">'
+    extraHead: '<link rel="stylesheet" href="/css/workspace-shell.css"><link rel="stylesheet" href="/css/settings.css?v=shared-settings-1"><link rel="stylesheet" href="/css/shared-profile-library.css?v=universal-links-1">'
 }) %>
 
             <div class="settings-content">
@@ -65,15 +65,17 @@
 
                     <section id="social-profiles" class="section-card">
                       <div class="section-header"><h2 class="section-title">Social profiles</h2></div>
-                      <p>Save your social accounts and website once. Pages &amp; Files selects them by default. Profiles added in Smart Bio are remembered here.</p>
+                      <p>One link library for Smart Bio and Pages &amp; Files. Save profiles and websites once, or import links you have already used.</p>
                       <form id="social-profiles-form">
                         <fieldset disabled>
+                          <button type="button" id="shared-social-import" class="btn-secondary" aria-haspopup="dialog">Import existing links</button>
                           <ul id="shared-social-list" aria-label="Saved social profiles"></ul>
                           <p id="shared-social-empty" hidden>No profiles yet. Choose a platform and enter your handle below.</p>
                           <div class="shared-social-entry">
                             <label>Platform<select id="shared-social-network" class="form-input" aria-label="Platform"></select></label>
                             <label>Profile URL or handle<input id="shared-social-address" class="form-input" maxlength="500" placeholder="https://example.com" autocapitalize="off" spellcheck="false"></label>
                             <button type="button" id="shared-social-add" class="btn-secondary">Add profile</button>
+                            <button type="button" id="shared-social-cancel-edit" class="btn-secondary" hidden>Cancel edit</button>
                           </div>
                           <button type="submit" class="btn-action">Save profiles</button>
                         </fieldset>
@@ -87,7 +89,7 @@
                         <h2 class="section-title">Link Library</h2>
                         <a href="/my-links" class="btn-secondary" style="text-decoration:none;display:inline-flex;align-items:center;">Open Full Manager ↗</a>
                       </div>
-                      <p>View all shortened links in your account, check clicks and destinations, or add a new tracked link right from Settings.</p>
+                      <p>View shortened links, check clicks and destinations, or add a tracked link. <a href="#social-profiles">Manage reusable social profiles and websites above</a>.</p>
                       <div id="settings-link-stats" style="display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 16px;font-size:13px;"></div>
                       <form id="settings-add-link-form" style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) auto;gap:8px;margin-bottom:16px;align-items:end;">
                         <label class="form-label" style="margin:0;">Destination URL<input type="url" id="settings-link-url" class="form-input" placeholder="https://example.com/resource" required <%= isGuestContributor ? 'disabled' : '' %>></label>
@@ -350,7 +352,8 @@
     <script src="/js/pages/settings.js" defer></script>
     <script src="/js/bio-registry.js?v=shared-settings-1" defer></script>
     <script src="/js/social-profile-fields.js?v=shared-settings-1" defer></script>
-    <script src="/js/pages/social-profile-settings.js?v=shared-settings-1" defer></script>
+    <script src="/js/shared-profile-library.js?v=universal-links-1" defer></script>
+    <script src="/js/pages/social-profile-settings.js?v=universal-links-1" defer></script>
     <script src="/js/pages/link-library-settings.js?v=1" defer></script>
     <script src="/js/pages/smart-bio-settings.js" defer></script>
 <%- include('partials/layout/footer') %>

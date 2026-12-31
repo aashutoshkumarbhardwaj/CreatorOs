@@ -95,6 +95,7 @@ async function create(ownerId, rawUsername, initialDraft, templateOptions = {}) 
   const user = await User.findById(ownerId).select('name bio avatar socialProfiles socialProfilesConfigured').lean();
   if (!user) fail(401, 'UNAUTHORIZED', 'Your account was not found. Please sign in again.');
   let content = initialDraft ? parse(snapshot, { ...initialDraft, templateId: initialDraft.templateId || selectTemplate(templateOptions).id }) : blankContent(user.name, user.bio || '');
+  const providedDestinations=require('./savedProfiles').bioDestinations(content);
   if (templateOptions.templateId || templateOptions.backgroundDescription) {
     content.templateId = selectTemplate(templateOptions).id;
     content.appearance = {};
@@ -107,6 +108,9 @@ async function create(ownerId, rawUsername, initialDraft, templateOptions = {}) 
     // changes never rewrite it or an already published snapshot.
     if (content.profile.socials.length) content.profile.socialsConfigured = true;
   }
+  // Remembering a new block URL must not feed that URL back into this draft as
+  // an unreviewed profile icon and make its just-saved version unpublishable.
+  if(!content.profile.socials.length && providedDestinations.length)content.profile.socialsConfigured=true;
   if (!initialDraft && isHttpUrl(user.avatar)) content.profile.avatarUrl = user.avatar;
   assertBioWordLimit(content);
   const textIssue = textRules.issue(content);
@@ -114,7 +118,7 @@ async function create(ownerId, rawUsername, initialDraft, templateOptions = {}) 
   try {
     const doc = await BioProfile.create({ userId: ownerId, handle: check.clean, name: content.profile.name || user.name, schemaVersion: 2, revision: 0, publishingStatus: 'draft', draftContent: content });
     const result=doc.toObject();
-    result.profileSyncWarning=hasOwnSocials ? await require('./savedProfiles').rememberForDraft(ownerId, content.profile.socials.map(account => account.url)) : null;
+    result.profileSyncWarning=await require('./savedProfiles').rememberForDraft(ownerId,providedDestinations);
     return result;
   } catch (error) {
     if (error.code === 11000) fail(409, 'USERNAME_TAKEN', 'This username is already claimed. Choose another handle.');
@@ -134,7 +138,12 @@ async function mutate(ownerId, revision, updates, pageId) {
     if (!mongoose.isValidObjectId(pageId)) fail(400, 'INVALID_PAGE_ID', 'Invalid Smart Bio page ID.');
     filter._id = pageId;
   }
-  const previous = updates.draftContent ? await BioProfile.findOne(filter).select('draftContent.profile.socials.url').lean() : null;
+  const previous = updates.draftContent ? await BioProfile.findOne(filter).select('draftContent.profile.socials.url draftContent.blocks.type draftContent.blocks.content.url draftContent.blocks.content.items.url').lean() : null;
+  if(updates.draftContent && !updates.draftContent.profile.socials.length){
+    const {bioDestinations}=require('./savedProfiles');
+    const known=new Set(bioDestinations(previous?.draftContent));
+    if(bioDestinations(updates.draftContent).some(url=>!known.has(url)))updates.draftContent.profile.socialsConfigured=true;
+  }
   const doc = await BioProfile.findOneAndUpdate(filter, { $set: updates, $inc: { revision: 1 } }, { new: true, runValidators: true }).lean();
   if (!doc) {
     const existsFilter = pageId ? { _id: pageId, userId: ownerId } : { userId: ownerId };
@@ -142,9 +151,9 @@ async function mutate(ownerId, revision, updates, pageId) {
     fail(409, 'REVISION_CONFLICT', 'This page changed in another tab. Download your draft, then reload the latest version.');
   }
   if (updates.draftContent) {
-    const normalize=require('./savedProfiles').normalizeProfile;
-    const known = new Set((previous?.draftContent?.profile?.socials || []).map(account => normalize(account.url)));
-    doc.profileSyncWarning=await require('./savedProfiles').rememberForDraft(ownerId, doc.draftContent.profile.socials.map(account => account.url).filter(url => !known.has(normalize(url))));
+    const {bioDestinations,rememberForDraft}=require('./savedProfiles');
+    const known = new Set(bioDestinations(previous?.draftContent));
+    doc.profileSyncWarning=await rememberForDraft(ownerId,bioDestinations(doc.draftContent).filter(url => !known.has(url)));
   }
   return doc;
 }

@@ -5,6 +5,7 @@
   bodyAttributes: 'data-section="' + section + '"',
   mainClass: 'main bio-main',
   hideCta: true,
+  csrfMeta: true,
   searchPlaceholder: 'Search shortened links...',
   extraHead: `
     <link rel="stylesheet" href="/css/smart-bio-editor.css?v=blocks-ux-1">
@@ -15,7 +16,9 @@
     <script src="/js/bio-text.js?v=profile-icons-1" defer></script>
     <script src="/js/bio-renderer.js?v=taste-profile-1" defer></script>
     <script src="/js/bio-block-editor.js?v=blocks-ux-1" defer></script>
-    <script src="/js/bio-editor.js?v=socials-fix-2" defer></script>
+    <link rel="stylesheet" href="/css/shared-profile-library.css?v=universal-links-1">
+    <script src="/js/shared-profile-library.js?v=universal-links-1" defer></script>
+    <script src="/js/bio-editor.js?v=universal-links-1" defer></script>
   `
 }) %>
 <a href="#editor-main" class="bio-skip">Skip to editor</a>
@@ -154,6 +157,7 @@
               <div id="social-accounts" class="bio-socials-list"></div>
               <div class="bio-socials-footer">
                 <button type="button" class="bio-button bio-add-pill" id="add-social" aria-haspopup="dialog" aria-controls="social-picker">+ Add another link</button>
+                <button type="button" class="bio-button" id="choose-library-profiles" aria-haspopup="dialog">Choose from link library</button>
               </div>
             </section>
             <div class="bio-next-step">

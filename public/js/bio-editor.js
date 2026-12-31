@@ -4,6 +4,11 @@
   const registry = window.BioRegistry, renderer = window.BioRenderer;
   const { el, button } = window.BioBlockEditor;
   const $ = id => document.getElementById(id);
+  $('choose-library-profiles').onclick=()=>window.SharedProfileLibrary.open({selected:draft.profile.socials.map(item=>item.url),limit:15,onApply(urls,state){
+    const previous=new Map(draft.profile.socials.map(item=>[item.url,item]));
+    change(d=>{d.profile.socials=urls.map(url=>previous.get(url) || {id:crypto.randomUUID(),url});d.profile.socialsConfigured=true;d.profile.socialsLayout='icons';});
+    config.savedProfiles=state.profiles;fillFields();renderSocials();
+  }});
   const MAX_BIO_WORDS = 100;
   const countWords = value => value.trim().match(/\S+/gu)?.length || 0;
   function limitBioWords(value) {

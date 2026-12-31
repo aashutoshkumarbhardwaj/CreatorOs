@@ -43,6 +43,12 @@ Permanent service requirements:
   and send the current draft version. A failed save or edit during that save
   blocks publication; a missing/stale publisher bundle requests reload. Keep
   the explicit confirmation and optional AI SEO choice.
+  A shared searchable picker must recover owner-stored profile/block links and
+  page text links through explicit, source-paginated import even when Settings
+  is already configured. Keep Saved separate from unselected discoveries. New
+  valid draft destinations are remembered without injecting unreviewed icons
+  into the same draft or reviving Settings removals. Both editors and Link Library
+  reuse the central list; Settings supports edit/remove. See [shared library](SHARED_LINK_LIBRARY.md).
 - **Integrations:** expose client setup, server/permission details, read-only
   discovery handshake, real authorizations, disconnect, copyable prompts and real
   activity. Distinguish configuration, verified handshake and authorized clients;
