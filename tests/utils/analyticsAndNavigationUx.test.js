@@ -1,151 +1,27 @@
-const fs = require("fs");
-const path = require("path");
-
-jest.mock("../../model/url", () => ({
-  find: jest.fn(),
-}));
-jest.mock("../../model/bioProfile", () => ({
-  find: jest.fn(),
-  findOne: jest.fn(),
-}));
-jest.mock("../../model/vaultFile", () => ({
-  find: jest.fn(),
-}));
-jest.mock("../../model/upload", () => ({
-  find: jest.fn(),
-}));
-jest.mock("../../model/resourcePage", () => ({
-  find: jest.fn(),
-}));
-jest.mock("../../model/crmDeal", () => ({
-  find: jest.fn(),
-}));
-jest.mock("../../model/dmTrigger", () => ({
-  find: jest.fn(),
-  countDocuments: jest.fn(),
-}));
-jest.mock("../../model/contentOs", () => ({
-  find: jest.fn(),
-}));
-jest.mock("../../model/post", () => ({
-  find: jest.fn(),
-}));
-jest.mock("../../model/creator", () => ({
-  findOne: jest.fn(),
-}));
-jest.mock("../../model/analyticsSnapshot", () => ({
-  findOne: jest.fn(),
-}));
-jest.mock("../../model/bioAnalyticsEvent", () => ({
-  aggregate: jest.fn(),
-}));
-
-const Url = require("../../model/url");
-const BioProfile = require("../../model/bioProfile");
-const VaultFile = require("../../model/vaultFile");
-const Upload = require("../../model/upload");
-const ResourcePage = require("../../model/resourcePage");
-const CrmDeal = require("../../model/crmDeal");
-const DmTrigger = require("../../model/dmTrigger");
-const ContentOs = require("../../model/contentOs");
-const Post = require("../../model/post");
-const Creator = require("../../model/creator");
-const { buildUnifiedAnalyticsData, getLiveCounts } = require("../../utils/analyticsHelper");
-
-const leanResult = (value) => ({ lean: jest.fn().mockResolvedValue(value) });
-
-describe("Unified Analytics Helper & Workspace Navigation UX", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    const today = new Date().toISOString().slice(0, 10);
-
-    Url.find.mockReturnValue(
-      leanResult([
-        {
-          shortId: "launch",
-          title: "Launch Link",
-          redirectUrl: "https://example.com/launch",
-          totalClicks: 42,
-          createdAt: new Date(),
-          visitHistory: [
-            { timestamp: new Date(), device: "Mobile", browser: "Chrome", referrer: "Instagram", country: "IN" },
-          ],
-        },
-      ]),
-    );
-    BioProfile.find.mockReturnValue(
-      leanResult([
-        { _id: "bio1", handle: "ashu", schemaVersion: 1, stats: { views: 120, clicks: 30 }, links: [{}, {}] },
-        { _id: "bio2", handle: "studio", schemaVersion: 1, stats: { views: 80, clicks: 15 }, links: [{}] },
-      ]),
-    );
-    VaultFile.find.mockReturnValue(
-      leanResult([
-        { originalName: "kit.pdf", size: 2 * 1024 * 1024, downloads: 19, createdAt: new Date() },
-        { originalName: "guide.zip", size: 1024 * 1024, downloads: 6, createdAt: new Date() },
-      ]),
-    );
-    Upload.find.mockReturnValue(leanResult([]));
-    ResourcePage.find.mockReturnValue(
-      leanResult([
-        {
-          title: "Creator Media Kit",
-          slug: "creator-media-kit",
-          status: "published",
-          viewCount: 95,
-          dailyViews: { [today]: 12 },
-          publishedAt: new Date(),
-          updatedAt: new Date(),
-        },
-        {
-          title: "Draft Notes",
-          slug: "draft-notes",
-          status: "draft",
-          viewCount: 0,
-          updatedAt: new Date(),
-        },
-      ]),
-    );
-    CrmDeal.find.mockReturnValue(leanResult([{ stage: "closed_won", createdAt: new Date() }]));
-    DmTrigger.find.mockReturnValue(leanResult([{ isActive: true, createdAt: new Date() }]));
-    DmTrigger.countDocuments.mockResolvedValue(1);
-    ContentOs.find.mockReturnValue(leanResult([{ status: "published", createdAt: new Date() }]));
-    Post.find.mockReturnValue(leanResult([{ views: 1000, likes: 80, comments: 20, createdAt: new Date() }]));
-    Creator.findOne.mockReturnValue(leanResult(null));
+process.env.USE_MOCK_DB='false';delete process.env.MONGODB_URI;
+const fs=require('fs'),path=require('path'),mongoose=require('mongoose');
+const {buildUnifiedAnalyticsData,getLiveCounts}=require('../../utils/analyticsHelper');
+const {reset}=require('../../services/analyticsCache');
+const Url=require('../../model/url'),Bio=require('../../model/bioProfile'),Vault=require('../../model/vaultFile'),Page=require('../../model/resourcePage');
+let owner;
+describe('Analytics storage contracts and existing navigation UX',()=>{
+  beforeEach(()=>{owner=new mongoose.Types.ObjectId();reset();});
+  async function fixture(){
+    const today=new Date().toISOString().slice(0,10);
+    await Url.create({userId:owner,shortId:'launch-'+owner,title:'Launch Link',redirectUrl:'https://example.test',totalClicks:42,visitHistory:[{timestamp:new Date(),source:'qr'}]});
+    await Bio.create([{userId:owner,handle:'first-'+owner,name:'First',stats:{views:120,clicks:30}},{userId:owner,handle:'second-'+owner,name:'Second',stats:{views:80,clicks:15}}]);
+    await Vault.create([{userId:owner,originalName:'kit.pdf',storedFilename:'kit-'+owner,size:2097152,mimetype:'application/pdf',downloads:19},{userId:owner,originalName:'guide.zip',storedFilename:'guide-'+owner,size:1048576,mimetype:'application/zip',downloads:6}]);
+    await Page.create([{userId:owner,title:'Creator Media Kit',slug:'kit-'+owner,status:'published',publishedContent:{title:'Public kit'},viewCount:95,dailyViews:{[today]:12},viewTrackingSince:new Date()},{userId:owner,title:'Draft Notes',slug:'notes-'+owner,status:'draft'}]);
+  }
+  test('reports real Vault downloads, published resources and multiple Bio profiles without global telemetry',async()=>{
+    await fixture();const data=await buildUnifiedAnalyticsData(owner);
+    expect(data.summaryCards.downloads.value).toBe(25);expect(data.moduleMetrics.fileUpload.totalFiles).toBe(2);
+    expect(data.summaryCards.pages).toMatchObject({value:95,published:1,total:2});expect(data.moduleMetrics.resourcePages.draftPages).toBe(1);
+    expect(data.moduleMetrics.smartBio).toMatchObject({pages:2,views:200,clicks:45});expect(data.summaryCards.clicks.value).toBe(87);expect(data.summaryCards.views.value).toBe(295);
+    expect(data.topContent.some(item=>item.title==='Creator Media Kit')).toBe(true);expect(data.topContent.some(item=>item.title==='Launch Link')).toBe(true);expect(data.telemetry).toBeNull();
   });
-
-  test("aggregates real Vault downloads, Pages & Files views, multi-page Smart Bio, and telemetry", async () => {
-    const data = await buildUnifiedAnalyticsData("user-1", { range: "30" });
-
-    expect(data.summaryCards.downloads.value).toBe(25);
-    expect(data.moduleMetrics.fileUpload.downloads).toBe(25);
-    expect(data.moduleMetrics.fileUpload.totalFiles).toBe(2);
-
-    expect(data.summaryCards.pages.value).toBe(95);
-    expect(data.summaryCards.pages.published).toBe(1);
-    expect(data.moduleMetrics.resourcePages.totalPages).toBe(2);
-    expect(data.moduleMetrics.resourcePages.draftPages).toBe(1);
-
-    expect(data.moduleMetrics.smartBio.pages).toBe(2);
-    expect(data.moduleMetrics.smartBio.views).toBe(200);
-    expect(data.moduleMetrics.smartBio.clicks).toBe(45);
-
-    expect(data.summaryCards.clicks.value).toBe(87); // 42 short clicks + 45 bio clicks
-    expect(data.summaryCards.views.value).toBe(1295); // 200 bio + 95 pages + 1000 posts
-
-    expect(data.topContent.some((item) => item.sourceType === "page" && item.title === "Creator Media Kit")).toBe(true);
-    expect(data.topContent.some((item) => item.sourceType === "link" && item.title === "Launch Link")).toBe(true);
-
-    expect(data.telemetry).toBeTruthy();
-    expect(data.telemetry.providers.builtinRum).toBe(true);
-  });
-
-  test("getLiveCounts includes real vault downloads and page views", async () => {
-    const live = await getLiveCounts("user-1");
-    expect(live.totalClicks).toBe(87);
-    expect(live.totalViews).toBe(1295);
-    expect(live.totalDownloads).toBe(25);
-    expect(live.activeTriggers).toBe(1);
+  test('compatibility live-count endpoint matches stored totals without full histories',async()=>{
+    await fixture();const data=await getLiveCounts(owner);expect(data).toMatchObject({totalClicks:87,totalViews:295,totalDownloads:25,activeTriggers:0,totalRevenue:null});
   });
 
   test("workspace-navigation.js prevents same-page reload, caches revisited pages, prefetches on hover, and swaps right pane only", () => {

@@ -1,218 +1,63 @@
-jest.mock("../model/url", () => ({
-  find: jest.fn(() => ({ lean: jest.fn().mockResolvedValue([]) })),
-}));
-jest.mock("../model/bioProfile", () => ({
-  findOne: jest.fn(() => ({ lean: jest.fn().mockResolvedValue(null) })),
-}));
-jest.mock("../model/bioAnalyticsEvent", () => ({
-  aggregate: jest.fn(() => ({ option: jest.fn().mockResolvedValue([{ daily: [], firstEvent: [] }]) })),
-}));
-jest.mock("../model/vaultFile", () => ({
-  find: jest.fn(() => ({ lean: jest.fn().mockResolvedValue([]) })),
-}));
-jest.mock("../model/upload", () => ({
-  find: jest.fn(() => ({ lean: jest.fn().mockResolvedValue([]) })),
-}));
-jest.mock("../model/crmDeal", () => ({
-  find: jest.fn(() => ({ lean: jest.fn().mockResolvedValue([]) })),
-}));
-jest.mock("../model/crmInvoice", () => ({
-  find: jest.fn(() => ({ lean: jest.fn().mockResolvedValue([]) })),
-}));
-jest.mock("../model/dmTrigger", () => ({
-  find: jest.fn(() => ({ lean: jest.fn().mockResolvedValue([]) })),
-}));
-jest.mock("../model/contentOs", () => ({
-  find: jest.fn(() => ({ lean: jest.fn().mockResolvedValue([]) })),
-}));
-jest.mock("../model/post", () => ({
-  find: jest.fn(() => ({ lean: jest.fn().mockResolvedValue([]) })),
-}));
-jest.mock("../model/creator", () => ({
-  findOne: jest.fn(() => ({ lean: jest.fn().mockResolvedValue(null) })),
-  findById: jest.fn(() => ({ lean: jest.fn().mockResolvedValue(null) })),
-}));
-jest.mock("../model/analyticsSnapshot", () => ({
-  findOne: jest.fn(() => ({ lean: jest.fn().mockResolvedValue(null) })),
-}));
+process.env.USE_MOCK_DB='false';delete process.env.MONGODB_URI;
+const mongoose=require('mongoose');
+const Url=require('../model/url');
+const Bio=require('../model/bioProfile');
+const Event=require('../model/bioAnalyticsEvent');
+const Vault=require('../model/vaultFile');
+const Upload=require('../model/upload');
+const Creator=require('../model/creator');
+const Post=require('../model/post');
+const Snapshot=require('../model/analyticsSnapshot');
+const {buildUnifiedAnalyticsData:build}=require('../utils/analyticsHelper');
+let owner;
+beforeEach(()=>{owner=new mongoose.Types.ObjectId();});
 
-const { buildUnifiedAnalyticsData } = require("../utils/analyticsHelper");
-const Url = require("../model/url");
-const BioProfile = require("../model/bioProfile");
-const BioAnalyticsEvent = require("../model/bioAnalyticsEvent");
-const VaultFile = require("../model/vaultFile");
-const Upload = require("../model/upload");
-const CrmDeal = require("../model/crmDeal");
-const CrmInvoice = require("../model/crmInvoice");
-const DmTrigger = require("../model/dmTrigger");
-const ContentOs = require("../model/contentOs");
-const Post = require("../model/post");
-const Creator = require("../model/creator");
-const AnalyticsSnapshot = require("../model/analyticsSnapshot");
-
-const queryResult = (value) => ({
-  lean: jest.fn().mockResolvedValue(value),
+test('empty connected storage distinguishes zero counters from unavailable measurements',async()=>{
+  const data=await build(owner);
+  expect(data.issues).toEqual([]);expect(data.summaryCards.traffic).toMatchObject({value:0,growth:null});
+  expect(data.summaryCards.revenue.value).toBeNull();expect(data.summaryCards.followers.value).toBeNull();expect(data.summaryCards.engagementRate.value).toBeNull();
+  for(const key of ['views','followers','downloads','revenue','engagement'])expect(data.charts).not.toHaveProperty(key);
+  expect(data.heatmap.matrix.flat().every(n=>n===0)).toBe(true);expect(data.telemetry).toBeNull();
 });
 
-const resetMocksToEmpty = () => {
-  Url.find.mockImplementation(() => queryResult([]));
-  BioProfile.findOne.mockImplementation(() => queryResult(null));
-  BioAnalyticsEvent.aggregate.mockImplementation(() => ({ option: jest.fn().mockResolvedValue([{ daily: [], firstEvent: [] }]) }));
-  VaultFile.find.mockImplementation(() => queryResult([]));
-  Upload.find.mockImplementation(() => queryResult([]));
-  CrmDeal.find.mockImplementation(() => queryResult([]));
-  CrmInvoice.find.mockImplementation(() => queryResult([]));
-  DmTrigger.find.mockImplementation(() => queryResult([]));
-  ContentOs.find.mockImplementation(() => queryResult([]));
-  Post.find.mockImplementation(() => queryResult([]));
-  Creator.findOne.mockImplementation(() => queryResult(null));
-  Creator.findById.mockImplementation(() => queryResult(null));
-  AnalyticsSnapshot.findOne.mockImplementation(() => queryResult(null));
-};
-
-describe("buildUnifiedAnalyticsData", () => {
-  beforeEach(() => {
-    resetMocksToEmpty();
-  });
-
-  test("does not fabricate metrics when analytics data is unavailable", async () => {
-    const analytics = await buildUnifiedAnalyticsData("user-1");
-
-    expect(analytics.summaryCards).toMatchObject({
-      traffic: { value: 0, growth: null },
-      clicks: { value: 0, growth: null },
-      views: { value: null, growth: null },
-      downloads: { value: null, growth: null },
-      followers: { value: null, growth: null },
-      conversions: { value: 0, growth: null },
-      revenue: { value: null, growth: null },
-      engagementRate: { value: null, growth: null },
-    });
-
-    expect(analytics.moduleSplit).toBeUndefined();
-    expect(analytics.charts).not.toHaveProperty("followers");
-    expect(analytics.charts).not.toHaveProperty("downloads");
-    expect(analytics.charts).not.toHaveProperty("revenue");
-    expect(analytics.charts).not.toHaveProperty("engagement");
-    expect(analytics.heatmap.matrix.flat().every((value) => value === 0)).toBe(true);
-  });
-
-  test("preserves metrics that are actually present in storage", async () => {
-    const visitDate = new Date();
-
-    Url.find.mockImplementation(() => queryResult([
-      {
-        totalClicks: 5,
-        visitHistory: [
-          {
-            timestamp: visitDate,
-            device: "desktop",
-            browser: "Chrome",
-            country: "India",
-          },
-          { source: "unknown" },
-        ],
-      },
-    ]));
-    BioProfile.findOne.mockImplementation(() => queryResult({
-      stats: { views: 12, clicks: 3 },
-      links: [{ url: "https://example.com" }],
-      handle: "creator",
-    }));
-    Post.find.mockImplementation(() => queryResult([
-      { views: 100, likes: 10, comments: 5, createdAt: visitDate },
-    ]));
-    Creator.findOne.mockImplementation(() => queryResult({
-      _id: "creator-1",
-      followersCount: 500,
-    }));
-    AnalyticsSnapshot.findOne.mockImplementation(() => queryResult({
-      followers: 600,
-      createdAt: visitDate,
-    }));
-    VaultFile.find.mockImplementation(() => queryResult([
-      { size: 1024, createdAt: visitDate },
-    ]));
-
-    const analytics = await buildUnifiedAnalyticsData("user-1");
-
-    expect(analytics.summaryCards.traffic.value).toBe(1);
-    expect(analytics.summaryCards.clicks.value).toBe(8);
-    expect(analytics.summaryCards.views.value).toBe(112);
-    expect(analytics.summaryCards.followers.value).toBe(600);
-    expect(analytics.summaryCards.engagementRate.value).toBe(15);
-    expect(analytics.summaryCards.uploads.value).toBe(1);
-    expect(analytics.charts.clicks.reduce((sum, value) => sum + value, 0)).toBe(1);
-    // A short-link redirect is a click, not a page view.
-    expect(analytics.charts).not.toHaveProperty("views");
-    expect(analytics.heatmap.matrix.flat().reduce((sum, value) => sum + value, 0)).toBeGreaterThan(0);
-  });
-
-  test("adds dated Smart Bio events to the trend and leaves dates before the first event unavailable", async () => {
-    const today = new Date();
-    const todayKey = today.toISOString().slice(0, 10);
-    const pageId = "64b7f1f1f1f1f1f1f1f1f1a1";
-    BioProfile.findOne.mockImplementation(() => queryResult({ _id: pageId, schemaVersion: 2, stats: { views: 9, clicks: 2 }, handle: "creator" }));
-    BioAnalyticsEvent.aggregate.mockImplementation(() => ({
-      option: jest.fn().mockResolvedValue([{
-        daily: [
-          { _id: { date: todayKey, type: "view" }, count: 4 },
-          { _id: { date: todayKey, type: "click" }, count: 2 },
-        ],
-        firstEvent: [{ first: new Date(`${todayKey}T00:15:00.000Z`) }],
-      }]),
-    }));
-
-    const analytics = await buildUnifiedAnalyticsData("user-1", { range: "7" });
-
-    expect(analytics.sources.smartBioEvents).toMatchObject({ status: "observed", retentionDays: 180 });
-    expect(analytics.charts.bioViews).toHaveLength(7);
-    expect(analytics.charts.bioClicks).toHaveLength(7);
-    expect(analytics.charts.bioViews.at(-1)).toBe(4);
-    expect(analytics.charts.bioClicks.at(-1)).toBe(2);
-    expect(analytics.charts.bioViews.slice(0, -1)).toEqual(Array(6).fill(null));
-    expect(BioAnalyticsEvent.aggregate).toHaveBeenCalledWith(expect.arrayContaining([
-      expect.objectContaining({ $match: expect.objectContaining({ pageId }) }),
-    ]));
-  });
-
-  test("does not convert a missing Smart Bio event baseline into zero activity", async () => {
-    BioProfile.findOne.mockImplementation(() => queryResult({ _id: "64b7f1f1f1f1f1f1f1f1f1a2", schemaVersion: 2, handle: "creator" }));
-    BioAnalyticsEvent.aggregate.mockImplementation(() => ({
-      option: jest.fn().mockResolvedValue([{ daily: [], firstEvent: [] }]),
-    }));
-
-    const analytics = await buildUnifiedAnalyticsData("user-1", { range: "7" });
-
-    expect(analytics.sources.smartBioEvents.status).toBe("no_observed_events");
-    expect(analytics.charts.bioViews).toEqual(Array(7).fill(null));
-    expect(analytics.charts.bioClicks).toEqual(Array(7).fill(null));
-  });
-
-  test("scopes a requested creator account to the authenticated owner", async () => {
-    const creatorId = "creator-from-another-user";
-    Creator.findOne.mockClear();
-    Creator.findById.mockClear();
-
-    await buildUnifiedAnalyticsData("user-1", { creatorId });
-
-    expect(Creator.findOne).toHaveBeenCalledWith({ _id: creatorId, userId: "user-1" });
-    expect(Creator.findById).not.toHaveBeenCalled();
-  });
+test('preserves stored totals and derives engagement from the owned Creator posts',async()=>{
+  await Url.create({userId:owner,shortId:'stored-'+owner,redirectUrl:'https://example.test',totalClicks:5,visitHistory:[{timestamp:new Date(),source:'direct'}]});
+  await Bio.create({userId:owner,handle:'stored-'+owner,name:'Creator',stats:{views:12,clicks:3},links:[{label:'Example',url:'https://example.test'}]});
+  await Vault.create({userId:owner,originalName:'guide.pdf',storedFilename:'stored-'+owner,size:1024,mimetype:'application/pdf'});
+  const creator=await Creator.create({userId:owner,username:'stored-creator',platform:'instagram'});
+  await Post.create({creatorId:creator._id,postId:'stored',platform:'instagram',views:100,likes:10,comments:5});
+  await Snapshot.create({creatorId:creator._id,platform:'instagram',followers:600,snapshotDate:new Date()});
+  const data=await build(owner);
+  expect(data.summaryCards.traffic.value).toBe(1);expect(data.summaryCards.clicks.value).toBe(8);expect(data.summaryCards.views.value).toBe(112);
+  expect(data.summaryCards.followers.value).toBe(600);expect(data.summaryCards.engagementRate.value).toBe(15);expect(data.summaryCards.uploads.value).toBe(1);
+  expect(data.charts.clicks.reduce((n,x)=>n+x,0)).toBe(1);expect(data.breakdown.source.direct).toBe(1);
 });
 
-test('analytics starts independent reads together and isolates a failed section', async () => {
-  resetMocksToEmpty();
-  let release;
-  Url.find.mockReturnValueOnce({ lean: () => new Promise(resolve => { release = resolve; }) });
-  VaultFile.find.mockClear();
-  Upload.find.mockImplementationOnce(() => { throw new Error('unavailable'); });
-  const pending = buildUnifiedAnalyticsData('user-1');
-  await Promise.resolve();
-  const started = VaultFile.find.mock.calls.length;
-  release([{ totalClicks: 5, visitHistory: [{ timestamp: new Date() }] }]);
-  const data = await pending;
-  expect(started).toBe(1);
-  expect(data.charts.clicks.at(-1)).toBe(1);
-  expect(data.totalClicks).toBe(5);
+test('dated Bio events preserve unknown history before the first retained event',async()=>{
+  const page=await Bio.create({userId:owner,handle:'dated-'+owner,name:'Creator',schemaVersion:2});
+  await Event.create([{pageId:page._id,type:'view',visitorId:'a',timestamp:new Date()},{pageId:page._id,type:'click',visitorId:'a',blockId:'block-1234',timestamp:new Date()}]);
+  const data=await build(owner,{range:'7'});
+  expect(data.sources.smartBioEvents.status).toBe('observed');expect(data.charts.bioViews).toEqual([null,null,null,null,null,null,1]);
+  expect(data.charts.bioClicks.at(-1)).toBe(1);
+});
+
+test('no event baseline is not converted to an invented zero time series',async()=>{
+  await Bio.create({userId:owner,handle:'no-events-'+owner,name:'Creator',schemaVersion:2});
+  const data=await build(owner,{range:'7'});
+  expect(data.sources.smartBioEvents.status).toBe('no_observed_events');expect(data.charts.bioViews).toEqual(Array(7).fill(null));expect(data.charts.bioClicks).toEqual(Array(7).fill(null));
+});
+
+test('foreign account filters cannot read another owner and invalid filters fail validation',async()=>{
+  const foreign=await Creator.create({userId:new mongoose.Types.ObjectId(),username:'foreign-owned',platform:'instagram'});
+  await expect(build(owner,{creatorId:String(foreign._id)})).rejects.toMatchObject({status:404});
+  await expect(build(owner,{creatorId:'not-an-id'})).rejects.toMatchObject({status:400});
+});
+
+test('independent reads begin together, with failed file storage isolated from real clicks',async()=>{
+  await Url.create({userId:owner,shortId:'parallel-'+owner,redirectUrl:'https://example.test',totalClicks:5,visitHistory:[{timestamp:new Date()}]});
+  let release;const gate=new Promise(resolve=>release=resolve);const original=Url.aggregate;
+  const held=jest.spyOn(Url,'aggregate').mockImplementation((...args)=>{const query=original(...args),option=query.option.bind(query);query.option=(...opts)=>option(...opts).then(async value=>{await gate;return value;});return query;});
+  const vault=jest.spyOn(Vault,'aggregate');const upload=jest.spyOn(Upload,'aggregate').mockImplementation(()=>{throw Error('isolated storage failure');});
+  try{const pending=build(owner);await Promise.resolve();expect(vault).toHaveBeenCalled();release();const data=await pending;expect(data.summaryCards.traffic.value).toBe(1);expect(data.issues).toContain('files');expect(data.summaryCards.downloads.value).toBeNull();}
+  finally{release();held.mockRestore();vault.mockRestore();upload.mockRestore();}
 });

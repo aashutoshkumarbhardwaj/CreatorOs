@@ -45,6 +45,7 @@
     const normalized = normalizePath(path);
     if (!knownPage(normalized)) return false;
     if (
+      normalized === '/services/analytics-dashboard' ||
       normalized === '/bio' ||
       normalized.startsWith('/bio/') ||
       normalized === '/services/smart-bio' ||

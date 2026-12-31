@@ -39,8 +39,9 @@ const validateAnalyzeLink = (req, res, next) => {
 };
 
 router.post("/analyze-url", analyzeLinkLimiter, validateAnalyzeLink, analyzeUrl);
-router.get("/summary", getAnalyticsSummary);
-router.get("/live-count", getLiveCount);
+const readLimiter=rateLimit({windowMs:60000,max:60,keyGenerator:req=>String(req.user.id),standardHeaders:true,legacyHeaders:false,message:{success:false,message:'Please wait a moment before refreshing analytics again.'}});
+router.get("/summary", readLimiter, getAnalyticsSummary);
+router.get("/live-count", readLimiter, getLiveCount);
 router.get("/export", exportAnalyticsCsv);
 router.get("/creators", getCreatorsByUser);
 router.get("/:creatorId/snapshots", validateCreatorId, instagramLimiter, getSnapshots);
@@ -48,4 +49,4 @@ router.get("/:creatorId/snapshots/latest", validateCreatorId, instagramLimiter, 
 router.get("/:creatorId/engagement-history", validateCreatorId, instagramLimiter, getEngagementHistory);
 router.post("/:creatorId/refresh", validateCreatorId, refreshLimiter, instagramLimiter, triggerRefresh);
 
-module.exports = router;
+module.exports = router;

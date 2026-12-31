@@ -36,6 +36,7 @@ async function main() {
   await User.create({ name:'Taylor Reed',email:'caption-studio@bio.test',password:await bcrypt.hash('BioBrowserTest123!',10),isVerified:true });
   await require('../../scripts/harness/fixture').seedInbox();
   await require('./dashboard-fixture')(await bcrypt.hash('BioBrowserTest123!', 10));
+  if(process.env.TEST_CREATOROS_ANALYTICS==='1')await require('./analytics-fixture')(await bcrypt.hash('BioBrowserTest123!',10));
   const mcp = process.env.TEST_CREATOROS_MCP === '1' && require('./mcp-fixture');
   if (mcp) mcp.configure();
   let app = require('../../index');

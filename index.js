@@ -465,9 +465,9 @@ function buildAccountViewModel(userDoc, fallbackUser) {
   };
 }
 
-async function buildAnalyticsViewModel(userId, shortLinkId = null, range = "30", creatorId = null) {
-  const { buildUnifiedAnalyticsData } = require("./utils/analyticsHelper");
-  return await buildUnifiedAnalyticsData(userId, { shortLinkId, range, creatorId });
+async function buildAnalyticsViewModel(userId, shortLinkId = null, range = "30", creatorId = null, refresh = false) {
+  const { summary } = require("./services/analyticsCache");
+  return await summary(userId, { shortLinkId, range, creatorId, refresh });
 }
 
 function isGuestContributor(user) {
@@ -710,13 +710,13 @@ app.get(
         Creator.find({ userId: req.user.id }).select("_id username platform profileUrl avatar").lean(),
       ]);
       const selectedCreatorId =
-        req.query.creatorId ||
-        (allCreators[0] && allCreators[0]._id.toString());
+        req.query.creatorId || null;
       const analytics = await buildAnalyticsViewModel(
         req.user.id,
         req.query.link,
         req.query.range || "30",
         selectedCreatorId,
+        req.query.refresh === "1",
       );
       return res.render("analytics-dashboard", {
         service,
@@ -725,6 +725,7 @@ app.get(
         analytics,
         creators: allCreators,
         selectedCreatorId: selectedCreatorId || null,
+        analyticsView: typeof req.query.view === "string" ? req.query.view : req.query.link ? "traffic" : "all",
       });
     }
 

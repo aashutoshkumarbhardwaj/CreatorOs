@@ -27,6 +27,9 @@ const postSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
+// Owner-scoped analytics and post reads should not scan other creators.
+postSchema.index({ creatorId: 1 });
+
 const MongoosePostModel = mongoose.models.Post || mongoose.model("Post", postSchema);
 
 const mockPosts = [];

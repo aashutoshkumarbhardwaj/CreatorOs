@@ -2,7 +2,7 @@
 
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { protect } = require('../middleware/auth');
+const { protect, requireAdmin } = require('../middleware/auth');
 const { recordBeacon, getTelemetrySummary } = require('../services/telemetryService');
 
 const router = express.Router();
@@ -43,7 +43,7 @@ router.post(
 );
 
 // Authenticated summary for checking real-time Web Vitals, error counts, and provider status.
-router.get('/summary', protect, (_req, res) => {
+router.get('/summary', protect, requireAdmin, (_req, res) => {
   res.set('Cache-Control', 'private, no-store');
   return res.status(200).json({ success: true, data: getTelemetrySummary() });
 });
