@@ -9,17 +9,28 @@ function requireDatabase() {
 }
 
 function normalizeProfile(value) {
-  if (typeof value !== 'string' || value.length > 500 || !isHttpUrl(value)) return '';
-  const url = new URL(value);
-  return url.protocol === 'https:' ? url.href : '';
+  if (typeof value !== 'string') return '';
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 500 || /\s/.test(trimmed)) return '';
+  const candidate = /^https?:\/\//i.test(trimmed)
+    ? trimmed.replace(/^http:\/\//i, 'https://')
+    : `https://${trimmed.replace(/^\/+/, '')}`;
+  if (!isHttpUrl(candidate)) return '';
+  try {
+    const url = new URL(candidate);
+    if (!url.hostname.includes('.') || url.username || url.password) return '';
+    return url.protocol === 'https:' ? url.href : '';
+  } catch {
+    return '';
+  }
 }
 
 function bioDestinations(content = {}) {
   content=content || {};
-  const urls=(content.profile?.socials || []).map(item=>item.url);
+  const urls=(content.profile?.socials || []).map(item=>typeof item === 'string' ? item : item?.url);
   for(const block of content.blocks || []) {
     if(block.content?.url)urls.push(block.content.url);
-    if(block.type==='social')urls.push(...(block.content?.items || []).map(item=>item.url));
+    if(block.type==='social')urls.push(...(block.content?.items || []).map(item=>typeof item === 'string' ? item : item?.url));
   }
   return [...new Set(urls.map(normalizeProfile).filter(Boolean))];
 }
@@ -62,7 +73,7 @@ async function discoverProfiles(userId,input={}) {
 async function discoveredProfiles(userId) {
   const [bios, pages, creator, accounts] = await Promise.all([
     BioProfile.find({ userId }).sort({ updatedAt: -1 }).limit(20)
-      .select('draftContent.profile.socials.url draftContent.blocks.type draftContent.blocks.content.url draftContent.blocks.content.items.url publishedContent.profile.socials.url publishedContent.blocks.type publishedContent.blocks.content.url publishedContent.blocks.content.items.url socials.url links.url').lean(),
+      .select('draftContent.profile draftContent.blocks publishedContent.profile publishedContent.blocks socials links').lean(),
     ResourcePage.find({ userId }).sort({ updatedAt: -1 }).limit(30)
       .select('creator.socials creator.website').lean(),
     Creator.findOne({ userId }).select('profileUrl username platform links.url').lean(),
@@ -89,8 +100,14 @@ async function profileState(userId) {
   requireDatabase();
   const user = await User.findById(userId).select('socialProfiles socialProfilesConfigured socialProfilesRevision').lean();
   if (!user) throw Object.assign(new Error('Account not found.'), { status:404 });
-  return { profiles: user.socialProfilesConfigured ? (user.socialProfiles || []).map(normalizeProfile).filter(Boolean) : (await discoveredProfiles(userId)).slice(0,60),
-    revision: user.socialProfilesRevision || 0, configured: user.socialProfilesConfigured === true };
+  const profiles = user.socialProfilesConfigured
+    ? (user.socialProfiles || []).map(normalizeProfile).filter(Boolean)
+    : (await discoveredProfiles(userId)).slice(0, 60);
+  return {
+    profiles,
+    revision: user.socialProfilesRevision || 0,
+    configured: user.socialProfilesConfigured === true,
+  };
 }
 async function savedProfiles(userId) { return (await profileState(userId)).profiles; }
 
