@@ -59,6 +59,13 @@ Permanent service requirements:
   unavailable data; never invent counters, revenue, retention or competitor ad
   performance. Include provenance, filters, comparisons and actionable insights
   that can become tasks, opportunities, ideas or experiments.
+  Give Overview, Links & traffic, Smart Bio, Pages & files, analyzer and speed
+  separate useful reports. Native period/account/link filters, refresh, export
+  and history must agree. Keep period events separate from lifetime counters;
+  missing history/source failures stay unavailable rather than zero. Do not
+  expose global operator telemetry as creator data. Bound owner-scoped reads,
+  summaries and caches; avoid unsolicited polling. See [analytics operations](ANALYTICS_WORKSPACE.md)
+  for retention, provenance and the staging capacity verification contract.
 - **DM Automation:** official supported APIs only. Comment/keyword/incoming
   triggers, resource delivery, consenting leads, FAQ/AI assistance, tags, human
   handoff, inbox, analytics and CRM actions as permissions allow. Simple visual

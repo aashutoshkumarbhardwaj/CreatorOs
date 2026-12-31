@@ -6,6 +6,12 @@ already worked.
 
 ## Current architecture
 
+The current report workspace and verification contract are described in
+[Analytics workspace](ANALYTICS_WORKSPACE.md) and its
+[usability plan](execution-plans/active/analytics-usability.md). The original
+provider modernization checklist below remains the longer-term plan; unavailable
+adapters are not presented as completed integrations.
+
 ```mermaid
 flowchart LR
   Browser[Analytics EJS page] --> Page[Express /services/analytics-dashboard]
@@ -13,17 +19,24 @@ flowchart LR
   Page --> Helper[utils/analyticsHelper]
   API --> Controller[controller/analytics]
   Controller --> Helper
-  Helper --> URL[URL visitHistory and lifetime counters]
-  Helper --> Bio[Legacy BioProfile totals]
-  Helper --> CRM[CRM deals and invoices]
-  Helper --> Posts[Stored creator post metrics]
+  Helper --> Cache[Bounded owner and filter summary cache]
+  Cache --> Aggregate[Owner-scoped Mongo aggregates]
+  Aggregate --> URL[Retained URL events and lifetime counters]
+  Aggregate --> Bio[Bio events and separate legacy totals]
+  Aggregate --> CRM[CRM state without mixed-currency revenue]
+  Aggregate --> Posts[Posts through owned Creator IDs]
   Helper --> Snapshot[AnalyticsSnapshot]
   Worker[Redis/BullMQ refresh worker] --> Snapshot
   Worker --> Instagram[Instagram API adapter]
 ```
 
 The dashboard uses Express 5, EJS and Mongoose. The authenticated summary page
-and JSON endpoints share `buildUnifiedAnalyticsData`. Instagram snapshots are
+and JSON endpoints share `services/analyticsCache.summary`; the compatibility
+`buildUnifiedAnalyticsData` export runs the uncached aggregate builder.
+Rankings are limited and full retained histories are not returned to Node.
+There is no dashboard polling or initial duplicate summary request. Global
+telemetry is administrator-only; creator field-speed data remains unavailable.
+Instagram snapshots are
 stored separately from native CreatorOS event counts. The refresh worker is
 disabled on Vercel; its six-hour schedule needs a persistent worker deployment.
 
