@@ -1,5 +1,7 @@
 // Count words across inline marks, with block boundaries separating words.
 const MAX_PAGE_WORDS = 500;
+const MAX_PAGE_SOCIALS = 6;
+const profileLinks = creator => [...new Set([...(creator?.socials || []), creator?.website].filter(Boolean))];
 
 function documentWords(doc) {
   function read(node) {
@@ -21,4 +23,4 @@ function descriptionText(text) {
   if (!validDescription(text)) throw Object.assign(new Error('Description must be 500 words or fewer (20,000 characters maximum).'), { status: 400 });
   return text.trim();
 }
-module.exports = { MAX_PAGE_WORDS, documentWords, descriptionWords, validDescription, descriptionText };
+module.exports = { MAX_PAGE_WORDS, MAX_PAGE_SOCIALS, profileLinks, documentWords, descriptionWords, validDescription, descriptionText };

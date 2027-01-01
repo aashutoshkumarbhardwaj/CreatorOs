@@ -1,4 +1,4 @@
-import { documentWords, descriptionWords, validDescription } from './limits';
+import { MAX_PAGE_SOCIALS, documentWords, descriptionWords, validDescription } from './limits';
 import { setupAccounts } from './accounts';
 
 const get = id => document.getElementById(id);
@@ -20,7 +20,7 @@ export function profile() {
     ? (activePage.selectedSocials?.length ? activePage.selectedSocials : activePage.suggestedSocials) || []
     : [];
   return { name: value('name'), username: value('username').replace(/^@/, ''), description: value('description'), avatarUrl: address(value('avatar')), website: address(value('website')),
-    socials: checked.length ? checked : fallback };
+    socials: checked.length ? checked : fallback.slice(0,MAX_PAGE_SOCIALS) };
 }
 
 export function setupPreview(page, scheduleSave) {
@@ -171,7 +171,7 @@ export function setupPreview(page, scheduleSave) {
     get('profile-summary').textContent = [name, handle].filter(Boolean).join(' · ');
     get('profile-hint').hidden = !((get('creator-avatar').value && !c.avatarUrl) || (get('creator-website').value && !c.website));
     get('creator-editor').querySelector('.initial').textContent = find('.portrait span').textContent = Array.from(name)[0].toUpperCase();
-    find('.author-socials').innerHTML = window.resourceReader.socials([...c.socials, c.website].filter(Boolean));
+    find('[data-profile-links]').innerHTML = window.resourceReader.socials([...c.socials, c.website].filter(Boolean));
     const img = find('.portrait img');
     if ((img.getAttribute('src') || '') !== c.avatarUrl) {
       img.hidden = !c.avatarUrl;
@@ -179,7 +179,7 @@ export function setupPreview(page, scheduleSave) {
       else img.removeAttribute('src');
     }
     find('.byline strong').textContent = name;
-    find('.byline span').textContent = handle;
+    find('.author-handle').textContent = handle;
     find('.author-bio').textContent = c.description;
     const bioToggle = find('.author-bio-toggle');
     const bioWrap = find('.author-bio-wrap');

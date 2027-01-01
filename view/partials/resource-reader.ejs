@@ -16,15 +16,17 @@
         </div>
         <div class="byline">
           <div class="byline-head">
-            <strong><%= creator.name || 'Creator' %></strong>
+            <div class="byline-text">
+              <strong><%= creator.name || 'Creator' %></strong>
+              <span class="author-handle"><%= creator.username ? '@' + creator.username : '' %></span>
+            </div>
             <button type="button" class="author-bio-toggle author-name-toggle" aria-expanded="false" aria-controls="author-bio-panel" aria-label="Show creator description" <% if (!hasBio) { %>hidden disabled<% } %>>
               <svg class="author-bio-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
             </button>
           </div>
-          <span><%= creator.username ? '@' + creator.username : '' %></span>
-          <div class="author-links">
-            <nav class="author-socials" aria-label="Social accounts"><% if (typeof readerMarkup !== 'undefined' && readerMarkup && allSocials.length) { %><%- readerMarkup.socials(allSocials) %><% } %></nav>
-          </div>
+        </div>
+        <div class="resource-profile-row">
+          <nav class="resource-profile-links" data-profile-links aria-label="Social accounts"><% if (typeof readerMarkup !== 'undefined' && readerMarkup && allSocials.length) { %><%- readerMarkup.socials(allSocials) %><% } %></nav>
         </div>
         <div class="author-bio-wrap" id="author-bio-panel" hidden>
           <p class="author-bio"><%= creator.description || '' %></p>

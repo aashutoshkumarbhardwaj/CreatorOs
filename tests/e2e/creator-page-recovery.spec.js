@@ -39,7 +39,7 @@ test('failed saves retain all edits through reload and retry before publishing',
   await expect(page.locator('.tiptap')).toContainText('These important notes must survive a refresh.');
   await expect(page.locator('#creator-name')).toHaveValue('Recovered Creator');
   await expect(page.locator('#preview-body .reader')).toHaveAttribute('data-look','winter-radio');
-  await expect(page.locator('#preview-body .author-socials a')).toHaveAttribute('href','https://portfolio.example.org/studio');
+  await expect(page.locator('#preview-body .resource-profile-links a')).toHaveAttribute('href','https://portfolio.example.org/studio');
   await page.unroute('**' + endpoint);
   await page.getByRole('button', { name: 'Retry save', exact: true }).click();
   await expect(page.locator('#save-state')).toContainText('Saved as draft');

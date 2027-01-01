@@ -10,14 +10,22 @@ cannot publish. Public readers continue serving the previous published snapshot.
 
 Edits immediately create a device recovery copy before the 800ms network debounce.
 Reload restores a matching copy; conflicting cloud versions require review.
+Lost acknowledgements and changes to independent fields synchronize without a
+reload. The server returns the latest owned draft on409 and offers an owner-only,
+uncached latest-draft read. Rich content and profile selections remain atomic.
+When both writers change the same field, review both copies in the editor;
+Restore keeps independent remote changes even when invoked directly after reload.
+All resolution controls share one busy guard. A synchronization that changes
+displayed data invalidates the previous publish review.
 Choose Restore local edits to load the copy into the editor and save normally,
 Keep cloud draft to discard this tab's recovery choice, or download a JSON copy.
 Errors distinguish sign-in/session problems, revision conflicts, oversize content,
 server responses, connection loss and 15-second timeouts. A timeout can occur after
-the database committed: the next version conflict requires review, never an
-automatic overwrite or an automatic publish.
+the database committed: the next version conflict checks the saved content,
+never blindly overwrites another editor or automatically publishes.
 
-Copies are scoped to account, page and live tab. Web Locks distinguish duplicated
+Copies retain the saved base needed for reconciliation within the same storage
+budget, and are scoped to account, page and live tab. Web Locks distinguish duplicated
 tabs with cloned sessionStorage. Browsers without this facility use unique keys
 and explicit, in-place recovery. Bounded ignored-copy identities prevent retired
 copies reappearing during repeated failed restores. Do not retire an original

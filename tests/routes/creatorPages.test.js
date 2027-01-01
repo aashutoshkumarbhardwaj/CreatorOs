@@ -33,6 +33,46 @@ describe("Creator Pages and Files", () => {
 
   beforeEach(async () => { await ResourcePage.deleteMany({}); await VaultFile.deleteMany({}); });
 
+  it('limits page-specific visible icons to six including websites without limiting the shared library',async()=>{
+    const user=await User.create({name:'Page limit fixture',email:'page-six-icons@test.invalid',password:'test-only',isVerified:true});
+    const ownCookie=[`token=${jwt.sign({id:String(user._id),email:user.email,name:user.name,role:user.role},process.env.JWT_SECRET)}`,`_csrf=${csrf}`];
+    const call=(method,route)=>request(app)[method](route).set('Cookie',ownCookie).set('x-csrf-token',csrf).set('Accept','application/json');
+    const profiles=Array.from({length:10},(_,i)=>'https://github.com/page-profile-'+i);
+    await User.updateOne({_id:user._id},{$set:{socialProfiles:profiles,socialProfilesConfigured:true}});
+    try{
+      const page=(await call('post','/services/creator-pages/pages').send({title:'Six page icons'}).expect(201)).body.page;
+      expect(page.creator.socials).toHaveLength(6);
+      const endpoint='/services/creator-pages/pages/'+page._id;
+      await call('patch',endpoint).send({draftVersion:0,useSavedProfiles:false,creator:{socials:profiles.slice(0,7)}}).expect(400);
+      await call('patch',endpoint).send({draftVersion:0,useSavedProfiles:false,creator:{socials:profiles.slice(0,6),website:'https://portfolio.example/'}}).expect(400);
+      const saved=await call('patch',endpoint).send({draftVersion:0,useSavedProfiles:false,creator:{socials:profiles.slice(0,5),website:'https://portfolio.example/'}}).expect(200);
+      await call('post',endpoint+'/publish').send({draftVersion:saved.body.page.draftVersion}).expect(200);
+      expect((await call('get','/api/settings/social-profiles')).body.profiles.length).toBeGreaterThan(6);
+      await ResourcePage.updateOne({_id:page._id},{$set:{'creator.socials':profiles,'creator.website':''}});
+      await call('patch',endpoint).send({draftVersion:1,creator:{socials:profiles.slice(0,9)}}).expect(200);
+      await call('post',endpoint+'/publish').send({draftVersion:2}).expect(400);
+      expect((await ResourcePage.findById(page._id)).creator.socials).toHaveLength(9);
+      await call('patch',endpoint).send({draftVersion:2,creator:{socials:profiles}}).expect(400);
+    }finally{await ResourcePage.deleteMany({userId:user._id});await User.deleteOne({_id:user._id});}
+  });
+
+  it('returns latest drafts only to the owner and separates conflicts from missing pages',async()=>{
+    const page=(await call('post','/services/creator-pages/pages').send({title:'Latest owner draft'})).body.page;
+    const endpoint='/services/creator-pages/pages/'+page._id;
+    await call('patch',endpoint).send({title:'Newer title',draftVersion:0}).expect(200);
+    const conflict=await call('patch',endpoint).send({title:'Stale title',draftVersion:0}).expect(409);
+    expect(conflict.body.page.title).toBe('Newer title');expect(conflict.body.page.draftVersion).toBe(1);expect(conflict.body.page.publishedContent).toBeUndefined();
+    const latest=await call('get',endpoint+'/draft').expect(200);expect(latest.headers['cache-control']).toBe('no-store');
+    expect(latest.body.page.title).toBe('Newer title');
+    const other=await User.create({name:'Other page owner',email:'other-page-draft@test.invalid',password:'test-only'});
+    const otherCookie=[`token=${jwt.sign({id:String(other._id),email:other.email,name:other.name},process.env.JWT_SECRET)}`,`_csrf=${csrf}`];
+    try{
+      await request(app).get(endpoint+'/draft').set('Cookie',otherCookie).set('Accept','application/json').expect(404);
+      await request(app).patch(endpoint).set('Cookie',otherCookie).set('x-csrf-token',csrf).set('Accept','application/json').send({title:'Other',draftVersion:0}).expect(404);
+      await call('delete',endpoint).expect(200);await call('patch',endpoint).send({draftVersion:1,title:'Deleted draft'}).expect(404);
+    }finally{await User.deleteOne({_id:other._id});}
+  });
+
   it('enforces account word allowances for browser and agent saves without trusting request plan flags', async () => {
     const doc = n => ({type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'note '.repeat(n).trim()}]}]});
     const created = (await call('post','/services/creator-pages/pages').send({title:'Word allowances'})).body.page;
@@ -175,9 +215,9 @@ describe("Creator Pages and Files", () => {
     try {
       const created = await call('post', '/services/creator-pages/pages').send({ title: 'Imported profiles' }).expect(201);
       expect(created.body.page.creator.socials).toContain('https://instagram.com/sharedowner');
-      const many = Array.from({length:12}, (_, i) => 'https://example.org/profile' + i);
+      const many = Array.from({length:6}, (_, i) => 'https://example.org/profile' + i);
       const updated = await call('patch', '/services/creator-pages/pages/' + created.body.page._id).send({creator:{socials:many}}).expect(200);
-      expect(updated.body.page.creator.socials).toHaveLength(12);
+      expect(updated.body.page.creator.socials).toHaveLength(6);
       const endpoint = '/services/creator-pages/pages/' + created.body.page._id;
       await call('patch', endpoint).send({ creator: { socials: ['https://github.com/frompages'], website: 'https://portfolio.example/' } }).expect(200);
       const response = await request(app).get('/bio?new=1').set('Cookie', cookie).expect(200);

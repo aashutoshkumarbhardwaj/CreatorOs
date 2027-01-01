@@ -31,6 +31,16 @@ Permanent service requirements:
   label a device copy as cloud-saved. Failed saves keep edits and expose retry,
   download, and explicit cloud/local conflict review. No automatic publication.
   Do not silently evict another unexpired recovery copy when storage is full.
+  Put creator profile and social controls above page title, short description
+  and body. Keep name/username compact and show up to six unique icon links,
+  including a website, in preview and public readers at every viewport size.
+  Older larger custom selections stay stored and may shrink without growing;
+  unrelated edits remain saveable, but publication requires six or fewer.
+  Reconcile lost save acknowledgements and independent draft fields against the
+  owner's current revision. Rich content and profile selection are atomic;
+  same-field conflicts preserve both copies for in-place review. Retain
+  independent remote changes when choosing local. Serialize resolution actions
+  and require a new publish review after synchronization changes displayed data.
   Preserve older oversized bodies and allow incremental shortening; reject growth
   and publication until within the limit. Never silently truncate stored content.
   Keep CreatorOS credits at the bottom of short readers, following longer content.
@@ -43,7 +53,9 @@ Permanent service requirements:
   the assistant. Run regressions before shared changes.
 - **Shared social profiles:** Settings owns up to 60 validated public HTTPS
   profile URLs. Smart Bio and Pages remember successful additions for reuse.
-  Pages inherit up to 15 defaults unless the creator chooses page-specific icons.
+  Pages inherit up to six defaults unless the creator chooses page-specific icons;
+  Settings and Smart Bio retain their own limits. A website shares the six-icon
+  page budget. Unselected library options do not count as visible page icons.
   Empty legacy drafts inherit too. Icons sit horizontally below name/username
   and open the exact account destination. Explicit Settings removals must not
   reappear through unchanged older drafts. Preserve intentional hidden selections.
