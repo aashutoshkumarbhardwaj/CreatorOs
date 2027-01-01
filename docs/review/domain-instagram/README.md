@@ -106,6 +106,14 @@ actual settled screenshots. Live Meta subject mapping, physical devices, cloud
 worker/Redis, environment values, backup erasure and load/capacity are unverified.
 No 10,000-user or production-ready claim is made.
 
+PR1660 conflict resolution: merged main `87c6b1d` (compact social icons), retaining
+both progress/quality entries and all32 unique defect records from both parents.
+No source conflict required manual changes. The incoming compact profile source
+is unchanged from main. After resolution, the production build/syntax268, route
+inventory370, JSON/record preservation and whitespace checks pass;29 focused tests
+across domain, Unified Login and inbox/lifecycle suites pass. Local skills/configs
+remain excluded. Logs: `/private/tmp/domain-instagram-merge-{build,tests}.log`.
+
 ## Screenshots
 
 All names, messages and account IDs below are synthetic.

@@ -54,6 +54,23 @@
     "nextAction": "Repair the older browser scenarios in a separate bounded task; do not claim full browser suite clean."
   },
   {
+    "id": "COMPACT-PAGE-PROFILE-001",
+    "route": "Creator Page preview and /resources/:slug",
+    "priority": "P2",
+    "status": "VERIFIED",
+    "feature": "Compact social links aligned below username",
+    "fixture": "Disposable MongoDB8.2 and Chromium; synthetic Sky Ticket and all48 templates per service",
+    "symptom": "44px social circles spanned the entire profile width beneath the avatar.",
+    "expected": "28px circles/14px marks aligned below username, wrapping safely inside identity column.",
+    "evidence": {
+      "plan": "docs/execution-plans/active/compact-page-profile.md",
+      "screenshots": "docs/review/compact-page-profile/README.md",
+      "reviewer": "seo_review independent source/paired visual accepted without findings"
+    },
+    "verification": "Baseline assertion failed.8 browser journeys passed; both48-template loops across five widths, exact destinations, resizing, keyboard, disclosure and Settings/publish guards. Build257/inventory359 and changed JS syntax/whitespace passed.",
+    "nextAction": "User authorized focused PR; publish reviewed isolated branch. Hosted and physical-device checks remain unverified. No deployment."
+  },
+  {
     "id": "PAGE-PROFILE-CONSISTENCY-001",
     "route": "Creator Page editor, draft API and /resources/:slug",
     "priority": "P1",

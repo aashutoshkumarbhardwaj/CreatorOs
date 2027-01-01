@@ -7,6 +7,9 @@
   because live HEAD checks found Vercel apex→www, including the webhook. New hosted
   contact/deletion URLs still return404. No deployment or secrets changed.
   The user authorized publication of the scoped PR; skills/configs stay excluded.
+  PR1660 conflict follow-up merges main87c6b1d, preserving both documentation
+  additions and all32 defect records. Build268, inventory370 and29 focused checks
+  pass after resolution; compact profile source remains identical to main.
 - Added Meta Unified Login with Facebook configuration, assigned assets, actual
   system-user token metadata, encrypted storage, per-account legacy dispatch and
   staged migration. Browser-bound state, exact callback host, permission-specific
@@ -26,6 +29,19 @@
 - [Rollout/App Review package](docs/INSTAGRAM_UNIFIED_ROLLOUT.md) includes exact
   Vercel variables, public app/configuration IDs, callback URLs, manual actions,
   feature status and rollback. Skills/local configs stay excluded.
+
+## Compact Creator Page social icons
+
+- Reduced circle targets44→28px (36%) and symbols20→14px. The row now begins
+  directly below and aligned with username, wrapping in the identity column;
+  avatar stays top-aligned. Shared CSS versions updated for preview/public.
+- Baseline layout test failed, then8 browser journeys passed, including both
+  48-template/five-width loops, resizing, exact destinations, keyboard, disclosure,
+  Settings reuse and publish guards. Build257/inventory359 and source syntax pass.
+  Independent source/paired visual review accepted without findings.
+  [Plan](docs/execution-plans/active/compact-page-profile.md) and
+  [comparison](docs/review/compact-page-profile/README.md). Isolated PR based on merged PR1658; no deployment. Sponsorship work, skills and
+  local agent configs are excluded.
 
 ## Creator Page profile consistency and safe retries
 

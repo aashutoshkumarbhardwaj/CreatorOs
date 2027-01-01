@@ -46,6 +46,7 @@
   align-items:center; gap:0 14px;
 }
 .reader .portrait {
+  align-self:start;
   width:clamp(56px,14cqi,72px); aspect-ratio:1; border-radius:50%;
   display:grid; place-items:center; overflow:hidden; position:relative;
   color:var(--sheet); background:var(--ink); font:700 26px/1 var(--face);
@@ -148,12 +149,12 @@
 }
 
 /* Saved profile destinations are navigation, with inline brand marks. */
-.reader .resource-profile-row { grid-column:1/-1; margin-top:8px; min-width:0 }
+.reader .resource-profile-row { margin-top:6px; min-width:0 }
 .reader .resource-profile-row:has([data-profile-links]:empty) { display:none }
 .reader .resource-profile-links { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0 }
 .reader .resource-profile-links a {
   display:inline-flex; align-items:center; justify-content:center;
-  flex:0 0 44px; width:44px; height:44px; min-width:44px; min-height:44px; padding:11px;
+  flex:0 0 28px; width:28px; height:28px; min-width:28px; min-height:28px; padding:6px;
   border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);
   background:color-mix(in srgb,var(--ink) 9%,transparent); color:var(--ink);
   border-radius:50%; text-decoration:none;
@@ -161,7 +162,7 @@
 }
 .reader .resource-profile-links a:hover { background:color-mix(in srgb,var(--ink) 18%,transparent); border-color:currentColor }
 .reader .resource-profile-links a span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
-.reader .resource-profile-links svg { display:block; width:20px; height:20px; flex:none; color:inherit; fill:none; stroke:currentColor; stroke-width:1.75 }
+.reader .resource-profile-links svg { display:block; width:14px; height:14px; flex:none; color:inherit; fill:none; stroke:currentColor; stroke-width:1.75 }
 .reader .resource-profile-links svg[data-brand-mark] { fill:currentColor; stroke:none }
 .reader .resource-profile-links a:focus-visible { outline:2px solid currentColor; outline-offset:2px }
 /* Dedicated Links Section below page content: Vertical (default) or Horizontal */

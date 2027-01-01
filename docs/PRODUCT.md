@@ -34,6 +34,8 @@ Permanent service requirements:
   Put creator profile and social controls above page title, short description
   and body. Keep name/username compact and show up to six unique icon links,
   including a website, in preview and public readers at every viewport size.
+  Use compact28px icon targets directly below and aligned with the username;
+  wrap within the identity column when space is limited.
   Older larger custom selections stay stored and may shrink without growing;
   unrelated edits remain saveable, but publication requires six or fewer.
   Reconcile lost save acknowledgements and independent draft fields against the
