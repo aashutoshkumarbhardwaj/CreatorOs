@@ -1,5 +1,18 @@
 # CreatorOS progress
 
+## Compact Creator Page social icons
+
+- Reduced circle targets44→28px (36%) and symbols20→14px. The row now begins
+  directly below and aligned with username, wrapping in the identity column;
+  avatar stays top-aligned. Shared CSS versions updated for preview/public.
+- Baseline layout test failed, then8 browser journeys passed, including both
+  48-template/five-width loops, resizing, exact destinations, keyboard, disclosure,
+  Settings reuse and publish guards. Build257/inventory359 and source syntax pass.
+  Independent source/paired visual review accepted without findings.
+  [Plan](docs/execution-plans/active/compact-page-profile.md) and
+  [comparison](docs/review/compact-page-profile/README.md). Isolated PR based on merged PR1658; no deployment. Sponsorship work, skills and
+  local agent configs are excluded.
+
 ## Creator Page profile consistency and safe retries
 
 - Moved profile/social setup above page title, introduction and content. Grouped

@@ -22,7 +22,7 @@ test('profile icons sit below the identity and the chevron controls only the des
     await publicPage.goto(url);const profile=publicPage.locator('.author'),description=profile.locator('.author-bio-wrap');
     for(const width of [320,360,390,768,1366,1440,1920]){
       await publicPage.setViewportSize({width,height:900});await expect(description).toBeHidden();await profile.getByRole('button',{name:'Show creator description',exact:true}).click();await expect(description).toBeVisible();await expect(description).toContainText('Design, stories and useful ideas from my studio.');await expect(description).toHaveCSS('opacity','1');await expect(profile.locator('.author-bio-chevron')).toHaveCSS('transform','matrix(-1, 0, 0, -1, 0, 0)');
-      const dimensions=await profile.locator('.resource-profile-links a').evaluateAll(links=>links.map(a=>({width:a.getBoundingClientRect().width,height:a.getBoundingClientRect().height,top:a.getBoundingClientRect().top})));expect(dimensions.every(r=>r.width>=44&&r.height>=44)).toBe(true);
+      const dimensions=await profile.locator('.resource-profile-links a').evaluateAll(links=>links.map(a=>({width:a.getBoundingClientRect().width,height:a.getBoundingClientRect().height,top:a.getBoundingClientRect().top})));expect(dimensions.every(r=>r.width>=28&&r.height>=28)).toBe(true);
       if(width>=390)expect(new Set(dimensions.map(r=>Math.round(r.top))).size).toBe(1);
       expect(await publicPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
       if([390,1440].includes(width))await publicPage.screenshot({path:info.outputPath('public-expanded-'+width+'.png'),fullPage:true});
