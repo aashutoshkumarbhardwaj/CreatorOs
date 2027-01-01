@@ -10,6 +10,7 @@ import Youtube from '@tiptap/extension-youtube';
 import { setupFormatting, Highlight } from './format';
 import { setupPreview, profile } from './preview';
 import { setupAgent } from './agent';
+import { createRecovery, pageRequest } from './recovery';
 
 // The site blocks frames. Show the same playable destination as the public page.
 const Video = Youtube.extend({
@@ -20,6 +21,7 @@ const Video = Youtube.extend({
 });
 const root = document.getElementById('creator-editor');
 if (root) {
+  (async () => {
   const api = root.dataset.api;
   const csrf = root.dataset.csrf;
   const page = JSON.parse(document.getElementById('initial-page').textContent);
@@ -27,6 +29,63 @@ if (root) {
   const saveState = document.getElementById('save-state');
   const title = document.getElementById('page-title');
   const description = document.getElementById('page-description');
+  const recovery = await createRecovery(page.ownerId, page._id);
+  let backup = recovery.load();
+  const recoveryPanel = document.getElementById('draft-recovery');
+  const recoveryMessage = document.getElementById('recovery-message');
+  const retry = document.getElementById('retry-save');
+  const restore = document.getElementById('restore-local');
+  const review = document.getElementById('review-saved');
+  let blocked = Boolean(backup && (backup.external || backup.baseVersion !== page.draftVersion));
+  let dirty = false;
+  let localAvailable = true;
+  function restoreFields(data) {
+    Object.assign(page, { content: data.content, templateId: data.templateId, linksLayout: data.linksLayout,
+      useSavedProfiles: data.useSavedProfiles, socialOptions: data.socialOptions, selectedSocials: data.creator.socials });
+    title.value = data.title; description.value = data.description;
+    for (const [field, key] of Object.entries({ name: 'name', username: 'username', avatar: 'avatarUrl', website: 'website', description: 'description' })) {
+      document.getElementById('creator-' + field).value = data.creator[key] || '';
+    }
+    document.getElementById('reader-font').value = data.typography || 'theme';
+    document.getElementById('reader-links-layout').value = data.linksLayout || 'vertical';
+  }
+  if (backup && !blocked) restoreFields(backup.payload);
+  function recoveryStatus(message) {
+    recoveryPanel.hidden = false;
+    recoveryMessage.textContent = message;
+    restore.hidden = !blocked || !backup;
+    review.hidden = !blocked;
+    document.getElementById('keep-cloud').hidden = !blocked;
+    retry.hidden = blocked;
+  }
+  if (blocked) {
+    recoveryStatus('A recovery copy differs from this saved draft. Review the cloud version shown here before restoring local edits.');
+    saveState.textContent = 'Review recovered draft';
+    saveState.classList.add('cp-save-error');
+  }
+  restore.onclick = () => {
+    if (!backup) return;
+    restoreFields(backup.payload);
+    editor.commands.setContent(backup.payload.content, { emitUpdate: false });
+    update.restore();
+    backup = null;
+    blocked = false;
+    editor.setEditable(true, false);
+    root.querySelectorAll('.writing input,.writing textarea,.writing button,.writing select,#open-templates,[data-step]').forEach(field => { field.disabled = false; });
+    scheduleSave();
+    recoveryStatus('Restored local edits for review. Saving them to the cloud…');
+  };
+  review.onclick = () => location.reload();
+  document.getElementById('keep-cloud').onclick = () => {
+    if (recovery.dismiss()) { dirty = false; location.reload(); }
+    else recoveryStatus('Device storage is unavailable. Download your edits before reloading.');
+  };
+  document.getElementById('download-draft').onclick = () => {
+    const data = blocked && backup ? backup.payload : payload();
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a'); link.href = url; link.download = 'creator-page-recovery.json'; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   let saveTimer;
   let saveQueue = Promise.resolve(true);
   const editor = new Editor({
@@ -51,36 +110,72 @@ if (root) {
   let rendered;
   function save() {
     saveQueue = saveQueue.then(async () => {
+      if (blocked) return false;
       const current = revision;
+      const data = payload();
       saveState.textContent = 'Saving…'; saveState.classList.remove('cp-save-error');
       try {
-        const response = await fetch(`${api}/pages/${encodeURIComponent(page._id)}`, { method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify({ ...payload(), draftVersion: page.draftVersion }) });
-        const result = await response.json().catch(() => null);
-        if (!response.ok || !result?.page) {
-          if (response.status === 413) throw new Error('Page too large. Shorten the draft or remove large embedded content.');
-          throw new Error(result?.error?.message || 'Could not save. Check your connection and sign-in, then retry.');
-        }
+        const result = await pageRequest(`${api}/pages/${encodeURIComponent(page._id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify({ ...data, draftVersion: page.draftVersion }) });
+        if (!Number.isSafeInteger(result.page?.draftVersion)) throw new Error('Storage did not confirm saving. Retry before leaving.');
         page.draftVersion = result.page.draftVersion;
-        if (revision === current) saveState.textContent = result.page.profileSyncWarning || 'Saved as draft';
+        if (revision === current) {
+          dirty = false;
+          recovery.retireSource();
+          recovery.clear();
+          recoveryPanel.hidden = true;
+          saveState.textContent = result.page.profileSyncWarning || 'Saved as draft';
+        } else {
+          localAvailable = recovery.save(payload(), page.draftVersion);
+          if (localAvailable) recovery.retireSource();
+          saveState.textContent = 'New edits waiting to save';
+        }
         return current === revision;
-      } catch (error) { saveState.textContent = error.message; saveState.classList.add('cp-save-error'); return false; }
+      } catch (error) {
+        saveState.textContent = error.message; saveState.classList.add('cp-save-error');
+        if (error.status === 409) { backup = null; blocked = true; lockDraft(); }
+        recoveryStatus(blocked ? 'Another save changed the cloud draft. Your edits are retained. Reload to review both versions.' :
+          localAvailable ? 'Edits are backed up on this device for 7 days. They are not saved to the cloud yet.' : 'Device backup is unavailable. Keep this tab open or download your edits.');
+        return false;
+      }
     });
     return saveQueue;
   }
   function scheduleSave() {
+    if (blocked) return;
     revision++;
+    dirty = true;
+    // A conflict never replaces the older recovery copy with the cloud fields.
+    if (!blocked) localAvailable = recovery.save(payload(), page.draftVersion);
+    if (localAvailable) recovery.retireSource();
     cancelAnimationFrame(rendered);
     rendered = requestAnimationFrame(render);
     clearTimeout(saveTimer);
     saveState.classList.remove('cp-save-error');
     saveState.textContent = 'Unsaved changes';
-    saveTimer = setTimeout(save, 800);
+    if (!localAvailable) recoveryStatus('Device backup is unavailable. Keep this tab open or download your edits.');
+    if (!blocked) saveTimer = setTimeout(save, 800);
   }
+  retry.onclick = () => { clearTimeout(saveTimer); save(); };
+  window.addEventListener('beforeunload', event => {
+    if (!dirty) return;
+    if (!blocked) recovery.save(payload(), page.draftVersion);
+    event.preventDefault(); event.returnValue = '';
+  });
+  window.addEventListener('pagehide', () => { if (dirty && !blocked) recovery.save(payload(), page.draftVersion); });
   [title, description, ...root.querySelectorAll('.profile-fields input, .profile-fields textarea')].forEach(input => input.addEventListener('input', scheduleSave));
   root.querySelectorAll('[data-close]').forEach(button => button.onclick = () => button.closest('dialog').close());
   setupFormatting(editor);
   setupAgent(editor, page, csrf);
+  function lockDraft() {
+    editor.setEditable(false);
+    root.querySelectorAll('.writing input,.writing textarea,.writing button,.writing select,#open-templates,[data-step]').forEach(field => { field.disabled = true; });
+  }
+  if (blocked) lockDraft();
   render();
+  if (backup && !blocked) {
+    scheduleSave();
+    recoveryStatus('Recovered unsaved edits from this device. Saving them to the cloud…');
+  }
   async function publishCurrentDraft(enableAiSeo = false) {
     const button = document.getElementById('publish-page');
     if (button.disabled) return;
@@ -94,11 +189,10 @@ if (root) {
         saveState.textContent = 'Draft edited during save. Review and publish again.';
         return;
       }
-      const response = await fetch(`${api}/pages/${encodeURIComponent(page._id)}/publish`, { method: 'POST', credentials: 'same-origin',
+      const result = await pageRequest(`${api}/pages/${encodeURIComponent(page._id)}/publish`, { method: 'POST',
         headers: { 'X-CSRF-Token': csrf, 'Content-Type': 'application/json' },
         body: JSON.stringify({ draftVersion: page.draftVersion, enableAiSeo }) });
-      const result = await response.json().catch(() => null);
-      if (!response.ok || !result?.url) throw new Error(result?.error?.message || 'Could not publish. Check your connection and sign-in, then retry.');
+      if (!result?.url) throw new Error('Storage did not confirm publishing. Retry after checking the saved draft.');
       const url = new URL(result.url, location.origin).href;
       const link = document.getElementById('published-link');
       const anchor = document.createElement('a');
@@ -139,5 +233,15 @@ if (root) {
       saveState.textContent = `${files.length} ${files.length === 1 ? 'file uploaded' : 'files uploaded'} · private until shared`;
     } catch (error) { saveState.textContent = error.message; saveState.classList.add('cp-save-error'); }
     event.target.value = '';
+  });
+  if (!backup && !blocked) saveState.textContent = 'Saved as draft';
+  root.inert = false;
+  root.setAttribute('aria-busy', 'false');
+  root.dataset.editorReady = '1';
+  })().catch(() => {
+    document.getElementById('save-state').textContent = 'Editor could not start. Reload to recover your saved draft.';
+    root.inert = false;
+    root.setAttribute('aria-busy', 'false');
+    root.querySelectorAll('input,textarea,select,button').forEach(field => { field.disabled = true; });
   });
 }

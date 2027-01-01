@@ -40,8 +40,11 @@ describe("Creator Pages Reader — Clickable Social Icons & Minimalist Bio Toggl
       "utf8",
     );
     expect(libraryJs).toContain("creatoros:social-profiles-applied");
-    expect(enhJs).toContain("creatoros:social-profiles-applied");
-    expect(enhJs).toContain("persistSelectedSocials");
+    const accountsJs = fs.readFileSync(path.join(__dirname, '../../src/creator-pages/accounts.js'), 'utf8');
+    expect(accountsJs).toContain('onApply(urls,state)');
+    expect(accountsJs).toContain('refresh()');
+    expect(enhJs).not.toContain('persistSelectedSocials');
+    expect(enhJs).not.toContain('fetch(');
   });
 
   test("creator-reader.css increases frosted card opacity to 81% and keeps toggle borderless inside #creator-editor", () => {

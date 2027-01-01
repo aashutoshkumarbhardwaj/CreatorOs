@@ -33,6 +33,58 @@ describe("Creator Pages and Files", () => {
 
   beforeEach(async () => { await ResourcePage.deleteMany({}); await VaultFile.deleteMany({}); });
 
+  it('enforces account word allowances for browser and agent saves without trusting request plan flags', async () => {
+    const doc = n => ({type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'note '.repeat(n).trim()}]}]});
+    const created = (await call('post','/services/creator-pages/pages').send({title:'Word allowances'})).body.page;
+    const endpoint = '/services/creator-pages/pages/' + created._id;
+    await call('patch',endpoint).send({content:doc(100),draftVersion:0}).expect(200);
+    const tooLong = await call('patch',endpoint).send({content:doc(101),draftVersion:1,wordLimit:500,premium:true,subscription:{status:'active',planId:'creator_pro'}}).expect(400);
+    expect(tooLong.body.error.message).toContain('100 words');
+    expect((await ResourcePage.findById(created._id)).draftVersion).toBe(1);
+    await call('post',endpoint+'/publish').send({draftVersion:1}).expect(200);
+    const editor = await call('get',endpoint+'/edit').expect(200);
+    expect(JSON.parse(editor.text.match(/id="initial-page">(.*?)<\/script>/s)[1]).wordLimit).toBe(100);
+    try {
+      await User.updateOne({_id:user._id},{$set:{'subscription.planId':'creator_pro','subscription.status':'active'}});
+      await call('patch',endpoint).send({content:doc(500),draftVersion:1}).expect(200);
+      await call('patch',endpoint).send({content:doc(501),draftVersion:2}).expect(400);
+      await call('post',endpoint+'/publish').send({draftVersion:2}).expect(200);
+      const html = await request(app).get('/resources/'+created.slug).expect(200);
+      expect((html.text.match(/class="reader-leaf"/g)||[])).toHaveLength(5);
+      await User.updateOne({_id:user._id},{$set:{'subscription.status':'past_due'}});
+      await call('post',endpoint+'/publish').send({draftVersion:2}).expect(400);
+      await call('patch',endpoint).send({content:doc(499),draftVersion:2}).expect(200);
+      await call('patch',endpoint).send({content:doc(500),draftVersion:3}).expect(400);
+      // Downgrading does not erase an already published premium snapshot.
+      const publicAfterDowngrade=await request(app).get('/resources/'+created.slug).expect(200);
+      expect((publicAfterDowngrade.text.match(/class="reader-leaf"/g)||[])).toHaveLength(5);
+    } finally {
+      await User.updateOne({_id:user._id},{$set:{'subscription.planId':'starter','subscription.status':'free'}});
+    }
+  });
+
+  it('asks AI for the owner allowance and rejects oversized output before creating a page', async () => {
+    const user = await User.create({name:'AI allowance fixture',email:'page-ai-allowance@test.invalid',password:'not-a-login-password',isVerified:true});
+    const aiCookie = [`token=${jwt.sign({id:String(user._id),email:user.email,name:user.name,role:user.role},process.env.JWT_SECRET)}`, `_csrf=${csrf}`];
+    const call = (method,route) => request(app)[method](route).set('Cookie',aiCookie).set('x-csrf-token',csrf).set('Accept','application/json');
+    const gateway = jest.spyOn(require('../../services/aiGateway'), 'completeJson');
+    const doc = n => ({type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'note '.repeat(n).trim()}]}]});
+    try {
+      gateway.mockResolvedValue({content:JSON.stringify({title:'Generated guide',description:'Short summary',content:doc(101)})});
+      await call('post','/services/creator-pages/ai/draft').send({prompt:'A useful guide'}).expect(502);
+      expect(gateway.mock.calls[0][0].messages[0].content).toContain('within 100 words');
+      expect(await ResourcePage.countDocuments({userId:user._id})).toBe(0);
+      await User.updateOne({_id:user._id},{$set:{'subscription.planId':'creator_pro','subscription.status':'active'}});
+      gateway.mockResolvedValue({content:JSON.stringify({title:'Generated guide',description:'Short summary',content:doc(300)})});
+      await call('post','/services/creator-pages/ai/draft').send({prompt:'A useful guide'}).expect(201);
+      expect(gateway.mock.calls[1][0].messages[0].content).toContain('within 500 words');
+    } finally {
+      gateway.mockRestore();
+      await ResourcePage.deleteMany({userId:user._id});
+      await User.deleteOne({_id:user._id});
+    }
+  });
+
   it("offers only the owner's profiles and keeps unticked URLs out of published content", async () => {
     const BioProfile = require("../../model/bioProfile");
     const other = new mongoose.Types.ObjectId();

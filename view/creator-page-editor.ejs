@@ -1,4 +1,4 @@
-<%- include('partials/layout/header', { activeNav: 'file-upload', csrfMeta: true, title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;600;700&family=Lora:ital,wght@0,500;0,700;1,400&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap"><link rel="stylesheet" href="/css/creator-editor.css?v=preview-controls-2"><link rel="stylesheet" href="/css/shared-profile-library.css?v=universal-links-2"><script src="/js/shared-profile-library.js?v=universal-links-2" defer></script><link rel="stylesheet" href="/css/studio-preview.css"><script src="/js/studio-preview.js?v=super-links-1" defer></script><link rel="stylesheet" href="/css/creator-reader.css?v=socials-reader-4"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">' }) %>
+<%- include('partials/layout/header', { activeNav: 'file-upload', csrfMeta: true, title: page.title, bodyClass: 'page-studio', extraHead: '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;600;700&family=Lora:ital,wght@0,500;0,700;1,400&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap"><link rel="stylesheet" href="/css/creator-editor.css?v=page-recovery-1"><link rel="stylesheet" href="/css/shared-profile-library.css?v=universal-links-2"><script src="/js/shared-profile-library.js?v=universal-links-2" defer></script><link rel="stylesheet" href="/css/studio-preview.css"><script src="/js/studio-preview.js?v=super-links-1" defer></script><link rel="stylesheet" href="/css/creator-reader.css?v=page-recovery-1"><link rel="stylesheet" href="/css/signature.css"><link rel="stylesheet" href="/css/editions.css">' }) %>
 <%- include('partials/resource-themes') %>
 <% const creator = page.creator || {};
 const tools = [
@@ -6,15 +6,20 @@ const tools = [
   ['heading','Heading 2','H2'], ['bulletList','Bullet list','• List'], ['orderedList','Numbered list','1. List'],
   ['taskList','Checklist','☑'], ['blockquote','Quote','❞'], ['codeBlock','Code block','</>']
 ]; %>
-<div id="creator-editor" data-api="/services/creator-pages" data-csrf="<%= csrfToken %>">
+<div id="creator-editor" data-api="/services/creator-pages" data-csrf="<%= csrfToken %>" inert aria-busy="true">
   <header class="studio-bar">
-    <a href="/file-upload">← Library</a><span id="save-state" role="status">Saved as draft</span>
+    <a href="/file-upload">← Library</a><span id="save-state" role="status">Opening editor…</span>
     <div class="studio-actions">
       <button id="open-templates">Templates</button>
       <button id="preview-page">Preview</button>
       <button class="primary" id="publish-page">Publish</button>
     </div>
   </header>
+  <section id="draft-recovery" class="cp-recovery" aria-label="Draft recovery" hidden>
+    <p id="recovery-message" role="status"></p>
+    <div><button type="button" id="retry-save">Retry save</button><button type="button" id="review-saved" hidden>Review saved draft</button><button type="button" id="restore-local" hidden>Restore local edits</button><button type="button" id="keep-cloud" hidden>Keep cloud draft</button><button type="button" id="download-draft">Download recovery copy</button></div>
+    <small>Cloud saves follow your account. Recovery copies stay in this browser for 7 days. Shared devices: download your work and clear site data when finished.</small>
+  </section>
   <div id="published-link" hidden></div>
   <div class="workspace">
     <section class="writing" aria-label="Resource page editor">
@@ -74,7 +79,7 @@ const tools = [
         <div id="attached-files-list"></div>
       </div>
       <p class="guide">Select text for quick edits. Paste a URL to link it, or type / for blocks. Files stay private until shared.</p>
-      <p class="guide">Keep page content to 500 words or fewer. Older long drafts are retained while you shorten them. Your draft saves automatically; publish when ready.</p>
+      <p class="guide">Keep page content to <%= wordLimit %> words or fewer. Older long drafts are retained while you shorten them. Your draft saves automatically; publish when ready.</p>
     </section>
     <aside class="monitor" aria-label="Design and preview">
       <div class="section-head"><h2>Live preview</h2><button class="browse" id="browse"><%= templates.length %> templates ↗</button></div>
@@ -181,10 +186,12 @@ const tools = [
     </div>
   </dialog>
 </div>
-<script type="application/json" id="initial-page"><%- JSON.stringify({ _id: page._id, draftVersion: page.draftVersion || 0, content: page.content, templateId: page.templateId, linksLayout: page.linksLayout || 'vertical', templates,
+<script type="application/json" id="initial-page"><%- JSON.stringify({ _id: page._id, ownerId: String(page.userId), wordLimit, draftVersion: page.draftVersion || 0, content: page.content, templateId: page.templateId, linksLayout: page.linksLayout || 'vertical', templates,
   useSavedProfiles: page.useSavedProfiles, suggestedSocials, socialOptions: page.socialOptions || [], selectedSocials: creator.socials || [] }).replace(/</g, '\\u003c') %></script>
 <script src="/js/bio-registry.js?v=taste-profile-1" defer></script>
-<script src="/js/pages/creator-resource-public.js?v=socials-reader-5" defer></script>
-<script src="/js/creator-pages-editor.js?v=preview-controls-2" defer></script>
-<script src="/js/pages/creator-page-enhancements.js?v=socials-reader-5" defer></script>
+<script src="/js/creator-reader-pages.js?v=page-recovery-1" defer></script>
+<script src="/js/pages/creator-resource-public.js?v=page-recovery-1" defer></script>
+<script src="/js/creator-profile-disclosure.js?v=page-recovery-1" defer></script>
+<script src="/js/creator-pages-editor.js?v=page-recovery-1" defer></script>
+<script src="/js/pages/creator-page-enhancements.js?v=page-recovery-1" defer></script>
 <%- include('partials/layout/footer') %>

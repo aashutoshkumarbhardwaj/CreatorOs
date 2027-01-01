@@ -1,5 +1,48 @@
 # CreatorOS progress
 
+## Creator Page saving, recovery and reader pages
+
+- Reproduced hidden503 errors and loss before the800ms autosave. Removed competing
+  enhancement writes; one versioned queue now reports session/storage errors and
+  retains edits through reload. Device recovery is immediate, bounded and scoped
+  to owner/page/live tab, with retry/download and explicit restore/keep-cloud.
+  Original copies survive failed replacements and cloud saves. Publish approval,
+  saved-profile selection and private/public snapshots remain intact.
+- Enforced100 body words for free and500 for current paid accounts in shared
+  save/publish services. AI generation uses the same owner allowance before page
+  creation. Descriptions retain500 words; older long drafts can shrink without
+  truncation. Shared rich-document pagination replaces the same preview/public
+  region, approximately100 words per page, with no extra data reads and usable
+  no-JS/missing-asset fallback. Long list items/tables remain whole.
+- 58 checks/six Jest suites and ten final recovery Chromium journeys passed;
+  three profile/header and four isolated library journeys also passed. Review corrected cloned-tab keys,
+  cloud continuation, list semantics, early input, source retention and ignored
+  copy history. Independent paired visual review accepted. Build/syntax257 and
+  inventory358; intermediate failures/limitations retained in evidence.
+- [Operations](docs/CREATOR_PAGE_RECOVERY.md), [plan](docs/execution-plans/active/creator-page-save-recovery.md)
+  and [evidence](docs/review/creator-page-save-recovery/README.md). Prior profile
+  header changes are preserved on `codex/profile-header-disclosure`. The user
+  authorized one PR for both changes; no deployment, real user DB access or hosted
+  durability claim. Skills/configs remain excluded.
+
+## Social icon row and creator-description chevron
+
+- Matched the marked profile area: icon-only direct social links below identity,
+  compact44px targets and a caret beside the name. One small shared controller
+  handles preview/public show-hide, keyboard and accessible labels. Empty
+  descriptions hide/disable the caret; text selection does not collapse it.
+  Glass artwork, saved selections and publish/save rules remain unchanged.
+- 26 backend checks/two suites and three combined browser journeys passed,
+  covering seven widths, exact destinations, keyboard, clear/restore, reduced
+  motion and existing profile/publication flows. Build/syntax256, inventory358
+  and independent source/settled visual review passed. Initial reveal captures
+  were replaced with readable settled text/caret evidence; no app delay added.
+  [Plan](docs/execution-plans/active/profile-header-disclosure.md) and
+  [screenshots](docs/review/profile-header-disclosure/README.md).
+- Local branch `codex/profile-header-disclosure` preserves the prior saved-profile
+  sync work. No push, deployment or real user data. Hosted/device checks remain
+  outside local verification; skills/configs remain excluded.
+
 ## Universal social profiles and reusable link library
 
 - Added owner-scoped, source-paginated import from Bio profile/block/legacy links,

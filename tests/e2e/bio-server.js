@@ -33,6 +33,7 @@ async function main() {
   }
   const User = require('../../model/user');
   await User.create({ name: 'Taylor Reed', email: 'creator@bio.test', password: await bcrypt.hash('BioBrowserTest123!', 10), isVerified: true });
+  await User.create({ name:'Premium Reader',email:'page-premium@bio.test',password:await bcrypt.hash('BioBrowserTest123!',10),isVerified:true,subscription:{planId:'creator_pro',status:'active'} });
   await User.create({ name:'Taylor Reed',email:'caption-studio@bio.test',password:await bcrypt.hash('BioBrowserTest123!',10),isVerified:true });
   await require('../../scripts/harness/fixture').seedInbox();
   await require('./dashboard-fixture')(await bcrypt.hash('BioBrowserTest123!', 10));

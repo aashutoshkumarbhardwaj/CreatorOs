@@ -20,7 +20,17 @@ Permanent service requirements:
   reversible. Share public resources without visitor accounts. Store bytes in
   object storage, with validated uploads, signed private access, passwords,
   expiry, previews, download tracking, and storage limits; never database blobs.
-  Page bodies and page/file descriptions have a 500-word maximum with no minimum.
+  Page bodies allow100 words on free plans and500 on current paid plans, with no
+  minimum. Resolve this from the owner's stored subscription in every save and
+  publish path, including agents. Descriptions keep their separate500-word limit.
+  Preview and published readers paginate at approximately100 words in the same
+  region; preserve indivisible tables and list items even when longer. Show no
+  pager for short content; keep all text readable without JavaScript.
+  Save through one revision-checked editor queue. Preserve pending edits before
+  debounce in bounded, owner/page/tab-scoped device recovery for7 days; never
+  label a device copy as cloud-saved. Failed saves keep edits and expose retry,
+  download, and explicit cloud/local conflict review. No automatic publication.
+  Do not silently evict another unexpired recovery copy when storage is full.
   Preserve older oversized bodies and allow incremental shortening; reject growth
   and publication until within the limit. Never silently truncate stored content.
   Keep CreatorOS credits at the bottom of short readers, following longer content.
