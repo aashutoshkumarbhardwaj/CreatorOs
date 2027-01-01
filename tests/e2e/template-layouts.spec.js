@@ -34,6 +34,36 @@ async function fixture(service, theme) {
   return ejs.renderFile(path.resolve('view/creator-resource-public.ejs'), { page, templates: [theme], nonce: 'layout', readerMarkup: require('../../public/js/pages/creator-resource-public'),pageSeo:options=>buildPageSeo(options,{origin:'http://127.0.0.1:3087'}),serializeJsonLd });
 }
 
+test('page profile icons stay compact and start directly below the username', async ({ page }, info) => {
+  await page.route('https://**', route => route.abort());
+  await page.route('**/test-compact-profile', async route => route.fulfill({
+    contentType: 'text/html', body: await fixture('pages', templates.find(t => t.id === 'sky-ticket')),
+  }));
+  await page.goto('/test-compact-profile');
+  for (const width of [390, 320, 768, 1366, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 950 });
+    if ([390, 1440].includes(width)) await page.screenshot({ path: info.outputPath('compact-profile-' + width + '.png'), fullPage: true });
+    const layout = await page.locator('.author').evaluate(el => {
+      const username = el.querySelector('.author-handle').getBoundingClientRect();
+      const anchors = [...el.querySelectorAll('[data-profile-links] a')];
+      return {
+        username: { left: username.left, bottom: username.bottom },
+        icons: anchors.map(a => { const r = a.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; }),
+        overflow: el.scrollWidth > el.clientWidth + 1,
+      };
+    });
+    expect(layout.icons).toHaveLength(6);
+    expect(layout.icons.every(r => r.width === 28 && r.height === 28)).toBe(true);
+    expect(Math.abs(layout.icons[0].left - layout.username.left)).toBeLessThanOrEqual(1);
+    expect(layout.icons[0].top - layout.username.bottom).toBeGreaterThanOrEqual(4);
+    expect(layout.icons[0].top - layout.username.bottom).toBeLessThanOrEqual(8);
+    expect(layout.overflow).toBe(false);
+  }
+  await page.locator('[data-profile-links] a').first().focus();
+  await expect(page.locator('[data-profile-links] a').first()).toBeFocused();
+  await expect(page.locator('[data-profile-links] a').first()).toHaveCSS('outline-style', 'solid');
+});
+
 for (const service of ['bio', 'pages']) {
   test(service + ' public templates load their art and keep real actions usable across widths', async ({ page }, info) => {
     test.setTimeout(180000);
@@ -80,7 +110,7 @@ for (const service of ['bio', 'pages']) {
             if (article.scrollWidth > article.clientWidth + 1) out.push('article overflow');
             for (const target of profile.querySelectorAll('a[href]')) {
               const rect = target.getBoundingClientRect();
-              if (rect.width < 44 || rect.height < 44 || rect.left < 0 || rect.right > innerWidth + 1) {
+              if (rect.width < 28 || rect.height < 28 || rect.left < 0 || rect.right > innerWidth + 1) {
                 out.push('profile action ' + target.textContent);
               }
             }

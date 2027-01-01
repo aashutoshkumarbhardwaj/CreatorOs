@@ -74,7 +74,7 @@ test('Smart Bio accounts persist in Settings and appear by default on an earlier
   const icons=page.locator('#preview-body .resource-profile-links a');
   await expect(icons).toHaveCount(4);
   const positions=await icons.evaluateAll(nodes=>nodes.map(node=>({y:node.getBoundingClientRect().y,width:node.getBoundingClientRect().width,svg:!!node.querySelector('svg')})));
-  expect(positions.every(p=>p.svg && p.width>=44 && Math.abs(p.y-positions[0].y)<2)).toBe(true);
+  expect(positions.every(p=>p.svg && p.width>=28 && Math.abs(p.y-positions[0].y)<2)).toBe(true);
   await context.route('https://github.com/**',route=>route.fulfill({contentType:'text/html',body:'<h1>Exact shared profile</h1>'}));
   const opened=context.waitForEvent('page');
   await icons.filter({has:page.locator('svg')}).last().click();
