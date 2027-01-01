@@ -34,6 +34,8 @@ async function main() {
   const User = require('../../model/user');
   await User.create({ name: 'Taylor Reed', email: 'creator@bio.test', password: await bcrypt.hash('BioBrowserTest123!', 10), isVerified: true });
   await User.create({ name:'Premium Reader',email:'page-premium@bio.test',password:await bcrypt.hash('BioBrowserTest123!',10),isVerified:true,subscription:{planId:'creator_pro',status:'active'} });
+  const legacyOwner=await User.create({name:'Legacy Page Creator',email:'page-legacy@bio.test',password:await bcrypt.hash('BioBrowserTest123!',10),isVerified:true,socialProfilesConfigured:true});
+  await require('../../model/resourcePage').create({userId:legacyOwner._id,title:'Legacy eight-icon selection',slug:'legacy-eight-icon-fixture',useSavedProfiles:false,creator:{name:'Legacy Creator',username:'legacycreator',socials:Array.from({length:8},(_,i)=>'https://github.com/legacy-page-'+i)}});
   await User.create({ name:'Taylor Reed',email:'caption-studio@bio.test',password:await bcrypt.hash('BioBrowserTest123!',10),isVerified:true });
   await require('../../scripts/harness/fixture').seedInbox();
   await require('./dashboard-fixture')(await bcrypt.hash('BioBrowserTest123!', 10));

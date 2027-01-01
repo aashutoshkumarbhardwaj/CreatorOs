@@ -42,6 +42,7 @@
 #creator-editor .section-head :is(h1,h2) { font-size:clamp(21px,1.8vw,28px); letter-spacing:-.035em; line-height:1.2; margin:0 }
 #creator-editor .writing-pad h2 { font-size:19px }
 .sheet { background:var(--card-bg); border:var(--border-thick); padding:clamp(16px,1.5vw,26px); box-shadow:var(--shadow-retro) }
+.profile-setup { margin-bottom:24px }
 .identity { border-top:1px solid var(--line); padding-top:14px }
 .identity summary { display:flex; align-items:center; cursor:pointer; gap:12px; list-style:none; font-weight:700 }
 .identity summary::-webkit-details-marker { display:none }

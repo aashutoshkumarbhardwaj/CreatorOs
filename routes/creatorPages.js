@@ -17,6 +17,7 @@ const { generateResourcePageDraft } = require("../services/aiAssistantService");
 const { generateSmartSeo } = require("../services/aiSeoService");
 const { getSiteUrl } = require("../utils/sponsorshipSeo");
 const { ownerPageWordLimit } = require('../services/creatorPageEntitlements');
+const { MAX_PAGE_SOCIALS } = require('../src/creator-pages/limits');
 
 const router = express.Router();
 const publicRouter = express.Router();
@@ -50,13 +51,20 @@ function validFileSignature(file) {
 router.get("/pages/:id/edit", protect, run(async (req, res) => {
   const page = await ResourcePage.findOne({ _id: req.params.id, userId: req.user.id }).lean();
   if (!page) return res.status(404).render("bio-message", { title: "Page not found", message: "This resource page is unavailable.", back: "/file-upload", csrfToken: res.locals.csrfToken });
+  const baseDraft = {...pageSnapshot(page),useSavedProfiles:page.useSavedProfiles,socialOptions:page.socialOptions || []};
   const [suggestedSocials, wordLimit] = await Promise.all([savedProfiles(req.user.id), ownerPageWordLimit(req.user.id)]);
   page.useSavedProfiles = typeof page.useSavedProfiles === 'boolean' ? page.useSavedProfiles : !(page.creator?.socials?.length || page.creator?.website);
   if (page.useSavedProfiles) {
     if (page.creator?.website) page.socialOptions=[...new Set([...(page.socialOptions || []),page.creator.website])].slice(0,15);
-    page.creator = { ...page.creator, socials: suggestedSocials.slice(0, 15), website:'' };
+    page.creator = { ...page.creator, socials: suggestedSocials.slice(0, MAX_PAGE_SOCIALS), website:'' };
   }
-  return res.render("creator-page-editor", { title: page.title, page, wordLimit, templates, suggestedSocials, readerMarkup, user: req.user, csrfToken: res.locals.csrfToken });
+  return res.render("creator-page-editor", { title: page.title, page, baseDraft, wordLimit, templates, suggestedSocials, readerMarkup, user: req.user, csrfToken: res.locals.csrfToken });
+}));
+router.get('/pages/:id/draft', protect, run(async(req,res)=>{
+  const page=await ResourcePage.findOne({_id:req.params.id,userId:req.user.id}).select('-publishedContent').lean();
+  if (!page) return jsonError(res,404,'Resource page not found. Your local recovery copy has been kept.');
+  res.set('Cache-Control','no-store');
+  return res.json({success:true,page});
 }));
 router.get("/pages", protect, run(async (req, res) => {
   const rawLimit = Number.parseInt(req.query?.limit, 10);
@@ -104,7 +112,9 @@ router.patch("/pages/:id", protect, preventContributorWrites, run(async (req, re
     throw error;
   }
   if (!page && req.body?.draftVersion !== undefined) {
-    return jsonError(res, 409, "Draft changed or unavailable. Copy your edits and reload before saving.");
+    const latest=await ResourcePage.findOne({_id:req.params.id,userId:req.user.id}).select('-publishedContent').lean();
+    if (!latest) return jsonError(res,404,'Resource page not found. Your local recovery copy has been kept.');
+    return res.status(409).json({success:false,error:{message:'This draft changed in another editor. Your local edits are retained for review.'},page:latest});
   }
   if (!page) return jsonError(res, 404, "Resource page not found.");
   return res.json({ success: true, page });

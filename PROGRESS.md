@@ -1,5 +1,31 @@
 # CreatorOS progress
 
+## Creator Page profile consistency and safe retries
+
+- Moved profile/social setup above page title, introduction and content. Grouped
+  name/username beside the caret for a 2px gap; dedicated wrapping icon row retains
+  44px targets. Reproduced a cosmetic-filter collision with the old generic class
+  and replaced it with a named resource navigation component. Public deployed
+  assets matched baseline; private production pages were not accessed.
+- Six visible page icons, including a website, are enforced in UI/service/publish
+  paths. Settings 60/Smart Bio 15 stay separate. Larger legacy custom selections
+  remain stored and can save/shrink; readers show six and publication requires six.
+- Reproduced database commit/lost reply→stale 409. Matching/disjoint changes now
+  reconcile against owner-checked latest drafts. Same-field conflicts retain both
+  copies for in-place review; Restore preserves independent remote fields even
+  after reload. Serialized resolution controls close a delayed-response race.
+  Synchronization that changes displayed data requires another publish review.
+- 57 checks/six Jest suites and 29 distinct browser journeys passed across isolated
+  groups, including all 48 templates in both services at five widths, eight preview
+  widths, lost replies, concurrent edits, legacy links and recovery. Independent
+  source/paired visual review accepted; build 257/inventory 359 and scoped syntax/
+  whitespace checks passed. [Plan](docs/execution-plans/active/page-profile-consistency.md)
+  and [evidence](docs/review/page-profile-consistency/README.md).
+- Follow-up to merged PR #1657; publication of this scoped PR is authorized. No deployment. Unrelated sponsorship edits
+  in this shared checkout are preserved. Skills/configs remain excluded. Native
+  installed filters, devices and hosted concurrent editing remain unverified.
+
+
 ## Creator Page saving, recovery and reader pages
 
 - Reproduced hidden503 errors and loss before the800ms autosave. Removed competing

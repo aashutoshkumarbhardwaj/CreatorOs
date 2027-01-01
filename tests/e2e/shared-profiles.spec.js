@@ -45,16 +45,16 @@ test('saved social and portfolio profiles work across both editors and public sn
   await visitor.route('https://fonts.googleapis.com/**', route => route.fulfill({ contentType: 'text/css', body: '' }));
   const publicPage = await visitor.newPage();
   await publicPage.goto(publicUrl);
-  await expect(publicPage.locator('.author-socials a')).toHaveCount(2);
-  await expect(publicPage.locator('.author-socials svg').first()).toBeVisible();
-  expect(await publicPage.locator('.author-socials svg').evaluateAll(icons =>
+  await expect(publicPage.locator('.resource-profile-links a')).toHaveCount(2);
+  await expect(publicPage.locator('.resource-profile-links svg').first()).toBeVisible();
+  expect(await publicPage.locator('.resource-profile-links svg').evaluateAll(icons =>
     icons.every(icon => [...icon.querySelectorAll('path,circle,rect,ellipse')].every(shape =>
       getComputedStyle(shape).display !== 'none' && getComputedStyle(shape).visibility !== 'hidden')))).toBe(true);
   await page.locator('.accounts > summary').click();
   await page.locator('#social-list input:checked').first().uncheck({ timeout: 5000 });
   await expect(page.getByRole('status').filter({ hasText: 'Saved as draft' })).toBeVisible();
   await publicPage.reload();
-  await expect(publicPage.locator('.author-socials a')).toHaveCount(2);
+  await expect(publicPage.locator('.resource-profile-links a')).toHaveCount(2);
   const pageProfile = await page.request.patch(endpoint, { headers, data: { creator: { socials: ['https://github.com/frompages'], website: 'https://newportfolio.example.org/' } } });
   expect(pageProfile.ok()).toBe(true);
   await page.goto('/bio?new=1');

@@ -26,7 +26,7 @@ describe("Creator Pages Reader — Clickable Social Icons & Minimalist Bio Toggl
     );
     expect(tpl).toContain("<strong><%= creator.name || 'Creator' %></strong>");
     expect(tpl.indexOf("<strong>")).toBeLessThan(tpl.indexOf("author-bio-toggle"));
-    expect(tpl.indexOf("creator.username")).toBeLessThan(tpl.indexOf("author-socials"));
+    expect(tpl.indexOf("creator.username")).toBeLessThan(tpl.indexOf("resource-profile-links"));
     expect(tpl).not.toContain('class="toggle-label">About');
   });
 

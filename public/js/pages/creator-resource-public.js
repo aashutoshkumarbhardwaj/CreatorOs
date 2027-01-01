@@ -129,7 +129,8 @@
 
   function socials(urls) {
     const normalized = [...new Set((Array.isArray(urls) ? urls : []).map(normalizeSocialUrl).filter(Boolean))];
-    return normalized.map(url => {
+    // Older selections remain stored for review, but a page shows six icons.
+    return normalized.slice(0, 6).map(url => {
       const platform = registry.recognizeSocial(url);
       const address = new URL(url);
       const parts = address.pathname.split('/').filter(Boolean);

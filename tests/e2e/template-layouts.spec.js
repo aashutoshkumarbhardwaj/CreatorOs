@@ -3,6 +3,7 @@ const ejs = require('ejs');
 const path = require('path');
 const { templates } = require('../../public/js/bio-registry');
 const { render } = require('../../public/js/bio-renderer');
+const {buildPageSeo,serializeJsonLd}=require('../../utils/seoCore');
 
 const name = 'Mira Patel';
 const username = 'mirapateldesignstudio';
@@ -24,13 +25,13 @@ async function fixture(service, theme) {
   }
   const page = {
     templateId, title: 'Notes from the studio', description: 'My latest writing and projects.',
-    creator: { name, username, description: bio, socials: urls, website: url },
+    creator: { name, username, description: bio, socials: [...urls,'https://x.com/layoutstudio','https://github.com/layoutstudio'], website: url },
     content: { type: 'doc', content: [
       { type: 'paragraph', content: [{ type: 'text', text: 'These are a few things I’ve made this year.' }] },
       ...titles.map(text => ({ type: 'paragraph', content: [{ type: 'text', text, marks: [{ type: 'link', attrs: { href: url } }] }] })),
     ] },
   };
-  return ejs.renderFile(path.resolve('view/creator-resource-public.ejs'), { page, templates: [theme], nonce: 'layout', readerMarkup: require('../../public/js/pages/creator-resource-public') });
+  return ejs.renderFile(path.resolve('view/creator-resource-public.ejs'), { page, templates: [theme], nonce: 'layout', readerMarkup: require('../../public/js/pages/creator-resource-public'),pageSeo:options=>buildPageSeo(options,{origin:'http://127.0.0.1:3087'}),serializeJsonLd });
 }
 
 for (const service of ['bio', 'pages']) {
@@ -50,7 +51,7 @@ for (const service of ['bio', 'pages']) {
       const surface = page.locator('[data-look]');
       await expect(surface).toHaveAttribute('data-look', t.id);
       await expect(surface.locator('.demo-portrait')).toHaveCount(0);
-      await expect(surface.locator('.bio-social,.author-socials a')).toHaveCount(urls.length + (service === 'pages' ? 1 : 0));
+      await expect(surface.locator('.bio-social,.resource-profile-links a')).toHaveCount(service==='pages'?6:urls.length);
       const actions = surface.locator('.bio-block-link .bio-link,.page-button');
       await expect(actions).toHaveCount(titles.length);
       await expect(actions.first()).toHaveAttribute('href', service === 'bio' ? '/r/layout.link-0' : url);

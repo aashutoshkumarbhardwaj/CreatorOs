@@ -71,7 +71,7 @@ test('Smart Bio accounts persist in Settings and appear by default on an earlier
   await page.locator('#creator-name').fill('Shared Studio');
   await page.locator('#creator-username').fill('sharedstudio');
   await expect(page.locator('#word-count')).toContainText('/ 100 words');
-  const icons=page.locator('#preview-body .author-socials a');
+  const icons=page.locator('#preview-body .resource-profile-links a');
   await expect(icons).toHaveCount(4);
   const positions=await icons.evaluateAll(nodes=>nodes.map(node=>({y:node.getBoundingClientRect().y,width:node.getBoundingClientRect().width,svg:!!node.querySelector('svg')})));
   expect(positions.every(p=>p.svg && p.width>=44 && Math.abs(p.y-positions[0].y)<2)).toBe(true);
@@ -102,7 +102,7 @@ test('Smart Bio accounts persist in Settings and appear by default on an earlier
   await page.locator('#social-list input:checked').first().uncheck();
   await expect(page.locator('#use-saved-profiles')).not.toBeChecked();
   await expect(page.getByRole('status').filter({hasText:'Saved as draft'})).toBeVisible();
-  await page.reload();await expect(page.locator('#preview-body .author-socials a')).toHaveCount(3);
+  await page.reload();await expect(page.locator('#preview-body .resource-profile-links a')).toHaveCount(3);
   await page.locator('.accounts > summary').click();
   await page.locator('#use-saved-profiles').check();
   await page.locator('.identity:not(.accounts) summary').click();
@@ -112,7 +112,7 @@ test('Smart Bio accounts persist in Settings and appear by default on an earlier
   const sharedState=await (await page.request.get('/api/settings/social-profiles')).json();
   expect(sharedState.profiles).toContain('https://newportfolio.example.org/');
   const visitor=await browser.newContext({baseURL});const publicPage=await visitor.newPage();
-  await publicPage.goto(publicPath);await expect(publicPage.locator('.author-socials a')).toHaveCount(4);
+  await publicPage.goto(publicPath);await expect(publicPage.locator('.resource-profile-links a')).toHaveCount(4);
   await visitor.close();
   await page.goto('/settings#social-profiles');await page.setViewportSize({width:390,height:844});
   await expect(page.locator('#shared-social-list li')).toHaveCount(5);
