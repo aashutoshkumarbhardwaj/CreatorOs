@@ -242,27 +242,28 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | POST | `/api/instagram/studio/rules/:type/:id/pause` | protect | routes/dmStudio.js:682 |
 | DELETE | `/api/instagram/studio/rules/:type/:id` | protect | routes/dmStudio.js:690 |
 | GET | `/api/instagram/profile` | protect | routes/instagram.js:32 |
-| GET | `/api/instagram/oauth/connect` | protect | routes/instagram.js:36 |
-| GET | `/api/instagram/oauth/callback` | inspect handler | routes/instagram.js:58 |
-| GET | `/api/instagram/accounts` | protect | routes/instagram.js:84 |
-| GET | `/api/instagram/worker-health` | protect | routes/instagram.js:91 |
-| GET | `/api/instagram/deliveries` | protect | routes/instagram.js:96 |
-| GET | `/api/instagram/automation-analytics` | protect | routes/instagram.js:105 |
-| GET | `/api/instagram/providers/capabilities` | protect | routes/instagram.js:124 |
-| POST | `/api/instagram/accounts/:id/health` | protect | routes/instagram.js:128 |
-| POST | `/api/instagram/accounts/:id/refresh` | protect | routes/instagram.js:134 |
-| DELETE | `/api/instagram/accounts/:id` | protect | routes/instagram.js:140 |
-| GET | `/api/instagram/accounts/:id/media` | protect | routes/instagram.js:154 |
-| GET | `/api/instagram/comment-triggers` | protect | routes/instagram.js:166 |
-| POST | `/api/instagram/comment-triggers` | protect | routes/instagram.js:172 |
-| POST | `/api/instagram/comment-triggers/:id/activate` | protect | routes/instagram.js:194 |
-| POST | `/api/instagram/comment-triggers/:id/pause` | protect | routes/instagram.js:213 |
-| GET | `/api/instagram/triggers` | protect | routes/instagram.js:220 |
-| POST | `/api/instagram/triggers` | protect | routes/instagram.js:225 |
-| PATCH | `/api/instagram/triggers/:id` | protect | routes/instagram.js:246 |
-| POST | `/api/instagram/triggers/:id/activate` | protect | routes/instagram.js:266 |
-| POST | `/api/instagram/triggers/:id/pause` | protect | routes/instagram.js:284 |
-| DELETE | `/api/instagram/triggers/:id` | protect | routes/instagram.js:294 |
+| GET | `/api/instagram/configuration` | protect | routes/instagram.js:34 |
+| GET | `/api/instagram/oauth/connect` | protect | routes/instagram.js:40 |
+| GET | `/api/instagram/oauth/callback` | inspect handler | routes/instagram.js:64 |
+| GET | `/api/instagram/accounts` | protect | routes/instagram.js:90 |
+| GET | `/api/instagram/worker-health` | protect | routes/instagram.js:97 |
+| GET | `/api/instagram/deliveries` | protect | routes/instagram.js:102 |
+| GET | `/api/instagram/automation-analytics` | protect | routes/instagram.js:111 |
+| GET | `/api/instagram/providers/capabilities` | protect | routes/instagram.js:130 |
+| POST | `/api/instagram/accounts/:id/health` | protect | routes/instagram.js:134 |
+| POST | `/api/instagram/accounts/:id/refresh` | protect | routes/instagram.js:140 |
+| DELETE | `/api/instagram/accounts/:id` | protect | routes/instagram.js:146 |
+| GET | `/api/instagram/accounts/:id/media` | protect | routes/instagram.js:160 |
+| GET | `/api/instagram/comment-triggers` | protect | routes/instagram.js:172 |
+| POST | `/api/instagram/comment-triggers` | protect | routes/instagram.js:178 |
+| POST | `/api/instagram/comment-triggers/:id/activate` | protect | routes/instagram.js:200 |
+| POST | `/api/instagram/comment-triggers/:id/pause` | protect | routes/instagram.js:219 |
+| GET | `/api/instagram/triggers` | protect | routes/instagram.js:226 |
+| POST | `/api/instagram/triggers` | protect | routes/instagram.js:231 |
+| PATCH | `/api/instagram/triggers/:id` | protect | routes/instagram.js:252 |
+| POST | `/api/instagram/triggers/:id/activate` | protect | routes/instagram.js:272 |
+| POST | `/api/instagram/triggers/:id/pause` | protect | routes/instagram.js:290 |
+| DELETE | `/api/instagram/triggers/:id` | protect | routes/instagram.js:300 |
 | GET | `/api/sponsorship/platforms` | protect | routes/sponsorshipCalculator.js:87 |
 | POST | `/api/sponsorship/calculate` | protect | routes/sponsorshipCalculator.js:88 |
 | POST | `/api/sponsorship/auto-estimate` | protect | routes/sponsorshipCalculator.js:89 |
@@ -348,7 +349,7 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/bio-media/:filename` | inspect handler | routes/bioRoutes.js:56 |
 | GET | `/services/fake-tools` | inspect handler | index.js:690 |
 | GET | `/services/:serviceKey` | protect | index.js:692 |
-| POST | `/services/url-shortener/shorten` | protect | index.js:812 |
+| POST | `/services/url-shortener/shorten` | protect | index.js:813 |
 | POST | `/services/file-upload/upload` | protect | routes/fileUpload.js:143 |
 | GET | `/services/file-upload/storage-usage` | protect | routes/fileUpload.js:222 |
 | PATCH | `/services/file-upload/rename/:filename` | protect | routes/fileUpload.js:236 |
@@ -367,9 +368,9 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/services/creator-pages/files/:id/download` | protect | routes/creatorPages.js:196 |
 | GET | `/resources/:slug` | inspect handler | routes/creatorPages.js:205 |
 | GET | `/resources/files/:token` | inspect handler | routes/creatorPages.js:213 |
-| GET | `/u/:shortId` | inspect handler | index.js:873 |
-| POST | `/u/:shortId` | inspect handler | index.js:912 |
-| GET | `/q/:shortId` | inspect handler | index.js:949 |
+| GET | `/u/:shortId` | inspect handler | index.js:874 |
+| POST | `/u/:shortId` | inspect handler | index.js:913 |
+| GET | `/q/:shortId` | inspect handler | index.js:950 |
 | GET | `/robots.txt` | inspect handler | routes/publicSitemaps.js:22 |
 | GET | `/sitemap.xml` | inspect handler | routes/publicSitemaps.js:23 |
 | GET | `/sitemap-static.xml` | inspect handler | routes/publicSitemaps.js:24 |
@@ -377,9 +378,9 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/sitemap-instatools.xml` | inspect handler | routes/publicSitemaps.js:26 |
 | GET | `/sitemap-smart-bio.xml` | inspect handler | routes/publicSitemaps.js:27 |
 | GET | `/sitemap-pages.xml` | inspect handler | routes/publicSitemaps.js:28 |
-| GET | `/llms.txt` | inspect handler | index.js:954 |
-| GET | `/llms-full.txt` | inspect handler | index.js:963 |
-| GET | `/:handle` | inspect handler | index.js:973 |
+| GET | `/llms.txt` | inspect handler | index.js:955 |
+| GET | `/llms-full.txt` | inspect handler | index.js:964 |
+| GET | `/:handle` | inspect handler | index.js:974 |
 
 ## Template navigation
 

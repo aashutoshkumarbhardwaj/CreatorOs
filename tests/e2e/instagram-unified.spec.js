@@ -12,7 +12,10 @@ test('Unified OAuth, real durable worker, Reel automation, inbox, manual review 
    const state=url.searchParams.get('state');expect(state.length).toBeGreaterThanOrEqual(32);states.push(state);
    await page.goto('/api/instagram/oauth/callback?code=fixture-code&state='+state);await expect(page).toHaveURL('http://127.0.0.1:3087/services/dm-automation?instagram=connected');
  }
- await login(page);await connect();
+ await login(page);
+ await page.goto('/services/dm-automation?instagram=not-configured');await expect(page.locator('#ad-configuration-status')).toContainText('server settings are ready now');
+ expect((await (await page.request.get('/api/instagram/configuration')).json()).ready).toBe(true);
+ await connect();
  await expect(page.locator('#auto')).toContainText('unified.studio');await expect(page.locator('#auto')).not.toContainText('1970');
  await page.locator('#ad-create').click();await page.locator('[data-key=kind][data-choice=reel]').click();await page.locator('[data-key=scope][data-choice=one]').click();
  await page.locator('[data-key=mediaId][data-choice="888"]').click();await page.locator('[data-field=words]').fill('guide, 🎉');await page.locator('[data-key=matchType][data-choice=contains]').click();await page.locator('#ad-next').click();

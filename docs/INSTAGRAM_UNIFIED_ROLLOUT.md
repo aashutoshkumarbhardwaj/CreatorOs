@@ -66,10 +66,10 @@ encryption keys stable. Never paste secret values into issues, chat or recording
 | `INSTAGRAM_LOGIN_MODE` | `unified` | New default; legacy mode explicit |
 | `INSTAGRAM_APP_ID` | `1173813631932510` (Meta app) | Owner supplied public ID |
 | `INSTAGRAM_APP_SECRET` | Existing Meta app secret | Owner reports set; not read |
-| `INSTAGRAM_LOGIN_CONFIG_ID` | `1163564473135588` | Owner supplied; new variable to set |
+| `INSTAGRAM_LOGIN_CONFIG_ID` | `1163564473135588` | Added to Production during follow-up audit; requires new deployment |
 | `INSTAGRAM_OAUTH_REDIRECT_URI` | `https://creatorstool.in/api/instagram/oauth/callback` | Manual verify/set |
 | `INSTAGRAM_WEBHOOK_VERIFY_TOKEN` | Existing secret, unchanged | Owner reports set; not read |
-| `DM_TOKEN_ENCRYPTION_KEY` | Existing stable32-byte base64 key | Must verify, never replace blindly |
+| `DM_TOKEN_ENCRYPTION_KEY` | Existing stable32-byte base64 key | Follow-up audit: absent in Production/project/shared/local configuration. Restore existing key or verify stored-token usage before creating one |
 | `INSTAGRAM_APP_REVIEW_APPROVED` | `false` until Advanced Access/business checks and live tests complete | Owner says review pending |
 | `INSTAGRAM_TEST_ACCOUNT_IDS` | Optional explicit authorized app-role professional IDs; same web/worker | Empty by default; does not grant access |
 | `INSTAGRAM_REELS_VERIFIED`, `INSTAGRAM_LIVE_VERIFIED` | Enable individually after actual feature verification | Unverified |
@@ -87,6 +87,11 @@ encryption keys stable. Never paste secret values into issues, chat or recording
 No cookie Domain is set: sessions are host-only, secure in production and OAuth
 cookies are HttpOnly/Lax. Users sign in again on the new domain. Private responses
 remain no-store; trusted canonical URLs do not derive from arbitrary Host headers.
+
+Follow-up: the apex now serves Production directly. The owner chose to keep www
+serving Production too, so leave the application redirect flagfalse. See the
+[confirmed readiness incident](review/instagram-readiness/README.md) for the
+missing-key blocker, field-specific validator and observed public responses.
 
 ## Meta dashboard values
 
