@@ -118,7 +118,7 @@ const tools = {
     execute: async ({ shortId }, context) => {
       const link = await Url.findOne({ shortId, userId: context.actorId }).select('shortId password expiresAt').lean();
       if (!link) { const error = new Error('Short link not found.'); error.status = 404; throw error; }
-      const origin = String(context.origin || process.env.BASE_URL || process.env.APP_URL || 'https://officialcreatoros.vercel.app').replace(/\/$/, '');
+      const origin = String(context.origin || process.env.BASE_URL || process.env.APP_URL || 'https://creatorstool.in').replace(/\/$/, '');
       const shortUrl = `${origin}/u/${encodeURIComponent(link.shortId)}`;
       return { shortId: link.shortId, shortUrl, dataUrl: await qrImage(shortUrl), downloadPath: `/api/urls/qr/${encodeURIComponent(link.shortId)}/download`, passwordProtected: Boolean(link.password), expiresAt: link.expiresAt || null };
     },
@@ -272,7 +272,7 @@ const tools = {
     risk: 'read',
     input: z.object({}).strict(),
     execute: async (_input, context) => DmConnectedAccount.find({ ownerId: context.actorId, status: { $ne: 'disconnected' } })
-      .select('provider providerUserId username accountType permissions status tokenExpiresAt webhook healthErrorCode')
+      .select('provider providerUserId username accountType permissions status loginMode tokenExpiryKnown tokenExpiresAt webhook healthErrorCode')
       .sort({ createdAt: -1 }).lean(),
   },
   list_dm_workflows: {
@@ -307,11 +307,11 @@ const tools = {
     execute: async ({ workflowId }, context) => {
       const workflow = await DmTrigger.findOne({ _id: workflowId, creatorId: context.actorId });
       if (!workflow) { const error = new Error('Workflow not found.'); error.status = 404; throw error; }
-      const account = await DmConnectedAccount.findOne({ _id: workflow.accountId, ownerId: context.actorId, provider: 'instagram' }).select('status permissions tokenExpiresAt webhook');
+      const account = await DmConnectedAccount.findOne({ _id: workflow.accountId, ownerId: context.actorId, provider: 'instagram' }).select('status permissions loginMode tokenExpiryKnown tokenExpiresAt webhook');
       const checks = {
         connected: account?.status === 'connected',
-        tokenValid: Boolean(account && account.tokenExpiresAt > new Date()),
-        messagingPermission: Boolean(account?.permissions?.includes('instagram_business_manage_messages')),
+        tokenValid: Boolean(account && require('./instagramLoginProvider').isTokenCurrent(account)),
+        messagingPermission: Boolean(require('./instagramLoginProvider').hasPermission(account, 'manage_messages')),
         webhookSubscribed: Boolean(account?.webhook?.subscribed),
         messagePresent: Boolean(workflow.responseText),
         eligibleForAssistantActivation: !workflow.studio && !require('./dmStudio').blocked(account,'dm'),
@@ -327,7 +327,7 @@ const tools = {
       const workflow = await DmTrigger.findOne({ _id: workflowId, creatorId: context.actorId });
       if (!workflow) { const error = new Error('Workflow not found.'); error.status = 404; throw error; }
       const account = await DmConnectedAccount.findOne({ _id: workflow.accountId, ownerId: context.actorId, provider: 'instagram', status: 'connected' });
-      if (!account || account.tokenExpiresAt <= new Date() || !account.webhook?.subscribed || !account.permissions?.includes('instagram_business_manage_messages') || !workflow.responseText || !workflow.keyword) {
+      if (!account || !require('./instagramLoginProvider').isTokenCurrent(account) || !account.webhook?.subscribed || !require('./instagramLoginProvider').hasPermission(account, 'manage_messages') || !workflow.responseText || !workflow.keyword) {
         const error = new Error('Workflow is not ready: verify connected account, token, subscribed webhook, messaging permission and reply content.'); error.status = 409; throw error;
       }
       if (workflow.studio) throw Object.assign(new Error('Review this workflow in AutoDM.'), { status: 409 });

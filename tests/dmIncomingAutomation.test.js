@@ -1,9 +1,9 @@
-jest.mock('../services/instagramLoginProvider', () => ({
+jest.mock('../services/instagramLoginProvider', () => { const actual=jest.requireActual('../services/instagramLoginProvider'); const mocked={ ...actual,
   sendMessage: jest.fn().mockResolvedValue({ message_id: 'meta-message-1' }),
   getCommentDetails: jest.fn().mockImplementation(async () => ({ timestamp: new Date(Date.now() - 60_000).toISOString(), text: 'roadmap please', from: { id: 'igsid-user' }, media: { id: 'media-1' } })),
   getMediaProductType: jest.fn().mockResolvedValue({ media_product_type: 'FEED' }),
   sendCommentPrivateReply: jest.fn().mockResolvedValue({ message_id: 'meta-private-reply-1' }),
-}));
+}; mocked.forAccount=()=>mocked; return mocked; });
 
 const mongoose = require('mongoose');
 const DmConnectedAccount = require('../model/dmConnectedAccount');

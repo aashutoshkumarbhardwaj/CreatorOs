@@ -19,14 +19,21 @@ const dmConnectedAccountSchema = new mongoose.Schema(
     username: { type: String, required: true, trim: true },
     accountType: {
       type: String,
-      enum: ["Business", "Media_Creator"],
+      enum: ["Business", "Media_Creator", "Professional"],
       required: true,
     },
     profilePictureUrl: { type: String, default: "" },
     permissions: { type: [String], default: [] },
     accessTokenCiphertext: { type: String, required: true, select: false },
     tokenIssuedAt: { type: Date, required: true },
-    tokenExpiresAt: { type: Date, required: true, index: true },
+    tokenExpiresAt: { type: Date, default: null, index: true },
+    loginMode: { type: String, enum: ["legacy", "unified"], default: "legacy" },
+    tokenType: { type: String, default: "instagram_user" },
+    tokenExpiryKnown: { type: Boolean, default: false },
+    clientBusinessId: { type: String, default: "" },
+    loginConfigId: { type: String, default: "" },
+    // Holds the account identity stable while scoped provider data is purged.
+    deletionRequestId: { type: mongoose.Schema.Types.ObjectId, select: false },
     status: {
       type: String,
       enum: ["connected", "reconnect_required", "disconnected"],
@@ -38,6 +45,12 @@ const dmConnectedAccountSchema = new mongoose.Schema(
       subscribedFields: { type: [String], default: [] },
       lastAttemptAt: { type: Date, default: null },
       errorCode: { type: String, default: "" },
+    },
+    pendingAuthorization: {
+      nonce: String,
+      ciphertext: { type: String, select: false }, permissions: [String], clientBusinessId: String,
+      loginConfigId: String, appScopedUserId: String, expiresAt: Date, stagedAt: Date, baseAccountVersion: Date,
+      webhookFields: [String], username: String, profilePictureUrl: String,
     },
     profileTools: {
       menu: [{_id:false,title:String,url:String}],

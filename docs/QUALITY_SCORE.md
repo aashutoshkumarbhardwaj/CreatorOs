@@ -2,6 +2,8 @@
 
 | Workflow | Local checks | Remaining review |
 | --- | --- | --- |
+| [Production domain / Instagram Unified Login](review/domain-instagram/README.md) | Canonical defaults, browser-bound OAuth, token-family isolation, durable worker/inbox/lifecycle simulator tests, independent source/visual review and build. Final counts and commands in linked evidence. | No deployment or live Meta/Google proof. Apex currently redirects to www; legal additions absent live. Two older browser failures reproduced on clean main. Real worker, callback subject mapping, approval, backups and capacity remain gates. |
+
 | [Compact page profile](review/compact-page-profile/README.md) |8 browser journeys incl both48-template loops;28px links aligned below username; exact links/keyboard/publish guards; build257/inventory359; independent source/paired review accepted. | Local only; hosted and physical devices unverified. |
 | [Page profile consistency](review/page-profile-consistency/README.md) |57 checks/six suites;29 browser journeys across final isolated groups, including both48-template loops; independent source/paired visual review accepted. Six icons, compact header, safe retries and in-place conflict handling. | Native browser filters/devices and hosted concurrent editing; no deployment. |
 | [Creator Page recovery](CREATOR_PAGE_RECOVERY.md) |58 Jest checks/six suites, ten recovery journeys, three profile/header and four isolated library regressions; source and paired visual review, build257 and inventory358. Plan limits, cloned tabs, failure retention and paged/no-JS reading verified locally. | Hosted durability/backups, real billing-provider verification and physical devices. Device recovery is bounded. |

@@ -1,6 +1,7 @@
 const provider = require('../../services/instagramLoginProvider');
 
 describe('Instagram Login provider', () => {
+  beforeEach(() => { process.env.INSTAGRAM_LOGIN_MODE = 'legacy'; });
   const originalEnv = { ...process.env };
   afterEach(() => {
     process.env = { ...originalEnv };
@@ -18,7 +19,7 @@ describe('Instagram Login provider', () => {
     expect(url.origin + url.pathname).toBe('https://www.instagram.com/oauth/authorize');
     expect(url.searchParams.get('client_id')).toBe('test-app-id');
     expect(url.searchParams.get('state')).toBe('opaque-state');
-    expect(url.searchParams.get('scope').split(',')).toEqual(provider.REQUIRED_PERMISSIONS);
+    expect(url.searchParams.get('scope').split(',')).toEqual(require('../../services/instagramLegacyProvider').REQUIRED_PERMISSIONS);
     expect(provider.API_VERSION).toMatch(/^v\d+\.0$/);
   });
 

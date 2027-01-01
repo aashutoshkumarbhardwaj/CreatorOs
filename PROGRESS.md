@@ -1,5 +1,35 @@
 # CreatorOS progress
 
+## Production domain and Instagram Unified Login — local implementation
+
+- Isolated worktree `codex/production-domain-instagram` preserves unrelated work.
+  Canonical runtime/SEO/MCP defaults now use creatorstool.in; redirects are gated
+  because live HEAD checks found Vercel apex→www, including the webhook. New hosted
+  contact/deletion URLs still return404. No deployment or secrets changed.
+  The user authorized publication of the scoped PR; skills/configs stay excluded.
+  PR1660 conflict follow-up merges main87c6b1d, preserving both documentation
+  additions and all32 defect records. Build268, inventory370 and29 focused checks
+  pass after resolution; compact profile source remains identical to main.
+- Added Meta Unified Login with Facebook configuration, assigned assets, actual
+  system-user token metadata, encrypted storage, per-account legacy dispatch and
+  staged migration. Browser-bound state, exact callback host, permission-specific
+  activation, reconnect checks and restricted app-role test access are explicit.
+- Signed ingress retains both aliases and DB-free GET; bounded batches await
+  durable enqueue. Inbox synchronizes encrypted incoming/automated/reviewed manual
+  replies, tags, custom fields and handover. Acceptance differs from MID read
+  receipts. Public legal/lifecycle processing has scoped data deletion with job
+  waiting, authorization locks and version-checked reconnect writes.
+- Independent source and settled visual reviews accepted after fixing lifecycle
+  subject/reconnect races, missing manual job scope and stale OAuth upserts.
+  173 checks/21 Jest suites (one existing skip), five final Chromium journeys
+  across two isolated groups, build268 and inventory370 pass. Local results and retained failures are in [evidence](docs/review/domain-instagram/README.md).
+  Two older browser tests fail unchanged main; no test disabled or production gate
+  weakened. Provider tests use a simulator; live Meta/Google login, production
+  settings, exact lifecycle subjects, cloud worker and capacity remain unverified.
+- [Rollout/App Review package](docs/INSTAGRAM_UNIFIED_ROLLOUT.md) includes exact
+  Vercel variables, public app/configuration IDs, callback URLs, manual actions,
+  feature status and rollback. Skills/local configs stay excluded.
+
 ## Compact Creator Page social icons
 
 - Reduced circle targets44→28px (36%) and symbols20→14px. The row now begins

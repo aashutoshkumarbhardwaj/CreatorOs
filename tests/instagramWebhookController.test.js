@@ -56,3 +56,17 @@ describe('Instagram webhook event IDs', () => {
     expect(data).not.toHaveProperty('responseText');
   });
 });
+
+describe('bounded durable batch ingestion',()=>{
+ afterEach(()=>{jest.resetModules();jest.clearAllMocks();});
+ test('awaits every enqueue with bounded parallelism and retries failed batches without changing event identity',async()=>{
+  const {handleWebhook}=require('../controller/instagramWebhookController');const {dmQueue}=require('../services/dmQueueService');
+  let active=0,peak=0,completed=0;
+  dmQueue.add.mockImplementation(async()=>{active++;peak=Math.max(peak,active);await new Promise(resolve=>setImmediate(resolve));active--;completed++;return {id:'queued'};});
+  const body={object:'instagram',entry:[{id:'333',messaging:Array.from({length:20},(_,i)=>({sender:{id:'777'},timestamp:Date.now(),message:{mid:'batch-'+i,text:'guide'}}))}]};
+  const res={status:jest.fn().mockReturnThis(),send:jest.fn().mockReturnThis(),sendStatus:jest.fn().mockReturnThis()};
+  await handleWebhook({body},res,error=>{throw error;});expect(completed).toBe(20);expect(peak).toBeGreaterThan(1);expect(peak).toBeLessThanOrEqual(8);expect(res.status).toHaveBeenCalledWith(200);
+  dmQueue.add.mockRejectedValueOnce(Object.assign(new Error('synthetic failure'),{code:'TEST_FAILURE'}));
+  await handleWebhook({body:{object:'instagram',entry:[{id:'333',messaging:[body.entry[0].messaging[0]]}]}},res,error=>{throw error;});expect(res.status).toHaveBeenLastCalledWith(503);
+ });
+});

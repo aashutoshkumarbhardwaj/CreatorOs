@@ -1,5 +1,59 @@
 [
   {
+    "id": "INSTAGRAM-UNIFIED-DOMAIN-001",
+    "route": "Meta OAuth/webhooks/lifecycle, AutoDM and /inbox",
+    "priority": "P1",
+    "status": "VERIFIED",
+    "feature": "Unified authorization, durable inbox and scoped lifecycle deletion (local)",
+    "fixture": "Disposable MongoDB, private Redis and separate BullMQ worker; synthetic Meta responses and Chromium",
+    "symptom": "Legacy-only login incompatible with requested Unified configuration; no actual inbox sync or lifecycle callbacks; stale lifecycle/OAuth operations could affect replacement authorization.",
+    "expected": "Explicit token-family dispatch, browser-bound state, scoped encrypted history, exact approvals, durable signed ingress and deletion safe against concurrent reconnect/send.",
+    "evidence": {
+      "reviewer": "instagram_security_review initial findings; seo_review accepted corrected source and settled visual captures",
+      "plan": "docs/execution-plans/active/production-domain-instagram.md",
+      "screenshots": "docs/review/domain-instagram/README.md",
+      "tests": [
+        "tests/services/instagramUnified.test.js",
+        "tests/routes/instagramUnifiedJourney.test.js",
+        "tests/e2e/instagram-unified.spec.js"
+      ]
+    },
+    "verification": "173 tests/21 suites pass with one existing conditional skip; two simulator browser journeys pass with real Redis/separate worker. No live Meta/Google, deployment or capacity proof. Two unrelated older browser failures reproduced unchanged main and retained.",
+    "nextAction": "Review code; configure Vercel canonical domain/worker/env and validate authorized live Meta/Google/lifecycle before general rollout."
+  },
+  {
+    "id": "INSTAGRAM-PRODUCTION-ROLLOUT-001",
+    "route": "https://creatorstool.in and Meta/Google provider consoles",
+    "priority": "P1",
+    "status": "BLOCKED",
+    "feature": "Production canonical routing and live provider verification",
+    "fixture": "Read-only public HTTPS HEAD checks; no provider credentials or dashboard access",
+    "symptom": "Apex and apex webhook redirect308 to www; www contact and data-deletion return404. New code is local only.",
+    "expected": "Canonical apex serves directly, www redirects to apex without callback redirects, hosted legal pages and authorized live messages work.",
+    "evidence": {
+      "plan": "docs/INSTAGRAM_UNIFIED_ROLLOUT.md"
+    },
+    "verification": "Infrastructure observed only; actual Vercel environment, hosted worker and live Meta permissions/subjects remain unverified.",
+    "nextAction": "Owner-authorized domain/environment/preview deployment and live app-role checks; preserve previous verified webhook and encryption keys."
+  },
+  {
+    "id": "INSTAGRAM-LEGACY-BROWSER-BASELINE-001",
+    "route": "AutoDM browser simulator and Inbox optimistic feedback",
+    "priority": "P2",
+    "status": "BLOCKED",
+    "feature": "Older browser assertion baseline",
+    "fixture": "Same five Chromium tests on current worktree and unchanged main c25eb921 in disposable worktree",
+    "symptom": "Simulator test assumes private updateDashboardUI global; inbox test expects error in reader after optimistic selection changed to another card. Both reproduce on main. Trial corrected assertions uncover further stale expectations.",
+    "expected": "Assertions follow actual user-facing state, selected conversation and actual simulation payloads without fixed waits or private globals.",
+    "evidence": {
+      "screenshots": "artifacts/harness/domain-instagram/existing-regressions",
+      "baseline": "/private/tmp/domain-instagram-baseline-browser.log",
+      "summary": "docs/review/domain-instagram/results.txt"
+    },
+    "verification": "Baseline3 passed/2 failed; original current group2 passed/3 failed, third resolved by adding missing basic grant to valid legacy fixture. Trials reverted, no tests disabled. Final targeted overview/loading/connected wizard checked separately.",
+    "nextAction": "Repair the older browser scenarios in a separate bounded task; do not claim full browser suite clean."
+  },
+  {
     "id": "COMPACT-PAGE-PROFILE-001",
     "route": "Creator Page preview and /resources/:slug",
     "priority": "P2",
@@ -142,7 +196,7 @@
         "tests/e2e/bio-profile-consistency.spec.js"
       ]
     },
-    "verification": "60 tests/ten Jest suites and twelve functional Chromium journeys plus one temporary capture check passed. Seven report widths/no-JS/keyboard/history/dark/pending/retry covered; build256/inventory355 passed. Disposable workload DB replies114MB\u2192110KB across25 builds; local helper p95 601\u219267\u201378ms. Legacy Bio drag fails identically on unchanged baseline and is not counted as passed.",
+    "verification": "60 tests/ten Jest suites and twelve functional Chromium journeys plus one temporary capture check passed. Seven report widths/no-JS/keyboard/history/dark/pending/retry covered; build256/inventory355 passed. Disposable workload DB replies114MB→110KB across25 builds; local helper p95 601→67–78ms. Legacy Bio drag fails identically on unchanged baseline and is not counted as passed.",
     "nextAction": "Review local changes before an authorized staging rollout. Execute the guarded 10,000-distinct-user workload and verify shared Redis, deployed index, tenant isolation, hosted percentiles and devices; none is certified here. No push/deployment."
   },
   {
@@ -218,7 +272,7 @@
   },
   {
     "id": "PAGE-SPECIFIC-LOADING-001",
-    "route": "/dashboard \u2192 workspace services",
+    "route": "/dashboard → workspace services",
     "priority": "P1",
     "status": "VERIFIED",
     "feature": "Destination-aware loading without navigation scheduling",
@@ -236,7 +290,7 @@
         "tests/e2e/workspace-loading.spec.js"
       ]
     },
-    "verification": "Eight browser checks passed across thirteen destination paints, request timing with paused frames and native control, data ready/error/retry, snapshot reuse, dialogs/history, canceled clicks, modified tabs/downloads and mobile dark. Normal 69.89\u219242.88 ms; paused 144.22\u219238.64 ms; data-ready loading cleanup 0.2 ms. Build/syntax and independent review passed.",
+    "verification": "Eight browser checks passed across thirteen destination paints, request timing with paused frames and native control, data ready/error/retry, snapshot reuse, dialogs/history, canceled clicks, modified tabs/downloads and mobile dark. Normal 69.89→42.88 ms; paused 144.22→38.64 ms; data-ready loading cleanup 0.2 ms. Build/syntax and independent review passed.",
     "nextAction": "Review local work and verify authenticated hosted latency after an explicitly authorized rollout. No push/deployment; local timings are not p95/p99."
   },
   {
@@ -299,7 +353,7 @@
     "status": "IN_REVIEW",
     "feature": "Workspace navigation performance and visible loading",
     "fixture": "Disposable MongoDB, synthetic creators, Chromium; 120 ms find/aggregate-only delay for matched timing; read-only public hosted probes",
-    "symptom": "User reports 6\u20137 second service navigation with no feedback. Code has redundant/serial account and workspace reads, duplicate initial Content OS fetches, and only a function build output for public assets.",
+    "symptom": "User reports 6–7 second service navigation with no feedback. Code has redundant/serial account and workspace reads, duplicate initial Content OS fetches, and only a function build output for public assets.",
     "expected": "Reduce measured critical-path work, route public static outputs separately, show immediate painted loading feedback, preserve auth freshness, owner isolation, unsaved changes, history and actual data/error states.",
     "evidence": {
       "reviewer": "navigation_performance_review independent source and final visual acceptance",
@@ -315,7 +369,7 @@
       ]
     },
     "verification": "79 backend checks, 14 combined browser journeys, eight-route profile and overlapping five-check handoff passed. Local Bio/CRM/Content median TTFB improved 39/48/33 percent; other paths within noise. Actual painted desktop/mobile feedback, safe hydration and zero duplicate initial board reads verified. Build, syntax, inventory and independent review passed.",
-    "nextAction": "Review local changes, then verify an explicitly authorized deployment: authenticated hosted timing, function cold starts/database region and static CDN behavior. Production 6\u20137 second symptom is not yet verified resolved."
+    "nextAction": "Review local changes, then verify an explicitly authorized deployment: authenticated hosted timing, function cold starts/database region and static CDN behavior. Production 6–7 second symptom is not yet verified resolved."
   },
   {
     "id": "AUTODM-OVERVIEW-001",
@@ -687,7 +741,7 @@
     "priority": "P1",
     "status": "IN_REVIEW",
     "fixture": "Isolated local CreatorOS fixture, saved Vercel Agent Browser run 8be0d1e8-69e6-44ae-896e-2dbce72f328d",
-    "symptom": "Opening the Inbox returned HTTP 500 at both 390 and 1440 px. Both snapshots show the error heading and Return to Home as the only action. The screenshots show template source and \u201cmessages is not defined\u201d. The desktop screenshot identifies view/inbox.ejs line 69 and exposes the absolute local path.",
+    "symptom": "Opening the Inbox returned HTTP 500 at both 390 and 1440 px. Both snapshots show the error heading and Return to Home as the only action. The screenshots show template source and “messages is not defined”. The desktop screenshot identifies view/inbox.ejs line 69 and exposes the absolute local path.",
     "expected": "Signed-in creators can view and organize only their persisted messages. Empty and unavailable-provider states are clear, status changes require authentication and CSRF, and actions persist after refresh.",
     "evidence": {
       "reviewer": "Codex",

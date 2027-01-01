@@ -28,7 +28,7 @@ async function review(tool, input, userId) {
     const rule = await require('../../model/dmTrigger').findOne({_id:input.workflowId,creatorId:userId}).lean();
     if (!rule) fail(404,'Missing workflow');
     const account = await require('../../model/dmConnectedAccount').findOne({_id:rule.accountId,ownerId:userId})
-      .select('username status permissions tokenExpiresAt webhook.subscribed').lean();
+      .select('username status permissions loginMode tokenExpiryKnown tokenExpiresAt webhook.subscribed').lean();
     binding.workflowVersion = rule.updatedAt;
     data = {account,keywords:rule.keywords,keyword:rule.keyword,matchType:rule.matchType,response:rule.responseText,link:rule.responseUrl};
   } else if (tool === 'schedule_content') {

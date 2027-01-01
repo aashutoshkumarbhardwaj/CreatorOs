@@ -1,7 +1,7 @@
-<%- include('partials/layout/header', { activeNav: 'inbox', title: 'Unified Inbox', bodyClass: 'inbox-route', extraHead: '<link rel="stylesheet" href="/css/inbox.css">' }) %>
+<%- include('partials/layout/header', { activeNav: 'inbox', title: 'Unified Inbox', bodyClass: 'inbox-route', extraHead: '<link rel="stylesheet" href="/css/inbox.css?v=unified-1">' }) %>
 <main class="inbox-page" data-csrf="<%= csrfToken %>">
   <header class="inbox-heading"><div><p class="inbox-eyebrow">YOUR CONVERSATIONS</p><h1>Inbox</h1><p>Review and organize messages saved to your workspace.</p></div></header>
-  <p class="inbox-connection" role="status">Connected providers are unavailable. This inbox shows messages already saved to CreatorOS.</p>
+  <p class="inbox-connection" role="status">Connected Instagram messages appear after verified webhooks are processed. Other channels show saved workspace messages. API acceptance is shown separately from read receipts.</p>
   <div class="inbox-layout">
     <nav class="inbox-sidebar" aria-label="Filter messages">
       <p class="inbox-label">VIEW</p>
@@ -16,7 +16,7 @@
       <p id="inboxStatus" class="inbox-status" role="status" aria-live="polite"></p>
       <div id="messageCards" aria-label="Saved messages">
         <% if (messages.length) { messages.forEach(message => { %>
-          <article class="message-card" role="button" tabindex="0" aria-label="Open <%= message.subject || 'message' %> from <%= message.sender %>" data-id="<%= message._id %>" data-channel="<%= message.channel %>" data-title="<%= message.subject || '' %>" data-sender="<%= message.sender %>" data-time="<%= message.createdAt ? new Date(message.createdAt).toLocaleString() : '' %>" data-body="<%= message.body || '' %>" data-read="<%= message.read %>" data-important="<%= message.important %>" data-archived="<%= message.archived %>">
+          <article class="message-card" role="button" tabindex="0" aria-label="Open <%= message.subject || 'message' %> from <%= message.sender %>" data-id="<%= message._id %>" data-thread="<%= message.threadId || '' %>" data-channel="<%= message.channel %>" data-title="<%= message.subject || '' %>" data-sender="<%= message.sender %>" data-time="<%= message.createdAt ? new Date(message.createdAt).toLocaleString() : '' %>" data-body="<%= message.body || '' %>" data-read="<%= message.read %>" data-important="<%= message.important %>" data-archived="<%= message.archived %>">
             <div class="message-card-top"><span class="message-channel"><%= message.channel %></span><span class="message-star" aria-label="Important" <%= message.important ? '' : 'hidden' %>>★</span></div>
             <h3><%= message.subject || 'Message' %></h3><p class="message-sender"><%= message.sender %><span class="unread-dot" aria-label="Unread" <%= message.read ? 'hidden' : '' %>></span></p><time datetime="<%= message.createdAt ? new Date(message.createdAt).toISOString() : '' %>"><%= message.createdAt ? new Date(message.createdAt).toLocaleDateString() : '' %></time>
           </article>
@@ -35,6 +35,17 @@
       <div class="conversation-heading"><div><p class="inbox-label">CONVERSATION</p><span class="message-channel" id="conversationChannel"></span></div><time id="conversationTime"></time></div>
       <button id="backToMessages" type="button">← Messages</button>
       <h2 id="conversationTitle" tabindex="-1"></h2><p class="conversation-sender" id="conversationSender"></p><p id="conversationBody" class="conversation-body"></p>
+      <section id="instagramConversation" hidden aria-label="Instagram conversation">
+        <p id="instagramThreadStatus" role="status"></p><button type="button" id="instagramRefresh">Refresh conversation</button>
+        <ol id="instagramHistory" class="instagram-history"></ol>
+        <button type="button" id="instagramOlder" hidden>Older messages</button>
+        <label><input id="instagramHandover" type="checkbox"> Human handling — pause automation for this contact</label>
+        <label for="instagramTags">Contact tags (comma-separated)</label><input id="instagramTags" maxlength="800"><label for="instagramFields">Custom fields (one name: value per line)</label><textarea id="instagramFields" rows="2" maxlength="10000"></textarea><button type="button" id="instagramSaveTags">Save contact details</button>
+        <label for="instagramReply">Reply within the permitted conversation window</label>
+        <textarea id="instagramReply" rows="3" maxlength="1000"></textarea>
+        <button type="button" id="instagramReviewReply">Review reply</button>
+        <div id="instagramReplyPreview" hidden><p id="instagramReviewedText"></p><button type="button" id="instagramSendReply">Confirm and queue reply</button></div>
+      </section>
       <p id="actionStatus" role="status"></p>
       <div class="action-buttons"><button id="readBtn" type="button">Mark read</button><button id="importantBtn" type="button">Mark important</button><button id="archiveBtn" type="button">Archive message</button></div>
     </section>
@@ -42,4 +53,5 @@
   </div>
 </main>
 <script src="/js/pages/inbox.js" defer></script>
+<script src="/js/pages/instagram-inbox.js?v=unified-1" defer></script>
 <%- include('partials/layout/footer') %>

@@ -1,7 +1,11 @@
 const mongoose = require("mongoose");
 
 const dmOAuthStateSchema = new mongoose.Schema({
-  stateHash: { type: String, required: true },
+  loginMode: { type: String, enum: ["legacy", "unified"], default: "legacy" },
+    loginConfigId: String,
+    redirectUri: String,
+    browserBindingHash: String,
+    stateHash: { type: String, required: true },
   ownerId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",

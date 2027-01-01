@@ -109,6 +109,7 @@ function verifyCsrf(req, res, next) {
 }
 
 module.exports = {
+    timingSafeEqual,
     generateCsrf,
     verifyCsrf
 };

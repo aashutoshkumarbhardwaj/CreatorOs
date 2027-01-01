@@ -79,7 +79,7 @@ router.get('/', async (req, res) => {
   const [accounts, direct, comments, health, outcomes, clicks] = await Promise.all([
     Account.find({ ownerId, provider: 'instagram' })
       .select(
-        'username status tokenExpiresAt permissions webhook profileTools preferredAt triage signupForms',
+        'providerUserId username status loginMode tokenExpiryKnown tokenExpiresAt permissions webhook pendingAuthorization.stagedAt profileTools preferredAt triage signupForms',
       )
       .sort({ preferredAt: -1, createdAt: 1 })
       .lean(),
@@ -159,7 +159,7 @@ router.get('/', async (req, res) => {
       username: a.username,
       preferred:
         !!a.preferredAt &&
-        accounts.find((x) => x.preferredAt && x.status === 'connected' && x.tokenExpiresAt > new Date()) ===
+        accounts.find((x) => x.preferredAt && x.status === 'connected' && provider.isTokenCurrent(x)) ===
           a,
       profile: {
         menu: a.profileTools?.menu || [],
@@ -176,9 +176,12 @@ router.get('/', async (req, res) => {
         process.env.INSTAGRAM_PROFILE_VERIFIED === 'true' &&
         a.webhook?.subscribedFields?.includes('messaging_postbacks') &&
         !blocked(a, 'dm'),
-      status: a.status === 'connected' && a.tokenExpiresAt <= new Date() ? 'reconnect_required' : a.status,
+      status: a.status === 'connected' && !provider.isTokenCurrent(a) ? 'reconnect_required' : a.status,
       subscribed: a.webhook?.subscribed ? a.webhook.subscribedFields : [],
       expiresAt: a.tokenExpiresAt,
+      loginMode: a.loginMode || "legacy",
+      accessMode: process.env.INSTAGRAM_APP_REVIEW_APPROVED === 'true' ? 'approved' : 'test_only',
+      migrationPending: Boolean(a.pendingAuthorization?.stagedAt),
       problems: Object.fromEntries(
         ['post', 'reel', 'live', 'dm', 'story', 'share', 'mention', 'feed'].map((kind) => [
           kind,
@@ -192,7 +195,7 @@ router.get('/', async (req, res) => {
 async function connection(accountId, ownerId) {
   const result = await getDecryptedAccount(validId(accountId), ownerId);
   requireValid(
-    result && result.account.tokenExpiresAt > new Date(),
+    result && provider.isTokenCurrent(result.account),
     'Reconnect your Instagram account.',
     409,
   );
@@ -206,7 +209,7 @@ router.post('/accounts/:id/default', async (req, res) => {
         _id: validId(req.params.id),
         ownerId: req.user.id,
         status: 'connected',
-        tokenExpiresAt: { $gt: new Date() },
+        ...provider.tokenValidityQuery(),
       },
       { $set: { preferredAt: new Date() } },
       { timestamps: false },
@@ -278,7 +281,7 @@ router.put('/accounts/:id/profile', async (req, res) => {
     ),
   );
   try {
-    const result = await provider.setProfile(
+    const result = await provider.forAccount(account).setProfile(
       account.providerUserId,
       menu ? 'persistent_menu' : 'ice_breakers',
       actions,
@@ -399,14 +402,14 @@ router.post('/reviews/:id/visibility', async (req, res) => {
     'Verify Instagram moderation access first.',
     409,
   );
-  const details = await provider.getCommentDetails(row.commentId, accessToken);
+  const details = await provider.forAccount(account).getCommentDetails(row.commentId, accessToken);
   requireValid(
     String(details.media?.id) === row.mediaId &&
-      owns(account, await provider.getMediaProductType(row.mediaId, accessToken)),
+      owns(account, await provider.forAccount(account).getMediaProductType(row.mediaId, accessToken)),
     'Cannot verify this comment.',
     409,
   );
-  const result = await provider.hideComment(row.commentId, hidden, accessToken);
+  const result = await provider.forAccount(account).hideComment(row.commentId, hidden, accessToken);
   requireValid(result.success === true, 'Visibility change not confirmed.', 503);
   row.hidden = hidden;
   await row.save();
@@ -478,7 +481,7 @@ router.get('/media', async (req, res) => {
   requireValid(typeof after === 'string' && after.length <= 2048, 'Invalid media cursor.');
   const { account, accessToken } = await connection(accountId, req.user.id);
   const stories = req.query.kind === 'story';
-  const page = await provider.getMediaPage(
+  const page = await provider.forAccount(account).getMediaPage(
     account.providerUserId,
     accessToken,
     after,
@@ -624,7 +627,7 @@ router.post('/rules/:type/:id/activate', async (req, res) => {
     );
   const metadata = {};
   if (rule.studio.scope === 'one') {
-    const info = await provider.getMediaProductType(
+    const info = await provider.forAccount(account).getMediaProductType(
       rule.studio.storyId || rule.studio.sharedId || rule.mediaId,
       credentials.accessToken,
       true,

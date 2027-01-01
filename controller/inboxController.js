@@ -8,12 +8,17 @@ exports.getInbox = async (req, res) => {
     const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
     const skip = (page - 1) * limit;
 
-    const rows = await InboxMessage.find({ userId: req.user.id })
+    const rows = await InboxMessage.find({ userId: req.user.id, $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }] })
+        .select("+encryptedBody")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit + 1)
         .lean();
 
+    for (const row of rows) {
+        if (row.encryptedBody) row.body = require("../services/instagramInbox").textOf(row);
+        delete row.encryptedBody;
+    }
     const hasMore = rows.length > limit;
     const messages = hasMore ? rows.slice(0, limit) : rows;
 

@@ -1,3 +1,4 @@
+const asyncHandler = require("./utils/asyncHandler");
 const dotenv = require("dotenv");
 if (process.env.NODE_ENV !== 'test') dotenv.config();
 if (process.env.NODE_ENV !== "production" && process.env.NODE_ENV !== 'test') {
@@ -72,6 +73,7 @@ const collaborationRoutes = require("./routes/collaboration");
 const aiRoute = require("./routes/ai");
 const authRoutes = require("./routes/auth");
 const instagramRoutes = require("./routes/instagram");
+const instagramInboxRoutes = require("./routes/instagramInbox");
 const dmStudioRoutes = require("./routes/dmStudio");
 const billingRoute = require("./routes/billing");
 const { handleWebhook: handleBillingWebhook } = require("./controller/billing");
@@ -143,6 +145,7 @@ app.use(
     crossOriginEmbedderPolicy: false,
   }),
 );
+app.use(require("./middleware/canonicalHost"));
 app.use(cors({ origin: originCallback }));
 
 // Public assets need neither a database connection nor a session/CSRF cookie.
@@ -187,6 +190,8 @@ const databaseFreeMarketingPages = new Set([
   "/services",
   "/terms",
   "/privacy",
+  "/contact",
+  "/data-deletion",
   "/about",
   "/changelog",
   "/robots.txt",
@@ -238,6 +243,9 @@ app.post(
   handleBillingWebhook,
 );
 app.use(express.urlencoded({ extended: true }));
+app.use(["/api/instagram/webhook", "/api/webhooks/instagram"], express.json({
+  limit: "2mb", verify: (req, res, buf) => { req.rawBody = buf; },
+}));
 app.use(
   express.json({
     limit: "256kb",
@@ -256,6 +264,11 @@ app.post(
   verifyWebhookSignature,
   handleInstagramWebhook,
 );
+
+const instagramLifecycle = require('./services/instagramLifecycle');
+app.post('/api/instagram/deauthorize', asyncHandler(instagramLifecycle.deauthorize));
+app.post('/api/instagram/data-deletion', asyncHandler(instagramLifecycle.requestDeletion));
+app.get('/data-deletion/status/:code', asyncHandler(instagramLifecycle.deletionStatus));
 
 // Fix for Vercel Serverless: req.query is a getter, so direct assignment throws TypeError.
 app.use((req, res, next) => {
@@ -314,7 +327,6 @@ const BioProfile = require("./model/bioProfile");
 const Url = require("./model/url");
 const UploadFile = require("./model/upload");
 const port = process.env.PORT || 3000;
-const asyncHandler = require("./utils/asyncHandler");
 
 const {
   acceptInvite,
@@ -500,6 +512,11 @@ app.get("/terms", (req, res) => {
   res.render("terms");
 });
 
+app.get(['/contact', '/data-deletion'], (req, res) => {
+  const email = String(process.env.SUPPORT_EMAIL || '').trim();
+  res.render('integration-help', { kind: req.path === '/contact' ? 'contact' : 'deletion',
+    supportEmail: /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email) ? email : '' });
+});
 app.get("/privacy", (req, res) => {
   res.render("privacy-policy");
 });
@@ -632,6 +649,7 @@ app.get(
   protect,
   asyncHandler(require("./controller/inboxController").getInbox),
 );
+app.use("/inbox/instagram", protect, instagramInboxRoutes);
 app.patch("/inbox/:id", protect, asyncHandler(require("./controller/inboxController").updateMessage));
 // Analytics
 app.get(

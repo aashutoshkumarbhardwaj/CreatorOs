@@ -135,7 +135,17 @@ function draft(input) {
     !intent || (feed && !any && intent.length <= 300),
     'Use AI intent only with specific keywords on posts or reels.',
   );
+  const schedule = {};
+  for (const field of ['startsAt', 'endsAt']) {
+    const value = input[field];
+    if (value) {
+      requireValid(typeof value === 'string' && value.length <= 40 && Number.isFinite(Date.parse(value)), 'Choose a valid automation schedule.');
+      schedule[field] = new Date(value);
+    }
+  }
+  requireValid(!schedule.startsAt || !schedule.endsAt || schedule.startsAt < schedule.endsAt, 'End time must follow start time.');
   const studio = {
+    ...schedule,
     intent,
     reminders,
     name: text(input.name),
@@ -229,10 +239,18 @@ function draft(input) {
   return { ...fields, keyword: any ? '*' : keywords[0], responseUrl: responseText, isActive: false };
 }
 
+function accessAllowed(account) {
+  return process.env.INSTAGRAM_APP_REVIEW_APPROVED === 'true' ||
+    String(process.env.INSTAGRAM_TEST_ACCOUNT_IDS || '').split(',').map(x => x.trim()).filter(Boolean).includes(String(account?.providerUserId));
+}
+
 function blocked(account, kind) {
-  if (account?.status !== 'connected' || !(account.tokenExpiresAt > new Date()))
+  if (account?.status !== 'connected' || !provider.isTokenCurrent(account))
     return 'Reconnect this Instagram account.';
-  if (process.env.INSTAGRAM_APP_REVIEW_APPROVED !== 'true')
+  const needed = ['basic', 'manage_messages', ...(products[kind] ? ['manage_comments'] : [])];
+  const missing = needed.filter(suffix => !provider.hasPermission(account, suffix));
+  if (missing.length) return 'Reconnect and grant ' + missing.map(suffix => provider.permissionName(account, suffix)).join(', ') + '.';
+  if (!accessAllowed(account))
     return 'Sending is off until Meta app review and access are confirmed.';
   if (kind === 'live' && process.env.INSTAGRAM_LIVE_VERIFIED !== 'true')
     return 'Live delivery needs verified broadcast access and webhooks.';
@@ -247,10 +265,6 @@ function blocked(account, kind) {
     !fields.every((field) => account.webhook.subscribedFields?.includes(field))
   )
     return 'Reconnect to subscribe to ' + fields.join(' and ') + '.';
-  const permissions = ['basic', 'manage_messages'];
-  if (products[kind]) permissions.push('manage_comments');
-  if (!permissions.every((p) => account.permissions?.includes('instagram_business_' + p)))
-    return 'Reconnect and grant the required Instagram permissions.';
   return '';
 }
 
@@ -261,6 +275,9 @@ function owns(account, info) {
 }
 
 function matches(rule, message, timestamp, planned, eligibilityOnly = false) {
+  const start = rule.studio?.startsAt && +rule.studio.startsAt;
+  const end = rule.studio?.endsAt && +rule.studio.endsAt;
+  if ((start && (timestamp < start || Date.now() < start)) || (end && (timestamp >= end || Date.now() >= end))) return false;
   if (planned && (planned.id !== String(rule._id) || planned.version !== +rule.updatedAt)) return false;
   if (rule.studio && !rule.activatedAt) return false;
   if (rule.activatedAt && timestamp < +rule.activatedAt) return false;
@@ -277,7 +294,7 @@ async function nextMatches(rule, account, mediaId, token) {
   if (rule.boundMediaId) return rule.boundMediaId === mediaId;
   let cursor, first;
   for (let i = 0; i < 5; i++) {
-    const page = await provider.getMediaPage(account.providerUserId, token, cursor);
+    const page = await provider.forAccount(account).getMediaPage(account.providerUserId, token, cursor);
     let reached = false;
     for (const item of page.items) {
       const time = Date.parse(item.timestamp);
@@ -344,7 +361,7 @@ async function intentMatch(account, rule, message) {
   }
 }
 
-module.exports = {
+module.exports = { accessAllowed,
   intentReady,
   intentMatch,
   link,
