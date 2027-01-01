@@ -1,5 +1,27 @@
 [
   {
+    "id": "INSTAGRAM-READINESS-001",
+    "route": "/services/dm-automation and /api/instagram/oauth/connect",
+    "priority": "P1",
+    "status": "VERIFIED",
+    "feature": "Live field-specific server readiness and stale warning correction",
+    "fixture": "Authenticated Vercel metadata audit; isolated MongoDB/Redis and Chromium",
+    "symptom": "Production lacked LOGIN_CONFIG_ID and token key. Multiple pre-Meta errors collapsed into a static URL notice that remained after configuration changes.",
+    "expected": "Shared strict actual validation with exact missing/invalid fields, no values, secure key preservation and fresh readiness.",
+    "evidence": {
+      "reviewer": "seo_review independent source and actual1440/390 visual acceptance",
+      "summary": "docs/review/instagram-readiness/README.md",
+      "tests": [
+        "tests/services/instagramReadiness.test.js",
+        "tests/routes/instagramOAuthCallback.test.js",
+        "tests/e2e/instagram-readiness.spec.js",
+        "tests/e2e/instagram-unified.spec.js"
+      ]
+    },
+    "verification": "90 tests/eight suites and three isolated browser journeys pass. Build269/inventory371. Production Configuration ID added and apex serves directly; encryption key remains absent and existing usage unknown. Real login blocked.",
+    "nextAction": "Publish diagnostic correction; securely restore the existing key or establish prior encrypted-data usage before creating one; redeploy and verify real Meta flow."
+  },
+  {
     "id": "INSTAGRAM-UNIFIED-DOMAIN-001",
     "route": "Meta OAuth/webhooks/lifecycle, AutoDM and /inbox",
     "priority": "P1",

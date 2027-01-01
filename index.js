@@ -767,6 +767,7 @@ app.get(
         user: buildAccountViewModel(userDoc, req.user),
         csrfToken: res.locals.csrfToken,
         query: { instagram: String(req.query.instagram || "") },
+        instagramReadiness: require('./services/instagramReadiness').getReadiness(),
       };
       if (req.query.mode === "simulator") {
         const dmAccounts = await require("./model/dmConnectedAccount").find({

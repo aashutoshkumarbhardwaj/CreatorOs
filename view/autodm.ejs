@@ -4,7 +4,6 @@
 }) %>
 <%
   const notices = {
-    'not-configured': 'Meta Unified Login needs the Meta app credentials, Configuration ID, exact callback and token encryption. You can still try the simulator.',
     'migration-pending': 'New authorization staged. Existing credentials remain active until a newly received signed webhook verifies the replacement.',
     'already-connected': 'This account is connected to another workspace.',
     cancelled: 'Connection cancelled.', connected: 'Instagram connected. Check account readiness in Settings.',
@@ -19,7 +18,20 @@
       <button class="ad-primary" id="ad-create"><span aria-hidden="true">＋</span> Create automation</button>
     </div>
   </div>
-  <% if (Object.hasOwn(notices, query.instagram)) { %><p class="ad-info" role="status"><%= notices[query.instagram] %></p><% } %>
+  <% if (typeof instagramReadiness !== 'undefined' && !instagramReadiness.ready) { %>
+    <section class="ad-info" id="ad-configuration-status" role="status">
+      <strong>Instagram sign-in setup needs attention.</strong>
+      <p>The server cannot start a secure connection yet. Your Meta testers and test tokens do not replace these settings.</p>
+      <details><summary>View required server settings</summary><ul>
+        <% instagramReadiness.checks.filter(check => check.status !== 'ready').forEach(check => { %>
+          <li><code><%= check.name %></code> — <%= check.status %>. <%= check.requirement %></li>
+        <% }); %>
+        <% instagramReadiness.alternateNames.forEach(alias => { %><li>Use <code><%= alias.expected %></code>; <code><%= alias.found %></code> is not used for this setting.</li><% }); %>
+      </ul><p>Update the Production environment in Vercel and redeploy. Keep existing secrets and encryption keys unchanged.</p></details>
+    </section>
+  <% } else if (typeof instagramReadiness !== 'undefined' && instagramReadiness.ready && query.instagram === 'not-configured') { %>
+    <p class="ad-info" id="ad-configuration-status" role="status">The server settings are ready now. Try Connect Instagram again. Meta permissions and account access are checked during connection.</p>
+  <% } else if (Object.hasOwn(notices, query.instagram)) { %><p class="ad-info" role="status"><%= notices[query.instagram] %></p><% } %>
   <div class="ad-stats" aria-label="Recorded automation results">
     <% for (const [id, label, path, context, badge] of [
       ['sent','DMs sent','M3 3 22 12 3 21 6 12Z M6 12H21','API accepted · All time','Recorded'],

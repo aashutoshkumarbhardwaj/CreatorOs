@@ -1,5 +1,24 @@
 # CreatorOS progress
 
+## Production Instagram configuration warning
+
+- Authenticated Vercel audit confirmed missing Configuration ID and token key;
+  existing App ID/Secret/callback/verify-token names are present. Added the supplied
+  public Configuration ID to Production. No shared variables or local key found;
+  owner unsure of previous key, so no key was created/replaced. Deployment was
+  current mainc59631c; warning was not caused solely by stale source.
+- Removed apex→www routing so the registered callback responds directly. The
+  separate www redirect save was rejected by approval review, canceled, and the
+  owner chose both hosts serving Production. Public HEAD checks confirm both200,
+  direct callback/webhook400 without parameters and preserved old host200.
+- Shared actual validator now drives SSR, authenticated no-store diagnostics and
+  Connect; field-specific missing/invalid results replace the static stale-query
+  warning. Legacy mode shares common validation; encryption remains strict and
+  unchanged.90 tests/eight suites, three isolated browser journeys, build269 and
+  inventory371 pass; independent source/visual review accepted. Corrected source
+  publication/deployment and real Meta login remain pending. [Evidence and secure
+  key instructions](docs/review/instagram-readiness/README.md).
+
 ## Production domain and Instagram Unified Login — local implementation
 
 - Isolated worktree `codex/production-domain-instagram` preserves unrelated work.

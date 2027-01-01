@@ -50,7 +50,7 @@ describe('Instagram OAuth state', () => {
       key: process.env.DM_TOKEN_ENCRYPTION_KEY,
       fetch: global.fetch,
     };
-    process.env.INSTAGRAM_APP_ID = 'test-app';
+    process.env.INSTAGRAM_APP_ID = '123456789';
     process.env.INSTAGRAM_APP_SECRET = 'test-secret';
     process.env.INSTAGRAM_OAUTH_REDIRECT_URI = 'https://creator.example/api/instagram/oauth/callback';
     process.env.DM_TOKEN_ENCRYPTION_KEY = crypto.randomBytes(32).toString('base64');

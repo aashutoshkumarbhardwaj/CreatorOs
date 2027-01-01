@@ -12,13 +12,7 @@ const REQUIRED_PERMISSIONS = [
 ];
 
 function config() {
-  const { INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET, INSTAGRAM_OAUTH_REDIRECT_URI } = process.env;
-  if (!INSTAGRAM_APP_ID || !INSTAGRAM_APP_SECRET || !INSTAGRAM_OAUTH_REDIRECT_URI) {
-    const error = new Error("Instagram Login is not configured. Set the app ID, app secret, and callback URL.");
-    error.code = "INSTAGRAM_OAUTH_NOT_CONFIGURED";
-    throw error;
-  }
-  return { INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET, INSTAGRAM_OAUTH_REDIRECT_URI };
+  return require('./instagramReadiness').legacyConfig();
 }
 
 function authorizationUrl(state) {

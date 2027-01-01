@@ -31,10 +31,16 @@ const { validateDmTrigger } = require('../middleware/validators/instagramValidat
  */
 router.get('/profile', protect, instagramProfileLimiter, getInstagramProfile);
 
+router.get('/configuration', protect, instagramWorkspaceLimiter, (req, res) => {
+    res.set('Cache-Control', 'private, no-store').json(require('../services/instagramReadiness').getReadiness());
+});
+
 // Unified Login, with an explicit adapter for existing legacy accounts. OAuth state is opaque,
 // single-use, short-lived, and stored only as a hash.
 router.get('/oauth/connect', protect, preventContributorWrites, instagramLimiter, asyncHandler(async (req, res) => {
     try {
+        if (!require('../services/instagramReadiness').getReadiness().ready)
+            return res.redirect('/services/dm-automation?instagram=not-configured');
         const callback = new URL(process.env.INSTAGRAM_OAUTH_REDIRECT_URI || 'https://creatorstool.in/api/instagram/oauth/callback');
         if (process.env.NODE_ENV === 'production' && req.hostname !== callback.hostname)
             return res.redirect(callback.origin + '/api/instagram/oauth/connect');

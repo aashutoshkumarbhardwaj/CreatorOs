@@ -33,6 +33,10 @@ async function main() {
     });
   }
   stopInstagram = process.env.TEST_INSTAGRAM_UNIFIED === '1' ? await require('./instagram-unified-fixture').start() : null;
+  if (process.env.TEST_INSTAGRAM_READINESS === '1') {
+    Object.assign(process.env, { INSTAGRAM_LOGIN_MODE: 'unified', INSTAGRAM_APP_ID: '12345', INSTAGRAM_APP_SECRET: 'synthetic-readiness-secret', INSTAGRAM_OAUTH_REDIRECT_URI: 'https://creatorstool.in/api/instagram/oauth/callback' });
+    delete process.env.INSTAGRAM_LOGIN_CONFIG_ID; delete process.env.DM_TOKEN_ENCRYPTION_KEY;
+  }
   const User = require('../../model/user');
   if (stopInstagram) await User.create({name:'Unified Test Creator',email:'unified-creator@bio.test',password:await bcrypt.hash('BioBrowserTest123!',10),isVerified:true});
   await User.create({ name: 'Taylor Reed', email: 'creator@bio.test', password: await bcrypt.hash('BioBrowserTest123!', 10), isVerified: true });

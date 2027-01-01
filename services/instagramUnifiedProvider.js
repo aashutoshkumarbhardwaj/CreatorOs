@@ -6,18 +6,7 @@ const numericId = value => /^\d{1,40}$/.test(String(value || ''));
 const fail = (message, code = 'INSTAGRAM_PROVIDER_INVALID_RESPONSE') => Object.assign(new Error(message), { code });
 
 function config() {
-  const id = process.env.INSTAGRAM_APP_ID?.trim(), secret = process.env.INSTAGRAM_APP_SECRET?.trim();
-  const configId = process.env.INSTAGRAM_LOGIN_CONFIG_ID?.trim();
-  const redirect = process.env.INSTAGRAM_OAUTH_REDIRECT_URI?.trim();
-  let url;
-  try { url = new URL(redirect); } catch { /* fail below */ }
-  const local = process.env.NODE_ENV !== 'production' && url && ['127.0.0.1', 'localhost'].includes(url.hostname);
-  if (!numericId(id) || !secret || !numericId(configId) || !url ||
-      (url.protocol !== 'https:' && !local) || url.username || url.password || url.hash || url.search ||
-      url.pathname !== '/api/instagram/oauth/callback') {
-    throw fail('Configure the Meta app credentials, Unified Login configuration ID and exact OAuth callback.', 'INSTAGRAM_OAUTH_NOT_CONFIGURED');
-  }
-  return { id, secret, configId, redirect };
+  return require('./instagramReadiness').unifiedConfig();
 }
 
 function authorizationUrl(state) {

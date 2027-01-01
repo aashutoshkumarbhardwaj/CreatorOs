@@ -3,6 +3,13 @@ const provider=require('../../services/instagramLoginProvider'),service=require(
 const original={...process.env};let app,owner;
 beforeEach(()=>{Object.assign(process.env,{INSTAGRAM_APP_ID:'12345',INSTAGRAM_APP_SECRET:'test-secret',INSTAGRAM_LOGIN_CONFIG_ID:'45678',INSTAGRAM_LOGIN_MODE:'unified',INSTAGRAM_OAUTH_REDIRECT_URI:'https://creatorstool.in/api/instagram/oauth/callback',DM_TOKEN_ENCRYPTION_KEY:Buffer.alloc(32,7).toString('base64')});owner=String(new mongoose.Types.ObjectId());app=express();app.use(require('cookie-parser')());app.use((req,res,next)=>{req.user={id:owner,role:'user'};next();});jest.spyOn(require('../../middleware/auth'),'protect').mockImplementation((req,res,next)=>next());delete require.cache[require.resolve('../../routes/instagram')];app.use('/api/instagram',require('../../routes/instagram'));});
 afterEach(()=>{jest.restoreAllMocks();process.env={...original};});
+test('protected readiness reports both missing settings without exposing credentials; Connect stays blocked',async()=>{
+ delete process.env.INSTAGRAM_LOGIN_CONFIG_ID;delete process.env.DM_TOKEN_ENCRYPTION_KEY;
+ const response=await request(app).get('/api/instagram/configuration');expect(response.status).toBe(200);expect(response.headers['cache-control']).toBe('private, no-store');expect(response.body.ready).toBe(false);
+ expect(response.body.checks.filter(c=>c.status==='missing').map(c=>c.name)).toEqual(['INSTAGRAM_LOGIN_CONFIG_ID','DM_TOKEN_ENCRYPTION_KEY']);
+ expect(JSON.stringify(response.body)).not.toContain('test-secret');
+ const connection=await request(app).get('/api/instagram/oauth/connect');expect(connection.headers.location).toBe('/services/dm-automation?instagram=not-configured');expect(connection.headers['set-cookie']).toBeUndefined();
+});
 test('production Meta entry switches to the configured callback host before issuing state',async()=>{
  process.env.NODE_ENV='production';const response=await request(app).get('/api/instagram/oauth/connect').set('Host','officialcreatoros.vercel.app');expect(response.status).toBe(302);expect(response.headers.location).toBe('https://creatorstool.in/api/instagram/oauth/connect');expect(response.headers['set-cookie']).toBeUndefined();
 });
