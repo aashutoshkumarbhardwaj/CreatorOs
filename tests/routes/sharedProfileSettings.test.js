@@ -48,7 +48,7 @@ describe('Settings-owned social profiles', () => {
     expect((await call('get','/api/settings/social-profiles',otherCookies)).body.profiles).toEqual([]);
     expect((await request(app).put('/api/settings/social-profiles').set('Cookie',cookie).send({revision:cleared.body.revision,profiles:[]})).status).toBe(403);
   });
-  test('page content has a 500-word boundary and old long drafts can shrink without losing text', async () => {
+  test('normalization accepts500 words and free legacy drafts must shrink to100 before publishing', async () => {
     expect(() => normalizeDocument(document(500))).not.toThrow();
     expect(() => normalizeDocument(document(501))).toThrow('500');
     const page = await ResourcePage.create({userId:user._id,title:'Legacy long draft',slug:'legacy-long-shared',content:document(700)});
@@ -58,7 +58,7 @@ describe('Settings-owned social profiles', () => {
     const reduced = await call('patch',path).send({draftVersion:1,content:document(600)});
     expect(reduced.status).toBe(200);
     expect((await call('post',path+'/publish').send({draftVersion:reduced.body.page.draftVersion})).status).toBe(400);
-    const valid = await call('patch',path).send({draftVersion:reduced.body.page.draftVersion,content:document(500)});
+    const valid = await call('patch',path).send({draftVersion:reduced.body.page.draftVersion,content:document(100)});
     expect(valid.status).toBe(200);
     expect((await call('post',path+'/publish').send({draftVersion:valid.body.page.draftVersion})).status).toBe(200);
   });

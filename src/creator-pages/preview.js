@@ -1,4 +1,4 @@
-import { MAX_PAGE_WORDS, documentWords, descriptionWords, validDescription } from './limits';
+import { documentWords, descriptionWords, validDescription } from './limits';
 import { setupAccounts } from './accounts';
 
 const get = id => document.getElementById(id);
@@ -25,7 +25,7 @@ export function profile() {
 
 export function setupPreview(page, scheduleSave) {
   activePage = page;
-  setupAccounts(page, scheduleSave);
+  const restoreChoices = setupAccounts(page, scheduleSave);
   const body = get('preview-body');
   const reader = body.querySelector('.reader');
   const find = selector => reader.querySelector(selector);
@@ -163,7 +163,7 @@ export function setupPreview(page, scheduleSave) {
     };
   });
   let previous;
-  return function update(data, editor) {
+  function update(data, editor) {
     counters.forEach(refresh => refresh());
     const c = data.creator;
     const name = c.name || 'Creator';
@@ -185,6 +185,8 @@ export function setupPreview(page, scheduleSave) {
     const bioWrap = find('.author-bio-wrap');
     if (bioToggle) {
       const hasBio = Boolean((c.description || '').trim());
+      bioToggle.hidden = !hasBio;
+      bioToggle.disabled = !hasBio;
       bioToggle.dataset.noBio = hasBio ? 'false' : 'true';
       const chevron = bioToggle.querySelector('.author-bio-chevron');
       if (chevron) chevron.hidden = !hasBio;
@@ -192,21 +194,30 @@ export function setupPreview(page, scheduleSave) {
         bioWrap.hidden = true;
         bioToggle.setAttribute('aria-expanded', 'false');
       }
+      bioToggle.setAttribute('aria-label',bioToggle.getAttribute('aria-expanded')==='true'?'Hide creator description':'Show creator description');
     }
     find('.reader-title').textContent = data.title.trim() || 'Untitled resource';
     find('.reader-intro').textContent = data.description.trim();
     if (previous !== editor.state.doc) {
       previous = editor.state.doc;
       const content = find('.reader-content');
-      content.innerHTML = window.resourceReader.render(data.content);
+      window.resourcePages.mount(content, data.content, window.resourceReader.render);
       const words = documentWords(data.content);
       const counter = get('word-count');
-      counter.textContent = words.toLocaleString('en-US') + ' / ' + MAX_PAGE_WORDS.toLocaleString('en-US') + ' words';
-      counter.classList.toggle('cp-save-error', words > MAX_PAGE_WORDS);
+      const limit = page.wordLimit || 100;
+      counter.textContent = words.toLocaleString('en-US') + ' / ' + limit.toLocaleString('en-US') + ' words';
+      counter.classList.toggle('cp-save-error', words > limit);
       if (editor.isFocused && editor.state.selection.empty && editor.state.selection.to >= editor.state.doc.content.size - 1) {
         body.scrollTop = body.scrollHeight;
       }
       get('document-editor').classList.toggle('empty', editor.isEmpty);
     }
+  }
+  update.restore = () => {
+    restoreChoices();
+    choose(lookup(page.templateId) || lookup('aurora'));
+    reader.dataset.font = font.value;
+    reader.dataset.linksLayout = linksLayout.value;
   };
+  return update;
 }

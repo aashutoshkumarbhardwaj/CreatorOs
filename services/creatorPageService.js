@@ -1,5 +1,6 @@
 const { savedProfiles, normalizeProfile } = require('./savedProfiles');
 const { MAX_PAGE_WORDS, documentWords, descriptionText } = require('../src/creator-pages/limits');
+const { ownerPageWordLimit } = require('./creatorPageEntitlements');
 const crypto = require("crypto");
 const ResourcePage = require("../model/resourcePage");
 const User = require("../model/user");
@@ -22,6 +23,7 @@ function normalizeDocument(value, wordLimit = MAX_PAGE_WORDS) {
       }
       if (Array.isArray(node.marks)) out.marks = node.marks.filter(mark => ["bold", "italic", "strike", "code", "link", "highlight", "underline"].includes(mark?.type)).slice(0, 15).map(mark => ({ type: mark.type, ...(mark.type === "link" && /^https?:\/\//i.test(mark.attrs?.href || "") ? { attrs: { href: String(mark.attrs.href).slice(0, 1000) } } : {}) }));
     }
+    if (node.type === "orderedList") out.attrs = { start: Math.max(1, Math.min(10000, Number(node.attrs?.start) || 1)) };
     if (node.type === "heading") out.attrs = { level: [1, 2, 3].includes(Number(node.attrs?.level)) ? Number(node.attrs.level) : 2 };
     if (node.type === "image") {
       const src = safeUrl(node.attrs?.src);
@@ -47,7 +49,7 @@ function normalizeDocument(value, wordLimit = MAX_PAGE_WORDS) {
   const document = clean(value);
   if (!document || document.type !== "doc") { const error = new Error("Page content format is invalid."); error.status = 400; throw error; }
   if (documentWords(document) > wordLimit) {
-    throw Object.assign(new Error('Page content must be 500 words or fewer. Older long drafts may be shortened without growing them.'), { status: 400 });
+    throw Object.assign(new Error(`Page content must be ${wordLimit} words or fewer. Older long drafts may be shortened without growing them.`), { status: 400 });
   }
   return document;
 }
@@ -95,7 +97,7 @@ async function saveDraft(userId, id, changes) {
   }
   if (typeof changes.title === "string") update.title = changes.title.trim().slice(0, 120) || "Untitled resource";
   if (typeof changes.description === "string") update.description = descriptionText(changes.description);
-  if (changes.content) update.content = normalizeDocument(changes.content, Math.max(MAX_PAGE_WORDS,documentWords(current.content)));
+  if (changes.content) update.content = normalizeDocument(changes.content, Math.max(await ownerPageWordLimit(userId),documentWords(current.content)));
   if (changes.creator && typeof changes.creator === "object") {
     const rawSocials = Array.isArray(changes.creator.socials) ? changes.creator.socials : [];
     if (rawSocials.some(url => String(url || "").trim() && !normalizeProfile(url)) || (changes.creator.website && !normalizeProfile(changes.creator.website))) {
@@ -133,7 +135,7 @@ function versionMatch(version) {
 }
 
 async function publishPage(page, version = page.draftVersion || 0, extraSet = {}) {
-  normalizeDocument(page.content);
+  normalizeDocument(page.content, await ownerPageWordLimit(page.userId));
   descriptionText(page.description || "");
   const socials=page.creator?.socials || [];
   if (socials.some(url=>!normalizeProfile(url)) || (page.creator?.website && !normalizeProfile(page.creator.website))) {

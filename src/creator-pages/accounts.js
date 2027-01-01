@@ -144,4 +144,14 @@ export function setupAccounts(page, scheduleSave) {
       add();
     }
   };
+  return function restoreChoices() {
+    selected.clear(); for (const url of page.selectedSocials || []) selected.add(url);
+    manual.clear(); for (const url of page.socialOptions || []) manual.add(url);
+    for (const url of selected) if (!suggested.has(url)) manual.add(url);
+    useSaved.checked = page.useSavedProfiles;
+    list.replaceChildren();
+    for (const url of new Set([...selected, ...manual, ...suggested])) row(url);
+    updateSummary();
+    error.hidden = true;
+  };
 }

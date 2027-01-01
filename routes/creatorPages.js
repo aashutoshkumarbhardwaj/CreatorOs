@@ -16,6 +16,7 @@ const { createPage, saveDraft, pageSnapshot, templates } = require("../services/
 const { generateResourcePageDraft } = require("../services/aiAssistantService");
 const { generateSmartSeo } = require("../services/aiSeoService");
 const { getSiteUrl } = require("../utils/sponsorshipSeo");
+const { ownerPageWordLimit } = require('../services/creatorPageEntitlements');
 
 const router = express.Router();
 const publicRouter = express.Router();
@@ -49,13 +50,13 @@ function validFileSignature(file) {
 router.get("/pages/:id/edit", protect, run(async (req, res) => {
   const page = await ResourcePage.findOne({ _id: req.params.id, userId: req.user.id }).lean();
   if (!page) return res.status(404).render("bio-message", { title: "Page not found", message: "This resource page is unavailable.", back: "/file-upload", csrfToken: res.locals.csrfToken });
-  const suggestedSocials = await savedProfiles(req.user.id);
+  const [suggestedSocials, wordLimit] = await Promise.all([savedProfiles(req.user.id), ownerPageWordLimit(req.user.id)]);
   page.useSavedProfiles = typeof page.useSavedProfiles === 'boolean' ? page.useSavedProfiles : !(page.creator?.socials?.length || page.creator?.website);
   if (page.useSavedProfiles) {
     if (page.creator?.website) page.socialOptions=[...new Set([...(page.socialOptions || []),page.creator.website])].slice(0,15);
     page.creator = { ...page.creator, socials: suggestedSocials.slice(0, 15), website:'' };
   }
-  return res.render("creator-page-editor", { title: page.title, page, templates, suggestedSocials, readerMarkup, user: req.user, csrfToken: res.locals.csrfToken });
+  return res.render("creator-page-editor", { title: page.title, page, wordLimit, templates, suggestedSocials, readerMarkup, user: req.user, csrfToken: res.locals.csrfToken });
 }));
 router.get("/pages", protect, run(async (req, res) => {
   const rawLimit = Number.parseInt(req.query?.limit, 10);

@@ -260,3 +260,6 @@
 #creator-editor .tiptap-content :is(img,video) { max-width:100%; height:auto }
 
 #creator-editor #published-link a { display:inline-block; max-width:100%; overflow-wrap:anywhere; padding-block:8px }
+
+.cp-recovery{margin:12px 0;padding:16px;border:1px solid var(--border);background:var(--quiet)}
+.cp-recovery[hidden]{display:none}.cp-recovery p{margin:0 0 12px}.cp-recovery>div{display:flex;flex-wrap:wrap;gap:8px}.cp-recovery small{display:block;margin-top:12px;max-width:80ch}.cp-recovery button{min-height:44px}

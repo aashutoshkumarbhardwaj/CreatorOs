@@ -342,19 +342,19 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/services/file-upload/storage-usage` | protect | routes/fileUpload.js:222 |
 | PATCH | `/services/file-upload/rename/:filename` | protect | routes/fileUpload.js:236 |
 | DELETE | `/services/file-upload/delete/:filename` | protect | routes/fileUpload.js:318 |
-| GET | `/services/creator-pages/pages/:id/edit` | protect | routes/creatorPages.js:49 |
-| GET | `/services/creator-pages/pages` | protect | routes/creatorPages.js:60 |
-| POST | `/services/creator-pages/pages` | protect | routes/creatorPages.js:87 |
-| POST | `/services/creator-pages/ai/draft` | protect | routes/creatorPages.js:91 |
-| PATCH | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:97 |
-| POST | `/services/creator-pages/pages/:id/publish` | protect | routes/creatorPages.js:111 |
-| DELETE | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:140 |
-| POST | `/services/creator-pages/files/upload` | protect | routes/creatorPages.js:145 |
-| PATCH | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:167 |
-| DELETE | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:179 |
-| GET | `/services/creator-pages/files/:id/download` | protect | routes/creatorPages.js:185 |
-| GET | `/resources/:slug` | inspect handler | routes/creatorPages.js:194 |
-| GET | `/resources/files/:token` | inspect handler | routes/creatorPages.js:202 |
+| GET | `/services/creator-pages/pages/:id/edit` | protect | routes/creatorPages.js:50 |
+| GET | `/services/creator-pages/pages` | protect | routes/creatorPages.js:61 |
+| POST | `/services/creator-pages/pages` | protect | routes/creatorPages.js:88 |
+| POST | `/services/creator-pages/ai/draft` | protect | routes/creatorPages.js:92 |
+| PATCH | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:98 |
+| POST | `/services/creator-pages/pages/:id/publish` | protect | routes/creatorPages.js:112 |
+| DELETE | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:141 |
+| POST | `/services/creator-pages/files/upload` | protect | routes/creatorPages.js:146 |
+| PATCH | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:168 |
+| DELETE | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:180 |
+| GET | `/services/creator-pages/files/:id/download` | protect | routes/creatorPages.js:186 |
+| GET | `/resources/:slug` | inspect handler | routes/creatorPages.js:195 |
+| GET | `/resources/files/:token` | inspect handler | routes/creatorPages.js:203 |
 | GET | `/u/:shortId` | inspect handler | index.js:855 |
 | POST | `/u/:shortId` | inspect handler | index.js:894 |
 | GET | `/q/:shortId` | inspect handler | index.js:931 |
@@ -395,8 +395,8 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/confirm-deletion.ejs | `/settings` | — | 0 |
 | view/content-os.ejs | `/css/content-os.css?v=production-1`, `/integrations`, `/services/file-upload` | `ai`, `calendar`, `folders`, `ideas`, `integrations`, `kanban`, `script` | 1 |
 | view/creator-crm.ejs | `/api/crm/contacts/export.csv`, `/css/crm.css?v=grounded-1`, `/services/task-manager` | `brands`, `contacts`, `invoices`, `mediakit`, `pipeline`, `tasks` | 5 |
-| view/creator-page-editor.ejs | `/css/creator-editor.css?v=preview-controls-2`, `/css/creator-reader.css?v=socials-reader-4`, `/css/editions.css`, `/css/shared-profile-library.css?v=universal-links-2`, `/css/signature.css`, `/css/studio-preview.css`, `/file-upload`, `/settings#social-profiles` | — | 5 |
-| view/creator-resource-public.ejs | `/css/creator-reader.css?v=socials-reader-4`, `/css/editions.css`, `/css/signature.css` | — | 0 |
+| view/creator-page-editor.ejs | `/css/creator-editor.css?v=page-recovery-1`, `/css/creator-reader.css?v=page-recovery-1`, `/css/editions.css`, `/css/shared-profile-library.css?v=universal-links-2`, `/css/signature.css`, `/css/studio-preview.css`, `/file-upload`, `/settings#social-profiles` | — | 5 |
+| view/creator-resource-public.ejs | `/css/creator-reader.css?v=page-recovery-1`, `/css/editions.css`, `/css/signature.css` | — | 0 |
 | view/dashboard.ejs | `/css/dashboard.css?v=overview2`, `/my-links`, `/services/dm-automation` | — | 0 |
 | view/dm-automation.ejs | `#`, `/css/dm-automation.css`, `/services/dm-automation` | — | 0 |
 | view/error.ejs | `/`, `/css/style.css` | — | 0 |

@@ -1,5 +1,55 @@
 [
   {
+    "id": "CREATOR-PAGE-SAVE-RECOVERY-001",
+    "route": "Creator Page editor, API save/publish and /resources/:slug",
+    "priority": "P1",
+    "status": "VERIFIED",
+    "feature": "Durable draft recovery, plan body allowances and in-place reader pages",
+    "fixture": "Disposable MongoDB8.2, real Express, synthetic free/paid creators and Chromium149",
+    "symptom": "String503 hidden behind generic save error; immediate reload lost edits; secondary PATCH writer bypassed editor versions.",
+    "expected": "One CAS save queue, immediate bounded device recovery, explicit conflict choices,100/500 free/paid body words and matching paged preview/public readers.",
+    "evidence": {
+      "plan": "docs/execution-plans/active/creator-page-save-recovery.md",
+      "screenshots": "docs/review/creator-page-save-recovery/README.md",
+      "before": "artifacts/harness/page-recovery/before",
+      "after": "artifacts/harness/page-recovery/accepted-recovery",
+      "reviewer": "seo_review independent source and paired visual review",
+      "tests": [
+        "tests/e2e/creator-page-recovery.spec.js",
+        "tests/e2e/profile-settings.spec.js",
+        "tests/e2e/profile-header-disclosure.spec.js",
+        "tests/creatorPagePagination.test.js",
+        "tests/routes/creatorPages.test.js"
+      ]
+    },
+    "verification": "58 checks/6Jest suites and10 final recovery journeys passed;3 additional profile/header and4 isolated library journeys passed. Review corrected cloned tabs, list semantics, source retention and retired-copy history. Build257/inventory358. Retain intermediate failed-run evidence.",
+    "nextAction": "Review the user-requested PR. Verify hosted DB durability and physical devices separately; no deployment."
+  },
+  {
+    "id": "PROFILE-HEADER-DISCLOSURE-001",
+    "route": "Creator Page preview and /resources/:slug",
+    "priority": "P2",
+    "status": "VERIFIED",
+    "feature": "Horizontal social targets and explicit creator-description caret",
+    "fixture": "Synthetic Ashu, disposable MongoDB and Chromium149, local Aurora artwork",
+    "symptom": "Requested marked icon row/caret; existing targets34px and generic label, description clicks collapsed text, preview/public used separate handlers.",
+    "expected": "Icon-only direct anchors below identity; single caret controller with show/hide labels, keyboard, hidden empty state and readable reveal in both readers.",
+    "evidence": {
+      "reviewer": "seo_review source and settled desktop/mobile visual acceptance",
+      "plan": "docs/execution-plans/active/profile-header-disclosure.md",
+      "screenshots": "docs/review/profile-header-disclosure/README.md",
+      "after": "artifacts/harness/profile-header/release",
+      "tests": [
+        "tests/e2e/profile-header-disclosure.spec.js",
+        "tests/e2e/profile-settings.spec.js",
+        "tests/routes/creatorPages.test.js",
+        "tests/routes/sharedProfileSettings.test.js"
+      ]
+    },
+    "verification": "26 backend checks/two suites and three combined Chromium journeys passed;7widths,44px targets, exact links, keyboard, clear/restore, reduced motion and settled opacity/caret verified. Build256/inventory358 passed. Duplicate-invocation suspicion withdrawn; old public loaded only inline handler. No data model/publish changes.",
+    "nextAction": "Review local diff before authorized publication; verify hosted caches, devices and physical screen readers separately. No push/deployment."
+  },
+  {
     "id": "UNIVERSAL-SOCIAL-LIBRARY-001",
     "relatedDefect": "PROFILE-SETTINGS-001",
     "route": "/settings, /bio, Creator Pages editor and /my-links",
@@ -48,7 +98,7 @@
         "tests/e2e/bio-profile-consistency.spec.js"
       ]
     },
-    "verification": "60 tests/ten Jest suites and twelve functional Chromium journeys plus one temporary capture check passed. Seven report widths/no-JS/keyboard/history/dark/pending/retry covered; build256/inventory355 passed. Disposable workload DB replies114MB→110KB across25 builds; local helper p95 601→67–78ms. Legacy Bio drag fails identically on unchanged baseline and is not counted as passed.",
+    "verification": "60 tests/ten Jest suites and twelve functional Chromium journeys plus one temporary capture check passed. Seven report widths/no-JS/keyboard/history/dark/pending/retry covered; build256/inventory355 passed. Disposable workload DB replies114MB\u2192110KB across25 builds; local helper p95 601\u219267\u201378ms. Legacy Bio drag fails identically on unchanged baseline and is not counted as passed.",
     "nextAction": "Review local changes before an authorized staging rollout. Execute the guarded 10,000-distinct-user workload and verify shared Redis, deployed index, tenant isolation, hosted percentiles and devices; none is certified here. No push/deployment."
   },
   {

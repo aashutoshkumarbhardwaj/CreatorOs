@@ -70,7 +70,7 @@ test('Smart Bio accounts persist in Settings and appear by default on an earlier
   await page.locator('.identity:not(.accounts) summary').click();
   await page.locator('#creator-name').fill('Shared Studio');
   await page.locator('#creator-username').fill('sharedstudio');
-  await expect(page.locator('#word-count')).toContainText('/ 500 words');
+  await expect(page.locator('#word-count')).toContainText('/ 100 words');
   const icons=page.locator('#preview-body .author-socials a');
   await expect(icons).toHaveCount(4);
   const positions=await icons.evaluateAll(nodes=>nodes.map(node=>({y:node.getBoundingClientRect().y,width:node.getBoundingClientRect().width,svg:!!node.querySelector('svg')})));

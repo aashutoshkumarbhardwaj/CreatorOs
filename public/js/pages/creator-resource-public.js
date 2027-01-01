@@ -5,22 +5,6 @@
     module.exports = factory(require('../bio-registry'));
   } else {
     window.resourceReader = factory(window.BioRegistry);
-    document.addEventListener('error', event => {
-      if (event.target.matches?.('.portrait img')) event.target.hidden = true;
-    }, true);
-    document.addEventListener('click', event => {
-      const trigger = event.target.closest?.('.author-bio-toggle, .byline-head[data-bio-trigger], .author-bio-wrap');
-      if (!trigger) return;
-      const author = trigger.closest('.author');
-      const toggle = author?.querySelector('.author-bio-toggle');
-      const panel = author?.querySelector('.author-bio-wrap');
-      if (!panel || !toggle) return;
-      const bioText = (panel.querySelector('.author-bio')?.textContent || '').trim();
-      if (!bioText) return;
-      const expanded = toggle.getAttribute('aria-expanded') === 'true';
-      toggle.setAttribute('aria-expanded', String(!expanded));
-      panel.hidden = expanded;
-    });
   }
 })(function (registry) {
   const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -44,7 +28,7 @@
     if (node?.type !== 'paragraph') return false;
     const children = Array.isArray(node.content) ? node.content : [];
     const child = children[0];
-    return children.length === 1 && child?.type === 'text' && isLink(child.marks?.[0]);
+    return children.length === 1 && child?.type === 'text' && String(child.text || '').length <= 120 && isLink(child.marks?.[0]);
   }
 
   function hostLabel(href) {
@@ -107,7 +91,8 @@
       case 'table': return '<div class="table-scroll"><table><tbody>' + content() + '</tbody></table></div>';
     }
     const tag = tags.get(node.type);
-    return tag ? '<' + tag + '>' + content() + '</' + tag + '>' : '';
+    const start = node.type === 'orderedList' && Number.isSafeInteger(attrs.start) && attrs.start > 1 ? ' start="' + attrs.start + '"' : '';
+    return tag ? '<' + tag + start + '>' + content() + '</' + tag + '>' : '';
   }
 
   // Render prose content first, then group standalone link blocks (affiliate/resource links)
@@ -158,5 +143,6 @@
         '">' + registry.socialGlyph(platform) + '<span>' + escape(label) + '</span></a>';
     }).join('');
   }
-  return { render, socials };
+  const paged = typeof module === 'object' && module.exports ? require('../creator-reader-pages') : window.resourcePages;
+  return { render, socials, renderPaged: doc => paged.markup(doc, render) };
 });
