@@ -6,6 +6,7 @@ const fsp = require('fs/promises');
 const os = require('os');
 const path = require('path');
 const bcrypt = require('bcryptjs');
+let stopInstagram;
 async function main() {
   process.env.NODE_ENV = 'test';
   process.env.USE_MOCK_DB = 'false';
@@ -31,7 +32,9 @@ async function main() {
       schema.pre('aggregate', wait);
     });
   }
+  stopInstagram = process.env.TEST_INSTAGRAM_UNIFIED === '1' ? await require('./instagram-unified-fixture').start() : null;
   const User = require('../../model/user');
+  if (stopInstagram) await User.create({name:'Unified Test Creator',email:'unified-creator@bio.test',password:await bcrypt.hash('BioBrowserTest123!',10),isVerified:true});
   await User.create({ name: 'Taylor Reed', email: 'creator@bio.test', password: await bcrypt.hash('BioBrowserTest123!', 10), isVerified: true });
   await User.create({ name:'Premium Reader',email:'page-premium@bio.test',password:await bcrypt.hash('BioBrowserTest123!',10),isVerified:true,subscription:{planId:'creator_pro',status:'active'} });
   const legacyOwner=await User.create({name:'Legacy Page Creator',email:'page-legacy@bio.test',password:await bcrypt.hash('BioBrowserTest123!',10),isVerified:true,socialProfilesConfigured:true});
@@ -45,7 +48,7 @@ async function main() {
   let app = require('../../index');
   if (mcp) app = await mcp.prepare(app);
   const server = app.listen(3087, '127.0.0.1', () => console.log('Smart Bio test app: http://127.0.0.1:3087'));
-  const shutdown = async () => { server.close(); await mongoose.disconnect(); await mongo.stop(); await fsp.rm(process.env.VAULT_STORAGE_PATH, { recursive: true, force: true }); process.exit(0); };
+  const shutdown = async () => { server.close(); if (stopInstagram) await stopInstagram(); await require('../../services/dmQueueService').closeDmWorker(); await mongoose.disconnect(); await mongo.stop(); await fsp.rm(process.env.VAULT_STORAGE_PATH, { recursive: true, force: true }); process.exit(0); };
   process.once('SIGTERM', shutdown); process.once('SIGINT', shutdown);
 }
-main().catch(error => { console.error(error.message); process.exit(1); });
+main().catch(async error => { console.error(error.message); if (stopInstagram) await stopInstagram(); process.exit(1); });

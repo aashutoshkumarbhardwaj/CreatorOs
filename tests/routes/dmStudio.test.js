@@ -39,7 +39,7 @@ beforeEach(async () => {
     accessTokenCiphertext: encryptToken('test-api-token'),
     tokenIssuedAt: new Date(),
     tokenExpiresAt: new Date(Date.now() + 30 * 86400000),
-    permissions: provider.REQUIRED_PERMISSIONS,
+    permissions: require('../../services/instagramLegacyProvider').REQUIRED_PERMISSIONS,
     webhook: { subscribed: true, subscribedFields: ['messages', 'comments', 'live_comments'] },
   });
   input = {

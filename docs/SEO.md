@@ -10,7 +10,7 @@ Set `SITE_URL` to the public HTTPS origin, with no path, credentials, query or
 fragment. Keep `BIO_PUBLIC_ORIGIN`, `APP_URL` and `BASE_URL` aligned with it.
 Metadata and sitemaps use this priority: `SITE_URL`, `BIO_PUBLIC_ORIGIN`,
 `APP_URL`, `BASE_URL`, then the branded default
-`https://officialcreatoros.vercel.app`. Visitor Host headers cannot set canonical
+`https://creatorstool.in`. Visitor Host headers cannot set canonical
 URLs. An explicit valid public HTTPS origin is still required to publish a Bio
 in production; the branding fallback does not satisfy that requirement.
 

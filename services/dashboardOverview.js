@@ -107,16 +107,16 @@ async function audience(userId, start, now) {
 
 async function automation(ownerId, start, now) {
   const accounts = await Account.find({ ownerId, provider: 'instagram' })
-    .select('status tokenExpiresAt permissions webhook.subscribed webhook.subscribedFields')
+    .select('status loginMode tokenExpiryKnown tokenExpiresAt permissions webhook.subscribed webhook.subscribedFields')
     .lean();
   if (!accounts.length) return { active: 0, connected: 0, rules: [], sent: 0, unknown: 0, pending: 0 };
-  const connected = accounts.filter((a) => a.status === 'connected' && a.tokenExpiresAt > now);
+  const connected = accounts.filter((a) => a.status === 'connected' && require('./instagramLoginProvider').isTokenCurrent(a, now));
   const ready = connected.filter(
-    (a) => a.webhook?.subscribed && a.permissions?.includes('instagram_business_manage_messages'),
+    (a) => a.webhook?.subscribed && require('./instagramLoginProvider').hasPermission(a, 'manage_messages'),
   );
   const comments = ready.filter(
     (a) =>
-      a.permissions?.includes('instagram_business_manage_comments') &&
+      require('./instagramLoginProvider').hasPermission(a, 'manage_comments') &&
       a.webhook.subscribedFields?.includes('comments'),
   );
   const ids = (list) => list.map((a) => a._id);
@@ -150,7 +150,7 @@ async function automation(ownerId, start, now) {
   return {
     connected: connected.length,
     reconnect: accounts.some(
-      (a) => a.status === 'reconnect_required' || (a.status === 'connected' && a.tokenExpiresAt <= now),
+      (a) => a.status === 'reconnect_required' || (a.status === 'connected' && !require('./instagramLoginProvider').isTokenCurrent(a, now)),
     ),
     sent: status.sent || 0,
     unknown: status.unknown || 0,

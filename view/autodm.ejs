@@ -4,7 +4,8 @@
 }) %>
 <%
   const notices = {
-    'not-configured': 'Instagram Login needs app credentials and token encryption. You can still try the simulator.',
+    'not-configured': 'Meta Unified Login needs the Meta app credentials, Configuration ID, exact callback and token encryption. You can still try the simulator.',
+    'migration-pending': 'New authorization staged. Existing credentials remain active until a newly received signed webhook verifies the replacement.',
     'already-connected': 'This account is connected to another workspace.',
     cancelled: 'Connection cancelled.', connected: 'Instagram connected. Check account readiness in Settings.',
     ineligible: 'Choose an Instagram Business or Creator account.', failed: 'Instagram connection failed. Please reconnect.'
@@ -21,7 +22,7 @@
   <% if (Object.hasOwn(notices, query.instagram)) { %><p class="ad-info" role="status"><%= notices[query.instagram] %></p><% } %>
   <div class="ad-stats" aria-label="Recorded automation results">
     <% for (const [id, label, path, context, badge] of [
-      ['sent','DMs sent','M3 3 22 12 3 21 6 12Z M6 12H21','Confirmed delivery · All time','Recorded'],
+      ['sent','DMs sent','M3 3 22 12 3 21 6 12Z M6 12H21','API accepted · All time','Recorded'],
       ['emails','Emails collected','M2 5H22V19H2Z M2 5L12 13L22 5','Resource opt-ins · All time','Opt-ins'],
       ['followers','Follows observed','M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21a8 7 0 1 1 16 0','Changes between follow checks','Observed']
     ]) { %>
@@ -59,5 +60,5 @@
   </dialog>
 </section>
 <script src="/js/dm-reply.js" defer></script>
-<script src="/js/pages/autodm.js" defer></script>
+<script src="/js/pages/autodm.js?v=unified-1" defer></script>
 <%- include('partials/layout/footer') %>

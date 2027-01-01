@@ -192,6 +192,10 @@ router.get("/auth/google", async (req, res, next) => {
         return res.redirect("/login?error=Google%20sign-in%20is%20not%20configured%20yet.");
     }
 
+    if (process.env.NODE_ENV === 'production') {
+        const callback = new URL(process.env.GOOGLE_CALLBACK_URL);
+        if (req.hostname !== callback.hostname) return res.redirect(callback.origin + '/auth/google');
+    }
     let state;
     if (req.cookies?.mcpFlow) {
         const { random, hash } = require("../services/mcp/access");
@@ -199,6 +203,11 @@ router.get("/auth/google", async (req, res, next) => {
         const pending = await require("../model/mcp").Request.findOneAndUpdate(
             require("./mcp").flow(req), { googleState: hash(state) });
         if (!pending) return res.redirect("/integrations?notice=expired");
+    } else {
+        state = require('crypto').randomBytes(32).toString('base64url');
+        const proof = require('jsonwebtoken').sign({ purpose: 'google_oauth', state }, process.env.JWT_SECRET, { expiresIn: '10m' });
+        res.cookie('google_oauth', proof, { httpOnly: true, secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax', path: '/auth/google', maxAge: 600000 });
     }
     return passport.authenticate("google", {
         ...(state ? { state } : {}),
@@ -226,11 +235,18 @@ router.get("/auth/google", async (req, res, next) => {
  *         description: Internal server error
  */
 router.get("/auth/google/callback", async (req, res, next) => {
-    if (req.cookies?.mcpFlow || req.query.state) {
+    if (req.cookies?.mcpFlow) {
         const { hash } = require("../services/mcp/access");
         const pending = typeof req.query.state === "string" && await require("../model/mcp").Request.findOneAndUpdate(
             { ...require("./mcp").flow(req), googleState: hash(req.query.state) }, { $unset: { googleState: 1 } });
         if (!pending) return res.redirect("/login?error=google_failed");
+    } else {
+        res.clearCookie('google_oauth', { path: '/auth/google', httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax' });
+        try {
+            const proof = require('jsonwebtoken').verify(req.cookies?.google_oauth || '', process.env.JWT_SECRET, { algorithms: ['HS256'] });
+            if (proof.purpose !== 'google_oauth' || typeof req.query.state !== 'string' ||
+                !require('../middleware/csrf').timingSafeEqual(proof.state, req.query.state)) throw new Error('Invalid state');
+        } catch { return res.redirect('/login?error=google_failed'); }
     }
     if (req.query.error) {
         const errorCode = req.query.error === "access_denied" ? "google_cancelled" : "google_failed";

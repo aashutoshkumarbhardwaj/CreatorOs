@@ -66,7 +66,7 @@ function buildAccountViewModel(userDoc, fallbackUser) {
  * @returns {string}
  */
 function getBaseUrl(req) {
-    return process.env.BASE_URL || `${req.protocol}://${req.get('host')}`;
+    return process.env.BASE_URL || process.env.APP_URL || (process.env.NODE_ENV === 'production' ? require('../utils/seoCore').getSiteUrl() : `${req.protocol}://${req.get('host')}`);
 }
 
 /**

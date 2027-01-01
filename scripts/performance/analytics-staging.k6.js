@@ -4,7 +4,7 @@ import http from 'k6/http';
 import {check,sleep} from 'k6';
 import {SharedArray} from 'k6/data';
 const target=__ENV.ANALYTICS_LOAD_ORIGIN;
-if(['https://officialcreatoros.vercel.app','https://creatoros.com'].includes(target))throw Error('Known production origins are prohibited.');
+if(['https://creatorstool.in','https://www.creatorstool.in','https://officialcreatoros.vercel.app','https://creatoros.com'].includes(target))throw Error('Known production origins are prohibited.');
 if(__ENV.APPROVED_STAGING_LOAD!=='yes'||!target||!/^https:\/\/[^/]+$/.test(target))throw Error('An explicitly approved HTTPS staging origin is required.');
 const accounts=new SharedArray('isolated staging accounts',()=>{const rows=JSON.parse(open(__ENV.ANALYTICS_LOAD_ACCOUNTS_FILE));if(!Array.isArray(rows)||rows.some(row=>typeof row.cookie!=='string')||new Set(rows.map(row=>row.cookie)).size!==rows.length)throw Error('Each account needs its own authorized session.');return rows;});
 if(accounts.length<10000)throw Error('Provide 10,000 distinct authorized synthetic accounts.');

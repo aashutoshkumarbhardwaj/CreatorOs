@@ -305,7 +305,7 @@ const signup = asyncHandler(async (req, res, next) => {
     // Send verification email when delivery is configured.
     try {
         if (isEmailTransportConfigured()) {
-            const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get("host")}`;
+            const baseUrl = process.env.APP_URL || (process.env.NODE_ENV === "production" ? require("../utils/seoCore").getSiteUrl() : `${req.protocol}://${req.get("host")}`);
             const verificationLink = `${baseUrl}/verify-email?token=${verificationToken}`;
 
             await sendVerificationEmail({
@@ -737,7 +737,7 @@ const resendVerificationEmail = asyncHandler(async (req, res, next) => {
 
     // Send verification email
     try {
-        const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get("host")}`;
+        const baseUrl = process.env.APP_URL || (process.env.NODE_ENV === "production" ? require("../utils/seoCore").getSiteUrl() : `${req.protocol}://${req.get("host")}`);
         const verificationLink = `${baseUrl}/verify-email?token=${verificationToken}`;
 
         await sendVerificationEmail({
@@ -851,7 +851,7 @@ const requestPasswordReset = asyncHandler(async (req, res) => {
     const successMsg = 'Password reset link sent! Please check your email inbox (and spam folder).';
     try {
         const { sendPasswordResetEmail } = require('../utils/email');
-        const baseUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+        const baseUrl = process.env.APP_URL || (process.env.NODE_ENV === 'production' ? require('../utils/seoCore').getSiteUrl() : `${req.protocol}://${req.get('host')}`);
         const resetLink = `${baseUrl}/reset-password?token=${resetToken}`;
 
         await sendPasswordResetEmail({

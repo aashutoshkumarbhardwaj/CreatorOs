@@ -79,7 +79,7 @@ function formatClicks(count) {
 
 // Copies and both QR exports must resolve to the same public link.
 function publicLink(hostBase, shortId) {
-  const origin = (process.env.BASE_URL || hostBase).replace(/\/+$/, "");
+  const origin = (process.env.BASE_URL || process.env.APP_URL || (process.env.NODE_ENV === "production" ? require("../utils/seoCore").getSiteUrl() : hostBase)).replace(/\/+$/, "");
   return `${origin}/u/${shortId}`;
 }
 

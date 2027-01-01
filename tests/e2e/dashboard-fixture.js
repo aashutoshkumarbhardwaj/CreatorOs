@@ -76,7 +76,7 @@ module.exports = async function seedDashboard(password) {
     appScopedUserId: 'fixture',
     username: 'ashastudio',
     accountType: 'Business',
-    permissions: ['instagram_business_manage_messages', 'instagram_business_manage_comments'],
+    permissions: ['instagram_business_basic', 'instagram_business_manage_messages', 'instagram_business_manage_comments'],
     webhook: { subscribed: true, subscribedFields: ['messages', 'comments'] },
     accessTokenCiphertext: 'fixture',
     tokenIssuedAt: ago(1),

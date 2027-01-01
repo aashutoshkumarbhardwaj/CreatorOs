@@ -185,12 +185,18 @@ const generalLimiter = rateLimit({
     }
 });
 
+const instagramWorkspaceLimiter = rateLimit({
+    windowMs: 60000, max: req => req.method === 'GET' ? 60 : 30,
+    keyGenerator: req => `instagram-workspace:${req.method === 'GET' ? 'read' : 'write'}:${keyByUserOrIp(req)}`,
+    store: createMongoStore(60000), standardHeaders: true, legacyHeaders: false,
+});
+
 const instagramLimiter = rateLimit({
     windowMs: 60 * 1000, // 1 minute
     max: 5,
     standardHeaders: true,
     legacyHeaders: false,
-    keyGenerator: keyByUserOrIp,
+    keyGenerator: req => `instagram-provider:${keyByUserOrIp(req)}`,
     store: createMongoStore(60 * 1000),
     handler: (req, res) => {
         const message = 'Instagram API rate limit reached. Please wait.';
@@ -212,5 +218,6 @@ module.exports = {
     resetPasswordLimiter,
     generalLimiter,
     instagramLimiter,
+    instagramWorkspaceLimiter,
     authLimiter
 };

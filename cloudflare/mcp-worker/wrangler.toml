@@ -6,7 +6,7 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 # Set to your deployed CreatorOS Express origin (without /mcp or trailing slash)
 # Example: "https://app.creatoros.example"
-CREATOROS_ORIGIN = "https://officialcreatoros.vercel.app"
+CREATOROS_ORIGIN = "https://creatorstool.in"
 # Optional: require Cloudflare Access JWT assertion at the edge for /mcp
 REQUIRE_ACCESS_HEADER = "false"
 

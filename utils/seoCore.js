@@ -10,7 +10,7 @@ function getSiteUrl() {
       if (['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) return url.origin;
     } catch { /* Try the next trusted configuration value. */ }
   }
-  return 'https://officialcreatoros.vercel.app';
+  return 'https://creatorstool.in';
 }
 
 function escapeXml(value) {

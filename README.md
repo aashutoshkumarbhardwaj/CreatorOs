@@ -1,9 +1,9 @@
 <p align="center">
-  <a href="https://officialcreatoros.vercel.app/"><img src="docs/readme/cover.jpg" width="100%" alt="CreatorOS — Publish your work. See what clicks. Sky Ticket and Aurora Smart Bio previews."></a>
+  <a href="https://creatorstool.in/"><img src="docs/readme/cover.jpg" width="100%" alt="CreatorOS — Publish your work. See what clicks. Sky Ticket and Aurora Smart Bio previews."></a>
 </p>
 
 <p align="center">
-  <a href="https://officialcreatoros.vercel.app/"><strong>Open&nbsp;CreatorOS&nbsp;↗</strong></a> &nbsp; · &nbsp;
+  <a href="https://creatorstool.in/"><strong>Open&nbsp;CreatorOS&nbsp;↗</strong></a> &nbsp; · &nbsp;
   <a href="#quick-start">Quick&nbsp;start</a> &nbsp; · &nbsp;
   <a href="docs/readme/gallery.md">48&nbsp;templates</a> &nbsp; · &nbsp;
   <a href="#connect-an-ai-agent">MCP</a> &nbsp; · &nbsp;

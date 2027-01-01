@@ -26,7 +26,7 @@ async function ready() {
 }
 
 function staticSitemap(origin) {
-  return buildUrlSetXml(['/', '/features', '/sitemap', '/about', '/changelog', '/privacy', '/terms',
+  return buildUrlSetXml(['/', '/features', '/sitemap', '/about', '/changelog', '/privacy', '/terms', '/contact', '/data-deletion',
     ...features.map(f=>'/features/'+f.slug)].map(path=>({loc:origin+path})));
 }
 

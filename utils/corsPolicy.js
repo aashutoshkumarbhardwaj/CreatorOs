@@ -12,6 +12,7 @@ function parseOrigin(value) {
 function configuredOrigins(env = process.env) {
   const values = [
     ...(env.CORS_ALLOWED_ORIGINS || '').split(','),
+    env.SITE_URL || '',
     env.APP_URL || '',
     env.BASE_URL || '',
   ];
