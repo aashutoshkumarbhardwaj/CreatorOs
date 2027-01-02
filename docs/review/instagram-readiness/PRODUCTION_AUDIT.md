@@ -95,7 +95,7 @@ not recorded in project files; later inspections restrict output to status and
 metadata. Key confidentiality remediation remains an operator follow-up, with
 the existing-data preservation restrictions above still applying.
 
-## Callback diagnostic follow-up — local only
+## Callback diagnostic follow-up
 
 The generic code covered non-JSON responses, invalid response bodies, unverified
 expiry, business identity and several Instagram asset validation failures. The
@@ -111,8 +111,22 @@ Expiry, app/token type, business/asset checks and trusted pagination remain inta
 Fourteen negative diagnostic cases failed against the original generic codes;
 after the change,105 checks in eight Instagram/domain suites pass. The normal
 build validates269 runtime files. Independent source review found no material
-issues. Publication/deployment of this patch is pending. A live retry is needed
-to identify the exact failing check before fixing the external compatibility issue.
+issues. The patch was published in PR1663 and deployed with Production settings
+as `9HH4TtqfpjdXg7ygy35TKikPBiEf` (commit `1aacdae`). CI retained the same ten
+failing suites/19 failed tests recorded on the baseline; the Instagram suites
+passed. No merge checks were bypassed; the PR remains open.
+
+The accepted tester retry logged `INSTAGRAM_BUSINESS_IDENTITY_INVALID`: code
+exchange and token inspection passed, then the `/me` business identity failed
+validation. The page still showed zero connected accounts. Response contents were
+not logged or displayed. A local refinement distinguishes invalid system-user ID
+from missing/invalid client business ID, preserving the original rejection checks.
+108 tests/eight suites and build269 pass; independent source review accepted the
+refinement. It still requires rollout.
+
+Read-only app administration was unavailable in the current Facebook session:
+the app URL opened the developer Get Started page. No developer registration,
+portfolio creation, new permission grants or secret changes were performed.
 
 Still required: fix the identified callback failure, encrypted account storage
 and connected-account metadata. Do not treat observed redirects as completion.

@@ -46,7 +46,10 @@ test.each([undefined,null,-1,1.5,'0'])('unverified token expiry remains rejected
  await expect(unified.inspectToken('fixture-token')).rejects.toMatchObject({code:'INSTAGRAM_TOKEN_EXPIRY_UNVERIFIED'});
 });
 test.each([
- [[{id:'111'}],'INSTAGRAM_BUSINESS_IDENTITY_INVALID'],
+ [[{id:'111'}],'INSTAGRAM_CLIENT_BUSINESS_ID_MISSING'],
+ [[{id:'111',client_business_id:null}],'INSTAGRAM_CLIENT_BUSINESS_ID_MISSING'],
+ [[{id:'111',client_business_id:{id:'222'}}],'INSTAGRAM_CLIENT_BUSINESS_ID_INVALID'],
+ [[{client_business_id:'222'}],'INSTAGRAM_SYSTEM_USER_ID_INVALID'],
  [[{id:'111',client_business_id:'222'},{data:{}}],'INSTAGRAM_ASSET_LIST_INVALID'],
  [[{id:'111',client_business_id:'222'},{data:[{id:'333'}]}],'INSTAGRAM_ASSET_IDENTITY_INVALID'],
  [[{id:'111',client_business_id:'222'},{data:[],paging:{next:'https://untrusted.example'}}],'INSTAGRAM_ASSET_CURSOR_INVALID'],

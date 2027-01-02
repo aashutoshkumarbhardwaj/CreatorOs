@@ -2,6 +2,14 @@
 
 ## Production Instagram configuration warning
 
+- Approved follow-up PR1663 is open; diagnostic source1aacdae is deployed with
+  Production settings. CI retains the recorded ten failing suites/19 tests;
+  Instagram suites pass. Accepted tester retry now identifies business identity
+  discovery as the failure, after token inspection succeeds. No account storage
+  is verified. Field-specific refinement passes108 tests/eight suites and build269;
+  independent review accepted. Current Facebook session lacks app-admin setup
+  access. No identities, portfolios or permissions were invented or bypassed.
+
 - Accepted tester retry reached the real OAuth callback, which logged
   `INSTAGRAM_PROVIDER_INVALID_RESPONSE`; a stored account is not verified.
   Isolated negative cases reproduced14 indistinguishable validation failures.

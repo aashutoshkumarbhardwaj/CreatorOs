@@ -54,7 +54,10 @@ async function inspectToken(token) {
 
 async function discoverAccounts(token) {
   const identity = await request('me', token, { fields: 'id,client_business_id' });
-  if (!numericId(identity.id) || !numericId(identity.client_business_id)) throw fail('Meta did not return the selected business identity.', 'INSTAGRAM_BUSINESS_IDENTITY_INVALID');
+  if (!numericId(identity.id)) throw fail('Meta did not return the system-user identity.', 'INSTAGRAM_SYSTEM_USER_ID_INVALID');
+  if (identity.client_business_id == null || identity.client_business_id === '')
+    throw fail('Meta did not return the selected business portfolio.', 'INSTAGRAM_CLIENT_BUSINESS_ID_MISSING');
+  if (!numericId(identity.client_business_id)) throw fail('Meta returned an invalid business identity.', 'INSTAGRAM_CLIENT_BUSINESS_ID_INVALID');
   const accounts = [], seen = new Set();
   let after;
   for (let page = 0; page < 20; page++) {
