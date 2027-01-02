@@ -97,17 +97,19 @@ function validateSponsorshipQuoteInputs({
   if (
     usageRightsOption !== undefined &&
     usageRightsOption !== null &&
-    !(usageRightsOption in USAGE_RIGHTS_MULTIPLIERS)
+    (typeof usageRightsOption !== "string" ||
+      !Object.hasOwn(USAGE_RIGHTS_MULTIPLIERS, usageRightsOption))
   ) {
-    throw new RangeError(`Invalid usageRightsOption: ${usageRightsOption}`);
+    throw new RangeError(`Invalid usageRightsOption: ${String(usageRightsOption)}`);
   }
 
   if (
     exclusivityOption !== undefined &&
     exclusivityOption !== null &&
-    !(exclusivityOption in EXCLUSIVITY_MULTIPLIERS)
+    (typeof exclusivityOption !== "string" ||
+      !Object.hasOwn(EXCLUSIVITY_MULTIPLIERS, exclusivityOption))
   ) {
-    throw new RangeError(`Invalid exclusivityOption: ${exclusivityOption}`);
+    throw new RangeError(`Invalid exclusivityOption: ${String(exclusivityOption)}`);
   }
 }
 
