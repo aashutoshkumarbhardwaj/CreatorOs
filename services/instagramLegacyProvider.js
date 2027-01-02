@@ -26,14 +26,25 @@ function authorizationUrl(state) {
   return url.toString();
 }
 
+function redactProviderMessage(message) {
+  if (typeof message !== "string") return undefined;
+  return message
+    .replace(/(EAA[A-Za-z0-9_-]{10,}|IG[A-Za-z0-9_-]{10,}|access_token=[^&\s]+|client_secret=[^&\s]+)/gi, "[REDACTED]")
+    .slice(0, 240);
+}
+
 async function readJson(response, operation, unwrapSingle = false) {
   let payload;
   try { payload = await response.json(); } catch (_) { payload = {}; }
   if (!response.ok || payload.error) {
     const error = new Error(`Instagram ${operation} failed (${response.status}).`);
+    error.operation = operation;
     error.status = response.status;
     error.code = payload?.error?.code || payload?.error_type || `INSTAGRAM_${operation.toUpperCase().replace(/[^A-Z]+/g, "_")}_FAILED`;
-    error.providerMessage = payload?.error?.message || payload?.error_message;
+    error.errorSubcode = payload?.error?.error_subcode;
+    error.errorType = payload?.error?.type || payload?.error_type;
+    error.fbtraceId = payload?.error?.fbtrace_id;
+    error.providerMessage = redactProviderMessage(payload?.error?.message || payload?.error_message);
     throw error;
   }
   // Instagram's code exchange currently returns a one-item `data` array while
@@ -52,7 +63,7 @@ async function exchangeAuthorizationCode(code) {
   body.set("client_secret", INSTAGRAM_APP_SECRET);
   body.set("grant_type", "authorization_code");
   body.set("redirect_uri", INSTAGRAM_OAUTH_REDIRECT_URI);
-  body.set("code", code.replace(/#_$/, ""));
+  body.set("code", String(code || "").trim().replace(/#_$/, ""));
   const response = await fetch(`${TOKEN_ORIGIN}/oauth/access_token`, {
     method: "POST",
     body,
@@ -63,7 +74,8 @@ async function exchangeAuthorizationCode(code) {
 
 async function exchangeLongLivedToken(shortToken) {
   const { INSTAGRAM_APP_SECRET } = config();
-  const url = new URL(`${GRAPH_ORIGIN}/${API_VERSION}/access_token`);
+  const basePath = GRAPH_ORIGIN === "https://graph.instagram.com" ? `${GRAPH_ORIGIN}/access_token` : `${GRAPH_ORIGIN}/${API_VERSION}/access_token`;
+  const url = new URL(basePath);
   url.searchParams.set("grant_type", "ig_exchange_token");
   url.searchParams.set("client_secret", INSTAGRAM_APP_SECRET);
   url.searchParams.set("access_token", shortToken);
@@ -178,7 +190,8 @@ async function subscribeWebhooks(accountId, accessToken, fields = webhookFields(
 }
 
 async function refreshLongLivedToken(accessToken) {
-  const url = new URL(`${GRAPH_ORIGIN}/${API_VERSION}/refresh_access_token`);
+  const basePath = GRAPH_ORIGIN === "https://graph.instagram.com" ? `${GRAPH_ORIGIN}/refresh_access_token` : `${GRAPH_ORIGIN}/${API_VERSION}/refresh_access_token`;
+  const url = new URL(basePath);
   url.searchParams.set("grant_type", "ig_refresh_token");
   url.searchParams.set("access_token", accessToken);
   const response = await fetch(url, { signal: AbortSignal.timeout(15000) });

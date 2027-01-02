@@ -40,7 +40,7 @@ function serialize(rule, comment) {
   };
 }
 
-router.use(rateLimit({ windowMs: 60000, limit: 90, keyGenerator: (req) => String(req.user.id) }));
+router.use(rateLimit({ windowMs: 60000, limit: 90, validate: { forwardedHeader: false }, keyGenerator: (req) => String(req.user.id) }));
 router.use((req, res, next) => {
   res.set('Cache-Control', 'private, no-store');
   if (req.method === 'GET') return next();

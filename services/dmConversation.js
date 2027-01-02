@@ -8,7 +8,7 @@ const hour = 3600000;
 
 function origin() {
   try {
-    const url = new URL(process.env.APP_URL || process.env.BASE_URL);
+    const url = new URL(process.env.APP_URL || process.env.BASE_URL || process.env.SITE_URL);
     if (url.protocol === 'https:' && !url.username && !url.password) return url.origin;
   } catch {
     /* no public tracking origin configured */

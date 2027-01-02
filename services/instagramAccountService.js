@@ -145,8 +145,9 @@ async function completeUnifiedOAuth(ownerId, code) {
   const token = await adapter.exchangeAuthorizationCode(code);
   if (typeof token.access_token !== 'string' || !token.access_token) throw new Error('Meta did not return an access token.');
   const [inspection, discovery] = await Promise.all([
-    adapter.inspectToken(token.access_token), adapter.discoverAccounts(token.access_token),
+    adapter.inspectToken(token.access_token), adapter.discoverAccounts(token.access_token, { deferUserId: true }),
   ]);
+  const identity = adapter.resolveIdentity ? adapter.resolveIdentity(discovery.identity, inspection) : discovery.identity;
   if (!discovery.accounts.length) throw Object.assign(new Error('No professional Instagram assets were shared.'), { code: 'INSTAGRAM_ACCOUNT_NOT_ELIGIBLE' });
   const existing = await DmConnectedAccount.find({ provider: 'instagram', providerUserId: { $in: discovery.accounts.map(a => a.id) } }).select('+deletionRequestId');
   if (existing.some(a => a.deletionRequestId)) throw Object.assign(new Error('Instagram data deletion is processing. Reconnect after it completes.'), { code: 'INSTAGRAM_DELETION_IN_PROGRESS' });
@@ -173,12 +174,40 @@ async function completeUnifiedOAuth(ownerId, code) {
     const fields = adapter.webhookFields().filter(field =>
       permissions.includes(['comments', 'live_comments'].includes(field) ? 'instagram_manage_comments' : 'instagram_manage_messages'));
     const webhook = { subscribed: false, subscribedFields: [], lastAttemptAt: new Date(), errorCode: '' };
+    const coreFields = fields.filter(field => !['message_reactions', 'messaging_seen'].includes(field));
     try {
       if (!fields.length) throw Object.assign(new Error('No webhook permissions granted.'), { code: 'MISSING_PERMISSIONS' });
-      const response = await adapter.subscribeWebhooks(asset.id, token.access_token, fields);
+      let response;
+      let activeFields = fields;
+      try {
+        response = await adapter.subscribeWebhooks(asset.id, token.access_token, fields);
+      } catch (primaryError) {
+        if (fields.length > coreFields.length && coreFields.length > 0) {
+          console.warn('[Instagram OAuth] Retrying webhook subscription with core fields:', {
+            code: primaryError.code || 'WEBHOOK_SUBSCRIPTION_FAILED',
+            status: primaryError.status,
+            subcode: primaryError.errorSubcode,
+            providerMessage: primaryError.providerMessage,
+          });
+          activeFields = coreFields;
+          response = await adapter.subscribeWebhooks(asset.id, token.access_token, coreFields);
+        } else {
+          throw primaryError;
+        }
+      }
       if (response.success !== true) throw new Error('Meta did not confirm subscription.');
-      webhook.subscribed = true; webhook.subscribedFields = fields;
-    } catch (error) { webhook.errorCode = String(error.code || 'WEBHOOK_SUBSCRIPTION_FAILED').slice(0, 100); }
+      webhook.subscribed = true; webhook.subscribedFields = activeFields;
+    } catch (error) {
+      webhook.errorCode = String(error.code || 'WEBHOOK_SUBSCRIPTION_FAILED').slice(0, 100);
+      console.warn('[Instagram OAuth] Webhook subscription failed:', {
+        code: webhook.errorCode,
+        status: error.status,
+        subcode: error.errorSubcode,
+        type: error.errorType,
+        fbtraceId: error.fbtraceId,
+        providerMessage: error.providerMessage,
+      });
+    }
     const previous = existing.find(a => a.providerUserId === asset.id);
     // Keep the previous working authorization until the replacement is usable.
     if (previous && previous.loginMode !== 'unified' && !webhook.subscribed) {
@@ -189,19 +218,19 @@ async function completeUnifiedOAuth(ownerId, code) {
     if (previous && previous.loginMode !== 'unified') {
       const staged = await DmConnectedAccount.findOneAndUpdate({ _id: previous._id, ownerId, updatedAt: previous.updatedAt, deletionRequestId: { $exists: false } }, { $set: {
         pendingAuthorization: { nonce: crypto.randomBytes(24).toString('hex'), ciphertext: encryptToken(token.access_token), permissions,
-          clientBusinessId: discovery.identity.client_business_id, loginConfigId: adapter.config().configId,
-          appScopedUserId: discovery.identity.id, expiresAt: inspection.expiresAt, stagedAt: new Date(), baseAccountVersion: previous.updatedAt,
-          webhookFields: fields, username: asset.username, profilePictureUrl: profile.profile_picture_url || '' },
+          clientBusinessId: identity.client_business_id, loginConfigId: adapter.config().configId,
+          appScopedUserId: identity.id, expiresAt: inspection.expiresAt, stagedAt: new Date(), baseAccountVersion: previous.updatedAt,
+          webhookFields: webhook.subscribedFields, username: asset.username, profilePictureUrl: profile.profile_picture_url || '' },
       } }, { new: true, timestamps: false });
       if (!staged) throw Object.assign(new Error('Instagram connection changed. Reconnect after the current operation completes.'), { code: 'INSTAGRAM_CONNECTION_CHANGED' });
       results.push(publicAccount(staged));
       continue;
     }
     const account = await storeAuthorization(ownerId, asset.id, previous, { $set: {
-      ownerId, provider: 'instagram', providerUserId: asset.id, appScopedUserId: discovery.identity.id,
+      ownerId, provider: 'instagram', providerUserId: asset.id, appScopedUserId: identity.id,
       username: asset.username, profilePictureUrl: profile.profile_picture_url || '', accountType: previous?.accountType || 'Professional',
       permissions, loginMode: 'unified', tokenType: 'business_integration_system_user', tokenExpiryKnown: true,
-      clientBusinessId: discovery.identity.client_business_id, loginConfigId: adapter.config().configId,
+      clientBusinessId: identity.client_business_id, loginConfigId: adapter.config().configId,
       accessTokenCiphertext: encryptToken(token.access_token), tokenIssuedAt: new Date(), tokenExpiresAt: inspection.expiresAt,
       status: 'connected', webhook, healthCheckedAt: new Date(), healthErrorCode: '', disconnectedAt: null,
     }, $unset: { pendingAuthorization: 1 } });
@@ -216,7 +245,7 @@ async function promotePendingAuthorization(account, event) {
   const current = await DmConnectedAccount.findOne({ _id: account._id, ownerId: account.ownerId }).select('+accessTokenCiphertext +pendingAuthorization.ciphertext');
   const pending = current?.pendingAuthorization;
   if (!pending?.ciphertext || !pending.stagedAt || event.receivedAt < +pending.stagedAt ||
-      pending.loginConfigId !== process.env.INSTAGRAM_LOGIN_CONFIG_ID ||
+      String(pending.loginConfigId || '').trim() !== String(process.env.INSTAGRAM_LOGIN_CONFIG_ID || '').trim() ||
       (pending.expiresAt && pending.expiresAt <= new Date())) return account;
   return await DmConnectedAccount.findOneAndUpdate({ _id: current._id, ownerId: current.ownerId,
     status: 'connected', loginMode: 'legacy', deletionRequestId: { $exists: false }, updatedAt: pending.baseAccountVersion, 'pendingAuthorization.nonce': pending.nonce, 'pendingAuthorization.stagedAt': pending.stagedAt }, { $set: {
@@ -233,9 +262,10 @@ async function checkAccountHealth(current) {
   const { account, accessToken } = current;
   try {
     const [inspection, discovery] = await Promise.all([
-      provider.unified.inspectToken(accessToken), provider.unified.discoverAccounts(accessToken),
+      provider.unified.inspectToken(accessToken), provider.unified.discoverAccounts(accessToken, { deferUserId: true }),
     ]);
-    if (!discovery.accounts.some(a => a.id === account.providerUserId) || discovery.identity.client_business_id !== account.clientBusinessId) {
+    const identity = provider.unified.resolveIdentity ? provider.unified.resolveIdentity(discovery.identity, inspection) : discovery.identity;
+    if (!discovery.accounts.some(a => a.id === account.providerUserId) || identity.client_business_id !== account.clientBusinessId) {
       throw Object.assign(new Error('Instagram asset access was revoked.'), { code: 'INSTAGRAM_TOKEN_INVALID' });
     }
     account.tokenExpiresAt = inspection.expiresAt;
