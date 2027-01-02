@@ -23,3 +23,14 @@ test('valid browser-bound cancellation consumes state without exchanging a token
  const start=await request(app).get('/api/instagram/oauth/connect');const state=new URL(start.headers.location).searchParams.get('state'),cookie=start.headers['set-cookie'].find(x=>x.startsWith('instagram_oauth=')).split(';')[0];const exchange=jest.spyOn(provider.unified,'exchangeAuthorizationCode');
  const response=await request(app).get('/api/instagram/oauth/callback?error=access_denied&state='+state).set('Cookie',cookie);expect(response.headers.location).toBe('/services/dm-automation?instagram=cancelled');expect(exchange).not.toHaveBeenCalled();expect(await service.consumeOAuthState(state)).toBeNull();
 });
+test('provider validation failure logs only its safe code and preserves the public failure redirect',async()=>{
+ const start=await request(app).get('/api/instagram/oauth/connect');const state=new URL(start.headers.location).searchParams.get('state'),cookie=start.headers['set-cookie'].find(x=>x.startsWith('instagram_oauth=')).split(';')[0];
+ jest.spyOn(service,'completeOAuth').mockRejectedValue(Object.assign(new Error('fixture-private-provider-payload'),{code:'INSTAGRAM_TOKEN_EXPIRY_UNVERIFIED'}));
+ const warn=jest.spyOn(console,'warn').mockImplementation(()=>{});
+ const response=await request(app).get('/api/instagram/oauth/callback?code=fixture-private-code&state='+state).set('Cookie',cookie);
+ expect(response.headers.location).toBe('/services/dm-automation?instagram=failed');
+ expect(warn).toHaveBeenCalledWith('[Instagram OAuth] Connection failed: INSTAGRAM_TOKEN_EXPIRY_UNVERIFIED');
+ expect(JSON.stringify(warn.mock.calls)).not.toContain('fixture-private-provider-payload');
+ expect(JSON.stringify(warn.mock.calls)).not.toContain('fixture-private-code');
+ expect(await service.consumeOAuthState(state)).toBeNull();
+});

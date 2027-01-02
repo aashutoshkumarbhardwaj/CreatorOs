@@ -26,6 +26,34 @@ test('code exchange and token introspection use Meta host and validate app/type/
  fetch.mockResolvedValue(response({data:{is_valid:true,app_id:'other-app',type:'USER',expires_at:0}}));
  await expect(unified.inspectToken('suat')).rejects.toMatchObject({code:'INSTAGRAM_TOKEN_INVALID'});
 });
+test.each([
+ ['code exchange',()=>unified.exchangeAuthorizationCode('fixture-code'),'INSTAGRAM_CODE_EXCHANGE_INVALID_JSON'],
+ ['token inspection',()=>unified.inspectToken('fixture-token'),'INSTAGRAM_TOKEN_INSPECTION_INVALID_JSON'],
+ ['business discovery',()=>unified.discoverAccounts('fixture-token'),'INSTAGRAM_BUSINESS_DISCOVERY_INVALID_JSON'],
+ ['profile read',()=>unified.getAccountProfile('fixture-token','333'),'INSTAGRAM_PROFILE_READ_INVALID_JSON'],
+])('%s identifies non-JSON responses without exposing response content',async(_name,run,code)=>{
+ jest.spyOn(global,'fetch').mockResolvedValue({ok:true,status:200,json:async()=>{throw new Error('fixture-private-response');}});
+ let failure;try{await run();}catch(error){failure=error;}
+ expect(failure).toMatchObject({code});expect(String(failure)).not.toContain('fixture-private-response');
+ expect(String(failure)).not.toContain('fixture-token');
+});
+test('code exchange rejects a JSON array with a stage-specific code',async()=>{
+ jest.spyOn(global,'fetch').mockResolvedValue(response([]));
+ await expect(unified.exchangeAuthorizationCode('fixture-code')).rejects.toMatchObject({code:'INSTAGRAM_CODE_EXCHANGE_INVALID_BODY'});
+});
+test.each([undefined,null,-1,1.5,'0'])('unverified token expiry remains rejected (%s)',async(expires_at)=>{
+ jest.spyOn(global,'fetch').mockResolvedValue(response({data:{is_valid:true,app_id:'12345',type:'SYSTEM_USER',expires_at,scopes:granted}}));
+ await expect(unified.inspectToken('fixture-token')).rejects.toMatchObject({code:'INSTAGRAM_TOKEN_EXPIRY_UNVERIFIED'});
+});
+test.each([
+ [[{id:'111'}],'INSTAGRAM_BUSINESS_IDENTITY_INVALID'],
+ [[{id:'111',client_business_id:'222'},{data:{}}],'INSTAGRAM_ASSET_LIST_INVALID'],
+ [[{id:'111',client_business_id:'222'},{data:[{id:'333'}]}],'INSTAGRAM_ASSET_IDENTITY_INVALID'],
+ [[{id:'111',client_business_id:'222'},{data:[],paging:{next:'https://untrusted.example'}}],'INSTAGRAM_ASSET_CURSOR_INVALID'],
+])('invalid discovery metadata has a distinct safe code (%s)',async(responses,code)=>{
+ const fetch=jest.spyOn(global,'fetch');for(const data of responses)fetch.mockResolvedValueOnce(response(data));
+ await expect(unified.discoverAccounts('fixture-token')).rejects.toMatchObject({code});
+});
 test('asset discovery rebuilds paginated trusted URLs and keeps all authorized accounts',async()=>{
  const fetch=jest.spyOn(global,'fetch').mockResolvedValueOnce(response({id:'111',client_business_id:'222'})).mockResolvedValueOnce(response({data:[{id:'333',username:'first'}],paging:{next:'https://untrusted.example/token',cursors:{after:'cursor'}}})).mockResolvedValueOnce(response({data:[{id:'444',username:'second'}]}));
  const result=await unified.discoverAccounts('suat');expect(result.accounts.map(x=>x.id)).toEqual(['333','444']);
