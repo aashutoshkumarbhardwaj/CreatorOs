@@ -63,6 +63,23 @@ if (missingVars.length > 0) {
 }
 
 const app = express();
+// Vercel sits behind a single trusted reverse proxy that sets X-Forwarded-For
+// and X-Forwarded-Proto. Allow explicit override via TRUST_PROXY.
+if (process.env.TRUST_PROXY !== undefined) {
+  const rawTrustProxy = String(process.env.TRUST_PROXY).trim().toLowerCase();
+  app.set(
+    "trust proxy",
+    rawTrustProxy === "true"
+      ? true
+      : rawTrustProxy === "false"
+        ? false
+        : /^\d+$/.test(rawTrustProxy)
+          ? Number(rawTrustProxy)
+          : rawTrustProxy,
+  );
+} else if (process.env.VERCEL === "1" || process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
 const { BRAND } = require("./utils/brand");
 const connectDB = require("./connect");
 
@@ -306,6 +323,7 @@ app.locals.featureNavigation = require("./navigation.config")();
 const urlShortenerLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   max: 30,
+  validate: { forwardedHeader: false },
   message: "Too many URLs generated, please try again later.",
 });
 
@@ -907,6 +925,7 @@ app.get(
 const linkPasswordAttemptLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,
+  validate: { forwardedHeader: false },
   message: "Too many attempts, please try again later.",
 });
 

@@ -61,9 +61,16 @@ async function requestDeletion(req, res) {
   const row = await Requests.findOneAndUpdate({ requestHash }, { $setOnInsert: {
     subjectId: String(data.user_id), confirmation: crypto.randomBytes(24).toString('hex'), expiresAt: new Date(Date.now() + 30 * 86400000),
   } }, { upsert: true, new: true, setDefaultsOnInsert: true }).select('+confirmation');
-  await require('./dmQueueService').dmQueue.add('instagram-data-deletion', { requestId: row.id }, {
-    jobId: 'instagram-delete-' + row.id, attempts: 5, backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: 5000,
-  });
+  try {
+    await require('./dmQueueService').dmQueue.add('instagram-data-deletion', { requestId: row.id }, {
+      jobId: 'instagram-delete-' + row.id, attempts: 5, backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: 5000,
+    });
+  } catch (error) {
+    if (error.code === 'DM_QUEUE_UNAVAILABLE') {
+      return res.status(503).json({ error: 'Data deletion queue is temporarily unavailable. Retry shortly.' });
+    }
+    throw error;
+  }
   return res.json({ url: getSiteUrl() + '/data-deletion/status/' + row.confirmation, confirmation_code: row.confirmation });
 }
 

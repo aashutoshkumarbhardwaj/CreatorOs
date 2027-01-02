@@ -1,7 +1,15 @@
-const { ipKeyGenerator, rateLimit } = require('express-rate-limit');
+const { ipKeyGenerator, rateLimit: expressRateLimit } = require('express-rate-limit');
 const { wantsHtml } = require('../utils/requestType');
 const { buildShortenerViewModel } = require('../utils/viewModels');
 const { getInstagramLookupCooldownSeconds } = require('../utils/instagramCooldown');
+
+// On Vercel, Express uses trust proxy + X-Forwarded-For for req.ip, while the edge
+// also forwards the standard RFC 7239 Forwarded header. Disable only the noisy
+// forwardedHeader validation check without weakening IP-based rate limiting.
+const rateLimit = (options) => expressRateLimit({
+    ...options,
+    validate: { forwardedHeader: false, ...(options.validate || {}) },
+});
 
 function createMongoStore(expireTimeMs) {
     if (!shouldUseMongoStore()) return undefined;

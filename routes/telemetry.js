@@ -12,6 +12,7 @@ const beaconLimiter = rateLimit({
   max: 60,
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { forwardedHeader: false },
   message: { success: false, message: 'Too many telemetry beacons.' },
 });
 

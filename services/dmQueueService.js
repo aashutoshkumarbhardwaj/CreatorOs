@@ -269,6 +269,7 @@ function normalizeTimestamp(timestamp) {
 
 async function refreshTokenIfNeeded(account) {
   if (account.loginMode === "unified") return instagramProvider.isTokenCurrent(account);
+  if (!account.tokenExpiresAt) return false;
   const now = Date.now();
   const remaining = account.tokenExpiresAt.getTime() - now;
   if (remaining <= 0) return false;

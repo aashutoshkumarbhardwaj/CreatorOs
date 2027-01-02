@@ -12,7 +12,9 @@ function isCoolingDown() {
 
 function tripCooldown(err) {
   disabledUntil = Date.now() + FAILURE_COOLDOWN_MS;
-  console.warn("[RedisCache] Unavailable, bypassing cache for 30s:", err?.message || err);
+  const cause = err?.cause?.code || err?.cause?.message;
+  const reason = cause ? `${err?.message || err} (${cause})` : (err?.message || err);
+  console.warn("[RedisCache] Unavailable, bypassing cache for 30s:", reason);
 }
 
 function getClient() {

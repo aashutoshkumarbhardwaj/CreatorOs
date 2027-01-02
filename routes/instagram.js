@@ -41,7 +41,8 @@ router.get('/oauth/connect', protect, preventContributorWrites, instagramLimiter
     try {
         if (!require('../services/instagramReadiness').getReadiness().ready)
             return res.redirect('/services/dm-automation?instagram=not-configured');
-        const callback = new URL(process.env.INSTAGRAM_OAUTH_REDIRECT_URI || 'https://creatorstool.in/api/instagram/oauth/callback');
+        const trimmedRedirectUri = String(process.env.INSTAGRAM_OAUTH_REDIRECT_URI || '').trim();
+        const callback = new URL(trimmedRedirectUri || 'https://creatorstool.in/api/instagram/oauth/callback');
         if (process.env.NODE_ENV === 'production' && req.hostname !== callback.hostname)
             return res.redirect(callback.origin + '/api/instagram/oauth/connect');
         const loginMode = instagramProvider.loginMode();
@@ -49,7 +50,7 @@ router.get('/oauth/connect', protect, preventContributorWrites, instagramLimiter
         const binding = require('crypto').randomBytes(32).toString('base64url');
         const state = await instagramAccounts.createOAuthState(req.user.id, { loginMode,
             loginConfigId: loginMode === 'unified' ? instagramProvider.unified.config().configId : '',
-            redirectUri: process.env.INSTAGRAM_OAUTH_REDIRECT_URI, browserBindingHash: instagramAccounts.hashState(binding) });
+            redirectUri: trimmedRedirectUri, browserBindingHash: instagramAccounts.hashState(binding) });
         res.cookie('instagram_oauth', binding, { httpOnly: true, secure: process.env.NODE_ENV === 'production',
             sameSite: 'lax', maxAge: 600000, path: '/api/instagram' });
         res.redirect(instagramProvider.authorizationUrl(state));
@@ -68,9 +69,9 @@ router.get('/oauth/callback', instagramLimiter, asyncHandler(async (req, res) =>
     if (state.browserBindingHash && (typeof req.cookies?.instagram_oauth !== 'string' ||
         !require('../middleware/csrf').timingSafeEqual(state.browserBindingHash, instagramAccounts.hashState(req.cookies.instagram_oauth))))
         return res.status(400).send('Instagram connection browser changed. Return to AutoDM and reconnect.');
-    if (state.redirectUri && state.redirectUri !== process.env.INSTAGRAM_OAUTH_REDIRECT_URI)
+    if (state.redirectUri && String(state.redirectUri).trim() !== String(process.env.INSTAGRAM_OAUTH_REDIRECT_URI || '').trim())
         return res.status(400).send('Instagram connection configuration changed. Reconnect.');
-    if (state.loginMode === 'unified' && state.loginConfigId !== process.env.INSTAGRAM_LOGIN_CONFIG_ID)
+    if (state.loginMode === 'unified' && String(state.loginConfigId || '').trim() !== String(process.env.INSTAGRAM_LOGIN_CONFIG_ID || '').trim())
         return res.status(400).send('Instagram connection configuration changed. Reconnect.');
     if (req.query.error || typeof req.query.code !== 'string' || !req.query.code || req.query.code.length > 8192) {
         return res.redirect('/services/dm-automation?instagram=cancelled');
@@ -87,6 +88,11 @@ router.get('/oauth/callback', instagramLimiter, asyncHandler(async (req, res) =>
         if (error.errorType) details.type = error.errorType;
         if (error.fbtraceId) details.fbtraceId = error.fbtraceId;
         if (error.providerMessage) details.providerMessage = error.providerMessage;
+        if (error.details && typeof error.details === 'object') {
+            for (const key of ['returnedKeys', 'hasId', 'hasClientBusinessId', 'idType', 'idLength', 'hasDebugUserId', 'tokenType', 'isValid', 'appIdMatch']) {
+                if (error.details[key] !== undefined) details[key] = error.details[key];
+            }
+        }
         if (Object.keys(details).length) {
             console.warn(`[Instagram OAuth] Connection failed: ${code}`, details);
         } else {
