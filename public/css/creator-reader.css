@@ -10,7 +10,7 @@
   --rule:color-mix(in srgb,var(--ink) 15%,transparent);
 }
 .reader-page .reader { min-height:100vh }
-.reader [hidden],.reader .byline > span:empty,.reader-intro:empty { display:none!important }
+.reader [hidden],.reader .author-handle:empty,.reader-intro:empty { display:none!important }
 .reader[data-font=sans] { --face:'Inter',system-ui,-apple-system,sans-serif }
 .reader[data-font=grotesk] { --face:'Space Grotesk',system-ui,sans-serif }
 .reader[data-font=rounded] { --face:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif }
@@ -46,6 +46,7 @@
   align-items:center; gap:0 14px;
 }
 .reader .portrait {
+  align-self:start;
   width:clamp(56px,14cqi,72px); aspect-ratio:1; border-radius:50%;
   display:grid; place-items:center; overflow:hidden; position:relative;
   color:var(--sheet); background:var(--ink); font:700 26px/1 var(--face);
@@ -58,7 +59,8 @@
   display:block; font:700 clamp(20px,4.8cqi,27px)/1.16 var(--face);
   letter-spacing:-.028em;
 }
-.reader .byline > span { display:block; font:500 14px/1.35 system-ui,-apple-system,sans-serif; margin-top:3px; opacity:.72 }
+.reader .byline-text { min-width:0 }
+.reader .author-handle { display:block; font:500 14px/1.35 system-ui,-apple-system,sans-serif; margin-top:2px; opacity:.72 }
 .reader .author-bio-wrap {
   grid-column:1/-1; margin-top:14px; padding-top:12px;
   border-top:1px solid color-mix(in srgb,var(--ink) 10%,transparent);
@@ -91,21 +93,6 @@
 }
 .reader .author-bio-toggle:hover .author-bio-chevron { opacity:.95 }
 .reader .author-bio-toggle[aria-expanded=true] .author-bio-chevron { transform:rotate(180deg); opacity:.9 }
-.reader .author-bio:empty,.reader .author-links:has(.author-socials:empty + [hidden]),.reader .author-socials:empty { display:none }
-.reader .author-links,.reader .author-socials { display:flex; flex-wrap:wrap; gap:8px; min-width:0 }
-.reader .author-links { grid-column:1/-1; margin-top:16px }
-.reader .author-socials { flex:1 1 auto }
-.reader .author-links a {
-  display:flex; align-items:center; justify-content:center; flex:1 1 auto;
-  gap:7px; min-height:44px; min-width:44px; max-width:100%; padding:8px 10px;
-  color:inherit; text-decoration:none; font:600 14px/1.3 system-ui,sans-serif;
-  border:1px solid color-mix(in srgb,currentColor 28%,transparent); border-radius:min(24px,var(--round));
-}
-.reader .author-socials a { background:color-mix(in srgb,currentColor 5%,transparent) }
-.reader .author-socials svg { width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.75 }
-.reader .author-socials a span { min-width:0; overflow-wrap:anywhere; text-align:center }
-.reader .author-links .author-site { background:var(--ink); color:var(--sheet); border-color:transparent }
-.reader .author-links a:hover { border-color:currentColor; text-decoration:underline }
 .reader article { margin-top:clamp(14px,var(--rhythm),24px); padding:clamp(20px,5.6cqi,38px); min-width:0 }
 .reader[data-theme-id=brutalism] :is(article,.author) { border:2px solid; box-shadow:4px 4px var(--ink) }
 .reader .reader-title {
@@ -149,76 +136,35 @@
   background:none; color:inherit; fill:none; stroke:currentColor; stroke-width:1.75;
 }
 .reader[data-look] .reader-content .page-button:focus-visible { outline:3px solid currentColor; outline-offset:3px }
-@container (max-width:480px) {
-  .reader .author-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .reader .author-socials:not(:empty) { display:contents }
-  .reader .author-socials:has(a:nth-child(5)) a { padding-inline:8px }
-  .reader .author-socials:has(a:nth-child(5)) a span {
-    position:absolute; width:1px; height:1px; clip-path:inset(50%);
-  }
-  .reader .author-links:has(a:nth-child(5)) { grid-template-columns:repeat(auto-fit,minmax(min(48px,100%),1fr)) }
-  .reader .author-links:has(.author-socials:empty,.author-socials a:last-child:nth-child(even),.author-socials a:nth-child(5)) .author-site,
-  .reader .author-links:has(.author-site[hidden]) .author-socials:not(:has(a:nth-child(5))) a:last-child:nth-child(odd) {
-    grid-column:1/-1;
-  }
-}
 @container (min-width:750px) {
   .reader[data-layout=bento] .reader-inner {
     display:grid; width:min(100%,1000px); grid-template-columns:minmax(230px,32%) minmax(0,1fr);
     gap:22px; align-items:start;
   }
   .reader[data-layout=bento] article { margin:0 }
-  .reader[data-layout=bento] .author-links { flex-direction:column }
-  .reader[data-layout=bento] .author-socials a { flex-basis:100% }
-  .reader[data-layout=bento] .author-info { display:block; text-align:center }
+  .reader[data-layout=bento] .author-info { grid-template-columns:minmax(0,1fr); text-align:center }
+  .reader[data-layout=bento] .byline-head,.reader[data-layout=bento] .resource-profile-links { justify-content:center }
   .reader[data-layout=bento] .portrait { margin:0 auto 14px }
   .reader[data-layout=bento] footer { grid-column:1/-1 }
 }
 
-/* Fit whole account handles in the same space on the studio and public page. */
-@container (max-width:360px) {
-  .reader .author-links:not(:has(.author-socials a:nth-child(5))) { grid-template-columns:minmax(0,1fr) }
-  .reader .author-links :is(a,.author-site) { max-width:100%; min-width:0 }
-}
-
-/* Social icons fill a clean horizontal row directly below @username (matching Smart Bio). */
-.reader .byline .author-links {
-  display:flex !important; align-items:center; flex-wrap:wrap; gap:10px;
-  margin-top:10px; min-width:0;
-}
-.reader .byline .author-links:has(.author-socials:empty) { display:none !important }
-.reader .byline .author-socials {
-  display:flex !important; flex-flow:row wrap !important; align-items:center;
-  gap:6px; justify-content:flex-start;
-  overflow:visible;
-  flex:1 1 auto; min-width:0; padding:2px 0;
-}
-.reader .byline .author-socials:empty { display:none !important }
-.reader .byline .author-socials::-webkit-scrollbar { display:none }
-.reader .byline .author-socials a {
-  display:inline-flex !important; align-items:center; justify-content:center;
-  flex:0 0 44px; width:44px; height:44px; min-width:44px; min-height:44px; padding:11px;
+/* Saved profile destinations are navigation, with inline brand marks. */
+.reader .resource-profile-row { margin-top:6px; min-width:0 }
+.reader .resource-profile-row:has([data-profile-links]:empty) { display:none }
+.reader .resource-profile-links { display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-width:0 }
+.reader .resource-profile-links a {
+  display:inline-flex; align-items:center; justify-content:center;
+  flex:0 0 28px; width:28px; height:28px; min-width:28px; min-height:28px; padding:6px;
   border:1px solid color-mix(in srgb,var(--ink) 16%,transparent);
-  background:color-mix(in srgb,var(--ink) 9%,transparent);
-  color:var(--ink) !important; border-radius:50%; cursor:pointer; pointer-events:auto;
-  text-decoration:none; opacity:.95;
-  transition:transform .16s cubic-bezier(.22,1,.36,1), background .16s ease, border-color .16s ease, opacity .16s ease;
+  background:color-mix(in srgb,var(--ink) 9%,transparent); color:var(--ink);
+  border-radius:50%; text-decoration:none;
+  transition:background .16s ease,border-color .16s ease;
 }
-.reader .byline .author-socials a:hover {
-  transform:translateY(-1.5px);
-  background:color-mix(in srgb,var(--ink) 18%,transparent);
-  border-color:color-mix(in srgb,var(--ink) 38%,transparent);
-  opacity:1; text-decoration:none;
-}
-.reader .byline .author-socials a span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
-.reader .byline .author-socials a svg { width:19px; height:19px; color:inherit; flex:none; display:block }
-.reader .byline .author-socials a svg[data-brand-mark] { fill:currentColor; stroke:none; stroke-width:0 }
-.reader .byline .author-socials a:focus-visible { outline:2px solid currentColor; outline-offset:2px }
-@media (prefers-reduced-motion:reduce) {
-  .reader .byline .author-socials a { transition:none; transform:none }
-  .reader :is(.author-bio-chevron,.author-bio-wrap) { transition:none; animation:none }
-}
-
+.reader .resource-profile-links a:hover { background:color-mix(in srgb,var(--ink) 18%,transparent); border-color:currentColor }
+.reader .resource-profile-links a span { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+.reader .resource-profile-links svg { display:block; width:14px; height:14px; flex:none; color:inherit; fill:none; stroke:currentColor; stroke-width:1.75 }
+.reader .resource-profile-links svg[data-brand-mark] { fill:currentColor; stroke:none }
+.reader .resource-profile-links a:focus-visible { outline:2px solid currentColor; outline-offset:2px }
 /* Dedicated Links Section below page content: Vertical (default) or Horizontal */
 .reader .reader-links {
   margin-top:1.5em; padding-top:1.35em;

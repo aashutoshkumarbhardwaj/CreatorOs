@@ -13,7 +13,7 @@ display selection and its separately published snapshot.
    entries to import. Use **Load more** to continue through older records. Apply
    the selection, review the Settings list and save it.
 3. In the Creator Page editor, expand **Social accounts → Choose from link
-   library**. Check up to 15 links and use the selection. The live preview shows
+   library**. Choose up to six links, including a website, and use the selection. The live preview shows
    icon-only anchors below the creator name and username. Existing per-row
    checkboxes still update the preview immediately. **Use saved profiles**
    restores inherited defaults; unchecking an account customizes only this page.
@@ -24,8 +24,8 @@ display selection and its separately published snapshot.
 5. In **Link Library / My Links**, **Use a saved profile or website** fills the
    destination field. Creating a tracked short link remains a separate action.
 
-The library holds up to 60 public HTTPS URLs. Pages and Bio can each display up
-to 15 selected profile icons. Importing selected links from an editor saves new
+The library holds up to 60 public HTTPS URLs. Creator Pages show up to six selected
+profile/website icons; Smart Bio retains its existing15-icon limit. Importing selected links from an editor saves new
 URLs to the library before applying the page selection. Unchecking there does
 not erase the link from Settings. Settings import remains an editable local
 selection until its normal **Save profiles** submission.

@@ -11,6 +11,9 @@ import { setupFormatting, Highlight } from './format';
 import { setupPreview, profile } from './preview';
 import { setupAgent } from './agent';
 import { createRecovery, pageRequest } from './recovery';
+import { draftData, mergeDrafts, sameDraft } from './draft-sync';
+import { normalizeDocument } from './document';
+import { MAX_PAGE_SOCIALS, profileLinks } from './limits';
 
 // The site blocks frames. Show the same playable destination as the public page.
 const Video = Youtube.extend({
@@ -36,6 +39,11 @@ if (root) {
   const retry = document.getElementById('retry-save');
   const restore = document.getElementById('restore-local');
   const review = document.getElementById('review-saved');
+  let resolving=false;
+  function resolutionBusy(value) {
+    resolving=value;
+    for (const button of [restore,review,document.getElementById('keep-cloud')]) button.disabled=value;
+  }
   let blocked = Boolean(backup && (backup.external || backup.baseVersion !== page.draftVersion));
   let dirty = false;
   let localAvailable = true;
@@ -63,23 +71,24 @@ if (root) {
     saveState.textContent = 'Review recovered draft';
     saveState.classList.add('cp-save-error');
   }
-  restore.onclick = () => {
-    if (!backup) return;
-    restoreFields(backup.payload);
-    editor.commands.setContent(backup.payload.content, { emitUpdate: false });
-    update.restore();
-    backup = null;
-    blocked = false;
-    editor.setEditable(true, false);
-    root.querySelectorAll('.writing input,.writing textarea,.writing button,.writing select,#open-templates,[data-step]').forEach(field => { field.disabled = false; });
-    scheduleSave();
-    recoveryStatus('Restored local edits for review. Saving them to the cloud…');
+  restore.onclick = async () => {
+    if (!backup || resolving) return;
+    resolutionBusy(true);
+    try {
+      const latest=validLatest((await pageRequest(`${api}/pages/${encodeURIComponent(page._id)}/draft`,{method:'GET'})).page);
+      const remote=comparable(latest);
+      const origin=conflictOrigin || {base:comparable(backup.basePayload || baseDraft),local:comparable(backup.payload)};
+      const resolved=mergeDrafts(origin.base,origin.local,remote).merged;
+      page.draftVersion=latest.draftVersion;baseDraft=remote;
+      applyDraft(resolved);
+      backup=null;conflictOrigin=null;blocked=false;uncertainSave=null;
+      unlockDraft();scheduleSave();
+      recoveryStatus('Restored your local changes and kept independent cloud changes. Saving to the cloud…');
+    } catch(error) { recoveryStatus(error.message+' Your recovery copy is retained. Retry or download it.'); }
+    finally {resolutionBusy(false);}
   };
-  review.onclick = () => location.reload();
-  document.getElementById('keep-cloud').onclick = () => {
-    if (recovery.dismiss()) { dirty = false; location.reload(); }
-    else recoveryStatus('Device storage is unavailable. Download your edits before reloading.');
-  };
+  review.onclick = () => reviewCloud(false);
+  document.getElementById('keep-cloud').onclick = () => reviewCloud(true);
   document.getElementById('download-draft').onclick = () => {
     const data = blocked && backup ? backup.payload : payload();
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -99,6 +108,14 @@ if (root) {
     onUpdate: () => scheduleSave(),
   });
   const update = setupPreview(page, scheduleSave);
+  const comparable = source => {
+    const data=draftData(source);
+    try { data.content=normalizeDocument(data.content,Number.MAX_SAFE_INTEGER); } catch { /* Oversized legacy drafts stay editable. */ }
+    return data;
+  };
+  let baseDraft=comparable(page.baseDraft);
+  let uncertainSave=null;
+  let conflictOrigin=null;
   function payload() {
     return { title: title.value, description: description.value, templateId: page.templateId,
       typography: document.getElementById('reader-font').value,
@@ -108,16 +125,68 @@ if (root) {
   function render() { update(payload(), editor); }
   let revision = 0;
   let rendered;
+  function applyDraft(data) {
+    const contentChanged=!sameDraft(comparable(payload()).content,comparable(data).content);
+    restoreFields(data);
+    if (contentChanged) editor.commands.setContent(data.content,{emitUpdate:false});
+    update.restore();
+    render();
+  }
+  function validLatest(latest) {
+    if (!latest || String(latest._id)!==String(page._id) || !Number.isSafeInteger(latest.draftVersion) || latest.draftVersion<page.draftVersion) throw Error('Could not verify the latest saved draft. Your edits are retained.');
+    return latest;
+  }
+  async function reviewCloud(keepCloud) {
+    if (resolving) return;
+    resolutionBusy(true);
+    try {
+      const latest=validLatest((await pageRequest(`${api}/pages/${encodeURIComponent(page._id)}/draft`,{method:'GET'})).page);
+      const remote=comparable(latest);
+      if (!keepCloud) {
+        if (!conflictOrigin) conflictOrigin={base:comparable(backup?.basePayload || baseDraft),local:comparable(backup?.payload || payload())};
+        backup={payload:mergeDrafts(conflictOrigin.base,conflictOrigin.local,remote).merged,baseVersion:latest.draftVersion,basePayload:remote};
+      }
+      page.draftVersion=latest.draftVersion;baseDraft=remote;uncertainSave=null;
+      applyDraft(baseDraft);
+      if (keepCloud) {
+        recovery.dismiss();recovery.clear();backup=null;conflictOrigin=null;blocked=false;dirty=false;unlockDraft();recoveryPanel.hidden=true;saveState.textContent='Saved as draft';saveState.classList.remove('cp-save-error');
+      } else recoveryStatus('Showing the latest cloud draft. Your local edits are kept separately. Restore them or keep the cloud draft.');
+    } catch(error) { recoveryStatus(error.message+' Keep this tab open or download your recovery copy.'); }
+    finally {resolutionBusy(false);}
+  }
   function save() {
     saveQueue = saveQueue.then(async () => {
       if (blocked) return false;
-      const current = revision;
-      const data = payload();
+      let current=revision;
+      let attempted;
       saveState.textContent = 'Saving…'; saveState.classList.remove('cp-save-error');
       try {
-        const result = await pageRequest(`${api}/pages/${encodeURIComponent(page._id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: JSON.stringify({ ...data, draftVersion: page.draftVersion }) });
+        let result;
+        for (let attempt=0;attempt<2;attempt++) {
+          current=revision;
+          const data=comparable(payload());
+          if (profileLinks(data.creator).length>Math.max(MAX_PAGE_SOCIALS,profileLinks(baseDraft.creator).length)) throw Error('Choose up to six social or website icons before saving. Your edits are retained.');
+          attempted={data,version:page.draftVersion};
+          try {
+            result=await pageRequest(`${api}/pages/${encodeURIComponent(page._id)}`,{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({...data,draftVersion:page.draftVersion})});
+            break;
+          } catch(error) {
+            if (error.status!==409 || !error.page || attempt) throw error;
+            const latest=validLatest(error.page),remote=comparable(latest);
+            const committed=uncertainSave && latest.draftVersion===uncertainSave.version+1 && sameDraft(remote,uncertainSave.data);
+            const origin={base:committed?uncertainSave.data:baseDraft,local:comparable(payload())};
+            const combined=mergeDrafts(origin.base,origin.local,remote);
+            if (combined.conflicts.length) {error.conflictOrigin=origin;throw error;}
+            page.draftVersion=latest.draftVersion;baseDraft=remote;uncertainSave=null;
+            if (combined.changed) {applyDraft(combined.merged);revision++;}
+            localAvailable=recovery.save(payload(),page.draftVersion,baseDraft);
+            if (localAvailable) recovery.retireSource();
+            if (sameDraft(comparable(payload()),remote)) {current=revision;result={page:latest};break;}
+          }
+        }
         if (!Number.isSafeInteger(result.page?.draftVersion)) throw new Error('Storage did not confirm saving. Retry before leaving.');
         page.draftVersion = result.page.draftVersion;
+        baseDraft=comparable(result.page);uncertainSave=null;
         if (revision === current) {
           dirty = false;
           recovery.retireSource();
@@ -125,15 +194,16 @@ if (root) {
           recoveryPanel.hidden = true;
           saveState.textContent = result.page.profileSyncWarning || 'Saved as draft';
         } else {
-          localAvailable = recovery.save(payload(), page.draftVersion);
+          localAvailable = recovery.save(payload(), page.draftVersion, baseDraft);
           if (localAvailable) recovery.retireSource();
           saveState.textContent = 'New edits waiting to save';
         }
         return current === revision;
       } catch (error) {
+        if (attempted && (!error.status || error.status>=500)) uncertainSave=attempted;
         saveState.textContent = error.message; saveState.classList.add('cp-save-error');
-        if (error.status === 409) { backup = null; blocked = true; lockDraft(); }
-        recoveryStatus(blocked ? 'Another save changed the cloud draft. Your edits are retained. Reload to review both versions.' :
+        if (error.status === 409) { backup = null; conflictOrigin=error.conflictOrigin || {base:baseDraft,local:comparable(payload())}; blocked = true; lockDraft(); }
+        recoveryStatus(blocked ? 'Another save changed the same draft fields. Your edits are retained. Review both versions here before continuing.' :
           localAvailable ? 'Edits are backed up on this device for 7 days. They are not saved to the cloud yet.' : 'Device backup is unavailable. Keep this tab open or download your edits.');
         return false;
       }
@@ -145,7 +215,7 @@ if (root) {
     revision++;
     dirty = true;
     // A conflict never replaces the older recovery copy with the cloud fields.
-    if (!blocked) localAvailable = recovery.save(payload(), page.draftVersion);
+    if (!blocked) localAvailable = recovery.save(payload(), page.draftVersion, baseDraft);
     if (localAvailable) recovery.retireSource();
     cancelAnimationFrame(rendered);
     rendered = requestAnimationFrame(render);
@@ -158,10 +228,10 @@ if (root) {
   retry.onclick = () => { clearTimeout(saveTimer); save(); };
   window.addEventListener('beforeunload', event => {
     if (!dirty) return;
-    if (!blocked) recovery.save(payload(), page.draftVersion);
+    if (!blocked) recovery.save(payload(), page.draftVersion, baseDraft);
     event.preventDefault(); event.returnValue = '';
   });
-  window.addEventListener('pagehide', () => { if (dirty && !blocked) recovery.save(payload(), page.draftVersion); });
+  window.addEventListener('pagehide', () => { if (dirty && !blocked) recovery.save(payload(), page.draftVersion, baseDraft); });
   [title, description, ...root.querySelectorAll('.profile-fields input, .profile-fields textarea')].forEach(input => input.addEventListener('input', scheduleSave));
   root.querySelectorAll('[data-close]').forEach(button => button.onclick = () => button.closest('dialog').close());
   setupFormatting(editor);
@@ -169,6 +239,10 @@ if (root) {
   function lockDraft() {
     editor.setEditable(false);
     root.querySelectorAll('.writing input,.writing textarea,.writing button,.writing select,#open-templates,[data-step]').forEach(field => { field.disabled = true; });
+  }
+  function unlockDraft() {
+    editor.setEditable(true,false);
+    root.querySelectorAll('.writing input,.writing textarea,.writing button,.writing select,#open-templates,[data-step]').forEach(field=>{field.disabled=false;});
   }
   if (blocked) lockDraft();
   render();

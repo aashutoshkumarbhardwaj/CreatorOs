@@ -1,5 +1,6 @@
 const get = id => document.getElementById(id);
 import { platforms, profileURL } from '../../public/js/social-profile-fields';
+import { MAX_PAGE_SOCIALS, profileLinks } from './limits';
 
 export function setupAccounts(page, scheduleSave) {
   const list = get('social-list');
@@ -8,7 +9,9 @@ export function setupAccounts(page, scheduleSave) {
   const error = get('social-error');
   const registry = window.BioRegistry;
   const useSaved = get('use-saved-profiles');
-  get('choose-library-profiles').onclick=()=>window.SharedProfileLibrary.open({selected:[...selected],limit:15,onApply(urls,state){
+  const visibleCount = urls => profileLinks({socials:urls,website:profileURL('',get('creator-website').value)}).length;
+  get('choose-library-profiles').onclick=()=>window.SharedProfileLibrary.open({selected:[...selected],limit:MAX_PAGE_SOCIALS,onApply(urls,state){
+    if (visibleCount(urls)>MAX_PAGE_SOCIALS) throw Error('Choose up to six icons including your website. Uncheck one before applying.');
     selected.clear();for(const url of urls)selected.add(url);
     suggested.clear();for(const url of state.profiles)suggested.add(url);
     page.suggestedSocials=state.profiles;
@@ -21,7 +24,7 @@ export function setupAccounts(page, scheduleSave) {
   }
   useSaved.checked=page.useSavedProfiles;
   const website=get('creator-website');
-  website.addEventListener('input',()=>{page.useSavedProfiles=false;useSaved.checked=false;});
+  website.addEventListener('input',()=>{page.useSavedProfiles=false;useSaved.checked=false;updateSummary();});
   function validProfile(url) {
     return /^https:\/\//i.test(url) && URL.canParse(url);
   }
@@ -33,7 +36,8 @@ export function setupAccounts(page, scheduleSave) {
   }
 
   function updateSummary() {
-    get('account-summary').textContent = selected.size ? selected.size + ' shown on this page' : 'Add profiles or choose saved accounts';
+    const count=visibleCount([...selected]);
+    get('account-summary').textContent = count>MAX_PAGE_SOCIALS ? count+' selected · six shown; reduce to six before publishing' : count ? count + ' / '+MAX_PAGE_SOCIALS+' icons on this page' : 'Choose up to six icons from your library';
   }
   function refresh() {
     updateSummary();
@@ -57,9 +61,9 @@ export function setupAccounts(page, scheduleSave) {
     tick.checked = selected.has(url);
     tick.value = url;
     tick.onchange = () => {
-      if (tick.checked && selected.size >= 15) {
+      if (tick.checked && visibleCount([...selected,url]) > MAX_PAGE_SOCIALS) {
         tick.checked = false;
-        showError('Untick an account before selecting another.');
+        showError('Choose up to six icons including your website. Untick one to make space.');
         return;
       }
       if (tick.checked) selected.add(url);
@@ -103,7 +107,7 @@ export function setupAccounts(page, scheduleSave) {
     }
     page.useSavedProfiles=useSaved.checked;
     if (useSaved.checked) {
-      selected.clear(); for (const url of [...suggested].slice(0,15)) selected.add(url);
+      selected.clear(); for (const url of [...suggested].slice(0,MAX_PAGE_SOCIALS)) selected.add(url);
       for (const url of selected) {
         if (!list.querySelector('input[value="'+CSS.escape(url)+'"]')) row(url);
       }
@@ -127,7 +131,7 @@ export function setupAccounts(page, scheduleSave) {
       existing.focus();
       return showError('This account is already listed.');
     }
-    if (selected.size >= 15) return showError('Untick a profile to make space for another.');
+    if (visibleCount([...selected,url]) > MAX_PAGE_SOCIALS) return showError('Choose up to six icons including your website. Untick one to make space.');
     if (manual.size >= 15) return showError('Remove a profile before adding another. You can add up to fifteen.');
     manual.add(url);
     selected.add(url);

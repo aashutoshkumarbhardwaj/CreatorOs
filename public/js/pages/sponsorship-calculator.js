@@ -45,13 +45,11 @@ document.addEventListener('DOMContentLoaded', () => {
       for (const control of field.querySelectorAll('input')) control.disabled = field.hidden;
     }
     document.getElementById('views-label').textContent = ({instagram:'Median views per Reel/Post',facebook:'Average reach / views per post',threads:'Average views per post',x:'Average impressions per post',reddit:'Average post impressions'})[platform.value] || 'Median views per placement';
-    const metricMode = mode.querySelector('[value=platform_heuristic]');
-    metricMode.disabled = !pills.some(pill => pill.dataset.platformPick === platform.value);
-    if (metricMode.disabled && mode.value === 'platform_heuristic') mode.value = 'evidence';
     const heuristic = mode.value === 'platform_heuristic';
-    document.getElementById('estimate-mode-hint').textContent = heuristic
-      ? 'Heuristic: CPM, engagement and format assumptions. Supported for Instagram, Facebook, Threads, X and Reddit; not a verified market rate. Market does not adjust these model defaults.'
-      : 'Benchmark: Instagram Reel, India/INR, 10k+ followers. Other combinations need a manual quote or heuristic mode. Views and engagement do not change the published benchmark.';
+    document.getElementById('estimate-mode-hint').textContent = mode.value === 'auto'
+      ? 'Uses a matching published benchmark, otherwise a metric estimate for any supported platform. Enter audience size or average views. Modeling assumptions remain visible.'
+      : heuristic ? 'Metric estimate using CPM, engagement and format assumptions. Supported for all nine platforms. These defaults are not verified market rates or regional price adjustments.'
+      : 'Published benchmark only: Instagram Reel, India/INR, 10k+ followers. Choose Automatic for other inputs, or enter your own quote.';
     document.getElementById('market-badge').textContent = `${form.elements.market.selectedOptions[0].textContent} · ${form.elements.currency.selectedOptions[0].textContent}`;
   }
   function invalidate() {
@@ -75,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
   form.addEventListener('change', () => { invalidate(); syncUi(); });
   for (const pill of pills) pill.addEventListener('click', () => {
     platform.value = pill.dataset.platformPick;
-    if (platform.value !== 'instagram') mode.value = 'platform_heuristic';
+    mode.value = 'auto';
     invalidate(); syncUi();
   });
   form.addEventListener('submit', async event => {
@@ -105,7 +103,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   function renderResult() {
     if (result.status === 'benchmark_unavailable') {
-      section.innerHTML = `<div class="panel-retro estimate-unavailable" aria-live="polite"><p class="benchmark-kicker">NO MATCHING BENCHMARK</p><h2>Build a scenario from your own quote</h2><p>${escape(result.message)}</p><p>Your quote will be labeled as a user scenario and will not be described as a market rate.</p><button type="button" class="crm-btn-secondary" data-sponsorship-action="manual">Enter a manual quote</button></div>`;
+      section.innerHTML = `<div class="panel-retro estimate-unavailable" aria-live="polite"><p class="benchmark-kicker">NO MATCHING BENCHMARK</p><h2>Continue with a metric estimate</h2><p>${escape(result.message)}</p><p>Your quote will be labeled as a user scenario and will not be described as a market rate.</p><button type="button" class="crm-btn-primary" data-sponsorship-action="automatic">Estimate from my metrics</button> <button type="button" class="crm-btn-secondary" data-sponsorship-action="manual">Enter a manual quote</button></div>`;
       result = null; input = null; return;
     }
     const {currency, benchmark, platformModel:model, assumptions:a} = result;
@@ -128,8 +126,9 @@ document.addEventListener('DOMContentLoaded', () => {
       <section class="breakdown-section"><h3>Rate breakdown</h3>${rows}<div class="breakdown-row"><span>Production expenses (deducted)</span><strong>${money(result.estimatedProductionExpenses,currency)}</strong></div>${result.agencyCommission ? `<div class="breakdown-row"><span>Agency commission (deducted)</span><strong>${money(result.agencyCommission,currency)}</strong></div>` : ''}<div class="breakdown-row net-row"><span>Estimated net after costs &amp; commission</span><strong>${money(result.estimatedNetEarnings,currency)}</strong></div>${a.minimumAcceptableRate !== null ? `<div class="breakdown-row"><span>Your private floor (preference only)</span><strong>${money(a.minimumAcceptableRate,currency)}</strong></div>` : ''}</section>
       ${Array.isArray(futureForecast) && futureForecast.length ? `<section class="forecast-section"><h3>Future Value Forecast${forecastMeta ? ` · @${escape(forecastMeta.handle)}` : ''}</h3><div class="forecast-grid">${futureForecast.map(f => `<div class="forecast-card"><small>${escape(f.label)} (+${f.growthPercent}%)</small><strong>${money(f.projectedQuote, f.currency)}</strong><small>${escape(f.projectedFollowers.toLocaleString())} followers</small></div>`).join('')}</div>${forecastMeta?.provenanceLabel ? `<small class="input-hint">${escape(forecastMeta.provenanceLabel)}</small>` : ''}</section>` : ''}
       <aside class="reference-notes"><h3>Reference notes</h3><ul><li>Use recent 30-day median views for accuracy.</li><li>Factor in production and paid-usage rights separately.</li><li>${benchmark ? 'Published rates are asking quotes, not closed deals. No engagement adjustment is applied.' : heuristic ? 'Model assumptions are estimates, not verified market rates.' : 'This scenario uses your own quote, not a market rate.'}</li><li>Totals cover ${a.deliverables} deliverable(s); GST is excluded.</li></ul></aside>
-      <div class="benchmark-source">${source}</div><p class="estimate-disclaimer">${escape(result.disclaimer)}</p>
+      <div class="benchmark-source">${result.fallbackReason ? `<p>${escape(result.fallbackReason)}</p>` : ''}${heuristic ? `<p>Input coverage: ${result.confidence === 'low' ? 'limited' : 'partial'}. ${model.viewsBasis === 'assumed_15_percent_of_audience' ? 'Views are assumed at 15% of audience size. Add average views to improve the estimate.' : 'Views supplied by you.'}</p>` : ''}${source}</div><p class="estimate-disclaimer">${escape(result.disclaimer)}</p>
       <div class="copy-quote-row"><span>Copy formatted quote</span><button type="button" class="crm-btn-secondary" data-result-action data-sponsorship-action="copy">Copy quote</button></div>
+      <section aria-label="AI pricing review"><button type="button" class="crm-btn-secondary" data-result-action data-sponsorship-action="ai-review">Review estimate with AI</button><div id="ai-pricing-review" class="reference-notes ai-pricing-review" role="status" hidden></div></section>
       <div class="results-actions"><button type="button" class="crm-btn-secondary" data-result-action data-sponsorship-action="export">Download estimate</button><button type="button" class="crm-btn-secondary" data-result-action data-sponsorship-action="save">Save this estimate</button>${!scenario ? '<button type="button" class="crm-btn-primary" data-result-action data-sponsorship-action="crm">Create sponsorship deal</button>' : ''}</div><p id="estimate-save-status" role="status"></p></div>`;
   }
   function safeSource(value) { try { const url = new URL(value); return url.protocol === 'https:' ? escape(url.href) : '#'; } catch { return '#'; } }
@@ -138,6 +137,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const duration = r.assumptions.campaignDuration ? r.assumptions.campaignDuration + ' days' : 'Not specified';
     const basis = r.benchmark ? 'Published asking-rate comparison' : r.mode === 'platform_heuristic' ? 'Heuristic estimate' : 'User-entered scenario';
     return `CREATOROS SPONSORSHIP ESTIMATE\n${basis}\n${r.platform} · ${r.format} · ${r.assumptions.deliverables} deliverable(s)\nDuration: ${duration} (context only)\nMarket: ${r.market} · Currency: ${r.currency}\nSuggested anchor quote: ${money(r.suggestedQuote,r.currency)}\nAsking range: ${money(r.range.low,r.currency)} – ${money(r.range.high,r.currency)}\nEstimated net after costs and commission: ${money(r.estimatedNetEarnings,r.currency)}\nGST excluded.\n\n${r.disclaimer}\n${r.benchmark ? `Source: ${r.benchmark.source}\n${r.benchmark.sourceUrl}\n${r.benchmark.methodology}` : r.platformModel ? `Model: ${r.platformModel.formulaSummary}` : 'Basis: user-entered amounts only.'}\nMethodology: ${r.methodologyVersion}`;
+  }
+  async function reviewEstimate(button) {
+    const currentRevision = revision;
+    const target = document.getElementById('ai-pricing-review');
+    button.disabled = true;
+    target.hidden = false;
+    target.setAttribute('aria-busy', 'true');
+    target.textContent = 'Reviewing assumptions and negotiation options…';
+    try {
+      const payload = await request('/api/sponsorship/review', input);
+      if (revision !== currentRevision) return;
+      const review = payload.data.review;
+      target.innerHTML = `<p><strong>AI pricing review · advisory</strong></p><p>${escape(review.summary)}</p><ul>${review.considerations.map(line=>`<li>${escape(line)}</li>`).join('')}</ul><p><strong>Negotiation steps</strong></p><ul>${review.negotiationTips.map(line=>`<li>${escape(line)}</li>`).join('')}</ul><p>Generated by ${escape(review.provider)} · ${escape(review.model)}. Your calculated quote is unchanged.</p>`;
+    } catch (error) {
+      if (revision === currentRevision) target.textContent = `${error.message} Your calculated estimate is still available.`;
+    } finally { if (revision === currentRevision) { button.disabled = false; target.setAttribute('aria-busy', 'false'); } }
   }
   async function saveEstimate(button) {
     if (!result || saving) return;
@@ -180,6 +195,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (action==='reset') {
       invalidate(); form.reset(); document.getElementById('deal-details').open=false; result=null; input=null; syncUi(); section.innerHTML=emptyMarkup;
     } else if (action==='review') document.getElementById('followers-input').focus();
+    else if (action==='automatic') { mode.value='auto'; invalidate(); syncUi(); form.requestSubmit(); }
+    else if (action==='ai-review' && result) await reviewEstimate(button);
     else if (action==='manual') { document.getElementById('deal-details').open=true; document.getElementById('manual-rate').focus(); }
     else if (action==='copy' && result) {
       const currentRevision=revision;

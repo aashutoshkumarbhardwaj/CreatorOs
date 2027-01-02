@@ -1,6 +1,7 @@
 const express = require("express");
-const { calculateSponsorshipRate, saveEstimate, listEstimates, listPlatformModels, autoEstimateSponsorship } = require("../controller/sponsorshipCalculator");
+const { calculateSponsorshipRate, saveEstimate, listEstimates, listPlatformModels, autoEstimateSponsorship, reviewSponsorship } = require("../controller/sponsorshipCalculator");
 const { protect } = require("../middleware/auth");
+const { aiGenerationLimiter } = require('../middleware/rateLimiters');
 
 const router = express.Router();
 
@@ -11,7 +12,7 @@ router.use(protect);
  * /api/sponsorship/calculate:
  *   post:
  *     summary: Compare a sponsorship asking rate or calculate an explicit scenario
- *     description: Uses a documented India/INR Instagram Reel cohort, a user-entered quote, or an explicitly labeled five-platform metric heuristic. No automatic FX conversion. Campaign duration is recorded as context only.
+ *     description: Automatic mode uses a documented matching cohort or a labeled nine-platform metric estimate. Manual quotes override automatic or evidence mode. No automatic FX conversion. Duration is context only.
  *     security:
  *       - bearerAuth: []
  *     requestBody:
@@ -23,7 +24,7 @@ router.use(protect);
  *             properties:
  *               estimateMode:
  *                 type: string
- *                 enum: [evidence, platform_heuristic]
+ *                 enum: [auto, evidence, platform_heuristic]
  *               platform:
  *                 type: string
  *                 enum: [instagram, facebook, threads, x, reddit, youtube, linkedin, podcast, newsletter]
@@ -86,6 +87,7 @@ router.use(protect);
  */
 router.get("/platforms", listPlatformModels);
 router.post("/calculate", calculateSponsorshipRate);
+router.post('/review', aiGenerationLimiter, reviewSponsorship);
 router.post("/auto-estimate", autoEstimateSponsorship);
 router.get("/estimates", listEstimates);
 router.post("/estimates", saveEstimate);

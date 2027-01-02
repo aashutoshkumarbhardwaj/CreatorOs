@@ -71,10 +71,10 @@ export async function createRecovery(owner, pageId) {
         return row ? { ...row.data, external: row.name !== key } : null;
       } catch { return null; }
     },
-    save(payload, baseVersion) {
+    save(payload, baseVersion, basePayload) {
       try {
         if (!key) return false;
-        const serialized = JSON.stringify({ at: Date.now(), baseVersion, payload });
+        const serialized = JSON.stringify({ at: Date.now(), baseVersion, payload, ...(basePayload ? {basePayload} : {}) });
         if (serialized.length > 600000) return false;
         // Bound device storage without silently evicting unexpired work from
         // another tab/page. Report unavailable backup when the budget is full.
@@ -118,7 +118,7 @@ export async function pageRequest(url, options) {
     if (response.status === 401 || response.redirected || (!result && response.ok)) message = 'Sign in again, then reload this editor to recover your edits.';
     else if (response.status === 403) message = 'Your session or permission changed. Sign in again, then reload to recover your edits.';
     else if (response.status === 413) message = 'Page too large. Shorten the draft or remove large embedded content.';
-    if (!response.ok || response.redirected || !result) throw Object.assign(new Error(message || 'Could not reach storage. Your edits are still here; retry saving.'), { status: response.status === 409 ? 409 : response.status });
+    if (!response.ok || response.redirected || !result) throw Object.assign(new Error(message || 'Could not reach storage. Your edits are still here; retry saving.'), { status: response.status, ...(response.status === 409 ? {page:result?.page} : {}) });
     return result;
   } catch (error) {
     if (error.name === 'AbortError') throw new Error('Saving timed out. Keep this tab open and retry; your edits are still here.');

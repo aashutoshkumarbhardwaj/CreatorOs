@@ -70,11 +70,45 @@ describe('Instagram Login provider', () => {
   });
 
   it('normalizes provider failures without returning token material', async () => {
+    process.env.INSTAGRAM_APP_ID = '  test-app-id \n';
+    process.env.INSTAGRAM_APP_SECRET = ' test-app-secret ';
+    process.env.INSTAGRAM_OAUTH_REDIRECT_URI = ' https://creator.example/api/instagram/oauth/callback ';
+    jest.spyOn(global, 'fetch').mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({
+        error: {
+          code: 190,
+          error_subcode: 463,
+          type: 'OAuthException',
+          fbtrace_id: 'trace-abc',
+          message: 'Invalid token IGAA1234567890abcdefghij',
+        },
+      }),
+    });
+    await expect(provider.exchangeAuthorizationCode('bad-code')).rejects.toMatchObject({
+      status: 400,
+      code: 190,
+      operation: 'authorization code exchange',
+      errorSubcode: 463,
+      errorType: 'OAuthException',
+      fbtraceId: 'trace-abc',
+    });
+  });
+
+  it('uses unversioned graph.instagram.com endpoints for long-lived exchange and refresh', async () => {
     process.env.INSTAGRAM_APP_ID = 'test-app-id';
     process.env.INSTAGRAM_APP_SECRET = 'test-app-secret';
     process.env.INSTAGRAM_OAUTH_REDIRECT_URI = 'https://creator.example/api/instagram/oauth/callback';
-    jest.spyOn(global, 'fetch').mockResolvedValue({ ok: false, status: 400, json: async () => ({ error: { code: 190, message: 'Invalid token' } }) });
-    await expect(provider.exchangeAuthorizationCode('bad-code')).rejects.toMatchObject({ status: 400, code: 190 });
+    const fetch = jest.spyOn(global, 'fetch')
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'long-token', expires_in: 5184000 }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ access_token: 'refreshed-token', expires_in: 5184000 }) });
+
+    await provider.exchangeLongLivedToken('short-token');
+    await provider.refreshLongLivedToken('long-token');
+
+    expect(fetch.mock.calls[0][0].origin + fetch.mock.calls[0][0].pathname).toBe('https://graph.instagram.com/access_token');
+    expect(fetch.mock.calls[1][0].origin + fetch.mock.calls[1][0].pathname).toBe('https://graph.instagram.com/refresh_access_token');
   });
 });
 

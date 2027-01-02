@@ -52,7 +52,7 @@ test('saved snapshots are owner-scoped, bounded and recomputed from inputs',asyn
 });
 
 test('unsupported combinations stay unavailable or explicit manual scenarios without FX conversion',async()=>{
-  const unsupported={...base,platform:'youtube',contentType:'youtube_video',currency:'USD',market:'US'};
+  const unsupported={...base,estimateMode:'evidence',platform:'youtube',contentType:'youtube_video',currency:'USD',market:'US'};
   expect((await call('post','/api/sponsorship/calculate').send(unsupported)).body.data.status).toBe('benchmark_unavailable');
   expect((await call('post','/api/sponsorship/estimates').send(unsupported)).status).toBe(422);
   const manual=await call('post','/api/sponsorship/calculate').send({...unsupported,manualRate:12500});
@@ -61,4 +61,62 @@ test('unsupported combinations stay unavailable or explicit manual scenarios wit
 
 test.each([{followers:-1},{agencyCommissionPercent:101},{deliverables:0},{campaignDuration:366},{currency:'FAKE'},{platform:'instagram',contentType:'youtube_video'}])('invalid input is rejected: %j',async invalid=>{
   expect((await call('post','/api/sponsorship/calculate').send({...base,...invalid})).status).toBe(400);
+});
+
+
+test('automatic unsupported cohorts calculate and save without a manual quote', async () => {
+  const input = { ...base, platform:'youtube', contentType:'youtube_video', market:'US', currency:'USD' };
+  const calculated = await call('post','/api/sponsorship/calculate').send(input);
+  expect(calculated.status).toBe(200);
+  expect(calculated.body.data).toMatchObject({ status:'calculated', mode:'platform_heuristic', benchmark:null });
+  const saved = await call('post','/api/sponsorship/estimates').send(input);
+  expect(saved.status).toBe(201);
+  expect(saved.body.data.snapshot.suggestedQuote).toBe(calculated.body.data.suggestedQuote);
+  expect(saved.body.data.snapshot.fallbackReason).toMatch(/No documented benchmark/);
+});
+
+test('AI review is protected, CSRF checked and reports missing configuration honestly', async () => {
+  const gateway = require('../../services/aiGateway');
+  const unavailable = jest.spyOn(gateway,'getStatus').mockReturnValue({configured:false});
+  try {
+    expect((await call('post','/api/sponsorship/review',['_csrf=sponsorship-fixture']).send(base)).status).toBe(401);
+    expect((await request(server).post('/api/sponsorship/review').set('Cookie',cookie).send(base)).status).toBe(403);
+    const response = await call('post','/api/sponsorship/review').send(base);
+    expect(response.status).toBe(503);
+    expect(response.body.code).toBe('AI_NOT_CONFIGURED');
+    expect((await call('post','/api/sponsorship/calculate').send(base)).status).toBe(200);
+  } finally { unavailable.mockRestore(); }
+});
+
+test('public automatic calculation uses the same range and validates inputs', async () => {
+  const input = { ...base, platform:'linkedin', contentType:'linkedin' };
+  const publicResult = await request(server).post('/api/public/sponsorship/calculate').send(input);
+  const protectedResult = await call('post','/api/sponsorship/calculate').send(input);
+  expect(publicResult.status).toBe(200);
+  expect(publicResult.body.data.range).toEqual(protectedResult.body.data.range);
+  expect((await request(server).post('/api/public/sponsorship/calculate').send({...input,deliverables:1.5})).status).toBe(400);
+});
+
+test('assistant tool calculates Threads with views, engagement and duration', async () => {
+  const {executeTool} = require('../../services/assistantToolRegistry');
+  const result = await executeTool('calculate_sponsorship_rate', {platform:'threads',contentType:'threads_thread',avgViews:5000,avgReplies:30,engagementRate:4,campaignDuration:30}, {id:String(owner._id),role:'creator'});
+  expect(result.result).toMatchObject({status:'calculated',mode:'platform_heuristic',platform:'threads',assumptions:{campaignDuration:30,avgViews:5000}});
+});
+
+test('AI review route and agent use the same quote, reserve usage and label generated advice', async () => {
+  const gateway = require('../../services/aiGateway');
+  const configured = jest.spyOn(gateway,'getStatus').mockReturnValue({configured:true});
+  const completion = jest.spyOn(gateway,'completeJson').mockResolvedValue({content:JSON.stringify({summary:'Review your recent performance.',considerations:['Reach is a modeling assumption.'],negotiationTips:['Clarify the usage term.']}),provider:'fixture',model:'fixture-only',usage:{prompt_tokens:20}});
+  try {
+    const input = {...base,platform:'youtube',contentType:'youtube_integration'};
+    const response = await call('post','/api/sponsorship/review').send(input);
+    expect(response.status).toBe(200);
+    expect(response.body.data.review).toMatchObject({provider:'fixture',evidenceBasis:'AI_GENERATED_ADVISORY'});
+    const {executeTool} = require('../../services/assistantToolRegistry');
+    const agent = await executeTool('review_sponsorship_rate',input,{id:String(owner._id),role:'creator'});
+    expect(agent.result.estimate.suggestedQuote).toBe(response.body.data.estimate.suggestedQuote);
+    const counter = await require('../../model/assistantUsageCounter').findOne({actorId:String(owner._id)}).lean();
+    expect(counter.calls).toBe(2);
+    expect(counter.inputTokens).toBe(40);
+  } finally { configured.mockRestore(); completion.mockRestore(); }
 });

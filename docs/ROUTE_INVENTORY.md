@@ -259,21 +259,22 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | POST | `/api/instagram/triggers/:id/activate` | protect | routes/instagram.js:235 |
 | POST | `/api/instagram/triggers/:id/pause` | protect | routes/instagram.js:253 |
 | DELETE | `/api/instagram/triggers/:id` | protect | routes/instagram.js:263 |
-| GET | `/api/sponsorship/platforms` | protect | routes/sponsorshipCalculator.js:87 |
-| POST | `/api/sponsorship/calculate` | protect | routes/sponsorshipCalculator.js:88 |
-| POST | `/api/sponsorship/auto-estimate` | protect | routes/sponsorshipCalculator.js:89 |
-| GET | `/api/sponsorship/estimates` | protect | routes/sponsorshipCalculator.js:90 |
-| POST | `/api/sponsorship/estimates` | protect | routes/sponsorshipCalculator.js:91 |
+| GET | `/api/sponsorship/platforms` | protect | routes/sponsorshipCalculator.js:88 |
+| POST | `/api/sponsorship/calculate` | protect | routes/sponsorshipCalculator.js:89 |
+| POST | `/api/sponsorship/review` | protect | routes/sponsorshipCalculator.js:90 |
+| POST | `/api/sponsorship/auto-estimate` | protect | routes/sponsorshipCalculator.js:91 |
+| GET | `/api/sponsorship/estimates` | protect | routes/sponsorshipCalculator.js:92 |
+| POST | `/api/sponsorship/estimates` | protect | routes/sponsorshipCalculator.js:93 |
 | GET | `/api/fake-tools/tiers` | protect | routes/fakeTools.js:30 |
 | POST | `/api/fake-tools/optimize` | protect | routes/fakeTools.js:31 |
 | GET | `/api/instatools/tiers` | protect | routes/fakeTools.js:30 |
 | POST | `/api/instatools/optimize` | protect | routes/fakeTools.js:31 |
 | POST | `/api/telemetry/beacon` | inspect handler | routes/telemetry.js:20 |
 | GET | `/api/telemetry/summary` | protect | routes/telemetry.js:46 |
-| GET | `/sponsorship-calculator` | inspect handler | routes/sponsorshipPublic.js:123 |
-| GET | `/sponsorship-calculator/:platform` | inspect handler | routes/sponsorshipPublic.js:124 |
-| POST | `/api/public/sponsorship/calculate` | inspect handler | routes/sponsorshipPublic.js:126 |
-| POST | `/api/public/sponsorship/auto-estimate` | inspect handler | routes/sponsorshipPublic.js:145 |
+| GET | `/sponsorship-calculator` | inspect handler | routes/sponsorshipPublic.js:49 |
+| GET | `/sponsorship-calculator/:platform` | inspect handler | routes/sponsorshipPublic.js:50 |
+| POST | `/api/public/sponsorship/calculate` | inspect handler | routes/sponsorshipPublic.js:52 |
+| POST | `/api/public/sponsorship/auto-estimate` | inspect handler | routes/sponsorshipPublic.js:67 |
 | GET | `/instatools` | inspect handler | routes/instatoolsPublic.js:55 |
 | GET | `/instatools/:tool` | inspect handler | routes/instatoolsPublic.js:56 |
 | POST | `/api/public/instatools/optimize` | inspect handler | routes/instatoolsPublic.js:58 |
@@ -342,19 +343,20 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/services/file-upload/storage-usage` | protect | routes/fileUpload.js:222 |
 | PATCH | `/services/file-upload/rename/:filename` | protect | routes/fileUpload.js:236 |
 | DELETE | `/services/file-upload/delete/:filename` | protect | routes/fileUpload.js:318 |
-| GET | `/services/creator-pages/pages/:id/edit` | protect | routes/creatorPages.js:50 |
-| GET | `/services/creator-pages/pages` | protect | routes/creatorPages.js:61 |
-| POST | `/services/creator-pages/pages` | protect | routes/creatorPages.js:88 |
-| POST | `/services/creator-pages/ai/draft` | protect | routes/creatorPages.js:92 |
-| PATCH | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:98 |
-| POST | `/services/creator-pages/pages/:id/publish` | protect | routes/creatorPages.js:112 |
-| DELETE | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:141 |
-| POST | `/services/creator-pages/files/upload` | protect | routes/creatorPages.js:146 |
-| PATCH | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:168 |
-| DELETE | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:180 |
-| GET | `/services/creator-pages/files/:id/download` | protect | routes/creatorPages.js:186 |
-| GET | `/resources/:slug` | inspect handler | routes/creatorPages.js:195 |
-| GET | `/resources/files/:token` | inspect handler | routes/creatorPages.js:203 |
+| GET | `/services/creator-pages/pages/:id/edit` | protect | routes/creatorPages.js:51 |
+| GET | `/services/creator-pages/pages/:id/draft` | protect | routes/creatorPages.js:63 |
+| GET | `/services/creator-pages/pages` | protect | routes/creatorPages.js:69 |
+| POST | `/services/creator-pages/pages` | protect | routes/creatorPages.js:96 |
+| POST | `/services/creator-pages/ai/draft` | protect | routes/creatorPages.js:100 |
+| PATCH | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:106 |
+| POST | `/services/creator-pages/pages/:id/publish` | protect | routes/creatorPages.js:122 |
+| DELETE | `/services/creator-pages/pages/:id` | protect | routes/creatorPages.js:151 |
+| POST | `/services/creator-pages/files/upload` | protect | routes/creatorPages.js:156 |
+| PATCH | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:178 |
+| DELETE | `/services/creator-pages/files/:id` | protect | routes/creatorPages.js:190 |
+| GET | `/services/creator-pages/files/:id/download` | protect | routes/creatorPages.js:196 |
+| GET | `/resources/:slug` | inspect handler | routes/creatorPages.js:205 |
+| GET | `/resources/files/:token` | inspect handler | routes/creatorPages.js:213 |
 | GET | `/u/:shortId` | inspect handler | index.js:855 |
 | POST | `/u/:shortId` | inspect handler | index.js:894 |
 | GET | `/q/:shortId` | inspect handler | index.js:931 |
@@ -395,8 +397,8 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/confirm-deletion.ejs | `/settings` | — | 0 |
 | view/content-os.ejs | `/css/content-os.css?v=production-1`, `/integrations`, `/services/file-upload` | `ai`, `calendar`, `folders`, `ideas`, `integrations`, `kanban`, `script` | 1 |
 | view/creator-crm.ejs | `/api/crm/contacts/export.csv`, `/css/crm.css?v=grounded-1`, `/services/task-manager` | `brands`, `contacts`, `invoices`, `mediakit`, `pipeline`, `tasks` | 5 |
-| view/creator-page-editor.ejs | `/css/creator-editor.css?v=page-recovery-1`, `/css/creator-reader.css?v=page-recovery-1`, `/css/editions.css`, `/css/shared-profile-library.css?v=universal-links-2`, `/css/signature.css`, `/css/studio-preview.css`, `/file-upload`, `/settings#social-profiles` | — | 5 |
-| view/creator-resource-public.ejs | `/css/creator-reader.css?v=page-recovery-1`, `/css/editions.css`, `/css/signature.css` | — | 0 |
+| view/creator-page-editor.ejs | `/css/creator-editor.css?v=profile-consistency-1`, `/css/creator-reader.css?v=compact-profile-1`, `/css/editions.css`, `/css/shared-profile-library.css?v=universal-links-2`, `/css/signature.css`, `/css/studio-preview.css`, `/file-upload`, `/settings#social-profiles` | — | 5 |
+| view/creator-resource-public.ejs | `/css/creator-reader.css?v=compact-profile-1`, `/css/editions.css`, `/css/signature.css` | — | 0 |
 | view/dashboard.ejs | `/css/dashboard.css?v=overview2`, `/my-links`, `/services/dm-automation` | — | 0 |
 | view/dm-automation.ejs | `#`, `/css/dm-automation.css`, `/services/dm-automation` | — | 0 |
 | view/error.ejs | `/`, `/css/style.css` | — | 0 |
@@ -448,7 +450,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/smart-bio-public.ejs | `/`, `/bio`, `/css/sponsorship-public.css?v=2`, `/instatools`, `/llms.txt`, `/privacy`, `/sitemap-smart-bio.xml`, `/sitemap.xml`, `/smart-bio`, `/smart-bio/templates`, `/sponsorship-calculator` | — | 0 |
 | view/smart-notifications.ejs | `/css/smart-notifications.css` | `analytics`, `feed`, `prefs` | 0 |
 | view/sponsorship-calculator-public.ejs | `/`, `/about`, `/css/sponsorship-public.css?v=2`, `/login`, `/privacy`, `/services/sponsorship-calculator`, `/sitemap-sponsorship.xml`, `/sitemap.xml`, `/sponsorship-calculator`, `/terms` | — | 0 |
-| view/sponsorship-calculator.ejs | `/css/sponsorship-calculator.css?v=auto-forecast-1` | — | 0 |
+| view/sponsorship-calculator.ejs | `/css/sponsorship-calculator.css?v=automatic-estimate-2` | — | 0 |
 | view/suggestions.ejs | `/css/suggestions.css?v=studio-1`, `/services/content-os`, `/services/content-os?tab=ai` | — | 0 |
 | view/super-link.ejs | `/css/super-link.css` | — | 0 |
 | view/task-manager.ejs | `/api/tasks/export/calendar`, `/css/task-manager.css` | `archive`, `calendar`, `gantt`, `kanban`, `list` | 0 |

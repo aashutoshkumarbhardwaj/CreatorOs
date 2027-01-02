@@ -1,5 +1,61 @@
 # CreatorOS progress
 
+## Compact Creator Page social icons
+
+- Reduced circle targets44→28px (36%) and symbols20→14px. The row now begins
+  directly below and aligned with username, wrapping in the identity column;
+  avatar stays top-aligned. Shared CSS versions updated for preview/public.
+- Baseline layout test failed, then8 browser journeys passed, including both
+  48-template/five-width loops, resizing, exact destinations, keyboard, disclosure,
+  Settings reuse and publish guards. Build259/inventory360 and source syntax pass.
+  Independent source/paired visual review accepted without findings.
+  [Plan](docs/execution-plans/active/compact-page-profile.md) and
+  [comparison](docs/review/compact-page-profile/README.md). Local only; no push or
+  deployment. Existing PR1658, sponsorship work and local skills/configs preserved.
+
+## Creator Page profile consistency and safe retries
+
+- Moved profile/social setup above page title, introduction and content. Grouped
+  name/username beside the caret for a 2px gap; dedicated wrapping icon row retains
+  44px targets. Reproduced a cosmetic-filter collision with the old generic class
+  and replaced it with a named resource navigation component. Public deployed
+  assets matched baseline; private production pages were not accessed.
+- Six visible page icons, including a website, are enforced in UI/service/publish
+  paths. Settings 60/Smart Bio 15 stay separate. Larger legacy custom selections
+  remain stored and can save/shrink; readers show six and publication requires six.
+- Reproduced database commit/lost reply→stale 409. Matching/disjoint changes now
+  reconcile against owner-checked latest drafts. Same-field conflicts retain both
+  copies for in-place review; Restore preserves independent remote fields even
+  after reload. Serialized resolution controls close a delayed-response race.
+  Synchronization that changes displayed data requires another publish review.
+- 57 checks/six Jest suites and 29 distinct browser journeys passed across isolated
+  groups, including all 48 templates in both services at five widths, eight preview
+  widths, lost replies, concurrent edits, legacy links and recovery. Independent
+  source/paired visual review accepted; build 259/inventory 360 and scoped syntax/
+  whitespace checks passed. [Plan](docs/execution-plans/active/page-profile-consistency.md)
+  and [evidence](docs/review/page-profile-consistency/README.md).
+- Local follow-up to PR #1657; no new push/deployment. Unrelated sponsorship edits
+  in this shared checkout are preserved. Skills/configs remain excluded. Native
+  installed filters, devices and hosted concurrent editing remain unverified.
+
+## Sponsorship automatic estimates and AI review
+
+- Replaced the default benchmark-only dead end with automatic benchmark/metric selection.
+  Nine platforms and all16 formats now produce labeled ranges with audience size or
+  average views, without requiring a manual quote. Empty metrics prompt for input.
+  Explicit benchmark/manual modes, source provenance and duration context remain.
+- Added authenticated, rate-limited AI advisory reviews through the configured gateway
+  and per-creator usage accounting. Shared assistant/MCP schemas accept Threads,
+  performance metrics and duration. MCP review requires AI and finance scopes.
+  Reviews preserve calculated amounts and report missing/invalid provider responses.
+- 134 checks/five Jest suites and seven Chromium journeys passed. Build259 and
+  route inventory360 passed. Covered saving, isolation, quotas, actual agent tool
+  invocation, copy/download/CRM, public calculation, stale actions, errors, seven
+  viewport widths and dark mode. Provider responses were mocked, never paid calls.
+- Local implementation only. Live inference, production deployment, native agent
+  connection and physical-device verification remain pending. See the
+  [execution plan](docs/execution-plans/active/sponsorship-automatic-estimates.md).
+
 ## Creator Page saving, recovery and reader pages
 
 - Reproduced hidden503 errors and loss before the800ms autosave. Removed competing

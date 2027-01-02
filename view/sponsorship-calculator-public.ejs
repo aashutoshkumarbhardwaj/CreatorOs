@@ -16,7 +16,7 @@
   <script type="application/ld+json" nonce="<%= nonce %>"><%- serializeJsonLd(schema) %></script>
   <% } %>
   <%- include('partials/_telemetry') %>
-  <script src="/js/pages/sponsorship-public.js?v=2" defer></script>
+  <script src="/js/pages/sponsorship-public.js?v=3" defer></script>
 </head>
 <body class="sp-public-body">
   <header class="sp-pub-nav">
@@ -88,8 +88,9 @@
           <label>
             <span>Calculation Mode</span>
             <select name="estimateMode" id="pub-mode">
-              <option value="evidence" <%= pageMeta.defaultMode === 'evidence' ? 'selected' : '' %>>Published benchmark / manual quote</option>
-              <option value="platform_heuristic" <%= pageMeta.defaultMode === 'platform_heuristic' ? 'selected' : '' %>>Platform metrics (heuristic)</option>
+              <option value="auto" selected>Automatic · benchmark or metric estimate</option>
+              <option value="evidence">Published benchmark / manual quote</option>
+              <option value="platform_heuristic">Platform metrics (heuristic)</option>
             </select>
           </label>
           <label>

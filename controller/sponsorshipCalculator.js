@@ -2,6 +2,20 @@ const asyncHandler = require("../utils/asyncHandler");
 const { calculateCreatorValuation, PLATFORM_HEURISTIC_MODELS } = require("../services/sponsorshipPricingService");
 const { autoEstimateFromHandle } = require("../services/sponsorshipAutoEstimate");
 const SponsorshipEstimate = require("../model/sponsorshipEstimate");
+const { reviewSponsorshipRate } = require('../services/sponsorshipAiReview');
+
+const reviewSponsorship = asyncHandler(async (req, res) => {
+  const parsed = require('../utils/sponsorshipInput').sponsorshipInput.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ success: false, message: 'Check your sponsorship inputs before requesting an AI review.' });
+  try {
+    const data = await reviewSponsorshipRate(parsed.data, String(req.user?._id || req.user?.id || req.user));
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    if (error instanceof TypeError || error instanceof RangeError) return res.status(400).json({ success: false, message: error.message });
+    if (error.code?.startsWith('AI_') || error.code === 'INVALID_AI_RESPONSE') return res.status(error.status || 503).json({ success: false, message: error.message, code: error.code });
+    throw error;
+  }
+});
 
 const listPlatformModels = asyncHandler(async (_req, res) => {
   return res.status(200).json({ success: true, data: PLATFORM_HEURISTIC_MODELS });
@@ -77,4 +91,4 @@ const autoEstimateSponsorship = asyncHandler(async (req, res) => {
   }
 });
 
-module.exports = { calculateSponsorshipRate, saveEstimate, listEstimates, listPlatformModels, autoEstimateSponsorship };
+module.exports = { calculateSponsorshipRate, saveEstimate, listEstimates, listPlatformModels, autoEstimateSponsorship, reviewSponsorship };

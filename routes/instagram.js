@@ -56,7 +56,18 @@ router.get('/oauth/callback', instagramLimiter, asyncHandler(async (req, res) =>
         return res.redirect('/services/dm-automation?instagram=connected');
     } catch (error) {
         const code = error.code || 'INSTAGRAM_CONNECTION_FAILED';
-        console.warn(`[Instagram OAuth] Connection failed: ${code}`);
+        const details = {};
+        if (error.operation) details.operation = error.operation;
+        if (error.status) details.status = error.status;
+        if (error.errorSubcode !== undefined) details.subcode = error.errorSubcode;
+        if (error.errorType) details.type = error.errorType;
+        if (error.fbtraceId) details.fbtraceId = error.fbtraceId;
+        if (error.providerMessage) details.providerMessage = error.providerMessage;
+        if (Object.keys(details).length) {
+            console.warn(`[Instagram OAuth] Connection failed: ${code}`, details);
+        } else {
+            console.warn(`[Instagram OAuth] Connection failed: ${code}`);
+        }
         const status = code === 'INSTAGRAM_ACCOUNT_ALREADY_CONNECTED' ? 'already-connected' :
             code === 'INSTAGRAM_ACCOUNT_NOT_ELIGIBLE' ? 'ineligible' : 'failed';
         return res.redirect(`/services/dm-automation?instagram=${status}`);

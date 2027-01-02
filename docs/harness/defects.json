@@ -1,5 +1,49 @@
 [
   {
+    "id": "COMPACT-PAGE-PROFILE-001",
+    "route": "Creator Page preview and /resources/:slug",
+    "priority": "P2",
+    "status": "VERIFIED",
+    "feature": "Compact social links aligned below username",
+    "fixture": "Disposable MongoDB8.2 and Chromium; synthetic Sky Ticket and all48 templates per service",
+    "symptom": "44px social circles spanned the entire profile width beneath the avatar.",
+    "expected": "28px circles/14px marks aligned below username, wrapping safely inside identity column.",
+    "evidence": {
+      "plan": "docs/execution-plans/active/compact-page-profile.md",
+      "screenshots": "docs/review/compact-page-profile/README.md",
+      "reviewer": "seo_review independent source/paired visual accepted without findings"
+    },
+    "verification": "Baseline assertion failed.8 browser journeys passed; both48-template loops across five widths, exact destinations, resizing, keyboard, disclosure and Settings/publish guards. Build259/inventory360 and changed JS syntax/whitespace passed.",
+    "nextAction": "Review local change before authorized PR/push; hosted and physical-device checks remain unverified."
+  },
+  {
+    "id": "PAGE-PROFILE-CONSISTENCY-001",
+    "route": "Creator Page editor, draft API and /resources/:slug",
+    "priority": "P1",
+    "status": "VERIFIED",
+    "feature": "Visible resource profile links, six-icon budget and safe draft reconciliation",
+    "fixture": "Disposable MongoDB8.2 and Chromium149; synthetic standard/legacy owners, local cosmetic-filter simulation and both48-template render loops",
+    "symptom": "Desktop social icons could be hidden by a generic social-widget selector; name/handle gap13.4px; committed/lost HTTP reply caused stale409; profile setup appeared below title/intro.",
+    "expected": "Distinct inline navigation component, compact name/handle, six visible page icons including website, profile-first editor and owner/version-safe retries with in-place conflict review.",
+    "evidence": {
+      "reviewer": "seo_review independent source and paired visual acceptance after conflict/retention/legacy/async-resolution corrections",
+      "plan": "docs/execution-plans/active/page-profile-consistency.md",
+      "screenshots": "docs/review/page-profile-consistency/README.md",
+      "before": "artifacts/harness/page-profile-consistency/before",
+      "after": "artifacts/harness/page-profile-consistency/final",
+      "tests": [
+        "tests/e2e/page-profile-consistency.spec.js",
+        "tests/e2e/creator-page-recovery.spec.js",
+        "tests/e2e/template-layouts.spec.js",
+        "tests/e2e/universal-social-library.spec.js",
+        "tests/creatorPageDraftSync.test.js",
+        "tests/routes/creatorPages.test.js"
+      ]
+    },
+    "verification": "57 checks/six Jest suites and29 distinct browser journeys across final groups passed. All48 templates per service/five widths, preview resizing/filtering, exact destinations, legacy preservation, lost replies, independent and true conflicts, direct restore, serialized decisions and publish reapproval. Build259/inventory360 and scoped syntax/whitespace checks passed.",
+    "nextAction": "Review scoped local changes before an authorized PR/update. Verify native user filters/devices and hosted concurrent editing separately. Preserve unrelated sponsorship work; no new push/deploy."
+  },
+  {
     "id": "CREATOR-PAGE-SAVE-RECOVERY-001",
     "route": "Creator Page editor, API save/publish and /resources/:slug",
     "priority": "P1",

@@ -122,8 +122,8 @@ test('studio edits selected text, links pasted URLs, previews AI and publishes t
     await address.fill(url);
     await page.locator('#add-social').click();
   }
-  await expect(preview.locator('.author-socials a')).toHaveCount(5);
-  const icons = await preview.locator('.author-socials a svg').evaluateAll(nodes =>
+  await expect(preview.locator('.resource-profile-links a')).toHaveCount(5);
+  const icons = await preview.locator('.resource-profile-links a svg').evaluateAll(nodes =>
     nodes.every(svg => [...svg.querySelectorAll('path,circle,rect,ellipse')].some(part => getComputedStyle(part).display !== 'none' && part.getBoundingClientRect().width > 0)));
   expect(icons).toBe(true);
   await page.getByRole('checkbox', { name: /private-draft/ }).uncheck();
@@ -146,10 +146,10 @@ test('studio edits selected text, links pasted URLs, previews AI and publishes t
   await page.locator('[data-width=wide]').click();
   await expect(preview).toHaveCSS('max-width', '394px');
   await page.getByRole('button', { name: 'Close preview' }).click();
-  await expect(preview.locator('.author-socials a')).toHaveCount(4);
+  await expect(preview.locator('.resource-profile-links a')).toHaveCount(4);
   await capture('accounts');
   await page.locator('.accounts summary').click();
-  await expect(preview.locator('.author-socials a[href="https://example.org/"]')).toBeVisible();
+  await expect(preview.locator('.resource-profile-links a[href="https://example.org/"]')).toBeVisible();
   await editor.fill('Start before sunrise');
   await editor.press('End');
   await editor.press('Shift+Home');
@@ -253,9 +253,9 @@ test('studio edits selected text, links pasted URLs, previews AI and publishes t
   await page.locator('#published-link a').waitFor();
   await page.goto(await page.locator('#published-link a').getAttribute('href'));
   await expect(page.locator('.reader')).toHaveAttribute('data-theme-id','pride-arc');
-  await expect(page.locator('.author-socials a[aria-label=Instagram]')).toHaveAttribute('href','https://instagram.com/tayloroutside');
+  await expect(page.locator('.resource-profile-links a[aria-label=Instagram]')).toHaveAttribute('href','https://instagram.com/tayloroutside');
   await expect(page.locator('.reader')).toHaveAttribute('data-font', 'serif');
-  await expect(page.locator('.author-socials a')).toHaveCount(4);
+  await expect(page.locator('.resource-profile-links a')).toHaveCount(4);
   expect(await page.content()).not.toContain('private-draft');
   await expect(page.locator('.demo-portrait')).toHaveCount(0);
   await expect(page.locator('#published-content mark')).toHaveText('Start before sunrise');
