@@ -10,6 +10,8 @@ module.exports = new Schema(
     },
     scope: { type: String, enum: ['one', 'any', 'next'], required: true },
     any: Boolean,
+    startsAt: Date,
+    endsAt: Date,
     delay: { type: Number, min: 0, max: 3600 },
     storyId: String,
     sharedId: String,

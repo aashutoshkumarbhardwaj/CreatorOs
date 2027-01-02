@@ -184,8 +184,8 @@ module.exports = add => {
     },{requires:['content:read']});
   add('list_messages','inbox:read','read','Read saved Inbox messages. No live provider fetch.',
     obj({limit:size,search:text.optional(),important:z.boolean().optional(),archived:z.boolean().default(false),unread:z.boolean().optional(),channel:z.enum(['Email','Instagram','SMS','X']).optional()}),
-    ({limit,archived,unread,channel,search,important},a)=>{
-      const query = {userId:a.id,archived};
+    async ({limit,archived,unread,channel,search,important},a)=>{
+      const query = {userId:a.id,archived,$and:[{$or:[{expiresAt:{$exists:false}},{expiresAt:{$gt:new Date()}}]}]};
       if (channel) query.channel = channel;
       if (unread!==undefined) query.read = !unread;
       if (important!==undefined) query.important = important;
@@ -193,7 +193,8 @@ module.exports = add => {
         const match = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i');
         query.$or = [{sender:match},{subject:match},{body:match}];
       }
-      return list(Inbox,query,'sender subject channel body read important archived createdAt',limit).maxTimeMS(3000);
+      const rows = await list(Inbox,query,'sender subject channel body +encryptedBody read important archived createdAt direction source deliveryStatus threadId',limit).maxTimeMS(3000);
+      return rows.map(row => { const {encryptedBody,...publicRow}=row; return {...publicRow,body:encryptedBody ? require('../instagramInbox').textOf(row) : row.body}; });
     });
   add('update_message','inbox:write','write','Set read, important or archived status on one saved message.',
     obj({messageId:id,field:z.enum(['read','important','archived']),value:z.boolean()}),

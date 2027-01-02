@@ -142,7 +142,7 @@ async function resume(account, data, token) {
   } else if (options.gate === 'follow' && !skip && !/^check$/i.test(value)) return { skip: true };
   else if (!options.gate && !/^yes$/i.test(value)) return { skip: true };
   if (!retry && (options.personalize || (options.gate === 'follow' && !skip))) {
-    profile = await provider.getContact(senderId, token);
+    profile = await provider.forAccount(account).getContact(senderId, token);
   }
   if (options.gate === 'follow' && !skip) {
     retry = profile.is_user_follow_business !== true;
@@ -158,7 +158,7 @@ async function resume(account, data, token) {
       };
     if (!options.fallback) return { skip: true };
     email = '';
-    if (options.personalize && options.gate === 'email') profile = await provider.getContact(senderId, token);
+    if (options.personalize && options.gate === 'email') profile = await provider.forAccount(account).getContact(senderId, token);
   }
   const name = profile.name || profile.username || '';
   const text = compose(compose.fill(rule.responseText, name, email, profile.follower_count), options);

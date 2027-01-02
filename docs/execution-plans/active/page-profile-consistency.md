@@ -27,6 +27,6 @@ Completed locally.57 checks/six suites and29 browser journeys pass across final
 isolated groups, including all48 templates per service. Source and paired visual
 review accepted after mixed-conflict, direct-restore, legacy-save and async-resolution
 corrections. See [evidence](../../review/page-profile-consistency/README.md).
-No new push/deploy. Next: review the scoped diff and verify native filters/devices
+The user authorized a scoped PR; no deployment. Next: review the PR and verify native filters/devices
 and hosted behavior after an authorized release. Preserve unrelated sponsorship
 work and exclude skills/configs from future staging.

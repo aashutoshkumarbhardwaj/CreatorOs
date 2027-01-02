@@ -1,49 +1,15 @@
 # DM Automation provider setup
 
-This integration uses the official **Instagram API with Instagram Login**. It
-does not use Facebook Login or the legacy Messenger send endpoint for Instagram.
-The provider API version is kept in `services/instagramLoginProvider.js` and is
-currently `v27.0`. Meta's current Instagram Login documentation describes the
-Instagram app ID, required scopes, one-hour single-use code, 60-day token,
-refresh constraints and account ID fields: [Business Login](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/business-login), [Get Started](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/get-started).
+New connections use the **Instagram API with Unified Login**, through a Facebook
+Login for Business configuration. Graph requests use explicit Instagram asset IDs
+on `graph.facebook.com`; business-integration system-user token lifetime comes
+from Meta metadata. Existing Instagram Login accounts retain their recorded adapter.
+Do not exchange or refresh Unified tokens through legacy Instagram endpoints.
 
-## Instagram development setup
-
-1. Create/configure a Meta app with the Instagram product and Instagram Business
-   Login enabled. Add the exact OAuth redirect URI
-   `https://officialcreatoros.vercel.app/api/instagram/oauth/callback` (and the
-   corresponding localhost callback for development).
-2. Request `instagram_business_basic`,
-   `instagram_business_manage_messages`, and
-   `instagram_business_manage_comments`. Comment replies and ordinary DMs are
-   distinct capabilities. Use a Business or Creator professional account.
-3. Put the app ID and app secret into the deployment's secret manager as
-   `INSTAGRAM_APP_ID` and `INSTAGRAM_APP_SECRET`. Set the redirect URI in
-   `INSTAGRAM_OAUTH_REDIRECT_URI`. Never put app secrets or access tokens in
-   source control or browser code.
-4. Generate a 32-byte base64 encryption key and configure it as
-   `DM_TOKEN_ENCRYPTION_KEY`. Preserve it across restarts and backups. A rotation
-   requires a deliberate data-key migration; replacing it makes stored tokens
-   unreadable.
-5. Set a random `INSTAGRAM_WEBHOOK_VERIFY_TOKEN`. In Meta Webhooks configure
-   object `instagram`, callback
-   `https://officialcreatoros.vercel.app/api/instagram/webhook`, this verify
-   token, and the fields `messages`, `messaging_postbacks`, and `comments`.
-   Configure the app webhook subscription as well as the per-account
-   subscription performed after OAuth. Register the app's webhook callback
-   over HTTPS. Webhook requests are verified against the raw body using
-   `INSTAGRAM_APP_SECRET`.
-6. Add an authorized test account as an app role while the app is in development
-   mode. For external creators, move the app to Live, complete Business
-   Verification as required, request Advanced Access/App Review for the listed
-   permissions, and test with an account outside app roles before advertising
-   availability.
-
-OAuth account identity and encrypted-token persistence are implemented. The
-provider stores only the scopes actually returned in Meta's code exchange.
-The current official response is a one-item `data` array; this implementation
-normalizes that response shape. A connected identity or successful webhook
-subscription is not proof of App Review/Advanced Access or live message delivery.
+Follow the [production domain and Unified Login rollout guide](INSTAGRAM_UNIFIED_ROLLOUT.md)
+for exact configuration, current hosting blockers, permission reasons, App Review
+materials and live test steps. The new canonical origin is `https://creatorstool.in`.
+The previous Vercel hostname and both existing webhook paths remain compatible.
 
 ## Guided AutoDM workflow
 
@@ -65,7 +31,7 @@ requires explicit acceptance. Save creates a draft. Review the saved version
 and confirm activation separately. Edits clear approval. A queued reply
 checks the rule version, account and opt-out again before sending.
 
-The dashboard counts confirmed provider responses. Older sends may lack
+The dashboard counts API-accepted provider responses, not confirmed delivery. Older sends may lack
 rule IDs. Search, sort, filter and CSV export operate on the signed-in
 creator's rules. Copy an older rule into a new draft to migrate it.
 The Simulator link opens local-only drafts at `?mode=simulator`.
@@ -103,7 +69,7 @@ The Simulator link opens local-only drafts at `?mode=simulator`.
   and worker processes. Tracked visits use a random URL bound to the saved
   destination. Counts exclude HEAD and detected previews, but are neither
   unique people nor verified conversions. Untracked buttons use the entered URL.
-- **Runs** counts confirmed initial sends with workflow attribution.
+- **Runs** counts API-accepted initial sends with workflow attribution.
   Retries and follow-ups count toward confirmed sends separately. Missing
   historical attribution is displayed as a dash.
 

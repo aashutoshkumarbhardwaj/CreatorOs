@@ -69,6 +69,21 @@ separate synthetic account and all focused checks pass. No production limits wer
 relaxed. Physical Brave/Safari, installed extensions, real screen readers and
 hosted concurrent editing remain unverified. No new push or deployment.
 
+## Isolated PR verification
+
+The requested PR was prepared from current main in a separate checkout, copying
+only Creator Pages code/tests and matching documentation entries. Unrelated
+sponsorship code and its shared-document entries were not included. The isolated
+build passed with257 runtime files and359 route declarations. All57 focused
+checks passed again. One first combined run had56/57 because the unchanged40-read
+public-concurrency assertion returned a non200 response; that eight-test suite
+passed alone and the full57 passed unchanged on repeat. Its initial failure and
+rerun logs remain local; no production limits or test expectations were weakened.
+
+The isolated browser groups also passed:25 core/template journeys and four
+shared-library journeys on fresh fixtures, for29 total. All48 templates per
+service were exercised.
+
 ## Paired captures
 
 ![Original editor and identity spacing](before-editor-1440.png)

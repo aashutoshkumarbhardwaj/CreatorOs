@@ -14,7 +14,12 @@ Focused layout check failed before and passed after. Six targeted browser
 journeys passed, including exact destinations, preview resizing, keyboard
 and disclosure; both48-template loops checked five widths per service.
 Two further Settings persistence/publish-guard journeys passed (8 total).
-Build259, inventory360 and changed-file syntax/whitespace pass. Independent
+Build257, inventory359 and changed-file syntax/whitespace pass. Independent
 source/paired visual review: seo_review accepted, no material findings.
 Physical-device/hosted checks remain unverified. No production data or deployment.
 Raw evidence: `artifacts/harness/compact-profile/{before,after,settings}`.
+
+Exact isolated PR checkout repeated all8 browser journeys together successfully
+with the same reviewed app/test files. Build257 and inventory359 exclude the
+unrelated sponsorship work in the original shared checkout. Final raw test log:
+`artifacts/harness/compact-profile-pr` (ignored), plus scoped comparison images above.

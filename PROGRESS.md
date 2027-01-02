@@ -1,5 +1,102 @@
 # CreatorOS progress
 
+## Sponsorship automatic estimates and AI review
+
+- Replaced the default benchmark-only dead end with automatic benchmark/metric selection.
+  Nine platforms and all16 formats now produce labeled ranges with audience size or
+  average views, without requiring a manual quote. Empty metrics prompt for input.
+  Explicit benchmark/manual modes, source provenance and duration context remain.
+- Added authenticated, rate-limited AI advisory reviews through the configured gateway
+  and per-creator usage accounting. Shared assistant/MCP schemas accept Threads,
+  performance metrics and duration. MCP review requires AI and finance scopes.
+  Reviews preserve calculated amounts and report missing/invalid provider responses.
+- 134 checks/five Jest suites and seven Chromium journeys passed. Build259 and
+  route inventory360 passed. Covered saving, isolation, quotas, actual agent tool
+  invocation, copy/download/CRM, public calculation, stale actions, errors, seven
+  viewport widths and dark mode. Provider responses were mocked, never paid calls.
+- Local implementation only. Live inference, production deployment, native agent
+  connection and physical-device verification remain pending. See the
+  [execution plan](docs/execution-plans/active/sponsorship-automatic-estimates.md).
+
+## Production Instagram configuration warning
+
+- Approved follow-up PR1663 is open; diagnostic source1aacdae is deployed with
+  Production settings. CI retains the recorded ten failing suites/19 tests;
+  Instagram suites pass. Accepted tester retry now identifies business identity
+  discovery as the failure, after token inspection succeeds. No account storage
+  is verified. Field-specific refinement passes108 tests/eight suites and build269;
+  independent review accepted. Current Facebook session lacks app-admin setup
+  access. No identities, portfolios or permissions were invented or bypassed.
+
+- Accepted tester retry reached the real OAuth callback, which logged
+  `INSTAGRAM_PROVIDER_INVALID_RESPONSE`; a stored account is not verified.
+  Isolated negative cases reproduced14 indistinguishable validation failures.
+  Added fixed operation/validation codes without provider payloads or changes to
+  validation.105 tests/eight suites, build269 and independent source review pass.
+  Diagnostic publication/deployment and a new real connection retry are pending;
+  this change does not yet establish the external failure's exact cause.
+
+- Follow-up: PR1661 was already merged by the owner. Read-only Atlas audit found
+  zero documents in all five encryption-dependent Instagram collections; no
+  records, keys or cluster settings were changed. External queues/backups remain
+  unverified. The owner saved the key privately; runtime accepts its format.
+  Corrected the exact Instagram callback and redeployed the same merged source:
+  live diagnostics now return `ready: true`. Both apex and www still return200.
+- Split Google callback configuration by environment, preserving Preview. After
+  the owner saved the exact callback on the matching Google client, real Google
+  login returned to the authenticated apex dashboard. Connect Instagram opened
+  the correct Meta app/configuration/callback and official Instagram sign-in.
+  Tester authorization, secure stored-account metadata and live integration
+  remain pending. [Production audit](docs/review/instagram-readiness/PRODUCTION_AUDIT.md)
+  records CI failures, Redis/worker gates and the disclosed key-inspection issue.
+
+- Authenticated Vercel audit confirmed missing Configuration ID and token key;
+  existing App ID/Secret/callback/verify-token names are present. Added the supplied
+  public Configuration ID to Production. No shared variables or local key found;
+  owner unsure of previous key, so no key was created/replaced. Deployment was
+  current mainc59631c; warning was not caused solely by stale source.
+- Removed apex→www routing so the registered callback responds directly. The
+  separate www redirect save was rejected by approval review, canceled, and the
+  owner chose both hosts serving Production. Public HEAD checks confirm both200,
+  direct callback/webhook400 without parameters and preserved old host200.
+- Shared actual validator now drives SSR, authenticated no-store diagnostics and
+  Connect; field-specific missing/invalid results replace the static stale-query
+  warning. Legacy mode shares common validation; encryption remains strict and
+  unchanged.90 tests/eight suites, three isolated browser journeys, build269 and
+  inventory371 pass; independent source/visual review accepted. Corrected source
+  publication/deployment and real Meta login remain pending. [Evidence and secure
+  key instructions](docs/review/instagram-readiness/README.md).
+
+## Production domain and Instagram Unified Login — local implementation
+
+- Isolated worktree `codex/production-domain-instagram` preserves unrelated work.
+  Canonical runtime/SEO/MCP defaults now use creatorstool.in; redirects are gated
+  because live HEAD checks found Vercel apex→www, including the webhook. New hosted
+  contact/deletion URLs still return404. No deployment or secrets changed.
+  The user authorized publication of the scoped PR; skills/configs stay excluded.
+  PR1660 conflict follow-up merges main87c6b1d, preserving both documentation
+  additions and all32 defect records. Build268, inventory370 and29 focused checks
+  pass after resolution; compact profile source remains identical to main.
+- Added Meta Unified Login with Facebook configuration, assigned assets, actual
+  system-user token metadata, encrypted storage, per-account legacy dispatch and
+  staged migration. Browser-bound state, exact callback host, permission-specific
+  activation, reconnect checks and restricted app-role test access are explicit.
+- Signed ingress retains both aliases and DB-free GET; bounded batches await
+  durable enqueue. Inbox synchronizes encrypted incoming/automated/reviewed manual
+  replies, tags, custom fields and handover. Acceptance differs from MID read
+  receipts. Public legal/lifecycle processing has scoped data deletion with job
+  waiting, authorization locks and version-checked reconnect writes.
+- Independent source and settled visual reviews accepted after fixing lifecycle
+  subject/reconnect races, missing manual job scope and stale OAuth upserts.
+  173 checks/21 Jest suites (one existing skip), five final Chromium journeys
+  across two isolated groups, build268 and inventory370 pass. Local results and retained failures are in [evidence](docs/review/domain-instagram/README.md).
+  Two older browser tests fail unchanged main; no test disabled or production gate
+  weakened. Provider tests use a simulator; live Meta/Google login, production
+  settings, exact lifecycle subjects, cloud worker and capacity remain unverified.
+- [Rollout/App Review package](docs/INSTAGRAM_UNIFIED_ROLLOUT.md) includes exact
+  Vercel variables, public app/configuration IDs, callback URLs, manual actions,
+  feature status and rollback. Skills/local configs stay excluded.
+
 ## Compact Creator Page social icons
 
 - Reduced circle targets44→28px (36%) and symbols20→14px. The row now begins
@@ -7,11 +104,11 @@
   avatar stays top-aligned. Shared CSS versions updated for preview/public.
 - Baseline layout test failed, then8 browser journeys passed, including both
   48-template/five-width loops, resizing, exact destinations, keyboard, disclosure,
-  Settings reuse and publish guards. Build259/inventory360 and source syntax pass.
+  Settings reuse and publish guards. Build257/inventory359 and source syntax pass.
   Independent source/paired visual review accepted without findings.
   [Plan](docs/execution-plans/active/compact-page-profile.md) and
-  [comparison](docs/review/compact-page-profile/README.md). Local only; no push or
-  deployment. Existing PR1658, sponsorship work and local skills/configs preserved.
+  [comparison](docs/review/compact-page-profile/README.md). Isolated PR based on merged PR1658; no deployment. Sponsorship work, skills and
+  local agent configs are excluded.
 
 ## Creator Page profile consistency and safe retries
 
@@ -31,30 +128,12 @@
 - 57 checks/six Jest suites and 29 distinct browser journeys passed across isolated
   groups, including all 48 templates in both services at five widths, eight preview
   widths, lost replies, concurrent edits, legacy links and recovery. Independent
-  source/paired visual review accepted; build 259/inventory 360 and scoped syntax/
+  source/paired visual review accepted; build 257/inventory 359 and scoped syntax/
   whitespace checks passed. [Plan](docs/execution-plans/active/page-profile-consistency.md)
   and [evidence](docs/review/page-profile-consistency/README.md).
-- Local follow-up to PR #1657; no new push/deployment. Unrelated sponsorship edits
+- Follow-up to merged PR #1657; publication of this scoped PR is authorized. No deployment. Unrelated sponsorship edits
   in this shared checkout are preserved. Skills/configs remain excluded. Native
   installed filters, devices and hosted concurrent editing remain unverified.
-
-## Sponsorship automatic estimates and AI review
-
-- Replaced the default benchmark-only dead end with automatic benchmark/metric selection.
-  Nine platforms and all16 formats now produce labeled ranges with audience size or
-  average views, without requiring a manual quote. Empty metrics prompt for input.
-  Explicit benchmark/manual modes, source provenance and duration context remain.
-- Added authenticated, rate-limited AI advisory reviews through the configured gateway
-  and per-creator usage accounting. Shared assistant/MCP schemas accept Threads,
-  performance metrics and duration. MCP review requires AI and finance scopes.
-  Reviews preserve calculated amounts and report missing/invalid provider responses.
-- 134 checks/five Jest suites and seven Chromium journeys passed. Build259 and
-  route inventory360 passed. Covered saving, isolation, quotas, actual agent tool
-  invocation, copy/download/CRM, public calculation, stale actions, errors, seven
-  viewport widths and dark mode. Provider responses were mocked, never paid calls.
-- Local implementation only. Live inference, production deployment, native agent
-  connection and physical-device verification remain pending. See the
-  [execution plan](docs/execution-plans/active/sponsorship-automatic-estimates.md).
 
 ## Creator Page saving, recovery and reader pages
 

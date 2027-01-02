@@ -10,11 +10,14 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 
 | Method | Path | Guard | Declaration |
 | --- | --- | --- | --- |
-| POST | `/api/billing/webhook` | inspect handler | index.js:235 |
-| GET | `/api/instagram/webhook` | inspect handler | index.js:253 |
-| GET | `/api/webhooks/instagram` | inspect handler | index.js:253 |
-| POST | `/api/instagram/webhook` | inspect handler | index.js:254 |
-| POST | `/api/webhooks/instagram` | inspect handler | index.js:254 |
+| POST | `/api/billing/webhook` | inspect handler | index.js:240 |
+| GET | `/api/instagram/webhook` | inspect handler | index.js:261 |
+| GET | `/api/webhooks/instagram` | inspect handler | index.js:261 |
+| POST | `/api/instagram/webhook` | inspect handler | index.js:262 |
+| POST | `/api/webhooks/instagram` | inspect handler | index.js:262 |
+| POST | `/api/instagram/deauthorize` | inspect handler | index.js:269 |
+| POST | `/api/instagram/data-deletion` | inspect handler | index.js:270 |
+| GET | `/data-deletion/status/:code` | inspect handler | index.js:271 |
 | GET | `/health` | inspect handler | routes/health.js:16 |
 | GET | `/metrics` | inspect handler | routes/health.js:98 |
 | GET | `/signup` | inspect handler | routes/auth.js:63 |
@@ -25,15 +28,15 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | POST | `/login/contributor` | inspect handler | routes/auth.js:153 |
 | POST | `/api/auth/contributor-login` | inspect handler | routes/auth.js:171 |
 | GET | `/auth/google` | inspect handler | routes/auth.js:190 |
-| GET | `/auth/google/callback` | inspect handler | routes/auth.js:228 |
-| GET | `/verify-email` | inspect handler | routes/auth.js:263 |
-| GET | `/resend-verification` | inspect handler | routes/auth.js:282 |
-| POST | `/resend-verification` | inspect handler | routes/auth.js:311 |
-| GET | `/logout` | inspect handler | routes/auth.js:330 |
-| GET | `/forgot-password` | inspect handler | routes/auth.js:366 |
-| POST | `/forgot-password` | inspect handler | routes/auth.js:395 |
-| GET | `/reset-password` | inspect handler | routes/auth.js:407 |
-| POST | `/reset-password` | inspect handler | routes/auth.js:481 |
+| GET | `/auth/google/callback` | inspect handler | routes/auth.js:237 |
+| GET | `/verify-email` | inspect handler | routes/auth.js:279 |
+| GET | `/resend-verification` | inspect handler | routes/auth.js:298 |
+| POST | `/resend-verification` | inspect handler | routes/auth.js:327 |
+| GET | `/logout` | inspect handler | routes/auth.js:346 |
+| GET | `/forgot-password` | inspect handler | routes/auth.js:382 |
+| POST | `/forgot-password` | inspect handler | routes/auth.js:411 |
+| GET | `/reset-password` | inspect handler | routes/auth.js:423 |
+| POST | `/reset-password` | inspect handler | routes/auth.js:497 |
 | GET | `/integrations/consent` | protect | routes/mcp.js:43 |
 | POST | `/integrations/consent` | protect | routes/mcp.js:50 |
 | GET | `/integrations/status` | protect | routes/mcp.js:74 |
@@ -98,7 +101,7 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/services/ai-assistant/api/agent/memory` | protect | routes/aiAssistantRoutes.js:64 |
 | PUT | `/services/ai-assistant/api/agent/memory` | protect | routes/aiAssistantRoutes.js:65 |
 | DELETE | `/services/ai-assistant/api/agent/memory/:id` | protect | routes/aiAssistantRoutes.js:66 |
-| GET | `/services/content-calendar` | protect | index.js:331 |
+| GET | `/services/content-calendar` | protect | index.js:343 |
 | GET | `/services/smart-notifications` | protect | routes/smartNotificationRoutes.js:28 |
 | GET | `/notifications` | protect | routes/smartNotificationRoutes.js:29 |
 | GET | `/api/notifications` | protect | routes/smartNotificationRoutes.js:32 |
@@ -139,8 +142,8 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/api/meetings/google/connect` | protect | routes/meetingRoutes.js:66 |
 | GET | `/api/meetings/google/callback` | inspect handler | routes/meetingRoutes.js:67 |
 | POST | `/api/meetings/google/disconnect` | protect | routes/meetingRoutes.js:68 |
-| POST | `/dashboard/accept-invite` | protect | index.js:335 |
-| GET | `/invites/accept/:token` | inspect handler | index.js:341 |
+| POST | `/dashboard/accept-invite` | protect | index.js:347 |
+| GET | `/invites/accept/:token` | inspect handler | index.js:353 |
 | GET | `/api/billing/summary` | protect | routes/billing.js:15 |
 | PATCH | `/api/billing/tax-info` | protect | routes/billing.js:16 |
 | POST | `/api/billing/plan` | protect | routes/billing.js:17 |
@@ -217,48 +220,50 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/api/analytics/:creatorId/snapshots/latest` | protect | routes/analytics.js:48 |
 | GET | `/api/analytics/:creatorId/engagement-history` | protect | routes/analytics.js:49 |
 | POST | `/api/analytics/:creatorId/refresh` | protect | routes/analytics.js:50 |
-| GET | `/dm/go/:token` | inspect handler | index.js:356 |
+| GET | `/dm/go/:token` | inspect handler | index.js:368 |
 | GET | `/api/instagram/studio` | protect | routes/dmStudio.js:50 |
-| POST | `/api/instagram/studio/accounts/:id/default` | protect | routes/dmStudio.js:202 |
-| PUT | `/api/instagram/studio/accounts/:id/profile` | protect | routes/dmStudio.js:218 |
-| PUT | `/api/instagram/studio/accounts/:id/forms` | protect | routes/dmStudio.js:309 |
-| PUT | `/api/instagram/studio/accounts/:id/triage` | protect | routes/dmStudio.js:325 |
-| GET | `/api/instagram/studio/accounts/:id/reviews` | protect | routes/dmStudio.js:361 |
-| DELETE | `/api/instagram/studio/reviews/:id` | protect | routes/dmStudio.js:379 |
-| POST | `/api/instagram/studio/reviews/:id/visibility` | protect | routes/dmStudio.js:384 |
-| GET | `/api/instagram/studio/audience` | protect | routes/dmStudio.js:416 |
-| DELETE | `/api/instagram/studio/audience/:id` | protect | routes/dmStudio.js:433 |
-| GET | `/api/instagram/studio/resources` | protect | routes/dmStudio.js:444 |
-| GET | `/api/instagram/studio/media` | protect | routes/dmStudio.js:476 |
-| POST | `/api/instagram/studio/assist` | protect | routes/dmStudio.js:502 |
-| POST | `/api/instagram/studio/rewrite` | protect | routes/dmStudio.js:529 |
-| POST | `/api/instagram/studio/rules` | protect | routes/dmStudio.js:591 |
-| PATCH | `/api/instagram/studio/rules/:type/:id` | protect | routes/dmStudio.js:592 |
-| POST | `/api/instagram/studio/rules/:type/:id/activate` | protect | routes/dmStudio.js:594 |
-| PATCH | `/api/instagram/studio/rules/:type/:id/details` | protect | routes/dmStudio.js:656 |
-| POST | `/api/instagram/studio/rules/:type/:id/pause` | protect | routes/dmStudio.js:679 |
-| DELETE | `/api/instagram/studio/rules/:type/:id` | protect | routes/dmStudio.js:687 |
+| POST | `/api/instagram/studio/accounts/:id/default` | protect | routes/dmStudio.js:205 |
+| PUT | `/api/instagram/studio/accounts/:id/profile` | protect | routes/dmStudio.js:221 |
+| PUT | `/api/instagram/studio/accounts/:id/forms` | protect | routes/dmStudio.js:312 |
+| PUT | `/api/instagram/studio/accounts/:id/triage` | protect | routes/dmStudio.js:328 |
+| GET | `/api/instagram/studio/accounts/:id/reviews` | protect | routes/dmStudio.js:364 |
+| DELETE | `/api/instagram/studio/reviews/:id` | protect | routes/dmStudio.js:382 |
+| POST | `/api/instagram/studio/reviews/:id/visibility` | protect | routes/dmStudio.js:387 |
+| GET | `/api/instagram/studio/audience` | protect | routes/dmStudio.js:419 |
+| DELETE | `/api/instagram/studio/audience/:id` | protect | routes/dmStudio.js:436 |
+| GET | `/api/instagram/studio/resources` | protect | routes/dmStudio.js:447 |
+| GET | `/api/instagram/studio/media` | protect | routes/dmStudio.js:479 |
+| POST | `/api/instagram/studio/assist` | protect | routes/dmStudio.js:505 |
+| POST | `/api/instagram/studio/rewrite` | protect | routes/dmStudio.js:532 |
+| POST | `/api/instagram/studio/rules` | protect | routes/dmStudio.js:594 |
+| PATCH | `/api/instagram/studio/rules/:type/:id` | protect | routes/dmStudio.js:595 |
+| POST | `/api/instagram/studio/rules/:type/:id/activate` | protect | routes/dmStudio.js:597 |
+| PATCH | `/api/instagram/studio/rules/:type/:id/details` | protect | routes/dmStudio.js:659 |
+| POST | `/api/instagram/studio/rules/:type/:id/pause` | protect | routes/dmStudio.js:682 |
+| DELETE | `/api/instagram/studio/rules/:type/:id` | protect | routes/dmStudio.js:690 |
 | GET | `/api/instagram/profile` | protect | routes/instagram.js:32 |
-| GET | `/api/instagram/oauth/connect` | protect | routes/instagram.js:36 |
-| GET | `/api/instagram/oauth/callback` | inspect handler | routes/instagram.js:48 |
-| GET | `/api/instagram/accounts` | protect | routes/instagram.js:66 |
-| GET | `/api/instagram/worker-health` | protect | routes/instagram.js:73 |
-| GET | `/api/instagram/deliveries` | protect | routes/instagram.js:78 |
-| GET | `/api/instagram/automation-analytics` | protect | routes/instagram.js:87 |
-| GET | `/api/instagram/providers/capabilities` | protect | routes/instagram.js:99 |
-| POST | `/api/instagram/accounts/:id/refresh` | protect | routes/instagram.js:103 |
-| DELETE | `/api/instagram/accounts/:id` | protect | routes/instagram.js:109 |
-| GET | `/api/instagram/accounts/:id/media` | protect | routes/instagram.js:123 |
-| GET | `/api/instagram/comment-triggers` | protect | routes/instagram.js:135 |
-| POST | `/api/instagram/comment-triggers` | protect | routes/instagram.js:141 |
-| POST | `/api/instagram/comment-triggers/:id/activate` | protect | routes/instagram.js:163 |
-| POST | `/api/instagram/comment-triggers/:id/pause` | protect | routes/instagram.js:182 |
-| GET | `/api/instagram/triggers` | protect | routes/instagram.js:189 |
-| POST | `/api/instagram/triggers` | protect | routes/instagram.js:194 |
-| PATCH | `/api/instagram/triggers/:id` | protect | routes/instagram.js:215 |
-| POST | `/api/instagram/triggers/:id/activate` | protect | routes/instagram.js:235 |
-| POST | `/api/instagram/triggers/:id/pause` | protect | routes/instagram.js:253 |
-| DELETE | `/api/instagram/triggers/:id` | protect | routes/instagram.js:263 |
+| GET | `/api/instagram/configuration` | protect | routes/instagram.js:34 |
+| GET | `/api/instagram/oauth/connect` | protect | routes/instagram.js:40 |
+| GET | `/api/instagram/oauth/callback` | inspect handler | routes/instagram.js:64 |
+| GET | `/api/instagram/accounts` | protect | routes/instagram.js:101 |
+| GET | `/api/instagram/worker-health` | protect | routes/instagram.js:108 |
+| GET | `/api/instagram/deliveries` | protect | routes/instagram.js:113 |
+| GET | `/api/instagram/automation-analytics` | protect | routes/instagram.js:122 |
+| GET | `/api/instagram/providers/capabilities` | protect | routes/instagram.js:141 |
+| POST | `/api/instagram/accounts/:id/health` | protect | routes/instagram.js:145 |
+| POST | `/api/instagram/accounts/:id/refresh` | protect | routes/instagram.js:151 |
+| DELETE | `/api/instagram/accounts/:id` | protect | routes/instagram.js:157 |
+| GET | `/api/instagram/accounts/:id/media` | protect | routes/instagram.js:171 |
+| GET | `/api/instagram/comment-triggers` | protect | routes/instagram.js:183 |
+| POST | `/api/instagram/comment-triggers` | protect | routes/instagram.js:189 |
+| POST | `/api/instagram/comment-triggers/:id/activate` | protect | routes/instagram.js:211 |
+| POST | `/api/instagram/comment-triggers/:id/pause` | protect | routes/instagram.js:230 |
+| GET | `/api/instagram/triggers` | protect | routes/instagram.js:237 |
+| POST | `/api/instagram/triggers` | protect | routes/instagram.js:242 |
+| PATCH | `/api/instagram/triggers/:id` | protect | routes/instagram.js:263 |
+| POST | `/api/instagram/triggers/:id/activate` | protect | routes/instagram.js:283 |
+| POST | `/api/instagram/triggers/:id/pause` | protect | routes/instagram.js:301 |
+| DELETE | `/api/instagram/triggers/:id` | protect | routes/instagram.js:311 |
 | GET | `/api/sponsorship/platforms` | protect | routes/sponsorshipCalculator.js:88 |
 | POST | `/api/sponsorship/calculate` | protect | routes/sponsorshipCalculator.js:89 |
 | POST | `/api/sponsorship/review` | protect | routes/sponsorshipCalculator.js:90 |
@@ -280,27 +285,34 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | POST | `/api/public/instatools/optimize` | inspect handler | routes/instatoolsPublic.js:58 |
 | GET | `/smart-bio` | inspect handler | routes/smartBioPublic.js:39 |
 | GET | `/smart-bio/:subpage` | inspect handler | routes/smartBioPublic.js:40 |
-| GET | `/` | inspect handler | index.js:488 |
+| GET | `/` | inspect handler | index.js:500 |
 | GET | `/features` | inspect handler | routes/publicMarketing.js:35 |
 | GET | `/features/:slug` | inspect handler | routes/publicMarketing.js:39 |
 | GET | `/sitemap` | inspect handler | routes/publicMarketing.js:45 |
-| GET | `/services` | inspect handler | index.js:495 |
-| GET | `/terms` | inspect handler | index.js:499 |
-| GET | `/privacy` | inspect handler | index.js:503 |
-| GET | `/about` | inspect handler | index.js:507 |
-| GET | `/confirm-deletion` | inspect handler | index.js:511 |
-| GET | `/services/bio-builder` | inspect handler | index.js:514 |
-| GET | `/changelog` | inspect handler | index.js:518 |
-| GET | `/dashboard` | protect | index.js:523 |
-| GET | `/profile` | protect | index.js:555 |
-| GET | `/billing` | protect | index.js:568 |
-| GET | `/settings` | protect | index.js:588 |
-| GET | `/my-links` | protect | index.js:609 |
-| GET | `/inbox` | protect | index.js:630 |
-| PATCH | `/inbox/:id` | protect | index.js:635 |
-| GET | `/analytics` | protect | index.js:637 |
-| GET | `/vault` | protect | index.js:646 |
-| GET | `/file-upload` | protect | index.js:650 |
+| GET | `/services` | inspect handler | index.js:507 |
+| GET | `/terms` | inspect handler | index.js:511 |
+| GET | `/contact` | inspect handler | index.js:515 |
+| GET | `/data-deletion` | inspect handler | index.js:515 |
+| GET | `/privacy` | inspect handler | index.js:520 |
+| GET | `/about` | inspect handler | index.js:524 |
+| GET | `/confirm-deletion` | inspect handler | index.js:528 |
+| GET | `/services/bio-builder` | inspect handler | index.js:531 |
+| GET | `/changelog` | inspect handler | index.js:535 |
+| GET | `/dashboard` | protect | index.js:540 |
+| GET | `/profile` | protect | index.js:572 |
+| GET | `/billing` | protect | index.js:585 |
+| GET | `/settings` | protect | index.js:605 |
+| GET | `/my-links` | protect | index.js:626 |
+| GET | `/inbox` | protect | index.js:647 |
+| GET | `/inbox/instagram/threads` | protect | routes/instagramInbox.js:10 |
+| GET | `/inbox/instagram/threads/:id` | protect | routes/instagramInbox.js:18 |
+| PATCH | `/inbox/instagram/threads/:id` | protect | routes/instagramInbox.js:27 |
+| POST | `/inbox/instagram/threads/:id/reply-preview` | protect | routes/instagramInbox.js:44 |
+| POST | `/inbox/instagram/threads/:id/reply` | protect | routes/instagramInbox.js:47 |
+| PATCH | `/inbox/:id` | protect | index.js:653 |
+| GET | `/analytics` | protect | index.js:655 |
+| GET | `/vault` | protect | index.js:664 |
+| GET | `/file-upload` | protect | index.js:668 |
 | GET | `/bio` | protect | routes/bioRoutes.js:22 |
 | GET | `/bio/editor` | protect | routes/bioRoutes.js:22 |
 | GET | `/bio/appearance` | protect | routes/bioRoutes.js:22 |
@@ -336,9 +348,9 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/bio/:handle` | inspect handler | routes/bioRoutes.js:54 |
 | GET | `/b/:handle` | inspect handler | routes/bioRoutes.js:54 |
 | GET | `/bio-media/:filename` | inspect handler | routes/bioRoutes.js:56 |
-| GET | `/services/fake-tools` | inspect handler | index.js:672 |
-| GET | `/services/:serviceKey` | protect | index.js:674 |
-| POST | `/services/url-shortener/shorten` | protect | index.js:794 |
+| GET | `/services/fake-tools` | inspect handler | index.js:690 |
+| GET | `/services/:serviceKey` | protect | index.js:692 |
+| POST | `/services/url-shortener/shorten` | protect | index.js:813 |
 | POST | `/services/file-upload/upload` | protect | routes/fileUpload.js:143 |
 | GET | `/services/file-upload/storage-usage` | protect | routes/fileUpload.js:222 |
 | PATCH | `/services/file-upload/rename/:filename` | protect | routes/fileUpload.js:236 |
@@ -357,9 +369,9 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/services/creator-pages/files/:id/download` | protect | routes/creatorPages.js:196 |
 | GET | `/resources/:slug` | inspect handler | routes/creatorPages.js:205 |
 | GET | `/resources/files/:token` | inspect handler | routes/creatorPages.js:213 |
-| GET | `/u/:shortId` | inspect handler | index.js:855 |
-| POST | `/u/:shortId` | inspect handler | index.js:894 |
-| GET | `/q/:shortId` | inspect handler | index.js:931 |
+| GET | `/u/:shortId` | inspect handler | index.js:874 |
+| POST | `/u/:shortId` | inspect handler | index.js:913 |
+| GET | `/q/:shortId` | inspect handler | index.js:950 |
 | GET | `/robots.txt` | inspect handler | routes/publicSitemaps.js:22 |
 | GET | `/sitemap.xml` | inspect handler | routes/publicSitemaps.js:23 |
 | GET | `/sitemap-static.xml` | inspect handler | routes/publicSitemaps.js:24 |
@@ -367,9 +379,9 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/sitemap-instatools.xml` | inspect handler | routes/publicSitemaps.js:26 |
 | GET | `/sitemap-smart-bio.xml` | inspect handler | routes/publicSitemaps.js:27 |
 | GET | `/sitemap-pages.xml` | inspect handler | routes/publicSitemaps.js:28 |
-| GET | `/llms.txt` | inspect handler | index.js:936 |
-| GET | `/llms-full.txt` | inspect handler | index.js:945 |
-| GET | `/:handle` | inspect handler | index.js:955 |
+| GET | `/llms.txt` | inspect handler | index.js:955 |
+| GET | `/llms-full.txt` | inspect handler | index.js:964 |
+| GET | `/:handle` | inspect handler | index.js:974 |
 
 ## Template navigation
 
@@ -406,9 +418,10 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/file-upload.ejs | `/css/creator-pages.css` | — | 1 |
 | view/forgot-password.ejs | `/`, `/login` | — | 0 |
 | view/home.ejs | `/analytics`, `/css/titli.css?v=super-links-1`, `/my-links`, `/services/url-shortener` | — | 0 |
-| view/inbox.ejs | `/css/inbox.css` | — | 0 |
+| view/inbox.ejs | `/css/inbox.css?v=unified-1` | — | 0 |
 | view/index.html | `/apple-touch-icon.png?v=studio-key`, `/assets/branding/icon-dark.svg`, `/assets/branding/icon-light.svg`, `/favicon-16x16.png?v=studio-key`, `/favicon-32x32.png?v=studio-key`, `/favicon-48x48.png?v=studio-key`, `/favicon-64x64.png?v=studio-key`, `/favicon.ico?v=studio-key`, `/site.webmanifest?v=studio-key` | — | 0 |
 | view/instatools-public.ejs | `/`, `/css/fake-tools.css?v=3`, `/instatools`, `/login`, `/privacy`, `/sitemap-instatools.xml`, `/sitemap.xml`, `/sponsorship-calculator` | — | 0 |
+| view/integration-help.ejs | `/`, `/contact`, `/css/integration-help.css`, `/css/style.css`, `/data-deletion`, `/privacy`, `/services/dm-automation`, `/settings`, `/terms` | — | 0 |
 | view/integrations.ejs | `/bio/preview`, `/css/integrations.css?v=consent-groups-1`, `/integrations` | — | 0 |
 | view/invite-accept.ejs | `/`, `/login` | — | 0 |
 | view/login.ejs | `/`, `/auth/google`, `/forgot-password`, `/login`, `/signup` | — | 0 |
@@ -436,7 +449,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/partials/marketing/head.ejs | `#main`, `/`, `/about`, `/css/marketing.css?v=public-seo-1`, `/features`, `/instatools`, `/login`, `/signup`, `/smart-bio/templates` | — | 0 |
 | view/partials/resource-reader.ejs | `/` | — | 0 |
 | view/partials/workspace-sidebar.ejs | `/dashboard` | — | 0 |
-| view/privacy-policy.ejs | `/`, `/css/style.css` | — | 0 |
+| view/privacy-policy.ejs | `/`, `/contact`, `/css/style.css`, `/data-deletion` | — | 0 |
 | view/profile.ejs | `/dashboard`, `/logout`, `/settings` | — | 0 |
 | view/public-booking.ejs | `/css/booking.css` | — | 0 |
 | view/public-feature.ejs | `/`, `/features` | — | 0 |
@@ -454,5 +467,5 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/suggestions.ejs | `/css/suggestions.css?v=studio-1`, `/services/content-os`, `/services/content-os?tab=ai` | — | 0 |
 | view/super-link.ejs | `/css/super-link.css` | — | 0 |
 | view/task-manager.ejs | `/api/tasks/export/calendar`, `/css/task-manager.css` | `archive`, `calendar`, `gantt`, `kanban`, `list` | 0 |
-| view/terms.ejs | `/`, `/css/style.css` | — | 0 |
+| view/terms.ejs | `/`, `/contact`, `/css/style.css` | — | 0 |
 | view/verify-email.ejs | `/login`, `/resend-verification`, `/signup` | — | 0 |

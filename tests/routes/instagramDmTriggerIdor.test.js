@@ -19,6 +19,7 @@ jest.mock('../../middleware/auth', () => ({
 
 jest.mock('../../middleware/rateLimiters', () => ({
     instagramProfileLimiter: (req, res, next) => next(),
+  instagramWorkspaceLimiter: (req, res, next) => next(),
   instagramLimiter: (req, res, next) => next(),
 }));
 

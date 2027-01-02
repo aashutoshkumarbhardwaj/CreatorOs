@@ -14,7 +14,7 @@ portrait and versions the shared reader stylesheet in both consumers.
 
 Verification complete:8 browser journeys passed across two isolated groups,
 including targeted preview/public, keyboard, exact links, both48-template loops
-and Settings persistence/publish guards. Build259 and inventory360 pass.
+and Settings persistence/publish guards. Build257 and inventory359 pass.
 Independent source/paired visual review accepted by seo_review with no findings.
 Physical-device and hosted verification remain outside this local check.
-No push or deployment authorized for this follow-up.
+User authorized a focused PR. No deployment. Skills/local configs excluded.

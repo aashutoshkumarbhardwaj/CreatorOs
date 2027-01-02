@@ -5,14 +5,17 @@ const service = require('../../services/instagramAccountService');
 const crypto = require('crypto');
 
 describe('Instagram OAuth state', () => {
+  const originalMode = process.env.INSTAGRAM_LOGIN_MODE;
   const originalEncryptionKey = process.env.DM_TOKEN_ENCRYPTION_KEY;
   beforeAll(() => { process.env.DM_TOKEN_ENCRYPTION_KEY = require('crypto').randomBytes(32).toString('base64'); });
   afterAll(() => {
+    if (originalMode === undefined) delete process.env.INSTAGRAM_LOGIN_MODE; else process.env.INSTAGRAM_LOGIN_MODE = originalMode;
     if (originalEncryptionKey === undefined) delete process.env.DM_TOKEN_ENCRYPTION_KEY;
     else process.env.DM_TOKEN_ENCRYPTION_KEY = originalEncryptionKey;
   });
 
   beforeEach(async () => {
+    process.env.INSTAGRAM_LOGIN_MODE = "legacy";
     await DmOAuthState.deleteMany({});
     await DmConnectedAccount.deleteMany({});
   });
@@ -47,7 +50,7 @@ describe('Instagram OAuth state', () => {
       key: process.env.DM_TOKEN_ENCRYPTION_KEY,
       fetch: global.fetch,
     };
-    process.env.INSTAGRAM_APP_ID = 'test-app';
+    process.env.INSTAGRAM_APP_ID = '123456789';
     process.env.INSTAGRAM_APP_SECRET = 'test-secret';
     process.env.INSTAGRAM_OAUTH_REDIRECT_URI = 'https://creator.example/api/instagram/oauth/callback';
     process.env.DM_TOKEN_ENCRYPTION_KEY = crypto.randomBytes(32).toString('base64');

@@ -1,5 +1,98 @@
 [
   {
+    "id": "INSTAGRAM-UNIFIED-CALLBACK-001",
+    "route": "/api/instagram/oauth/callback",
+    "feature": "Production Instagram Unified Login",
+    "priority": "P1",
+    "status": "BLOCKED",
+    "fixture": "Authorized accepted professional tester on Production; local isolated MongoDB fixtures for diagnostic regressions",
+    "symptom": "Real OAuth reaches the callback but returns instagram=failed; runtime logs collapse multiple provider validation failures into INSTAGRAM_PROVIDER_INVALID_RESPONSE.",
+    "expected": "Valid authorized assets connect and store tokens encrypted; malformed responses stay rejected and yield safe actionable diagnostic codes.",
+    "evidence": {
+      "summary": "docs/review/instagram-readiness/PRODUCTION_AUDIT.md",
+      "regressions": "tests/services/instagramUnified.test.js",
+      "privacy": "tests/routes/instagramOAuthCallback.test.js"
+    },
+    "verification": "Diagnostic source1aacdae deployed in Production; accepted tester retry fails business identity discovery after token inspection passes. Field-specific refinement passes108 tests/eight suites and build269; independent review accepted. No account storage verified.",
+    "nextAction": "Roll out field-specific diagnostics, retry the accepted tester and verify the business-portfolio prerequisite with the app administrator. Requires live Meta access; preserve identity validation and token secrecy."
+  },
+  {
+    "id": "INSTAGRAM-READINESS-001",
+    "route": "/services/dm-automation and /api/instagram/oauth/connect",
+    "priority": "P1",
+    "status": "VERIFIED",
+    "feature": "Live field-specific server readiness and stale warning correction",
+    "fixture": "Authenticated Vercel metadata audit; isolated MongoDB/Redis and Chromium",
+    "symptom": "Production lacked LOGIN_CONFIG_ID and token key. Multiple pre-Meta errors collapsed into a static URL notice that remained after configuration changes.",
+    "expected": "Shared strict actual validation with exact missing/invalid fields, no values, secure key preservation and fresh readiness.",
+    "evidence": {
+      "reviewer": "seo_review independent source and actual1440/390 visual acceptance",
+      "summary": "docs/review/instagram-readiness/README.md",
+      "tests": [
+        "tests/services/instagramReadiness.test.js",
+        "tests/routes/instagramOAuthCallback.test.js",
+        "tests/e2e/instagram-readiness.spec.js",
+        "tests/e2e/instagram-unified.spec.js"
+      ]
+    },
+    "verification": "90 tests/eight suites and three isolated browser journeys pass. Build269/inventory371. Production Configuration ID added and apex serves directly; encryption key remains absent and existing usage unknown. Real login blocked.",
+    "nextAction": "Publish diagnostic correction; securely restore the existing key or establish prior encrypted-data usage before creating one; redeploy and verify real Meta flow."
+  },
+  {
+    "id": "INSTAGRAM-UNIFIED-DOMAIN-001",
+    "route": "Meta OAuth/webhooks/lifecycle, AutoDM and /inbox",
+    "priority": "P1",
+    "status": "VERIFIED",
+    "feature": "Unified authorization, durable inbox and scoped lifecycle deletion (local)",
+    "fixture": "Disposable MongoDB, private Redis and separate BullMQ worker; synthetic Meta responses and Chromium",
+    "symptom": "Legacy-only login incompatible with requested Unified configuration; no actual inbox sync or lifecycle callbacks; stale lifecycle/OAuth operations could affect replacement authorization.",
+    "expected": "Explicit token-family dispatch, browser-bound state, scoped encrypted history, exact approvals, durable signed ingress and deletion safe against concurrent reconnect/send.",
+    "evidence": {
+      "reviewer": "instagram_security_review initial findings; seo_review accepted corrected source and settled visual captures",
+      "plan": "docs/execution-plans/active/production-domain-instagram.md",
+      "screenshots": "docs/review/domain-instagram/README.md",
+      "tests": [
+        "tests/services/instagramUnified.test.js",
+        "tests/routes/instagramUnifiedJourney.test.js",
+        "tests/e2e/instagram-unified.spec.js"
+      ]
+    },
+    "verification": "173 tests/21 suites pass with one existing conditional skip; two simulator browser journeys pass with real Redis/separate worker. No live Meta/Google, deployment or capacity proof. Two unrelated older browser failures reproduced unchanged main and retained.",
+    "nextAction": "Review code; configure Vercel canonical domain/worker/env and validate authorized live Meta/Google/lifecycle before general rollout."
+  },
+  {
+    "id": "INSTAGRAM-PRODUCTION-ROLLOUT-001",
+    "route": "https://creatorstool.in and Meta/Google provider consoles",
+    "priority": "P1",
+    "status": "BLOCKED",
+    "feature": "Production canonical routing and live provider verification",
+    "fixture": "Read-only public HTTPS HEAD checks; no provider credentials or dashboard access",
+    "symptom": "Apex and apex webhook redirect308 to www; www contact and data-deletion return404. New code is local only.",
+    "expected": "Canonical apex serves directly, www redirects to apex without callback redirects, hosted legal pages and authorized live messages work.",
+    "evidence": {
+      "plan": "docs/INSTAGRAM_UNIFIED_ROLLOUT.md"
+    },
+    "verification": "Infrastructure observed only; actual Vercel environment, hosted worker and live Meta permissions/subjects remain unverified.",
+    "nextAction": "Owner-authorized domain/environment/preview deployment and live app-role checks; preserve previous verified webhook and encryption keys."
+  },
+  {
+    "id": "INSTAGRAM-LEGACY-BROWSER-BASELINE-001",
+    "route": "AutoDM browser simulator and Inbox optimistic feedback",
+    "priority": "P2",
+    "status": "BLOCKED",
+    "feature": "Older browser assertion baseline",
+    "fixture": "Same five Chromium tests on current worktree and unchanged main c25eb921 in disposable worktree",
+    "symptom": "Simulator test assumes private updateDashboardUI global; inbox test expects error in reader after optimistic selection changed to another card. Both reproduce on main. Trial corrected assertions uncover further stale expectations.",
+    "expected": "Assertions follow actual user-facing state, selected conversation and actual simulation payloads without fixed waits or private globals.",
+    "evidence": {
+      "screenshots": "artifacts/harness/domain-instagram/existing-regressions",
+      "baseline": "/private/tmp/domain-instagram-baseline-browser.log",
+      "summary": "docs/review/domain-instagram/results.txt"
+    },
+    "verification": "Baseline3 passed/2 failed; original current group2 passed/3 failed, third resolved by adding missing basic grant to valid legacy fixture. Trials reverted, no tests disabled. Final targeted overview/loading/connected wizard checked separately.",
+    "nextAction": "Repair the older browser scenarios in a separate bounded task; do not claim full browser suite clean."
+  },
+  {
     "id": "COMPACT-PAGE-PROFILE-001",
     "route": "Creator Page preview and /resources/:slug",
     "priority": "P2",
@@ -13,8 +106,8 @@
       "screenshots": "docs/review/compact-page-profile/README.md",
       "reviewer": "seo_review independent source/paired visual accepted without findings"
     },
-    "verification": "Baseline assertion failed.8 browser journeys passed; both48-template loops across five widths, exact destinations, resizing, keyboard, disclosure and Settings/publish guards. Build259/inventory360 and changed JS syntax/whitespace passed.",
-    "nextAction": "Review local change before authorized PR/push; hosted and physical-device checks remain unverified."
+    "verification": "Baseline assertion failed.8 browser journeys passed; both48-template loops across five widths, exact destinations, resizing, keyboard, disclosure and Settings/publish guards. Build257/inventory359 and changed JS syntax/whitespace passed.",
+    "nextAction": "User authorized focused PR; publish reviewed isolated branch. Hosted and physical-device checks remain unverified. No deployment."
   },
   {
     "id": "PAGE-PROFILE-CONSISTENCY-001",
@@ -40,8 +133,8 @@
         "tests/routes/creatorPages.test.js"
       ]
     },
-    "verification": "57 checks/six Jest suites and29 distinct browser journeys across final groups passed. All48 templates per service/five widths, preview resizing/filtering, exact destinations, legacy preservation, lost replies, independent and true conflicts, direct restore, serialized decisions and publish reapproval. Build259/inventory360 and scoped syntax/whitespace checks passed.",
-    "nextAction": "Review scoped local changes before an authorized PR/update. Verify native user filters/devices and hosted concurrent editing separately. Preserve unrelated sponsorship work; no new push/deploy."
+    "verification": "57 checks/six Jest suites and29 distinct browser journeys across final groups passed. All48 templates per service/five widths, preview resizing/filtering, exact destinations, legacy preservation, lost replies, independent and true conflicts, direct restore, serialized decisions and publish reapproval. Build257/inventory359 and scoped syntax/whitespace checks passed.",
+    "nextAction": "Review the scoped PR and verify native filters/devices and hosted concurrent editing after an authorized release. No deployment."
   },
   {
     "id": "CREATOR-PAGE-SAVE-RECOVERY-001",
@@ -142,7 +235,7 @@
         "tests/e2e/bio-profile-consistency.spec.js"
       ]
     },
-    "verification": "60 tests/ten Jest suites and twelve functional Chromium journeys plus one temporary capture check passed. Seven report widths/no-JS/keyboard/history/dark/pending/retry covered; build256/inventory355 passed. Disposable workload DB replies114MB\u2192110KB across25 builds; local helper p95 601\u219267\u201378ms. Legacy Bio drag fails identically on unchanged baseline and is not counted as passed.",
+    "verification": "60 tests/ten Jest suites and twelve functional Chromium journeys plus one temporary capture check passed. Seven report widths/no-JS/keyboard/history/dark/pending/retry covered; build256/inventory355 passed. Disposable workload DB replies114MB→110KB across25 builds; local helper p95 601→67–78ms. Legacy Bio drag fails identically on unchanged baseline and is not counted as passed.",
     "nextAction": "Review local changes before an authorized staging rollout. Execute the guarded 10,000-distinct-user workload and verify shared Redis, deployed index, tenant isolation, hosted percentiles and devices; none is certified here. No push/deployment."
   },
   {
@@ -218,7 +311,7 @@
   },
   {
     "id": "PAGE-SPECIFIC-LOADING-001",
-    "route": "/dashboard \u2192 workspace services",
+    "route": "/dashboard → workspace services",
     "priority": "P1",
     "status": "VERIFIED",
     "feature": "Destination-aware loading without navigation scheduling",
@@ -236,7 +329,7 @@
         "tests/e2e/workspace-loading.spec.js"
       ]
     },
-    "verification": "Eight browser checks passed across thirteen destination paints, request timing with paused frames and native control, data ready/error/retry, snapshot reuse, dialogs/history, canceled clicks, modified tabs/downloads and mobile dark. Normal 69.89\u219242.88 ms; paused 144.22\u219238.64 ms; data-ready loading cleanup 0.2 ms. Build/syntax and independent review passed.",
+    "verification": "Eight browser checks passed across thirteen destination paints, request timing with paused frames and native control, data ready/error/retry, snapshot reuse, dialogs/history, canceled clicks, modified tabs/downloads and mobile dark. Normal 69.89→42.88 ms; paused 144.22→38.64 ms; data-ready loading cleanup 0.2 ms. Build/syntax and independent review passed.",
     "nextAction": "Review local work and verify authenticated hosted latency after an explicitly authorized rollout. No push/deployment; local timings are not p95/p99."
   },
   {
@@ -299,7 +392,7 @@
     "status": "IN_REVIEW",
     "feature": "Workspace navigation performance and visible loading",
     "fixture": "Disposable MongoDB, synthetic creators, Chromium; 120 ms find/aggregate-only delay for matched timing; read-only public hosted probes",
-    "symptom": "User reports 6\u20137 second service navigation with no feedback. Code has redundant/serial account and workspace reads, duplicate initial Content OS fetches, and only a function build output for public assets.",
+    "symptom": "User reports 6–7 second service navigation with no feedback. Code has redundant/serial account and workspace reads, duplicate initial Content OS fetches, and only a function build output for public assets.",
     "expected": "Reduce measured critical-path work, route public static outputs separately, show immediate painted loading feedback, preserve auth freshness, owner isolation, unsaved changes, history and actual data/error states.",
     "evidence": {
       "reviewer": "navigation_performance_review independent source and final visual acceptance",
@@ -315,7 +408,7 @@
       ]
     },
     "verification": "79 backend checks, 14 combined browser journeys, eight-route profile and overlapping five-check handoff passed. Local Bio/CRM/Content median TTFB improved 39/48/33 percent; other paths within noise. Actual painted desktop/mobile feedback, safe hydration and zero duplicate initial board reads verified. Build, syntax, inventory and independent review passed.",
-    "nextAction": "Review local changes, then verify an explicitly authorized deployment: authenticated hosted timing, function cold starts/database region and static CDN behavior. Production 6\u20137 second symptom is not yet verified resolved."
+    "nextAction": "Review local changes, then verify an explicitly authorized deployment: authenticated hosted timing, function cold starts/database region and static CDN behavior. Production 6–7 second symptom is not yet verified resolved."
   },
   {
     "id": "AUTODM-OVERVIEW-001",
@@ -687,7 +780,7 @@
     "priority": "P1",
     "status": "IN_REVIEW",
     "fixture": "Isolated local CreatorOS fixture, saved Vercel Agent Browser run 8be0d1e8-69e6-44ae-896e-2dbce72f328d",
-    "symptom": "Opening the Inbox returned HTTP 500 at both 390 and 1440 px. Both snapshots show the error heading and Return to Home as the only action. The screenshots show template source and \u201cmessages is not defined\u201d. The desktop screenshot identifies view/inbox.ejs line 69 and exposes the absolute local path.",
+    "symptom": "Opening the Inbox returned HTTP 500 at both 390 and 1440 px. Both snapshots show the error heading and Return to Home as the only action. The screenshots show template source and “messages is not defined”. The desktop screenshot identifies view/inbox.ejs line 69 and exposes the absolute local path.",
     "expected": "Signed-in creators can view and organize only their persisted messages. Empty and unavailable-provider states are clear, status changes require authentication and CSRF, and actions persist after refresh.",
     "evidence": {
       "reviewer": "Codex",

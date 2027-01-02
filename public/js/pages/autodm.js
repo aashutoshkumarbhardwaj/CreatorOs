@@ -117,7 +117,7 @@
             (r) => `<tr class="ad-row" data-id="${r.id}">
       <td class="ad-identity"><div class="ad-identity-main">${icon(r.kind)}<div><h3>${esc(r.name)}</h3><p>${esc(handle(r.accountId))} · <span class="${r.gate ? 'ad-follow' : ''}">${r.gate === 'follow' ? 'Follow-gate on' : r.gate === 'email' ? 'Email gate on' : 'Direct delivery'}</span></p>
       ${r.status === 'active' && problem(r) ? '<small class="ad-blocked">Delivery blocked</small>' : ''}</div></div>
-      <details class="ad-details"><summary>More options</summary><div class="ad-record-metrics">${r.stats?.sent != null ? count(r.stats.sent) : r.legacy ? '—' : '0'} confirmed DMs · ${r.stats?.emails ?? (r.legacy ? '—' : 0)} emails · ${r.stats?.publicSent ?? (r.legacy ? '—' : 0)} public replies</div><div class="ad-actions">
+      <details class="ad-details"><summary>More options</summary><div class="ad-record-metrics">${r.stats?.sent != null ? count(r.stats.sent) : r.legacy ? '—' : '0'} API-accepted DMs · ${r.stats?.emails ?? (r.legacy ? '—' : 0)} emails · ${r.stats?.publicSent ?? (r.legacy ? '—' : 0)} public replies</div><div class="ad-actions">
       ${!r.legacy ? `<button data-action="copy" aria-label="Duplicate automation">Duplicate</button>
       <button data-action="rename">Rename</button>
       ${r.publicReply ? '<button data-action="silence">Disable comment replies</button>' : ''}
@@ -194,7 +194,7 @@
         : connected().length ? connected().length + ' accounts connected' : 'No account connected';
       el('account-state').classList.toggle('ad-healthy', connected().length > 0);
       el('note').textContent = [
-        'All-time results. Trends show the last seven UTC days, including today. Runs count confirmed first messages. Follows are observed changes, not attributed growth. Clicks count tracked visits, not unique people. Older results may lack a rule ID.',
+        'All-time results. Trends show the last seven UTC days, including today. Runs count API-accepted first messages. Follows are observed changes, not attributed growth. Clicks count tracked visits, not unique people. Older results may lack a rule ID.',
         unknown && unknown + ' DM outcomes unknown.',
         publicIssues && publicIssues + ' public replies unconfirmed.',
       ]
@@ -202,16 +202,16 @@
         .join(' ');
       el('connections').innerHTML =
         `<section class="ad-safety ad-card"><h2>Safety &amp; delivery limits</h2><p>Activation requires a separate review of the exact saved reply. Sending stays blocked while permissions, Meta review or the delivery worker are unavailable.</p><ul><li>Only qualifying user-initiated conversations are eligible.</li><li>Private comment replies expire after seven days; DM conversations use the 24-hour window. Live replies require an active broadcast.</li><li>STOP opts the sender out. Follow-ups, quotas and duplicate-send checks remain enforced by the delivery worker.</li><li>Email replies are resource opt-ins. Request separate consent before marketing.</li></ul><a href="?mode=simulator" class="ad-btn">Test in the simulator</a></section>` +
-        `<div class="ad-line"><div><h2>Instagram accounts</h2><p>Connect a Business or Creator account using Instagram Login.</p></div>${connect}</div>` +
+        `<div class="ad-line"><div><h2>Instagram accounts</h2><p>Connect a Business or Creator account using Meta Unified Login.</p></div>${connect}</div>` +
         data.accounts
           .map(
             (a) => `<article class="ad-line ad-card" data-account="${a.id}">
-        <div><h3>${esc(handle(a.id))}</h3><p>${esc(a.status.replaceAll('_', ' '))} · ${data.rules.filter((r) => r.accountId === a.id).length} automations</p>
-        <p>Webhooks · ${esc(a.subscribed.join(', ') || 'Not subscribed')} · Token expiry ${esc(new Date(a.expiresAt).toLocaleDateString())}</p>
+        <div><h3>${esc(handle(a.id))}</h3><p>${esc(a.status.replaceAll('_', ' '))}${a.accessMode === 'test_only' ? ' · App-role test access' : ''}${a.migrationPending ? ' · Migration awaiting a verified event' : ''} · ${data.rules.filter((r) => r.accountId === a.id).length} automations</p>
+        <p>Webhooks · ${esc(a.subscribed.join(', ') || 'Not subscribed')} · Token expiry ${esc(a.expiresAt ? new Date(a.expiresAt).toLocaleDateString() : 'No scheduled expiry; revocation still applies')}</p>
         <p>${esc([...new Set(Object.values(a.problems).filter(Boolean))].join(' '))}</p></div>
         <div class="ad-actions"><a class="ad-btn" href="/api/instagram/oauth/connect">Reconnect</a>
         ${a.preferred ? '<strong>Default account</strong>' : a.status === 'connected' ? '<button data-action="default">Set as default</button>' : ''}
-        ${a.status === 'connected' ? '<button data-action="refresh">Refresh token</button>' : ''}
+        ${a.status === 'connected' ? '<button data-action="health">Check connection</button>' + (a.loginMode === 'unified' ? '' : ' <button data-action="refresh">Refresh token</button>') : ''}
         ${a.status !== 'disconnected' ? '<button data-action="disconnect">Disconnect</button>' : ''}</div>
         ${
           a.status === 'connected'
@@ -760,8 +760,8 @@
       } else if (action === 'default') await api('/studio/accounts/' + id + '/default', 'POST', {});
       else if (id)
         await api(
-          '/accounts/' + id + (action === 'refresh' ? '/refresh' : ''),
-          action === 'refresh' ? 'POST' : 'DELETE',
+          '/accounts/' + id + (action === 'refresh' ? '/refresh' : action === 'health' ? '/health' : ''),
+          ['refresh','health'].includes(action) ? 'POST' : 'DELETE',
           {},
         );
       else
@@ -1081,7 +1081,13 @@
               )}</div><label>Email consent form URL<input type="url" data-field="form" value="${esc(rule.form)}" placeholder="https://…"><small>Sign-ups stay with your form provider.</small></label>`
           : ''
       }
-      ${rule.kind !== 'live' ? `<label>Delay in seconds<input data-field="delay" type="number" min="0" max="3600" value="${rule.delay}"><small>0 for immediate delivery, up to 3,600 seconds.</small></label>` : '<p>Live replies are immediate and only available during the broadcast.</p>'}`;
+      ${rule.kind !== 'live' ? `<label>Delay in seconds<input data-field="delay" type="number" min="0" max="3600" value="${rule.delay}"><small>0 for immediate delivery, up to 3,600 seconds.</small></label>` : '<p>Live replies are immediate and only available during the broadcast.</p>'}
+      <details><summary>Automation schedule (optional)</summary><p>Only incoming events inside this period can trigger a reply. Messaging windows still apply.</p><label>Start (your local time)<input data-field="startsAt" type="datetime-local" value="${esc(scheduleValue(rule.startsAt))}"></label><label>End (your local time)<input data-field="endsAt" type="datetime-local" value="${esc(scheduleValue(rule.endsAt))}"></label></details>`;
+  }
+  function scheduleValue(value) {
+    if (!value) return '';
+    const date = new Date(value);
+    return Number.isFinite(+date) ? new Date(+date - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
   }
   function payload() {
     return {
@@ -1128,6 +1134,8 @@
       ),
       form: !mediaOnly() && rule.format !== 'card' && rule.ask ? rule.form.trim() : '',
       delay: Number(rule.delay),
+      startsAt: rule.startsAt ? new Date(rule.startsAt).toISOString() : '',
+      endsAt: rule.endsAt ? new Date(rule.endsAt).toISOString() : '',
     };
   }
   function review() {
