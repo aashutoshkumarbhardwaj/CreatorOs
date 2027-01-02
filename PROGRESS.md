@@ -1,5 +1,23 @@
 # CreatorOS progress
 
+## Sponsorship automatic estimates and AI review
+
+- Replaced the default benchmark-only dead end with automatic benchmark/metric selection.
+  Nine platforms and all16 formats now produce labeled ranges with audience size or
+  average views, without requiring a manual quote. Empty metrics prompt for input.
+  Explicit benchmark/manual modes, source provenance and duration context remain.
+- Added authenticated, rate-limited AI advisory reviews through the configured gateway
+  and per-creator usage accounting. Shared assistant/MCP schemas accept Threads,
+  performance metrics and duration. MCP review requires AI and finance scopes.
+  Reviews preserve calculated amounts and report missing/invalid provider responses.
+- 134 checks/five Jest suites and seven Chromium journeys passed. Build259 and
+  route inventory360 passed. Covered saving, isolation, quotas, actual agent tool
+  invocation, copy/download/CRM, public calculation, stale actions, errors, seven
+  viewport widths and dark mode. Provider responses were mocked, never paid calls.
+- Local implementation only. Live inference, production deployment, native agent
+  connection and physical-device verification remain pending. See the
+  [execution plan](docs/execution-plans/active/sponsorship-automatic-estimates.md).
+
 ## Production Instagram configuration warning
 
 - Approved follow-up PR1663 is open; diagnostic source1aacdae is deployed with
@@ -116,7 +134,6 @@
 - Follow-up to merged PR #1657; publication of this scoped PR is authorized. No deployment. Unrelated sponsorship edits
   in this shared checkout are preserved. Skills/configs remain excluded. Native
   installed filters, devices and hosted concurrent editing remain unverified.
-
 
 ## Creator Page saving, recovery and reader pages
 

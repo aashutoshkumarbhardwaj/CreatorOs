@@ -51,6 +51,7 @@ test('sourced Instagram rate comparison, CRM handoff and unsupported-platform sc
 
   await page.locator('[name="platform"]').selectOption('youtube');
   await expect(page.locator('[name="contentType"]')).toHaveValue('youtube_video');
+  await page.locator('[name=estimateMode]').selectOption('evidence');
   const unsupportedCall = page.waitForResponse((r) => r.url().endsWith('/api/sponsorship/calculate') && r.request().method() === 'POST');
   await page.locator('#sponsorship-calculator-form button[type="submit"]').click();
   expect((await unsupportedCall).ok()).toBeTruthy();

@@ -52,7 +52,7 @@ test('reference quote, exact copy/download, stale input guards, reset and respon
   await expect(page.getByRole('button',{name:'Save this estimate'})).toBeDisabled();
   await expect(page.locator('.badge-retro')).toHaveText('Inputs changed');
   await page.getByRole('button',{name:'Facebook',exact:true}).click();
-  await expect(page.locator('[name=estimateMode]')).toHaveValue('platform_heuristic');
+  await expect(page.locator('[name=estimateMode]')).toHaveValue('auto');
   await expect(page.getByLabel('Average shares per post',{exact:true})).toBeVisible();
   await page.getByLabel('Average shares per post',{exact:true}).fill('-1');
   await page.getByRole('button',{name:'Instagram',exact:true}).click();
@@ -76,7 +76,7 @@ test('reference quote, exact copy/download, stale input guards, reset and respon
   await expect(page.locator('[name=platform]')).toHaveValue('instagram');
   await expect(page.getByRole('button',{name:'Instagram',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('[name=contentType]')).toHaveValue('reel');
-  await expect(page.locator('[name=estimateMode]')).toHaveValue('evidence');
+  await expect(page.locator('[name=estimateMode]')).toHaveValue('auto');
   await expect(page.locator('[name=followers]')).toBeEmpty();
   await expect(page.locator('[name=avgShares]')).toBeHidden();
   await expect(page.locator('.anchor-amount')).toHaveText('—');

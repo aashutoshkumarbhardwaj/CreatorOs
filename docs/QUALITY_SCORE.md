@@ -2,6 +2,7 @@
 
 | Workflow | Local checks | Remaining review |
 | --- | --- | --- |
+| [Sponsorship automatic estimates](execution-plans/active/sponsorship-automatic-estimates.md) | 134 checks/five Jest suites, seven Chromium journeys, build259 and inventory360 passed. All nine platforms/16 formats/four currencies, explicit source modes, saving, agent execution, AI quota/scopes/failures and responsive regressions covered. Final screenshots self-reviewed. | AI provider mocked. Live inference, native agents, production and physical devices unverified. No independent paired before/after review. Local only. |
 | [Production domain / Instagram Unified Login](review/instagram-readiness/PRODUCTION_AUDIT.md) | Live configuration and real Google login pass. Diagnostic source1aacdae deployed; correct Meta app/configuration/callback and accepted tester verified. Follow-up passes108 tests/eight suites and build269; independent source review accepted. Both apex and www serve200. | Real Meta callback fails business identity discovery after token inspection succeeds; field-specific refinement awaits rollout. Current Facebook session lacks app-admin access. Connected account/token storage, Redis/worker, key confidentiality/dependencies, full CI, backups and capacity remain gates. |
 
 | [Compact page profile](review/compact-page-profile/README.md) |8 browser journeys incl both48-template loops;28px links aligned below username; exact links/keyboard/publish guards; build257/inventory359; independent source/paired review accepted. | Local only; hosted and physical devices unverified. |

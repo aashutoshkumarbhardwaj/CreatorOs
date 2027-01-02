@@ -548,10 +548,16 @@ const tools = {
     description:'Edit an owned Content OS folder name, color or description at its updatedAt version.',risk:'low',input:z.object({folderId:contentWorkspace.id,updatedAt:contentWorkspace.time,changes:contentWorkspace.folderInput.partial().refine(value=>Object.keys(value).length>0)}).strict(),execute:(input,context)=>contentWorkspace.updateFolder(context.actorId,input),
   },
   calculate_sponsorship_rate: {
-    description: 'Calculate an evidence-labeled sponsorship reference or a user-input scenario. Never treats an estimate as agreed or guaranteed income.',
+    description: 'Calculate a sponsorship quote. Automatic mode uses a documented benchmark when available, otherwise a labeled metric estimate for all nine platforms. Supply audience size or average views. No manual quote is required. Never treats an estimate as agreed or guaranteed income.',
     risk: 'read',
-    input: z.object({ market: z.string().trim().min(2).max(5).default('IN'), currency: z.enum(['INR', 'USD', 'GBP', 'EUR']).default('INR'), platform: z.enum(['instagram', 'youtube', 'facebook', 'linkedin', 'x', 'reddit', 'podcast', 'newsletter']).default('instagram'), contentType: z.string().trim().min(1).max(60).default('reel'), followers: z.number().int().min(0).max(1000000000).default(0), deliverables: z.number().int().min(1).max(100).default(1), manualRate: z.number().min(0).max(1000000000).optional(), productionCost: z.number().min(0).max(1000000000).default(0), usageRightsFee: z.number().min(0).max(1000000000).default(0), exclusivityFee: z.number().min(0).max(1000000000).default(0), agencyCommissionPercent: z.number().min(0).max(100).default(0), minimumAcceptableRate: z.number().min(0).max(1000000000).optional() }).strict(),
+    input: require('../utils/sponsorshipInput').sponsorshipInput,
     execute: async (input) => require('./sponsorshipPricingService').calculateCreatorValuation(input),
+  },
+  review_sponsorship_rate: {
+    description: 'Use the configured AI provider to review a sponsorship estimate, explain assumptions and suggest negotiation steps. Requires audience metrics. Preserves the calculated quote and source labels.',
+    risk: 'read',
+    input: require('../utils/sponsorshipInput').sponsorshipInput,
+    execute: (input, context) => require('./sponsorshipAiReview').reviewSponsorshipRate(input, context.actorId),
   },
   get_worker_health: {
     description: 'Read DM queue and separately hosted worker health without exposing infrastructure credentials.',

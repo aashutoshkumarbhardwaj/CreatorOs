@@ -36,6 +36,31 @@ const PLATFORM_HEURISTIC_MODELS = Object.freeze({
     formatMultipliers: { reel: 1.25, post: 1.0, story: 0.6 },
     metricFields: ["followers", "avgViews", "engagementRate"],
   },
+  youtube: {
+    label: "YouTube", pricingBasis: "Modeled views CPM + audience baseline and format assumptions",
+    baseCpm: { INR: 500, USD: 20, GBP: 16, EUR: 18 },
+    followerRatePer1k: { INR: 180, USD: 6, GBP: 5, EUR: 5.5 }, engagementTarget: 3.5,
+    formatMultipliers: { youtube_video: 1.5, youtube_integration: 1, youtube_short: 0.5 },
+    metricFields: ["followers", "avgViews", "engagementRate"],
+  },
+  linkedin: {
+    label: "LinkedIn", pricingBasis: "Modeled impressions CPM + audience baseline",
+    baseCpm: { INR: 350, USD: 18, GBP: 14, EUR: 16 },
+    followerRatePer1k: { INR: 180, USD: 6, GBP: 5, EUR: 5.5 }, engagementTarget: 3,
+    formatMultipliers: { linkedin: 1 }, metricFields: ["followers", "avgViews", "engagementRate"],
+  },
+  podcast: {
+    label: "Podcast", pricingBasis: "Modeled listens CPM + audience baseline",
+    baseCpm: { INR: 600, USD: 25, GBP: 20, EUR: 23 },
+    followerRatePer1k: { INR: 180, USD: 6, GBP: 5, EUR: 5.5 }, engagementTarget: 3,
+    formatMultipliers: { podcast: 1 }, metricFields: ["followers", "avgViews", "engagementRate"],
+  },
+  newsletter: {
+    label: "Newsletter", pricingBasis: "Modeled opens CPM + subscriber baseline",
+    baseCpm: { INR: 400, USD: 20, GBP: 16, EUR: 18 },
+    followerRatePer1k: { INR: 180, USD: 6, GBP: 5, EUR: 5.5 }, engagementTarget: 3,
+    formatMultipliers: { newsletter: 1 }, metricFields: ["followers", "avgViews", "engagementRate"],
+  },
   facebook: {
     label: "Facebook",
     pricingBasis: "Reach/video views CPM + engagement rate + share velocity",
@@ -208,6 +233,7 @@ function calculatePlatformHeuristic(input, normalized) {
       engagementMultiplier: round2(engagementMultiplier),
       engagementTier: classifyEngagementTier(effectiveErForTier, model.engagementTarget),
       effectiveViews: Math.round(effectiveViews),
+      viewsBasis: avgViews > 0 ? "user_entered" : "assumed_15_percent_of_audience",
       inputsUsed: {
         followers,
         subredditSize,
@@ -232,6 +258,8 @@ function calculatePlatformHeuristic(input, normalized) {
       minimumAcceptableRate,
       performanceAdjusted: true,
     },
+    confidence: avgViews > 0 ? "medium" : "low",
+    missingInputs: [!avgViews && "avgViews", !engagementRate && "engagementRate"].filter(Boolean),
     methodologyVersion: "platform-heuristic.v1",
     disclaimer:
       "Heuristic estimate calculated from your entered platform metrics and editable modeling defaults — not a verified market benchmark or guaranteed deal price.",
@@ -298,7 +326,9 @@ function parseInteger(value, name, { min = 0, max = 1000000000 } = {}) {
   return number;
 }
 
-async function calculateCreatorValuation(input) {
+async function calculateCreatorValuation(input, { offline = false } = {}) {
+  const estimateMode = input.estimateMode ?? "auto";
+  if (!["auto", "evidence", "platform_heuristic"].includes(estimateMode)) throw new TypeError("estimateMode must be auto, evidence or platform_heuristic");
   const platform = String(input.platform || "instagram").toLowerCase();
   const format = String(input.contentType || input.format || "reel").toLowerCase();
   const market = String(input.market || "IN").toUpperCase();
@@ -322,32 +352,36 @@ async function calculateCreatorValuation(input) {
     throw new TypeError("agencyCommissionPercent must be between 0 and 100");
   }
 
-  if (input.estimateMode === "platform_heuristic") {
-    return calculatePlatformHeuristic(input, {
-      platform,
-      format,
-      market,
-      currency,
-      deliverables,
-      followers,
-      campaignDuration,
-      productionCost,
-      usageRightsFee,
-      exclusivityFee,
-      agencyCommissionPercent,
-      minimumAcceptableRate,
-    });
-  }
-
-  await ensureSeededBenchmarks();
-  const benchmark = await SponsorshipBenchmark.findOne({
-    status: "active", market, currency, platform, format,
-    followerMin: { $lte: followers },
-    $or: [{ followerMax: null }, { followerMax: { $gt: followers } }],
-  }).sort({ createdAt: -1 }).lean();
+  const normalized = { platform, format, market, currency, deliverables, followers, campaignDuration, productionCost, usageRightsFee, exclusivityFee, agencyCommissionPercent, minimumAcceptableRate };
+  // Validate even metrics that are not used by the selected benchmark.
+  for (const key of ["avgViews", "subredditSize", "avgShares", "avgReplies", "avgBookmarks", "avgUpvotes", "avgComments"]) parseOptionalMetric(input[key], key);
+  parseOptionalMetric(input.engagementRate, "engagementRate", { max: 100 });
+  if (estimateMode === "platform_heuristic") return calculatePlatformHeuristic(input, normalized);
 
   const manualPerDeliverable = input.manualRate === undefined || input.manualRate === ""
     ? null : parseMoney(input.manualRate, "manualRate");
+  let benchmark = null;
+  if (manualPerDeliverable === null) {
+    if (offline) {
+      const row = market === "IN" && currency === "INR" && platform === "instagram" && format === "reel"
+        ? SEED_BENCHMARKS.find(row => followers >= row.min && (row.max === null || followers < row.max)) : null;
+      if (row) benchmark = { ...row, creatorTier: row.tier, sampleSize: row.n, source: SOURCE_NAME, sourceUrl: SOURCE_URL,
+        license: "Creative Commons Attribution 4.0 International", observedPeriod: SNAPSHOT_PERIOD,
+        version: "2026.10-db", statistic: "asking_rate_median", methodology: METHODOLOGY, limitations: LIMITATIONS };
+    } else {
+      await ensureSeededBenchmarks();
+      benchmark = await SponsorshipBenchmark.findOne({
+        status: "active", market, currency, platform, format,
+        followerMin: { $lte: followers },
+        $or: [{ followerMax: null }, { followerMax: { $gt: followers } }],
+      }).sort({ createdAt: -1 }).lean();
+    }
+    if (!benchmark && estimateMode === "auto") {
+      const estimate = calculatePlatformHeuristic(input, normalized);
+      estimate.fallbackReason = "No documented benchmark matches these inputs. This range uses modeling assumptions and your metrics.";
+      return estimate;
+    }
+  }
   const appliedBenchmark = manualPerDeliverable === null ? benchmark : null;
   if (!appliedBenchmark && manualPerDeliverable === null) {
     return {

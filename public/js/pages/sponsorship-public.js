@@ -32,10 +32,7 @@
         const first = [...formatEl.options].find((o) => !o.hidden);
         if (first) formatEl.value = first.value;
       }
-      const heuristicOption = modeEl.querySelector('[value="platform_heuristic"]');
-      const supportsHeuristic = ['instagram', 'facebook', 'threads', 'x', 'reddit'].includes(p);
-      if (heuristicOption) heuristicOption.disabled = !supportsHeuristic;
-      if (!supportsHeuristic && modeEl.value === 'platform_heuristic') modeEl.value = 'evidence';
+
     }
 
     async function runCalculation() {
@@ -81,6 +78,8 @@
 
         window.CreatorOSTelemetry?.track('sponsorship_public_calculate', Math.round(performance.now() - started));
       } catch (err) {
+        quoteEl.textContent = 'Add your metrics';
+        rangeEl.textContent = '—'; netEl.textContent = '—'; basisEl.textContent = 'Inputs needed';
         disclaimerEl.textContent = err.message || 'Calculation failed. Please check your inputs.';
         window.CreatorOSTelemetry?.track('sponsorship_public_calculate_error', 1);
       } finally {
@@ -90,9 +89,7 @@
     }
 
     platformEl.addEventListener('change', () => {
-      if (platformEl.value !== 'instagram' && platformEl.value !== 'youtube') {
-        modeEl.value = 'platform_heuristic';
-      }
+      modeEl.value = 'auto';
       syncFormats();
     });
 

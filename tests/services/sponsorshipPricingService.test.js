@@ -40,7 +40,7 @@ describe('sponsorship pricing service', () => {
 
   it('does not claim a valuation when the market-format-cohort has no benchmark or user rate', async () => {
     Benchmark.findOne.mockReturnValue({ sort: () => ({ lean: () => Promise.resolve(null) }) });
-    const result = await calculateCreatorValuation({ followers: 4000, platform: 'instagram', contentType: 'reel' });
+    const result = await calculateCreatorValuation({ estimateMode: 'evidence', followers: 4000, platform: 'instagram', contentType: 'reel' });
     expect(result.status).toBe('benchmark_unavailable');
     expect(result.range).toBeUndefined();
   });
@@ -124,5 +124,39 @@ describe('sponsorship pricing service', () => {
       });
       expect(thread.suggestedQuote).toBeGreaterThan(post.suggestedQuote);
     });
+  });
+});
+
+
+describe('automatic selection without a manual quote', () => {
+  const { PLATFORM_HEURISTIC_MODELS } = require('../../services/sponsorshipPricingService');
+  test.each(Object.entries(PLATFORM_HEURISTIC_MODELS).flatMap(([platform, model]) =>
+    Object.keys(model.formatMultipliers).flatMap(contentType => ['INR', 'USD', 'GBP', 'EUR'].map(currency => [platform, contentType, currency]))
+  ))('%s %s %s computes a finite labeled range without a benchmark', async (platform, contentType, currency) => {
+    const input = { platform, contentType, currency, followers: 4000, avgViews: 1200, deliverables: 2, productionCost: 100, agencyCommissionPercent: 10 };
+    const result = await calculateCreatorValuation(input, { offline: true });
+    expect(result.mode).toBe('platform_heuristic');
+    expect(result.benchmark).toBeNull();
+    expect(result.fallbackReason).toMatch(/No documented benchmark/);
+    expect(result.range.low).toBeLessThanOrEqual(result.suggestedQuote);
+    expect(result.range.high).toBeGreaterThanOrEqual(result.suggestedQuote);
+    expect(Number.isFinite(result.estimatedNetEarnings)).toBe(true);
+    expect(result.platformModel.viewsBasis).toBe('user_entered');
+  });
+  test('audience-only estimates explain assumed reach and lower confidence', async () => {
+    const result = await calculateCreatorValuation({ followers: 1000 }, { offline: true });
+    expect(result.confidence).toBe('low');
+    expect(result.platformModel).toMatchObject({ effectiveViews: 150, viewsBasis: 'assumed_15_percent_of_audience' });
+    expect(result.missingInputs).toContain('avgViews');
+  });
+  test('empty or invalid inputs require metrics instead of inventing audience data', async () => {
+    await expect(calculateCreatorValuation({}, { offline: true })).rejects.toThrow(/at least one metric/);
+    await expect(calculateCreatorValuation({ followers: 1000, estimateMode: 'ai' })).rejects.toThrow(/estimateMode/);
+    await expect(calculateCreatorValuation({ followers: 1000, avgViews: -1 }, { offline: true })).rejects.toThrow(/avgViews/);
+  });
+  test('offline and connected paths share manual validation, including zero quotes', async () => {
+    expect((await calculateCreatorValuation({ manualRate: 0 }, { offline: true })).mode).toBe('user_scenario');
+    await expect(calculateCreatorValuation({ manualRate: -1 }, { offline: true })).rejects.toThrow(/manualRate/);
+    await expect(calculateCreatorValuation({ manualRate: 1, deliverables: 1.5 }, { offline: true })).rejects.toThrow(/deliverables/);
   });
 });

@@ -245,40 +245,41 @@ Route modules without a recognized mount in index.js include `digitalStoreRoutes
 | GET | `/api/instagram/configuration` | protect | routes/instagram.js:34 |
 | GET | `/api/instagram/oauth/connect` | protect | routes/instagram.js:40 |
 | GET | `/api/instagram/oauth/callback` | inspect handler | routes/instagram.js:64 |
-| GET | `/api/instagram/accounts` | protect | routes/instagram.js:90 |
-| GET | `/api/instagram/worker-health` | protect | routes/instagram.js:97 |
-| GET | `/api/instagram/deliveries` | protect | routes/instagram.js:102 |
-| GET | `/api/instagram/automation-analytics` | protect | routes/instagram.js:111 |
-| GET | `/api/instagram/providers/capabilities` | protect | routes/instagram.js:130 |
-| POST | `/api/instagram/accounts/:id/health` | protect | routes/instagram.js:134 |
-| POST | `/api/instagram/accounts/:id/refresh` | protect | routes/instagram.js:140 |
-| DELETE | `/api/instagram/accounts/:id` | protect | routes/instagram.js:146 |
-| GET | `/api/instagram/accounts/:id/media` | protect | routes/instagram.js:160 |
-| GET | `/api/instagram/comment-triggers` | protect | routes/instagram.js:172 |
-| POST | `/api/instagram/comment-triggers` | protect | routes/instagram.js:178 |
-| POST | `/api/instagram/comment-triggers/:id/activate` | protect | routes/instagram.js:200 |
-| POST | `/api/instagram/comment-triggers/:id/pause` | protect | routes/instagram.js:219 |
-| GET | `/api/instagram/triggers` | protect | routes/instagram.js:226 |
-| POST | `/api/instagram/triggers` | protect | routes/instagram.js:231 |
-| PATCH | `/api/instagram/triggers/:id` | protect | routes/instagram.js:252 |
-| POST | `/api/instagram/triggers/:id/activate` | protect | routes/instagram.js:272 |
-| POST | `/api/instagram/triggers/:id/pause` | protect | routes/instagram.js:290 |
-| DELETE | `/api/instagram/triggers/:id` | protect | routes/instagram.js:300 |
-| GET | `/api/sponsorship/platforms` | protect | routes/sponsorshipCalculator.js:87 |
-| POST | `/api/sponsorship/calculate` | protect | routes/sponsorshipCalculator.js:88 |
-| POST | `/api/sponsorship/auto-estimate` | protect | routes/sponsorshipCalculator.js:89 |
-| GET | `/api/sponsorship/estimates` | protect | routes/sponsorshipCalculator.js:90 |
-| POST | `/api/sponsorship/estimates` | protect | routes/sponsorshipCalculator.js:91 |
+| GET | `/api/instagram/accounts` | protect | routes/instagram.js:101 |
+| GET | `/api/instagram/worker-health` | protect | routes/instagram.js:108 |
+| GET | `/api/instagram/deliveries` | protect | routes/instagram.js:113 |
+| GET | `/api/instagram/automation-analytics` | protect | routes/instagram.js:122 |
+| GET | `/api/instagram/providers/capabilities` | protect | routes/instagram.js:141 |
+| POST | `/api/instagram/accounts/:id/health` | protect | routes/instagram.js:145 |
+| POST | `/api/instagram/accounts/:id/refresh` | protect | routes/instagram.js:151 |
+| DELETE | `/api/instagram/accounts/:id` | protect | routes/instagram.js:157 |
+| GET | `/api/instagram/accounts/:id/media` | protect | routes/instagram.js:171 |
+| GET | `/api/instagram/comment-triggers` | protect | routes/instagram.js:183 |
+| POST | `/api/instagram/comment-triggers` | protect | routes/instagram.js:189 |
+| POST | `/api/instagram/comment-triggers/:id/activate` | protect | routes/instagram.js:211 |
+| POST | `/api/instagram/comment-triggers/:id/pause` | protect | routes/instagram.js:230 |
+| GET | `/api/instagram/triggers` | protect | routes/instagram.js:237 |
+| POST | `/api/instagram/triggers` | protect | routes/instagram.js:242 |
+| PATCH | `/api/instagram/triggers/:id` | protect | routes/instagram.js:263 |
+| POST | `/api/instagram/triggers/:id/activate` | protect | routes/instagram.js:283 |
+| POST | `/api/instagram/triggers/:id/pause` | protect | routes/instagram.js:301 |
+| DELETE | `/api/instagram/triggers/:id` | protect | routes/instagram.js:311 |
+| GET | `/api/sponsorship/platforms` | protect | routes/sponsorshipCalculator.js:88 |
+| POST | `/api/sponsorship/calculate` | protect | routes/sponsorshipCalculator.js:89 |
+| POST | `/api/sponsorship/review` | protect | routes/sponsorshipCalculator.js:90 |
+| POST | `/api/sponsorship/auto-estimate` | protect | routes/sponsorshipCalculator.js:91 |
+| GET | `/api/sponsorship/estimates` | protect | routes/sponsorshipCalculator.js:92 |
+| POST | `/api/sponsorship/estimates` | protect | routes/sponsorshipCalculator.js:93 |
 | GET | `/api/fake-tools/tiers` | protect | routes/fakeTools.js:30 |
 | POST | `/api/fake-tools/optimize` | protect | routes/fakeTools.js:31 |
 | GET | `/api/instatools/tiers` | protect | routes/fakeTools.js:30 |
 | POST | `/api/instatools/optimize` | protect | routes/fakeTools.js:31 |
 | POST | `/api/telemetry/beacon` | inspect handler | routes/telemetry.js:20 |
 | GET | `/api/telemetry/summary` | protect | routes/telemetry.js:46 |
-| GET | `/sponsorship-calculator` | inspect handler | routes/sponsorshipPublic.js:123 |
-| GET | `/sponsorship-calculator/:platform` | inspect handler | routes/sponsorshipPublic.js:124 |
-| POST | `/api/public/sponsorship/calculate` | inspect handler | routes/sponsorshipPublic.js:126 |
-| POST | `/api/public/sponsorship/auto-estimate` | inspect handler | routes/sponsorshipPublic.js:145 |
+| GET | `/sponsorship-calculator` | inspect handler | routes/sponsorshipPublic.js:49 |
+| GET | `/sponsorship-calculator/:platform` | inspect handler | routes/sponsorshipPublic.js:50 |
+| POST | `/api/public/sponsorship/calculate` | inspect handler | routes/sponsorshipPublic.js:52 |
+| POST | `/api/public/sponsorship/auto-estimate` | inspect handler | routes/sponsorshipPublic.js:67 |
 | GET | `/instatools` | inspect handler | routes/instatoolsPublic.js:55 |
 | GET | `/instatools/:tool` | inspect handler | routes/instatoolsPublic.js:56 |
 | POST | `/api/public/instatools/optimize` | inspect handler | routes/instatoolsPublic.js:58 |
@@ -462,7 +463,7 @@ Literal local hrefs include fragment navigation, redirects and action links. Onl
 | view/smart-bio-public.ejs | `/`, `/bio`, `/css/sponsorship-public.css?v=2`, `/instatools`, `/llms.txt`, `/privacy`, `/sitemap-smart-bio.xml`, `/sitemap.xml`, `/smart-bio`, `/smart-bio/templates`, `/sponsorship-calculator` | — | 0 |
 | view/smart-notifications.ejs | `/css/smart-notifications.css` | `analytics`, `feed`, `prefs` | 0 |
 | view/sponsorship-calculator-public.ejs | `/`, `/about`, `/css/sponsorship-public.css?v=2`, `/login`, `/privacy`, `/services/sponsorship-calculator`, `/sitemap-sponsorship.xml`, `/sitemap.xml`, `/sponsorship-calculator`, `/terms` | — | 0 |
-| view/sponsorship-calculator.ejs | `/css/sponsorship-calculator.css?v=auto-forecast-1` | — | 0 |
+| view/sponsorship-calculator.ejs | `/css/sponsorship-calculator.css?v=automatic-estimate-2` | — | 0 |
 | view/suggestions.ejs | `/css/suggestions.css?v=studio-1`, `/services/content-os`, `/services/content-os?tab=ai` | — | 0 |
 | view/super-link.ejs | `/css/super-link.css` | — | 0 |
 | view/task-manager.ejs | `/api/tasks/export/calendar`, `/css/task-manager.css` | `archive`, `calendar`, `gantt`, `kanban`, `list` | 0 |
