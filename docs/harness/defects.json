@@ -1,5 +1,22 @@
 [
   {
+    "id": "INSTAGRAM-UNIFIED-CALLBACK-001",
+    "route": "/api/instagram/oauth/callback",
+    "feature": "Production Instagram Unified Login",
+    "priority": "P1",
+    "status": "BLOCKED",
+    "fixture": "Authorized accepted professional tester on Production; local isolated MongoDB fixtures for diagnostic regressions",
+    "symptom": "Real OAuth reaches the callback but returns instagram=failed; runtime logs collapse multiple provider validation failures into INSTAGRAM_PROVIDER_INVALID_RESPONSE.",
+    "expected": "Valid authorized assets connect and store tokens encrypted; malformed responses stay rejected and yield safe actionable diagnostic codes.",
+    "evidence": {
+      "summary": "docs/review/instagram-readiness/PRODUCTION_AUDIT.md",
+      "regressions": "tests/services/instagramUnified.test.js",
+      "privacy": "tests/routes/instagramOAuthCallback.test.js"
+    },
+    "verification": "Diagnostic source1aacdae deployed in Production; accepted tester retry fails business identity discovery after token inspection passes. Field-specific refinement passes108 tests/eight suites and build269; independent review accepted. No account storage verified.",
+    "nextAction": "Roll out field-specific diagnostics, retry the accepted tester and verify the business-portfolio prerequisite with the app administrator. Requires live Meta access; preserve identity validation and token secrecy."
+  },
+  {
     "id": "INSTAGRAM-READINESS-001",
     "route": "/services/dm-automation and /api/instagram/oauth/connect",
     "priority": "P1",

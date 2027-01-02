@@ -2,6 +2,36 @@
 
 ## Production Instagram configuration warning
 
+- Approved follow-up PR1663 is open; diagnostic source1aacdae is deployed with
+  Production settings. CI retains the recorded ten failing suites/19 tests;
+  Instagram suites pass. Accepted tester retry now identifies business identity
+  discovery as the failure, after token inspection succeeds. No account storage
+  is verified. Field-specific refinement passes108 tests/eight suites and build269;
+  independent review accepted. Current Facebook session lacks app-admin setup
+  access. No identities, portfolios or permissions were invented or bypassed.
+
+- Accepted tester retry reached the real OAuth callback, which logged
+  `INSTAGRAM_PROVIDER_INVALID_RESPONSE`; a stored account is not verified.
+  Isolated negative cases reproduced14 indistinguishable validation failures.
+  Added fixed operation/validation codes without provider payloads or changes to
+  validation.105 tests/eight suites, build269 and independent source review pass.
+  Diagnostic publication/deployment and a new real connection retry are pending;
+  this change does not yet establish the external failure's exact cause.
+
+- Follow-up: PR1661 was already merged by the owner. Read-only Atlas audit found
+  zero documents in all five encryption-dependent Instagram collections; no
+  records, keys or cluster settings were changed. External queues/backups remain
+  unverified. The owner saved the key privately; runtime accepts its format.
+  Corrected the exact Instagram callback and redeployed the same merged source:
+  live diagnostics now return `ready: true`. Both apex and www still return200.
+- Split Google callback configuration by environment, preserving Preview. After
+  the owner saved the exact callback on the matching Google client, real Google
+  login returned to the authenticated apex dashboard. Connect Instagram opened
+  the correct Meta app/configuration/callback and official Instagram sign-in.
+  Tester authorization, secure stored-account metadata and live integration
+  remain pending. [Production audit](docs/review/instagram-readiness/PRODUCTION_AUDIT.md)
+  records CI failures, Redis/worker gates and the disclosed key-inspection issue.
+
 - Authenticated Vercel audit confirmed missing Configuration ID and token key;
   existing App ID/Secret/callback/verify-token names are present. Added the supplied
   public Configuration ID to Production. No shared variables or local key found;

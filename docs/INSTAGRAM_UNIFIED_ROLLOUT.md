@@ -67,16 +67,16 @@ encryption keys stable. Never paste secret values into issues, chat or recording
 | `INSTAGRAM_APP_ID` | `1173813631932510` (Meta app) | Owner supplied public ID |
 | `INSTAGRAM_APP_SECRET` | Existing Meta app secret | Owner reports set; not read |
 | `INSTAGRAM_LOGIN_CONFIG_ID` | `1163564473135588` | Added to Production during follow-up audit; requires new deployment |
-| `INSTAGRAM_OAUTH_REDIRECT_URI` | `https://creatorstool.in/api/instagram/oauth/callback` | Manual verify/set |
+| `INSTAGRAM_OAUTH_REDIRECT_URI` | `https://creatorstool.in/api/instagram/oauth/callback` | Corrected in Production; redeployed runtime accepts the exact callback |
 | `INSTAGRAM_WEBHOOK_VERIFY_TOKEN` | Existing secret, unchanged | Owner reports set; not read |
-| `DM_TOKEN_ENCRYPTION_KEY` | Existing stable32-byte base64 key | Follow-up audit: absent in Production/project/shared/local configuration. Restore existing key or verify stored-token usage before creating one |
+| `DM_TOKEN_ENCRYPTION_KEY` | Stable32-byte standard Base64 key | Owner configured privately; runtime accepts format. Preserve existing dependencies; see production audit for storage inventory and confidentiality follow-up |
 | `INSTAGRAM_APP_REVIEW_APPROVED` | `false` until Advanced Access/business checks and live tests complete | Owner says review pending |
 | `INSTAGRAM_TEST_ACCOUNT_IDS` | Optional explicit authorized app-role professional IDs; same web/worker | Empty by default; does not grant access |
 | `INSTAGRAM_REELS_VERIFIED`, `INSTAGRAM_LIVE_VERIFIED` | Enable individually after actual feature verification | Unverified |
 | `INSTAGRAM_ATTACHMENTS_VERIFIED`, `INSTAGRAM_PROFILE_VERIFIED`, `INSTAGRAM_MODERATION_VERIFIED` | Enable only for proven app capabilities | Unverified |
 | `INSTAGRAM_AI_INTENT_ENABLED` | Optional; configured AI provider and quota required | Unverified; not required for keyword flow |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Existing Google credentials | Unverified; keep secret unchanged |
-| `GOOGLE_CALLBACK_URL` | `https://creatorstool.in/auth/google/callback` | Register exact URL in Google Console |
+| `GOOGLE_CALLBACK_URL` | `https://creatorstool.in/auth/google/callback` | Production saved separately from Preview; owner registered exact callback; actual Google login reached authenticated apex dashboard |
 | `MONGODB_URI` | Existing MongoDB, shared by web/worker | Owner reports existing; not read |
 | `REDIS_URI` or existing `REDIS_URL` | Durable TCP/TLS Redis accessible by web/worker | Must verify; REST-only Redis is insufficient for BullMQ |
 | `JWT_SECRET`, `SESSION_SECRET` where used | Existing stable auth configuration | Unverified; do not rotate |
