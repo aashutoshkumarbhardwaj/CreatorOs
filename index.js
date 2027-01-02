@@ -682,8 +682,7 @@ app.get(
   }),
 );
 
-// Smart Bio routes are owned by one router to keep validation and publishing consistent.
-app.use('/', bioRoutes);
+app.use("/", bioRoutes);
 
 // ── SERVICE PAGES ──
 
@@ -717,11 +716,9 @@ app.get(
     if (service.key === "suggestion-tool") {
       return res.redirect("/suggestions");
     }
-
     if (service.key === "creator-crm") {
       return res.redirect("/services/creator-crm");
     }
-
     if (service.key === "content-os") {
       return res.redirect("/services/content-os");
     }
